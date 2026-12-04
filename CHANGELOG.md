@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Player & survival: SurvivalService (O2/hunger/thirst/health sim, death backpacks, respawn, saves), player stamina/crouch/head bob/footsteps/remote smoothing/held-item visuals.
 - Project foundation on Godot 4.7.2: Session/World architecture, Offline/ENet transports, data-driven
   content (26 items, 15 recipes, 7 blueprints, 6 scannables, 14 build pieces, 10 resource nodes, 4 logs),
   versioned atomic JSON saves with backups, basic first-person player, procedural terrain, day/night clock.

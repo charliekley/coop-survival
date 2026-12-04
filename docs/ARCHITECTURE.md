@@ -196,14 +196,14 @@ Creatures damage players with `world.survival.server_damage(key, amount, "creatu
 `get_stats(key) -> {health, max_health, oxygen, max_oxygen, hunger, thirst, dead}`, `get_local_stats()`,
 `is_dead(key)`, server `server_damage(key, amount, cause)`, `server_apply_effects(key, effects)`,
 client `request_respawn()`; signals `stats_changed(key, stats)`, `player_died(key, cause)`, `player_respawned(key)`.
-Oxygen drains unless `world.is_breathable(pos)`; capacity = base + `inventory.get_equipment_stat(key, "o2_capacity")`.
+Also `request_recover(backpack_entity_id)`, server `server_respawn(key)`, `server_tick(delta)`/`time_scale` (tests), `get_backpack_ids()`; tunables in `data/config/survival.tres`. Oxygen drains unless `world.is_breathable(pos)`; capacity = base + `inventory.get_equipment_stat(key, "o2_capacity")`.
 
 ### Players — `world.players: PlayerService` (A)
 `get_local_player()`, `get_player_node(peer)`, `get_player_by_key(key)`, `get_all_players()`,
 `server_teleport(key, pos)`; signals `player_spawned(p)`, `local_player_spawned(p)`, `player_despawned(key)`.
 `Player`: `peer_id`, `player_key`, `display_name`, `is_local()`, `held_item_id`, `selected_slot`,
 `input_locked`, `get_aim_target()`, `get_aim_origin/direction()`, `use_primary()`, `move_with_input(...)`;
-signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`.
+signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`, `footstep(surface)`; local `stamina`, `crouching`.
 
 ### Time — `world.time_service: TimeService` (F)
 `get_time_of_day()` (0..1, 0.5 = noon), `is_night()`, `get_clock_string()`, `day`, server `set_time(t)`;

@@ -8,7 +8,12 @@ signal aim_target_changed(interactable: Interactable)
 ## Emitted on the local client when the hotbar selection changes.
 signal selected_slot_changed(index: int)
 
+## Emitted at stride intervals while walking on the ground (audio hooks it). `surface` comes from the
+## floor collider's "surface" meta, default "ground".
+signal footstep(surface: String)
+
 const MOUSE_SENS_BASE := 0.0022
+const DEFAULT_SURFACE := "ground"
 
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.5
@@ -16,6 +21,34 @@ const MOUSE_SENS_BASE := 0.0022
 @export var accel: float = 12.0
 @export var air_accel: float = 3.0
 @export var interact_distance: float = 3.5
+@export_group("Crouch")
+@export var crouch_speed: float = 2.4
+@export var stand_head_height: float = 1.6
+@export var crouch_head_height: float = 1.05
+@export var stand_collider_height: float = 1.8
+@export var crouch_collider_height: float = 1.2
+@export var crouch_blend_speed: float = 10.0
+@export_group("Stamina")
+@export var stamina_max: float = 100.0
+@export var stamina_drain_per_s: float = 22.0
+@export var stamina_regen_per_s: float = 16.0
+@export var stamina_regen_delay_s: float = 1.0
+## After running dry, sprinting is locked until stamina recovers to this value.
+@export var stamina_recover_threshold: float = 25.0
+@export_group("Feel")
+@export var bob_amplitude: float = 0.035
+@export var bob_sway: float = 0.02
+@export var bob_blend_speed: float = 8.0
+@export var stride_length: float = 2.1
+@export var sprint_stride_length: float = 2.9
+@export var crouch_stride_length: float = 1.6
+@export var min_step_speed: float = 0.8
+## Remote players are rendered through a smoothed body that chases the synced position.
+@export var remote_smooth_rate: float = 14.0
+@export_group("Held item")
+@export var held_view_offset: Vector3 = Vector3(0.32, -0.28, -0.55)
+@export var held_tool_size: Vector3 = Vector3(0.07, 0.07, 0.42)
+@export var held_item_size: Vector3 = Vector3(0.16, 0.16, 0.16)
 
 var peer_id: int = 1
 var player_key: String = ""
@@ -31,25 +64,56 @@ var input_locked: bool = false
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _aim: Interactable = null
 var _use_cooldown: float = 0.0
+var _world: World
+## Local sprint stamina (0..stamina_max), not networked.
+var stamina: float = 100.0
+var crouching: bool = false
+var _exhausted: bool = false
+var _regen_wait: float = 0.0
+var _head_height: float = 1.6
+var _bob: float = 0.0
+var _bob_amount: float = 0.0
+var _step_dist: float = 0.0
+var _last_loco_pos: Vector3 = Vector3.ZERO
+var _loco_speed: float = 0.0
+var _smooth_pos: Vector3 = Vector3.ZERO
+var _shown_held_id: String = "<unset>"
+var _held_mesh: MeshInstance3D
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var aim_ray: RayCast3D = $Head/AimRay
-@onready var name_tag: Label3D = $NameTag
+@onready var name_tag: Label3D = $Body/NameTag
 @onready var body_mesh: Node3D = $Body
+@onready var hand: Node3D = $Body/Hand
+@onready var collision: CollisionShape3D = $Collision
 
 
 func _ready() -> void:
+	_world = World.of(self)
 	name_tag.text = display_name
+	stamina = stamina_max
+	_head_height = stand_head_height
+	if collision.shape is CapsuleShape3D:
+		collision.shape = (collision.shape as CapsuleShape3D).duplicate()
+	_last_loco_pos = global_position
+	_smooth_pos = global_position
 	if is_local():
 		camera.current = true
 		body_mesh.visible = false
 		name_tag.visible = false
 		if not _is_headless():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if _world and _world.inventory:
+			_world.inventory.inventory_changed.connect(_on_inventory_changed)
+		selected_slot_changed.connect(func(_i: int) -> void: _refresh_held_item())
+		_refresh_held_item()
 	else:
 		camera.current = false
 		set_physics_process(false)
+		body_mesh.top_level = true
+		body_mesh.global_position = global_position
+		body_mesh.global_rotation = Vector3(0.0, rotation.y, 0.0)
 
 
 func is_local() -> bool:
@@ -64,8 +128,12 @@ func _is_headless() -> bool:
 	return DisplayServer.get_name() == "headless"
 
 
+func is_input_blocked() -> bool:
+	return input_locked or (_world != null and _world.survival != null and _world.survival.is_dead(player_key))
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_local() or input_locked:
+	if not is_local() or is_input_blocked():
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sens := MOUSE_SENS_BASE * float(Settings.get_value("mouse_sensitivity", 1.0))
@@ -75,6 +143,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		head.rotation.x = head_pitch
 	elif event.is_action_pressed("interact") and _aim:
 		_aim.interact(self)
+	elif event.is_action_pressed("consume") and _world and _world.inventory:
+		_world.inventory.request_consume(selected_slot)
 	for i in 8:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
 			select_slot(i)
@@ -95,23 +165,30 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Vector2.ZERO
 	var wants_jump := false
 	var sprinting := false
-	if not input_locked:
+	var wants_crouch := false
+	var blocked := is_input_blocked()
+	if not blocked:
 		input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		wants_jump = Input.is_action_just_pressed("jump")
 		sprinting = Input.is_action_pressed("sprint")
-	move_with_input(input_dir, wants_jump, sprinting, delta)
+		wants_crouch = Input.is_action_pressed("crouch")
+	move_with_input(input_dir, wants_jump, sprinting, delta, wants_crouch)
 	_update_aim()
 	_update_use(delta)
 
 
 ## Movement step, separated from input so bots/tests can drive the player.
-func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delta: float) -> void:
+func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delta: float, wants_crouch: bool = false) -> void:
+	_update_crouch(wants_crouch)
+	var moving := input_dir.length_squared() > 0.01
+	var sprint_now := sprinting and moving and not crouching and not _exhausted and stamina > 0.0
+	_update_stamina(sprint_now, delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif wants_jump:
+	elif wants_jump and not crouching:
 		velocity.y = jump_velocity
 	var dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var speed := sprint_speed if sprinting else walk_speed
+	var speed := crouch_speed if crouching else (sprint_speed if sprint_now else walk_speed)
 	var a := accel if is_on_floor() else air_accel
 	velocity.x = lerpf(velocity.x, dir.x * speed, clampf(a * delta, 0.0, 1.0))
 	velocity.z = lerpf(velocity.z, dir.z * speed, clampf(a * delta, 0.0, 1.0))
@@ -122,6 +199,37 @@ func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delt
 		if w:
 			global_position = w.environment.get_spawn_point()
 			velocity = Vector3.ZERO
+
+
+func _update_stamina(sprint_now: bool, delta: float) -> void:
+	if sprint_now:
+		stamina = maxf(0.0, stamina - stamina_drain_per_s * delta)
+		_regen_wait = stamina_regen_delay_s
+		if stamina <= 0.0:
+			_exhausted = true
+	else:
+		_regen_wait = maxf(0.0, _regen_wait - delta)
+		if _regen_wait <= 0.0:
+			stamina = minf(stamina_max, stamina + stamina_regen_per_s * delta)
+	if _exhausted and stamina >= stamina_recover_threshold:
+		_exhausted = false
+
+
+func _update_crouch(wants_crouch: bool) -> void:
+	if wants_crouch == crouching:
+		return
+	if wants_crouch or _can_stand():
+		crouching = wants_crouch
+		var h := crouch_collider_height if crouching else stand_collider_height
+		var cap := collision.shape as CapsuleShape3D
+		if cap:
+			cap.height = h
+		collision.position.y = h * 0.5
+
+
+func _can_stand() -> bool:
+	var extra := stand_collider_height - crouch_collider_height
+	return not test_move(global_transform, Vector3.UP * extra)
 
 
 func _update_aim() -> void:
@@ -137,7 +245,7 @@ func _update_aim() -> void:
 
 func _update_use(delta: float) -> void:
 	_use_cooldown = maxf(0.0, _use_cooldown - delta)
-	if input_locked or not Input.is_action_pressed("primary") or _use_cooldown > 0.0:
+	if is_input_blocked() or not Input.is_action_pressed("primary") or _use_cooldown > 0.0:
 		return
 	use_primary()
 
@@ -175,6 +283,93 @@ func teleport(pos: Vector3) -> void:
 	velocity = Vector3.ZERO
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_local():
 		head.rotation.x = head_pitch
+		_smooth_remote(delta)
+	_update_locomotion(delta)
+	if held_item_id != _shown_held_id:
+		_rebuild_held_mesh()
+
+
+func _smooth_remote(delta: float) -> void:
+	var t := 1.0 - exp(-remote_smooth_rate * delta)
+	_smooth_pos = _smooth_pos.lerp(global_position, t)
+	body_mesh.global_position = _smooth_pos
+	body_mesh.global_rotation = Vector3(0.0, lerp_angle(body_mesh.global_rotation.y, rotation.y, t), 0.0)
+
+
+## Head height, bob and footsteps, from the actually travelled distance (works for remote players too).
+func _update_locomotion(delta: float) -> void:
+	var pos := global_position if is_local() else _smooth_pos
+	var d := pos - _last_loco_pos
+	_last_loco_pos = pos
+	var horizontal := Vector2(d.x, d.z).length()
+	_loco_speed = horizontal / maxf(delta, 0.0001)
+	var grounded := is_on_floor() if is_local() else absf(d.y) / maxf(delta, 0.0001) < 1.0
+	var walking := grounded and _loco_speed > min_step_speed and _loco_speed < sprint_speed * 3.0
+	if walking:
+		var stride := crouch_stride_length if crouching else (sprint_stride_length if _loco_speed > walk_speed * 1.25 else stride_length)
+		_step_dist += horizontal
+		_bob += horizontal / stride * PI
+		if _step_dist >= stride:
+			_step_dist = 0.0
+			footstep.emit(_floor_surface())
+	else:
+		_step_dist = 0.0
+	if is_local():
+		var target_h := crouch_head_height if crouching else stand_head_height
+		_head_height = lerpf(_head_height, target_h, clampf(crouch_blend_speed * delta, 0.0, 1.0))
+		_bob_amount = lerpf(_bob_amount, 1.0 if walking else 0.0, clampf(bob_blend_speed * delta, 0.0, 1.0))
+		head.position = Vector3(
+			cos(_bob) * bob_sway * _bob_amount,
+			_head_height + absf(sin(_bob)) * bob_amplitude * _bob_amount, 0.0)
+
+
+func _floor_surface() -> String:
+	if is_local():
+		for i in get_slide_collision_count():
+			var c := get_slide_collision(i).get_collider() as Node
+			if c and c.has_meta("surface"):
+				return str(c.get_meta("surface"))
+	return DEFAULT_SURFACE
+
+
+# --- Held item ------------------------------------------------------------------------------------
+
+func _on_inventory_changed(inventory_id: String) -> void:
+	if inventory_id == InventoryService.player_inv_id(player_key):
+		_refresh_held_item()
+
+
+## Local: set held_item_id from the selected hotbar slot.
+func _refresh_held_item() -> void:
+	var inv: Inventory = _world.inventory.get_inventory(InventoryService.player_inv_id(player_key)) if _world and _world.inventory else null
+	var id := ""
+	if inv != null and selected_slot >= 0 and selected_slot < InventoryService.HOTBAR_SLOTS:
+		id = str(inv.get_slot(selected_slot).get("id", ""))
+	held_item_id = id
+
+
+func _rebuild_held_mesh() -> void:
+	_shown_held_id = held_item_id
+	if _held_mesh:
+		_held_mesh.queue_free()
+		_held_mesh = null
+	if held_item_id == "":
+		return
+	var def: ItemDef = Content.get_item(held_item_id)
+	var box := BoxMesh.new()
+	var is_tool := def != null and def.tool_kind != ""
+	box.size = held_tool_size if is_tool else held_item_size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = def.color if def else Color(0.8, 0.8, 0.8)
+	box.material = mat
+	_held_mesh = MeshInstance3D.new()
+	_held_mesh.mesh = box
+	_held_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if is_local():
+		_held_mesh.position = held_view_offset
+		camera.add_child(_held_mesh)
+	else:
+		hand.add_child(_held_mesh)

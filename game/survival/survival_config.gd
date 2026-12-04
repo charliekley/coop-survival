@@ -1,0 +1,45 @@
+class_name SurvivalConfig
+extends Resource
+## Tunables for SurvivalService (see data/config/survival.tres).
+
+@export_group("Capacity")
+@export var max_health: float = 100.0
+## Base oxygen capacity in seconds; tanks add `o2_capacity` on top.
+@export var base_oxygen: float = 45.0
+@export var max_hunger: float = 100.0
+@export var max_thirst: float = 100.0
+
+@export_group("Rates (per second)")
+@export var oxygen_drain_per_s: float = 1.0
+@export var oxygen_refill_per_s: float = 20.0
+## Real minutes for hunger / thirst to go from full to empty.
+@export var hunger_duration_min: float = 20.0
+@export var thirst_duration_min: float = 15.0
+@export var suffocation_damage_per_s: float = 6.0
+@export var starvation_damage_per_s: float = 1.0
+@export var dehydration_damage_per_s: float = 1.5
+@export var regen_per_s: float = 0.4
+## Health only regenerates while hunger and thirst are above these and oxygen > 0.
+@export var regen_min_hunger: float = 40.0
+@export var regen_min_thirst: float = 40.0
+
+@export_group("Respawn")
+@export var respawn_health: float = 50.0
+@export var respawn_min_hunger: float = 30.0
+@export var respawn_min_thirst: float = 30.0
+
+@export_group("Backpack")
+@export var recover_distance: float = 4.0
+@export var backpack_slots: int = 32
+
+@export_group("Network")
+## Seconds between periodic stat snapshots to the owner.
+@export var sync_interval_s: float = 0.25
+
+
+func hunger_drain_per_s() -> float:
+	return max_hunger / maxf(0.001, hunger_duration_min * 60.0)
+
+
+func thirst_drain_per_s() -> float:
+	return max_thirst / maxf(0.001, thirst_duration_min * 60.0)

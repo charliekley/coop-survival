@@ -72,7 +72,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Merge branches, wire UI ↔ services, fix regressions
 - [x] Bot playthrough test: gather → craft → scan → build → power → produce → save → reload → assert (`tests/integration/test_bot_playthrough.gd`)
 - [x] Screenshots under Xvfb (day/night) (`tools/capture_screenshots.tscn`, `tools/capture_gameplay.tscn`)
-- [ ] CI green + Windows build artifact
+- [x] CI green + Windows build artifact (on `main`, or *Run workflow* on any branch)
 
 ## Vertical slice — definition of done
 - [ ] Open in Godot 4.7.2 on Windows, Play, new world, walk a good-looking alien biome with day/night
@@ -87,7 +87,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] One hostile creature at night that players can fight off or avoid
 - [x] 2–3 data logs at the crash site start the story
 - [x] Host saves; quit; reload; friend rejoins with inventory, position and unlocks restored, and the whole world
-- [ ] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
+- [x] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
 Automated evidence: 226 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.

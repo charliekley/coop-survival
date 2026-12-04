@@ -10,7 +10,8 @@ blueprints, build a base, power it, automate production, and survive the night, 
 ## Just want to play? (no Godot needed)
 
 1. Go to the repo's **Actions** tab on GitHub → the latest green **CI** run on `main` →
-   **Artifacts** → download `Landfall-windows.zip`.
+   **Artifacts** → download `Landfall-windows.zip`. Other branches build Windows only when started by
+   hand: **Actions → CI → Run workflow** → pick the branch (the zip appears on that run after ~5 min).
 2. Unzip anywhere (e.g. `Documents\Landfall`) and run `Landfall.exe`.
    - Windows SmartScreen may warn about an unknown app: **More info → Run anyway**.
    - The first time you host, Windows Firewall asks about network access: allow **Private networks**

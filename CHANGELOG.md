@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Act 1 ending: the alien alloy blueprint now also unlocks **Alien Alloy** (fabricator: 2 iron ingots + 2 glow crystals) and the **Signal Array** machine (4 alloy, 3 circuits, 4 wire, 4 plates). Keep it on 60 W for 90 s and it transmits: a teal beam goes up and every player, late joiners included, gets the *Signal Sent* log, which opens by itself. Two new objectives lead there (17 total). `DataLogDef.auto_open` for story beats.
 - Sort button on the backpack (hotbar left as is) and storage screens: merges partial stacks and groups items by kind (`InventoryService.request_sort`, `Inventory.sort_range`).
 - Dust storms: every 8-15 minutes a storm rolls in after a 30 s warning ("Dust storm incoming!"). For 2 minutes the fog turns thick and orange, wind-blown dust streaks past the camera (`StormDust`), and oxygen drains 1.75x faster outside breathable air, so bases, tethers and tanks matter. Host-driven, replicated to clients and late joiners (`TimeService.storm`, `StormCycle`); tunables in `time_config.tres` (Weather group).
 - Storage: "Take all" and "Deposit matching" buttons in the container screen (deposit skips the hotbar and only moves items the crate already holds); server-validated `request_transfer_all`.

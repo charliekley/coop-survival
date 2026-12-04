@@ -47,3 +47,6 @@ At the crash site: *Captain's Log: Final Entry*, *Engineering: Gravity Anomaly*,
 Fragment*. Scanning the artifact grants *Artifact Resonance*.
 At the aft section wreck (~200 m north, arc `aft`): *Aft Section: Separation* on the ground; scanning
 both life-support condensers grants *Hydroponics: Maintenance Note*.
+**Act 1 ending (arc `finale`):** alien alloy from the artifact's blueprint rebuilds the beacon as a Signal
+Array. Powered long enough, it transmits; everyone receives *Signal Sent* (auto-opens): the reply comes
+from 7-Kappa, 2 km down, and the heartbeat speeds up. Sets up beats 3-5.

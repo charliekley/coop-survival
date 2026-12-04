@@ -217,6 +217,8 @@ func _on_log_collected(key: String, log_id: String) -> void:
 	if _is_local(key):
 		var def := Content.get_log(log_id)
 		_toasts.push("Log collected: %s" % (def.display_name if def != null and def.display_name != "" else log_id), ToastHost.Kind.INFO)
+		if def != null and def.auto_open:
+			open_screen("log", {"log_id": log_id})
 
 
 func _on_player_joined(info: PlayerInfo) -> void:

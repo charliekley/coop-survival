@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "bp_alien_alloy"
 display_name = "Alien Alloy"
-description = "The artifact's lattice suggests a way to work iron and crystal."
-unlocks_recipes = PackedStringArray("hicap_o2_tank")
-unlocks_build_pieces = PackedStringArray()
+description = "The artifact's lattice suggests a way to work iron and crystal: alloy strong enough to rebuild the ship's beacon as a Signal Array."
+unlocks_recipes = PackedStringArray("hicap_o2_tank", "alien_alloy")
+unlocks_build_pieces = PackedStringArray("signal_array")
 default_unlocked = false
 hint = "Scan the alien artifact."
 tier = 3

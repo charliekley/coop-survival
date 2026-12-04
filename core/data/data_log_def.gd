@@ -16,3 +16,5 @@ extends ContentDef
 @export var spawn_poi: String = ""
 ## Offset from the POI in meters (y is ignored: pickups sit on the terrain).
 @export var spawn_offset: Vector3 = Vector3.ZERO
+## Open the log reader as soon as the local player receives it (story beats such as the finale).
+@export var auto_open: bool = false

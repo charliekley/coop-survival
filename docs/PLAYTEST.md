@@ -69,6 +69,8 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 
 - [ ] Dust storm (wait ~8-15 min, or host debug): warning toast, orange fog on both screens, "DUST STORM" on the HUD, O2 falls faster outside, normal inside the base / on tethers
 
+- [ ] Finale: scan the artifact, forge 4 alien alloy, build a Signal Array on 2 solar panels in daylight; status counts "Charging N%", after 90 s a teal beam appears and *Signal Sent* opens for both players
+
 ## 7. Save and rejoin
 - [ ] H: Pause → Save; note F's inventory, position and unlocks
 - [ ] F quits; H quits to desktop

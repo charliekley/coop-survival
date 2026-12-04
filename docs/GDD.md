@@ -45,7 +45,7 @@ flowchart LR
     SB --> M{{Scan Mender Frond}} --> MED[Field Medicine<br/>medkit]
     FAB --> P{{Scan solar array wreck}} --> PWR[Power Systems<br/>solar, biomass gen, pole, oxygenator]
     FAB --> X{{Scan 2 extractor fragments}} --> AUT[Automation<br/>auto-extractor, smelter, wire, circuits]
-    AUT --> A{{Scan alien artifact}} --> ALLOY[Alien Alloy<br/>high-capacity tank] --> Next([Next milestone: the signal])
+    AUT --> A{{Scan alien artifact}} --> ALLOY[Alien Alloy<br/>alloy, high-capacity tank, Signal Array] --> SIG([Power the Signal Array 90 s: Act 1 ending])
     PWR --> LS{{Aft wreck: scan 2 condensers}} --> LIFE[Life Support<br/>water condenser, hydroponic bed, field cooker]
     AUT --> D{{Aft wreck: scan survey drill}} --> DRILL[Mining Drill<br/>2x mining speed]
     O2 --> TH{{Aft wreck: scan engine thruster}} --> THR[Thrusters<br/>thruster pack]
@@ -54,12 +54,13 @@ flowchart LR
 ## Tiers
 - **Tier 1 — Crash site:** hand tools, scrap, plant materials, basic base, fabricator, O2 tank.
 - **Tier 2 — Settlement:** power, oxygenator, extractor → smelter → storage chain, copper/iron.
-- **Tier 3 — Signal (teased in slice):** alien alloy, crystal tech, the aft section expedition (~200 m:
+- **Tier 3 — Signal:** alien alloy, crystal tech, the Signal Array (Act 1 ending: 60 W for 90 s, then
+  every player gets the *Signal Sent* log), the aft section expedition (~200 m:
   plan tethers/tanks) for life support (powered water + food) and the mining drill; future: second biome, vehicles, deeper logistics.
 
 ## Content (slice)
-30 items, 19 recipes, 10 blueprints, 9 scannables, 21 build pieces (11 machines), 10 resource node types,
-3 creatures, 6 data logs. All in `data/`.
+31 items, 20 recipes, 10 blueprints, 9 scannables, 22 build pieces (12 machines), 10 resource node types,
+3 creatures, 7 data logs. All in `data/`.
 
 ## Multiplayer
 Host-authoritative listen server, 2 players (designed for up to 4). Join via Steam invite or lobby code;

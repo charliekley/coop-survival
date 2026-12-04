@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ObjectiveList" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="ObjectiveList" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://game/story/objective_list.gd" id="1"]
 [ext_resource type="Script" path="res://game/story/objective_def.gd" id="2"]
@@ -93,6 +93,18 @@ kind = "blueprint"
 target = "bp_alien_alloy"
 text = "Scan the alien artifact inside the ring of standing stones"
 
+[sub_resource type="Resource" id="o15"]
+script = ExtResource("2")
+kind = "item"
+target = "alien_alloy"
+text = "Forge alien alloy at the fabricator (iron ingots + glow crystals from the cave)"
+
+[sub_resource type="Resource" id="o16"]
+script = ExtResource("2")
+kind = "log"
+target = "log_signal_answer"
+text = "Build a Signal Array and keep it powered (60 W) until it transmits"
+
 [resource]
 script = ExtResource("1")
-objectives = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13"), SubResource("o14")])
+objectives = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13"), SubResource("o14"), SubResource("o15"), SubResource("o16")])

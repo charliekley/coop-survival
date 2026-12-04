@@ -18,6 +18,7 @@ const AFT_EYE := Vector3(10, 1.0, 20)        # camera relative to the aft sectio
 const AFT_LOOK := Vector3(0, 0, -4)
 const AFT_TIME := 0.7
 const AFT_CRAWLER := Vector3(5, 0, 10)
+const ARRAY_OFFSET := Vector3(-4, 0, 8)   # signal array (already transmitted) relative to the aft POI
 
 var _args: Dictionary = {}
 var _out_dir: String = ""
@@ -95,6 +96,9 @@ func _run() -> void:
 	_ui.call("close_screen")
 	await _tether_shot(player)
 	await _aft_shot(player)
+	_place_transmitted_array(_world.environment.get_poi("aft_section") + ARRAY_OFFSET)
+	await _frames(SETTLE_FRAMES)
+	_ui.call("close_screen")
 	_world.time_service.set_time(0.9)
 	player.flashlight_on = true
 	await _frames(SETTLE_FRAMES)
@@ -136,7 +140,7 @@ func _aft_shot(player: Player) -> void:
 	await _frames(SETTLE_FRAMES)
 	await _shot("game_storm")
 	_world.time_service.server_set_storm(StormCycle.Phase.CLEAR)
-	_world.creatures.ai_enabled = true
+	_world.creatures.ai_enabled = false   # keep the crawler from chewing on the camera
 
 
 func _shot(shot_name: String) -> void:
@@ -163,6 +167,11 @@ func _place(piece_id: String, pos: Vector3, yaw: float = 0.0) -> int:
 	if id == 0:
 		printerr("could not place ", piece_id, " at ", pos)
 	return id
+
+
+func _place_transmitted_array(pos: Vector3) -> void:
+	var xform := Transform3D(Basis(), Vector3(pos.x, _world.get_height(pos.x, pos.z), pos.z))
+	_world.building.server_place("signal_array", xform, PLAYER_KEY, {"progress": 1.0})
 
 
 ## Finds the copper vein nearest the crash site and builds a solar-powered extractor -> smelter -> storage

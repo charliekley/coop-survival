@@ -1,0 +1,55 @@
+extends GutTest
+## Graphics presets load, differ in the expected direction and apply to a viewport + Environment.
+
+
+func _apply(preset: String) -> Array:
+	var vp := SubViewport.new()
+	add_child_autofree(vp)
+	var env := Environment.new()
+	var data := GraphicsPresets.apply(vp, env, preset)
+	return [data, vp, env]
+
+
+func test_all_presets_apply_without_errors() -> void:
+	for id: String in GraphicsPresets.PRESET_IDS:
+		var r := _apply(id)
+		var data: GraphicsPresetData = r[0]
+		assert_eq(data.id, id, "preset %s loads" % id)
+
+
+func test_low_is_cheaper_than_high() -> void:
+	var low: GraphicsPresetData = _apply("low")[0]
+	var high: GraphicsPresetData = _apply("high")[0]
+	assert_false(low.ssao, "low: no SSAO")
+	assert_false(low.sdfgi, "low: no SDFGI")
+	assert_true(high.sdfgi, "high: SDFGI")
+	assert_lt(low.flora_density, high.flora_density)
+	assert_lt(low.shadow_max_distance, high.shadow_max_distance)
+	assert_lt(low.scaling_scale, 1.0, "low upscales")
+
+
+func test_environment_flags_follow_preset() -> void:
+	var r := _apply("high")
+	var env: Environment = r[2]
+	assert_true(env.sdfgi_enabled)
+	assert_true(env.ssao_enabled)
+	var r2 := _apply("low")
+	var env2: Environment = r2[2]
+	assert_false(env2.sdfgi_enabled)
+	assert_false(env2.glow_enabled)
+	assert_eq((r2[1] as Viewport).msaa_3d, Viewport.MSAA_DISABLED)
+
+
+func test_unknown_preset_falls_back_to_medium() -> void:
+	var data: GraphicsPresetData = _apply("ultra-mega")[0]
+	assert_eq(data.id, "medium")
+
+
+func test_environment_applies_setting_changes_headless() -> void:
+	var env := (load("res://game/environment/environment.tscn") as PackedScene).instantiate() as GameEnvironment
+	add_child_autofree(env)
+	env.build(3)
+	env.apply_graphics_preset("high")
+	env.apply_graphics_preset("low")
+	env._on_setting_changed("graphics_preset", "medium")
+	assert_true(true, "no errors")

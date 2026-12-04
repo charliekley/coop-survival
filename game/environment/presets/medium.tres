@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="GraphicsPresetData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/environment/graphics_preset_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "medium"
+directional_shadow_size = 2048
+positional_shadow_atlas_size = 2048
+shadow_max_distance = 110
+moon_shadows = false
+soft_shadow_quality = 1
+ssao = true
+ssil = false
+glow = true
+sdfgi = false
+sdfgi_cascades = 4
+volumetric_fog = true
+volumetric_fog_length = 60
+flora_density = 0.65
+flora_visibility = 1.0
+terrain_lod_distance = 140
+scaling_mode = 0
+scaling_scale = 1.0
+taa = true
+msaa_3d = 0
+fxaa = false

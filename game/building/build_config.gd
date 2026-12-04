@@ -60,6 +60,24 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var ramp_thickness: float = 0.2
 
 
+# --- Oxygen tethers ---
+@export var tether_piece_id: String = "o2_tether"
+## Max distance between two linked tethers, and between a tether and a foundation anchor.
+@export var tether_link_range: float = 12.0
+## Max distance from the escape pod for the first tether of a chain.
+@export var tether_pod_link_range: float = 14.0
+## Pieces that act as air sources for tethers (a base).
+@export var tether_anchor_pieces: PackedStringArray = PackedStringArray(["foundation"])
+## Breathable radius around each active tether (3D distance from the pole base).
+@export var tether_air_radius: float = 6.0
+@export var tether_height: float = 1.6
+@export var tether_pole_radius: float = 0.05
+@export var tether_light_range: float = 3.0
+@export var tether_pole_color: Color = Color(0.75, 0.78, 0.82)
+@export var tether_link_color: Color = Color(0.35, 0.95, 1.0)
+@export var tether_inactive_color: Color = Color(0.8, 0.25, 0.2)
+
+
 static func load_default() -> BuildConfig:
 	var c := load(DEFAULT_PATH) as BuildConfig
 	return c if c != null else BuildConfig.new()

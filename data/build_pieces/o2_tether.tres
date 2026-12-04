@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "o2_tether"
+display_name = "Oxygen Tether"
+description = "Carries air from the pod or a base. Chain them to explore: each lit tether keeps you breathing nearby."
+cost = {"scrap_metal": 1, "plant_fiber": 1}
+snap = 3
+requires_blueprint = "bp_survival_basics"
+machine_id = ""
+build_category = "structure"
+max_health = 50.0
+scene_path = "res://assets/models/building/o2_tether.tscn"

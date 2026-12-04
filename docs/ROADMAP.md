@@ -90,8 +90,20 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [ ] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
-Automated evidence: 194 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+Automated evidence: 226 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+
+## Post-slice improvements (lead, first playtest feedback)
+- [x] Oxygen: Astroneer-style O2 tethers from pod/base; base O2 45 s -> 60 s
+- [x] GUT editor panel works on a fresh clone (`addons/landfall_editor`); fast in-editor test runs
+- [x] Feel: stamina bar, procedural held tools with swing, astronaut avatars with suit colours
+- [x] Navigation: HUD compass (pod, beacons, teammates, backpacks, distress signal), world map (M), beacons
+- [x] Night: glow lamps keep predators out; sleeping cots skip the night when everyone sleeps
+- [x] Onboarding: guided objective card (14 steps, derived from state)
+- [x] Content: aft section wreck (2nd POI) with logs, wreck crawlers, life support (condenser, hydro bed,
+      field cooker + well-fed buff), mining drill, thruster pack
+- [x] Audio: creature growl/hit/chirp, thruster loop; distinct default names for two local instances
+- [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 
 ## Later (proposed)
 - Second biome + vehicles; deeper logistics (conveyors, sorting); deformable terrain (ADR 0006);
-  more story (other wrecks, the Source); dedicated server; 4-player polish.
+  more story (the Source); dedicated server; 4-player polish; storage QoL (deposit all, sorting).

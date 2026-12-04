@@ -163,4 +163,7 @@ func _build_base(near: Vector3) -> Vector3:
 	_place("wall", hut + Vector3(0, 0, -2))
 	_place("wall", hut + Vector3(4, 0, -2))
 	_place("door_wall", hut + Vector3(6, 0, 0), PI * 0.5)
+	_place("glow_lamp", hut + Vector3(2, 0, 4))
+	_place("beacon", hut + Vector3(-4, 0, 3))
+	_place("sleeping_cot", hut + Vector3(9, 0, -1))
 	return m + FOCUS_OFFSET

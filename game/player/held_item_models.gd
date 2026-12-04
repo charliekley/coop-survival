@@ -9,6 +9,21 @@ const DARK := Color(0.18, 0.2, 0.24)
 const GRIP := Color(0.32, 0.22, 0.16)
 
 
+## Extra first-person tilt per tool: swung tools are held upright, pointing tools aim forward.
+static func view_tilt(def: ItemDef) -> Vector3:
+	match def.tool_kind if def != null else "":
+		"pickaxe":
+			return Vector3(1.15, 0.35, 0.25)
+		"knife":
+			return Vector3(0.9, 0.3, 0.2)
+	return Vector3.ZERO
+
+
+## First-person scale (the camera is very close to the hand).
+static func view_scale(def: ItemDef) -> float:
+	return 0.8 if def != null and def.tool_kind == "pickaxe" else 1.0
+
+
 static func build(def: ItemDef) -> Node3D:
 	var root := Node3D.new()
 	root.name = "HeldModel"

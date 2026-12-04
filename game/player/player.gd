@@ -90,6 +90,7 @@ var _held_mesh: Node3D
 var _avatar: AstronautModel
 var _avatar_walk: float = 0.0
 var _swing_tween: Tween
+var _held_rest_rotation: Vector3 = Vector3.ZERO
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -387,10 +388,13 @@ func _rebuild_held_mesh() -> void:
 		_held_mesh = null
 	if held_item_id == "":
 		return
-	_held_mesh = HeldItemModels.build(Content.get_item(held_item_id))
+	var held_def: ItemDef = Content.get_item(held_item_id)
+	_held_mesh = HeldItemModels.build(held_def)
 	if is_local():
+		_held_rest_rotation = held_view_rotation + HeldItemModels.view_tilt(held_def)
 		_held_mesh.position = held_view_offset
-		_held_mesh.rotation = held_view_rotation
+		_held_mesh.rotation = _held_rest_rotation
+		_held_mesh.scale = Vector3.ONE * HeldItemModels.view_scale(held_def)
 		camera.add_child(_held_mesh)
 	else:
 		hand.add_child(_held_mesh)
@@ -402,7 +406,7 @@ func _swing_held() -> void:
 		return
 	if _swing_tween != null:
 		_swing_tween.kill()
-	_held_mesh.rotation = held_view_rotation
+	_held_mesh.rotation = _held_rest_rotation
 	_swing_tween = create_tween()
-	_swing_tween.tween_property(_held_mesh, "rotation:x", held_view_rotation.x - held_swing_angle, held_swing_time * 0.4)
-	_swing_tween.tween_property(_held_mesh, "rotation:x", held_view_rotation.x, held_swing_time * 0.6)
+	_swing_tween.tween_property(_held_mesh, "rotation:x", _held_rest_rotation.x - held_swing_angle, held_swing_time * 0.4)
+	_swing_tween.tween_property(_held_mesh, "rotation:x", _held_rest_rotation.x, held_swing_time * 0.6)

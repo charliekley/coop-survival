@@ -10,6 +10,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Player & survival: SurvivalService (O2/hunger/thirst/health sim, death backpacks, respawn, saves), player stamina/crouch/head bob/footsteps/remote smoothing/held-item visuals.
 - Inventory & gathering: equip/unequip, drop/pickup entities, split, quick-move, container reach checks, overflow drops; seeded resource node placement (~320 nodes) with procedural visuals, tool/tier rules, respawn and saves.
 - Power & automation: machine scenes (8), PowerService networks with link visuals, solar/biomass generators, extractor, smelter, storage, oxygenator, auto-transfer logistics, replicated machine status.
+- Creatures: drifter (passive grazer) and stalker (night predator) with server AI, replicated movement, melee combat + loot, population director, procedural visuals, persistence, tests.
 - Project foundation on Godot 4.7.2: Session/World architecture, Offline/ENet transports, data-driven
   content (26 items, 15 recipes, 7 blueprints, 6 scannables, 14 build pieces, 10 resource nodes, 4 logs),
   versioned atomic JSON saves with backups, basic first-person player, procedural terrain, day/night clock.

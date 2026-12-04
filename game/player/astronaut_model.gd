@@ -13,6 +13,7 @@ const SUIT_COLORS: Array[Color] = [
 const TRIM := Color(0.88, 0.9, 0.92)
 const DARK := Color(0.22, 0.24, 0.28)
 const VISOR := Color(0.2, 0.85, 0.95)
+const FLAME := Color(0.45, 0.85, 1.0)
 
 @export var limb_swing: float = 0.6
 @export var arm_swing: float = 0.45
@@ -23,6 +24,7 @@ var _arm_l: Node3D
 var _arm_r: Node3D
 var _leg_l: Node3D
 var _leg_r: Node3D
+var _flames: Array[MeshInstance3D] = []
 
 
 static func color_for_key(player_key: String) -> Color:
@@ -61,6 +63,20 @@ func _build() -> void:
 	for x: float in [-0.12, 0.12]:
 		var tank := _capsule(self, 0.08, 0.5, Vector3(x, 1.22, 0.43), trim)
 		tank.name = "Tank"
+		# Thruster flame under each tank (shown while a thruster pack fires).
+		var flame := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.07
+		cone.bottom_radius = 0.0
+		cone.height = 0.4
+		flame.mesh = cone
+		flame.position = Vector3(x, 0.78, 0.43)
+		flame.material_override = _mat(FLAME, true)
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame.visible = false
+		flame.name = "Flame"
+		add_child(flame)
+		_flames.append(flame)
 	# Helmet pivots at the neck so it can follow the look pitch.
 	_helmet = _pivot(Vector3(0, 1.58, 0))
 	_sphere(_helmet, 0.26, Vector3(0, 0.16, 0), trim)
@@ -68,6 +84,15 @@ func _build() -> void:
 	visor.scale = Vector3(1.0, 0.75, 0.75)
 	visor.name = "Visor"
 	_box(_helmet, Vector3(0.04, 0.16, 0.04), Vector3(0.18, 0.42, 0.05), dark)  # antenna
+
+
+func set_thrusting(on: bool) -> void:
+	for f: MeshInstance3D in _flames:
+		f.visible = on
+
+
+func is_thrusting() -> bool:
+	return not _flames.is_empty() and _flames[0].visible
 
 
 ## phase: walk cycle angle (radians); amount: 0 standing .. 1 walking; pitch: look pitch (radians).

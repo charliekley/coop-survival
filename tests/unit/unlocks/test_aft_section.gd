@@ -32,7 +32,7 @@ func test_condensers_unlock_life_support_and_grant_log() -> void:
 	var host := await start_host({}, KEY, true)
 	var u := host.world.unlocks
 	var aft := host.world.environment.get_poi("aft_section")
-	for k: String in ["aft_condenser_0", "aft_condenser_1", "aft_drill_0"]:
+	for k: String in ["aft_condenser_0", "aft_condenser_1", "aft_drill_0", "aft_thruster_0"]:
 		var pos: Vector3 = u.scannable_instances[k]["pos"]
 		assert_lt(Vector2(pos.x - aft.x, pos.z - aft.z).length(), 15.0, "%s at the aft section" % k)
 	assert_eq(u.server_register_scan(KEY, "aft_condenser", "aft_condenser_0").size(), 0)
@@ -42,6 +42,8 @@ func test_condensers_unlock_life_support_and_grant_log() -> void:
 	assert_true(host.world.story.has_log(KEY, "log_aft_hydroponics"))
 	assert_eq(u.server_register_scan(KEY, "survey_drill", "aft_drill_0"), PackedStringArray(["bp_mining_drill"]))
 	assert_true(u.is_recipe_unlocked(KEY, "mining_drill"))
+	assert_eq(u.server_register_scan(KEY, "aft_thruster", "aft_thruster_0"), PackedStringArray(["bp_thrusters"]))
+	assert_true(u.is_recipe_unlocked(KEY, "thruster_pack"))
 
 
 func test_pilot_log_pickup_is_at_the_aft_section() -> void:

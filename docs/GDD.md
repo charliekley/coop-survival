@@ -48,6 +48,7 @@ flowchart LR
     AUT --> A{{Scan alien artifact}} --> ALLOY[Alien Alloy<br/>high-capacity tank] --> Next([Next milestone: the signal])
     PWR --> LS{{Aft wreck: scan 2 condensers}} --> LIFE[Life Support<br/>water condenser, hydroponic bed]
     AUT --> D{{Aft wreck: scan survey drill}} --> DRILL[Mining Drill<br/>2x mining speed]
+    O2 --> TH{{Aft wreck: scan engine thruster}} --> THR[Thrusters<br/>thruster pack]
 ```
 
 ## Tiers
@@ -57,7 +58,7 @@ flowchart LR
   plan tethers/tanks) for life support (powered water + food) and the mining drill; future: second biome, vehicles, deeper logistics.
 
 ## Content (slice)
-27 items, 16 recipes, 9 blueprints, 8 scannables, 20 build pieces (10 machines), 10 resource node types,
+28 items, 17 recipes, 10 blueprints, 9 scannables, 20 build pieces (10 machines), 10 resource node types,
 2 creatures, 6 data logs. All in `data/`.
 
 ## Multiplayer

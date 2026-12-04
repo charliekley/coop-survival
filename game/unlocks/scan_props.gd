@@ -23,6 +23,7 @@ const LAYOUT: Array[Dictionary] = [
 	{"id": "aft_condenser", "key": "aft_condenser_0", "poi": "aft_section", "off": Vector2(-7, 2)},
 	{"id": "aft_condenser", "key": "aft_condenser_1", "poi": "aft_section", "off": Vector2(9, 3)},
 	{"id": "survey_drill", "key": "aft_drill_0", "poi": "aft_section", "off": Vector2(1, 6)},
+	{"id": "aft_thruster", "key": "aft_thruster_0", "poi": "aft_section", "off": Vector2(13, -3)},
 ]
 
 
@@ -65,6 +66,8 @@ static func build_prop(scannable_id: String, instance_key: String) -> StaticBody
 			height = _build_condenser(body)
 		"survey_drill":
 			height = _build_drill_rig(body)
+		"aft_thruster":
+			height = _build_thruster(body)
 		_:
 			_add_box(body, Vector3(1, 1, 1), Vector3(0, 0.5, 0), Color(0.5, 0.5, 0.5))
 	var def := Content.get_scannable(scannable_id)
@@ -172,6 +175,16 @@ static func _build_condenser(b: Node3D) -> float:
 	_add_box(b, Vector3(0.45, 0.6, 0.06), Vector3(0.45, 0.8, 0.45), GLYPH_COLOR, Vector3.ZERO, true)
 	_add_cyl(b, 0.07, 0.07, 1.1, Vector3(0.45, 0.5, -0.3), Color(0.25, 0.25, 0.28), Vector3(0, 0, 1.2))
 	return 1.9
+
+
+## Manoeuvring thruster: a nozzle cluster on a torn bracket, nozzle glow still warm.
+static func _build_thruster(b: Node3D) -> float:
+	_add_box(b, Vector3(1.0, 0.5, 0.8), Vector3(0, 0.25, 0), Color(0.3, 0.3, 0.33), Vector3(0, 0, 0.15))
+	for i: int in 3:
+		var z := -0.3 + 0.3 * float(i)
+		_add_cyl(b, 0.08, 0.2, 0.5, Vector3(0.55, 0.45, z), Color(0.5, 0.48, 0.5), Vector3(0, 0, -PI * 0.5))
+	_add_box(b, Vector3(0.05, 0.3, 0.7), Vector3(0.8, 0.45, 0), Color(1.0, 0.45, 0.2), Vector3.ZERO, true)
+	return 1.0
 
 
 ## Survey drill rig: tripod frame over a long bit.

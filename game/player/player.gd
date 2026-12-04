@@ -31,6 +31,10 @@ const DEFAULT_SURFACE := "ground"
 @export_group("Stamina")
 @export var stamina_max: float = 100.0
 @export var stamina_drain_per_s: float = 22.0
+## Thruster pack (equipment stat "thrust" = upward acceleration): hold Jump in the air; drains
+## stamina like sprinting; vertical speed is capped.
+@export var thrust_stat: String = "thrust"
+@export var thrust_max_rise_speed: float = 5.0
 @export var stamina_regen_per_s: float = 16.0
 @export var stamina_regen_delay_s: float = 1.0
 ## After running dry, sprinting is locked until stamina recovers to this value.
@@ -73,6 +77,8 @@ var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_grav
 var _aim: Interactable = null
 var _use_cooldown: float = 0.0
 var _world: World
+## True while the thruster pack is firing (local only).
+var thrusting: bool = false
 ## Local sprint stamina (0..stamina_max), not networked.
 var stamina: float = 100.0
 var crouching: bool = false
@@ -188,25 +194,32 @@ func _physics_process(delta: float) -> void:
 	var wants_jump := false
 	var sprinting := false
 	var wants_crouch := false
+	var wants_thrust := false
 	var blocked := is_input_blocked()
 	if not blocked:
 		input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		wants_jump = Input.is_action_just_pressed("jump")
+		wants_thrust = Input.is_action_pressed("jump")
 		sprinting = Input.is_action_pressed("sprint")
 		wants_crouch = Input.is_action_pressed("crouch")
-	move_with_input(input_dir, wants_jump, sprinting, delta, wants_crouch)
+	move_with_input(input_dir, wants_jump, sprinting, delta, wants_crouch, wants_thrust)
 	_update_aim()
 	_update_use(delta)
 
 
 ## Movement step, separated from input so bots/tests can drive the player.
-func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delta: float, wants_crouch: bool = false) -> void:
+func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delta: float, wants_crouch: bool = false,
+		wants_thrust: bool = false) -> void:
 	_update_crouch(wants_crouch)
 	var moving := input_dir.length_squared() > 0.01
 	var sprint_now := sprinting and moving and not crouching and not _exhausted and stamina > 0.0
-	_update_stamina(sprint_now, delta)
+	var thrust := get_thrust() if wants_thrust and not is_on_floor() and not _exhausted and stamina > 0.0 else 0.0
+	thrusting = thrust > 0.0
+	_update_stamina(sprint_now or thrusting, delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
+		if thrusting and velocity.y < thrust_max_rise_speed:
+			velocity.y = minf(velocity.y + thrust * delta, thrust_max_rise_speed)
 	elif wants_jump and not crouching:
 		velocity.y = jump_velocity
 	var dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
@@ -221,6 +234,13 @@ func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delt
 		if w:
 			global_position = w.environment.get_spawn_point()
 			velocity = Vector3.ZERO
+
+
+## Upward acceleration from equipped gear (0 without a thruster pack).
+func get_thrust() -> float:
+	if _world == null or _world.inventory == null:
+		return 0.0
+	return _world.inventory.get_equipment_stat(player_key, thrust_stat)
 
 
 func _update_stamina(sprint_now: bool, delta: float) -> void:
@@ -347,6 +367,7 @@ func _update_locomotion(delta: float) -> void:
 	if _avatar != null:
 		_avatar_walk = lerpf(_avatar_walk, 1.0 if walking else 0.0, clampf(bob_blend_speed * delta, 0.0, 1.0))
 		_avatar.animate(_bob, _avatar_walk, head_pitch)
+		_avatar.set_thrusting(thrusting)
 	if is_local():
 		var target_h := crouch_head_height if crouching else stand_head_height
 		_head_height = lerpf(_head_height, target_h, clampf(crouch_blend_speed * delta, 0.0, 1.0))

@@ -29,6 +29,8 @@ func is_night_at(t: float) -> bool:
 @export var storm_duration_s: float = 120.0
 ## Oxygen drains this much faster outside breathable air during a storm.
 @export var storm_o2_drain_mult: float = 1.75
+## Solar panels make this fraction of their output in a full storm (dust blocks the sun).
+@export var storm_solar_mult: float = 0.35
 ## Extra fog at full storm, and the dust tint.
 @export var storm_fog_density: float = 0.035
 @export var storm_fog_color: Color = Color(0.78, 0.52, 0.3)

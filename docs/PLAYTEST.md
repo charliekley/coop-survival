@@ -70,7 +70,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] Place a Glow Lamp (needs a glow crystal from the cave): a predator circles outside its light and doesn't attack you inside it
 - [ ] Both build a Sleeping Cot; at night H sleeps (E) → "Sleeping 1/2"; F sleeps too → jumps to dawn, Day +1
 
-- [ ] Dust storm (wait ~8-15 min, or host debug): warning toast, orange fog on both screens, "DUST STORM" on the HUD, O2 falls faster outside, normal inside the base / on tethers
+- [ ] Dust storm (wait ~8-15 min, or host debug): warning toast, orange fog on both screens, "DUST STORM" on the HUD, O2 falls faster outside, normal inside the base / on tethers; solar panels show "(dust)" and lower output
 
 - [ ] Finale: scan the artifact, forge 4 alien alloy, build a Signal Array on 2 solar panels in daylight; status counts "Charging N%", after 90 s a teal beam appears and *Signal Sent* opens for both players
 

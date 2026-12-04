@@ -132,6 +132,11 @@ func get_o2_drain_mult() -> float:
 	return config.storm_o2_drain_mult if storm.is_storm() else 1.0
 
 
+## Solar output multiplier: falls to `storm_solar_mult` as the dust thickens (warning ramps down).
+func get_solar_mult() -> float:
+	return lerpf(1.0, config.storm_solar_mult, storm.intensity())
+
+
 ## Advances the clock by `delta` real seconds (wraps the day, emits day/phase signals). Pure logic.
 func advance(delta: float) -> void:
 	_ensure_config()

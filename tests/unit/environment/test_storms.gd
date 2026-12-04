@@ -63,3 +63,19 @@ func test_server_uses_storm_multiplier() -> void:
 	assert_eq(ts.get_o2_drain_mult(), ts.config.storm_o2_drain_mult)
 	ts.server_set_storm(StormCycle.Phase.CLEAR)
 	assert_eq(ts.get_o2_drain_mult(), 1.0)
+
+
+func test_storm_dims_solar_panels() -> void:
+	var host := await start_host({}, KEY, true)
+	var w := host.world
+	w.power.auto_tick = false
+	w.time_service.paused = true
+	w.time_service.set_time(0.5)
+	var solar := PowerTestHelper.spawn(w, "solar_panel", Vector3.ZERO) as SolarMachine
+	PowerTestHelper.advance(w, 1.0)
+	var clear := solar.output_now
+	assert_gt(clear, 0.0)
+	w.time_service.server_set_storm(StormCycle.Phase.STORM)
+	PowerTestHelper.advance(w, 1.0)
+	assert_almost_eq(solar.output_now, clear * w.time_service.config.storm_solar_mult, 0.01)
+	assert_string_ends_with(solar.status_text, "(dust)")

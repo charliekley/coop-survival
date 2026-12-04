@@ -76,6 +76,8 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var tether_pole_color: Color = Color(0.75, 0.78, 0.82)
 @export var tether_link_color: Color = Color(0.35, 0.95, 1.0)
 @export var tether_inactive_color: Color = Color(0.8, 0.25, 0.2)
+@export var tether_line_segments: int = 8
+@export var tether_line_sag: float = 0.35
 
 
 static func load_default() -> BuildConfig:

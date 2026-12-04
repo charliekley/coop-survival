@@ -10,6 +10,10 @@ const HUT_OFFSET := Vector3(3, 0, -8)       # hut position relative to the coppe
 const FOCUS_OFFSET := Vector3(6, 0, -3)     # camera target relative to the copper vein
 const CAMERA_OFFSET := Vector3(-3, 0, 12)   # camera position relative to the target
 const HELD_SLOT := 3        # pickaxe
+const TETHER_DIRECTION := Vector3(-1, 0, 0.6)
+const TETHER_COUNT := 5
+const TETHER_SPACING := 0.8   # fraction of the link range between tethers
+const TETHER_TIME := 0.8      # dusk, so the glow shows
 
 var _args: Dictionary = {}
 var _out_dir: String = ""
@@ -83,12 +87,30 @@ func _run() -> void:
 	_ui.call("open_screen", "research")
 	await _shot("game_research")
 	_ui.call("close_screen")
+	await _tether_shot(player)
 	_world.time_service.set_time(0.9)
 	player.flashlight_on = true
 	await _frames(SETTLE_FRAMES)
 	await _shot("game_base_night")
 	session.shutdown(false)
 	get_tree().quit(0)
+
+
+## A chain of oxygen tethers leading away from the escape pod, seen at dusk from beside the pod.
+func _tether_shot(player: Player) -> void:
+	var pod := _world.environment.get_poi("pod")
+	var dir := TETHER_DIRECTION.normalized()
+	var step := _world.building.config.tether_link_range * TETHER_SPACING
+	for i in range(1, TETHER_COUNT + 1):
+		_place("o2_tether", pod + dir * step * float(i) + dir.cross(Vector3.UP) * sin(float(i)) * 2.0)
+	var eye := pod + dir * 3.0 - dir.cross(Vector3.UP) * 4.0
+	eye.y = _world.get_height(eye.x, eye.z) + 1.0
+	player.teleport(eye)
+	var look := pod + dir * step * 2.5 - eye
+	player.rotation.y = atan2(-look.x, -look.z)
+	_world.time_service.set_time(TETHER_TIME)
+	await _frames(SETTLE_FRAMES)
+	await _shot("game_tethers")
 
 
 func _shot(shot_name: String) -> void:

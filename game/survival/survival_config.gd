@@ -5,7 +5,7 @@ extends Resource
 @export_group("Capacity")
 @export var max_health: float = 100.0
 ## Base oxygen capacity in seconds; tanks add `o2_capacity` on top.
-@export var base_oxygen: float = 45.0
+@export var base_oxygen: float = 60.0
 @export var max_hunger: float = 100.0
 @export var max_thirst: float = 100.0
 

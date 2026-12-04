@@ -38,6 +38,10 @@ var _slots: Dictionary = {}
 ## Vector2i cell -> Array of entity ids of shelter-relevant pieces
 var _cells: Dictionary = {}
 var _foundations: Dictionary = {}
+## Oxygen tethers (see TetherNetwork). Rebuilt lazily on every peer when pieces change.
+var tethers: TetherNetwork = TetherNetwork.new()
+var _tethers_dirty: bool = false
+var _tether_lines: MeshInstance3D
 var _pending_states: Dictionary = {}
 var _bounds_cache: Dictionary = {}
 var _query_shape: BoxShape3D = BoxShape3D.new()
@@ -46,6 +50,7 @@ var _placer: BuildPlacer
 
 func _init() -> void:
 	config = BuildConfig.load_default()
+	tethers.configure(config)
 
 
 func _ready() -> void:
@@ -57,6 +62,8 @@ func _ready() -> void:
 func on_world_configured() -> void:
 	world.register_shelter_provider(is_enclosed)
 	world.register_air_provider(is_enclosed)
+	world.register_air_provider(is_tethered)
+	_tethers_dirty = true
 	var inv: Node = world.inventory
 	if inv != null and inv.has_method("register_container_locator"):
 		var locate := func(inventory_id: String) -> Vector3:
@@ -142,6 +149,87 @@ func get_container_position(inventory_id: String) -> Variant:
 
 ## True where a foundation/floor lies below (<= 3.5 m) and a roof/floor above (<= 4.5 m) in the same
 ## grid cell. Pure registry lookup: works headless without physics.
+# --- Oxygen tethers ---------------------------------------------------------------------------------
+
+## Air provider: inside the bubble of a tether that links back to the pod or a base.
+func is_tethered(pos: Vector3) -> bool:
+	_refresh_tethers()
+	return tethers.is_in_air(pos)
+
+
+func is_tether_active(entity_id: int) -> bool:
+	_refresh_tethers()
+	return tethers.is_active(entity_id)
+
+
+func _process(_delta: float) -> void:
+	if _tethers_dirty:
+		_refresh_tethers()
+
+
+func _refresh_tethers() -> void:
+	if not _tethers_dirty:
+		return
+	_tethers_dirty = false
+	tethers.tethers.clear()
+	tethers.anchors.clear()
+	for id: int in _pieces:
+		var e: Dictionary = _pieces[id]
+		var origin := (e["xform"] as Transform3D).origin
+		if e["piece"] == config.tether_piece_id:
+			tethers.tethers[id] = origin
+		elif config.tether_anchor_pieces.has(e["piece"]):
+			tethers.anchors.append(origin)
+	var env: Node = world.environment if world != null else null
+	tethers.pod_position = env.call("get_poi", "pod") if env != null and env.has_method("get_poi") else Vector3.INF
+	tethers.recompute()
+	for id: int in tethers.tethers:
+		var n := get_piece_node(id)
+		if n != null and n.has_method("set_active"):
+			n.call("set_active", tethers.is_active(id))
+	_draw_tether_lines()
+
+
+## Glowing lines from each linked tether's tip to what it links to (visual only, every peer).
+func _draw_tether_lines() -> void:
+	if DisplayServer.get_name() == "headless" or _container == null:
+		return
+	if _tether_lines == null:
+		_tether_lines = MeshInstance3D.new()
+		_tether_lines.name = "TetherLines"
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = config.tether_link_color
+		mat.emission_enabled = true
+		mat.emission = config.tether_link_color
+		_tether_lines.material_override = mat
+		_tether_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_tether_lines)
+	var mesh := ImmediateMesh.new()
+	if not tethers.links.is_empty():
+		mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+		var tip := Vector3.UP * config.tether_height
+		for id: int in tethers.links:
+			var a: Vector3 = tethers.tethers[id] + tip
+			var target: Vector3 = tethers.links[id]
+			var b := target + tip
+			_add_sagging_line(mesh, a, b)
+		mesh.surface_end()
+	_tether_lines.mesh = mesh
+
+
+func _add_sagging_line(mesh: ImmediateMesh, a: Vector3, b: Vector3) -> void:
+	var segments := config.tether_line_segments
+	var prev := a
+	for i in range(1, segments + 1):
+		var t := float(i) / float(segments)
+		var p := a.lerp(b, t)
+		p.y -= sin(t * PI) * config.tether_line_sag
+		mesh.surface_add_vertex(prev)
+		mesh.surface_add_vertex(p)
+		prev = p
+
+
 func is_enclosed(pos: Vector3) -> bool:
 	var ids: Array = _cells.get(_cell_of(pos), [])
 	var below := false
@@ -535,6 +623,8 @@ func _on_piece_ready(root: Node3D, id: int, piece_id: String, state: Dictionary)
 
 func _register(id: int, piece_id: String, xform: Transform3D, owner_key: String) -> void:
 	_pieces[id] = {"piece": piece_id, "xform": xform, "owner": owner_key}
+	if piece_id == config.tether_piece_id or config.tether_anchor_pieces.has(piece_id):
+		_tethers_dirty = true
 	var def := Content.get_build_piece(piece_id)
 	if def == null:
 		return
@@ -564,6 +654,8 @@ func _unregister(id: int) -> void:
 		list.erase(id)
 		if list.is_empty():
 			_cells.erase(cell)
+	if e["piece"] == config.tether_piece_id or config.tether_anchor_pieces.has(e["piece"]):
+		_tethers_dirty = true
 	_pieces.erase(id)
 	_pending_states.erase(id)
 	piece_removed.emit(id)

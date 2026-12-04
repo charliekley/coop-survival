@@ -23,6 +23,8 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] F gathers plants by hand; H breaks crash debris; both see nodes disappear (and respawn later)
 - [ ] Read the 3 data logs at the crash site (L opens the log reader)
 
+- [ ] Build menu → Oxygen Tether: chain 3–4 out from the pod; tips glow cyan, cables connect, HUD shows "Breathable air" near them; an unlinked tether stays red; removing a middle tether cuts air beyond it
+
 ## 3. Craft and scan
 - [ ] Craft rope → knife → pickaxe → builder (Tab → Crafting)
 - [ ] Mine rock and copper/iron ore with the pickaxe

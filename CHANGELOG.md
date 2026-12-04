@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Oxygen tethers (Astroneer-style): cheap `o2_tether` build piece (1 scrap, 1 fiber, unlocked from the start). Chain them out from the pod or a base; each linked tether lights up, draws a cable and keeps you breathing within 6 m. Base oxygen raised from 45 s to 60 s.
 - Integration: gameplay sounds via `WorldAudio` (footsteps, gather hits, pickups, crafting, building, scans, hurt, low-O2 beep); replicated flashlight (F); drop key (G); bot playthrough test (client gathers → crafts → scans → builds → powers an extractor→smelter→storage chain → host saves, restarts, client rejoins, all asserted); `tools/capture_gameplay.tscn` UI screenshots.
 - Steam integration (untested on real Steam): `Platform` init/identity/launch-arg join, `SteamTransport` (lobbies, relay peer, invites, lobby browser), lobby codes; fake-Steam unit tests.
 - Player & survival: SurvivalService (O2/hunger/thirst/health sim, death backpacks, respawn, saves), player stamina/crouch/head bob/footsteps/remote smoothing/held-item visuals.

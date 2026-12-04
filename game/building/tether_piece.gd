@@ -51,6 +51,9 @@ func _ready() -> void:
 	_light.omni_range = config.tether_light_range
 	_light.position.y = config.tether_height
 	add_child(_light)
+	var w := World.of(self)
+	if w != null and w.building != null and has_meta("entity_id"):
+		active = w.building.is_tether_active(int(get_meta("entity_id")))
 	set_active(active)
 
 

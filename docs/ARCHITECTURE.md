@@ -182,6 +182,10 @@ server `server_place(piece, xform, owner="", state={}) -> entity_id`, `server_re
 `get_piece_node(entity_id)`, `get_pieces()`, `snap_transform(piece, xform)`, client placement mode
 `begin_placement(piece)`, `cancel_placement()`, `is_placing()`; signals `piece_placed`, `piece_removed`.
 Registers air + shelter providers with the World (inside an enclosed base = breathable + sheltered).
+**Oxygen tethers** (`o2_tether` piece, `TetherNetwork`): a tether is active when it links (BFS, within
+`tether_link_range`) back to the escape pod (`tether_pod_link_range`) or a foundation; active tethers make air
+within `tether_air_radius`. Computed on every peer from the replicated piece registry (`is_tethered(pos)` is an
+air provider, `is_tether_active(id)`), so no extra replication; cables are drawn locally.
 **Piece entity contract** (used by machines): root gets metas `entity_id`, `piece_id`; optional methods
 `on_placed(world, entity_id)`, `serialize_entity() -> Dictionary`, `deserialize_entity(d)`, `on_removed()`.
 

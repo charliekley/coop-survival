@@ -18,3 +18,4 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Building (D): snap-grid piece scenes (foundation, floor, wall, door wall, ramp, roof), BuildService placement/deconstruct/refund, ghost placement mode, enclosed-hut air/shelter, replicated doors, save/load, tests.
 - GUT test suite with in-process host/client multiplayer harness; CI with headless tests and Windows export.
 - Docs: AGENTS, README, CONTRIBUTING, GDD, ARCHITECTURE, ROADMAP, STORY, PLAYTEST, ADRs 0001–0007.
+- UI/UX: shared dark-navy/teal theme, animated main menu (solo/host/join via Steam or direct IP, world select/new/delete, settings), HUD (stat bars, hotbar, prompts, clock, scan bar, toasts, damage vignette, death screen, F3 overlay) and modal screens (inventory + equipment + hand crafting, station crafting, build menu, research, logs, container, machine panel, pause) with generated item icons.

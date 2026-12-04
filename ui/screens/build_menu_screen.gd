@@ -73,6 +73,7 @@ func _make_card(def: BuildPieceDef, inv: Inventory) -> Control:
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"InnerPanel"
 	card.custom_minimum_size.x = CARD_WIDTH
+	card.tooltip_text = def.description
 	if not unlocked:
 		card.modulate = Color(1, 1, 1, 0.55)
 	var v := VBoxContainer.new()
@@ -97,6 +98,7 @@ func _make_card(def: BuildPieceDef, inv: Inventory) -> Control:
 	var btn := UiStyle.button("Build" if unlocked else "Locked", &"AccentButton")
 	btn.disabled = not unlocked
 	btn.focus_mode = Control.FOCUS_NONE
+	btn.tooltip_text = def.description
 	btn.pressed.connect(func() -> void: _pick(def.id))
 	v.add_child(btn)
 	return card

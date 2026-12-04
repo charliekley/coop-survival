@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "thruster_pack"
 display_name = "Thruster Pack"
+description = "Suit thrusters. Equip it, then hold Space in mid-air to fly up and over obstacles."
 category = 4
 color = Color(0.35, 0.8, 1, 1)
 max_stack = 1

@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Build menu: hover a card to see what the piece does. Every item and build piece now has a description (checked by a test).
 - Window Wall build piece (Survival Basics: 2 scrap, 2 resin): snaps and stacks like a wall, just as solid, with a tinted resin-glass window (`StructurePiece.Kind.WINDOW_WALL`).
 - Story: three new logs follow Chief Engineer Reyes's trail through the glow grove, the ore field and the crystal cave, rewarding exploration and pointing at the Signal Array (arc *Trail*).
 - Shift-click **Craft** to queue up to 5 at once (as many as your backpack and the queue allow).
@@ -50,6 +51,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - UI/UX: shared dark-navy/teal theme, animated main menu (solo/host/join via Steam or direct IP, world select/new/delete, settings), HUD (stat bars, hotbar, prompts, clock, scan bar, toasts, damage vignette, death screen, F3 overlay) and modal screens (inventory + equipment + hand crafting, station crafting, build menu, research, logs, container, machine panel, pause) with generated item icons.
 
 ### Fixed
+- Tests no longer leak ~320 objects at exit (the signal array test chained a property off a loaded temporary).
 - The Field of view slider in Settings now actually changes the camera (it was saved but never applied). New *Camera motion* toggle turns off head bob, the sprint FOV kick and the landing dip.
 - Fullscreen is restored on the next launch (it was saved but the game always opened windowed).
 - Creatures were silent: stalkers and wreck crawlers now growl when they charge, every creature makes a hit sound, drifters chirp now and then. The thruster pack has a looping roar (new synthesized `thruster_loop`).

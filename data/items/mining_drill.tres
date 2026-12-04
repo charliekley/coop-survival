@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "mining_drill"
 display_name = "Mining Drill"
+description = "Powered rock drill. Breaks rocks and ore in half the hits of a pickaxe."
 category = 2
 color = Color(0.95, 0.7, 0.2, 1)
 max_stack = 1

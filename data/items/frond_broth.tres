@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "frond_broth"
 display_name = "Frond Broth"
+description = "Mender frond simmered in water. Quenches thirst and leaves you well fed for a while."
 category = 3
 color = Color(0.45, 0.8, 0.6, 1)
 max_stack = 5

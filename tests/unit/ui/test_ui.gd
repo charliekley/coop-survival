@@ -91,6 +91,17 @@ func test_ui_requested_opens_screens_and_toasts() -> void:
 	assert_eq(ui.get_current_screen().screen_id, "crafting")
 
 
+func test_build_menu_cards_explain_pieces() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	host.world.request_ui("build_menu")
+	var tips: Array[String] = []
+	for n: Node in ui.get_current_screen().find_children("*", "PanelContainer", true, false):
+		tips.append((n as Control).tooltip_text)
+	assert_true(Content.get_build_piece("battery").description in tips, "hovering a card shows what it does")
+
+
 func test_hotbar_shows_item_after_give() -> void:
 	var r := await _make_ui()
 	var host: Session = r[0]

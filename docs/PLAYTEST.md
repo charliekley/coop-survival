@@ -33,7 +33,7 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 
 ## 4. Build a base
 - [ ] Place foundations (snap), walls, a door wall (door opens), floor, ramp, roof
-- [ ] Inside the closed base: oxygen refills (HUD shows "Breathable air · Sheltered")
+- [ ] Inside the closed base: oxygen refills (HUD shows "Breathable air | Sheltered")
 - [ ] Deconstruct a wall → materials refunded
 - [ ] Both see all pieces; F builds too
 

@@ -191,6 +191,7 @@ func _build_base(near: Vector3) -> Vector3:
 	_place("smelter", m + Vector3(6.5, 0, 0))
 	_place("storage_crate", m + Vector3(9.5, 0, 0))
 	_place("solar_panel", m + Vector3(6.5, 0, 3.5))
+	_place("battery", m + Vector3(9.5, 0, 3.5))
 	var hut := m + HUT_OFFSET
 	_place("foundation", hut)
 	_place("foundation", hut + Vector3(4, 0, 0))

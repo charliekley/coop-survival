@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "bp_power"
 display_name = "Power Systems"
-description = "Solar panels, biomass generators and power poles."
+description = "Solar panels, biomass generators, power poles, oxygenators and battery banks."
 unlocks_recipes = PackedStringArray()
 unlocks_build_pieces = PackedStringArray("solar_panel", "biomass_generator", "power_pole", "oxygenator", "battery")
 default_unlocked = false

@@ -23,7 +23,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 ### B — Inventory & gathering
 - [x] InventoryService: equip/unequip, drop, split, consume wiring, container distance checks
 - [x] GatherService: seeded node placement around POIs, visuals per node type, hits/drops/respawn
-- [ ] Tool rules (tool kind + tier), hit feedback
+- [x] Tool rules (tool kind + tier), hit feedback
 - [x] Tests: gather over network, respawn, saves
 
 ### C — Crafting, scanning, story
@@ -69,24 +69,28 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Install script + docs for the GodotSteam addon
 
 ### Lead — integration
-- [ ] Merge branches, wire UI ↔ services, fix regressions
-- [ ] Bot playthrough test: gather → craft → scan → build → power → produce → save → reload → assert
-- [ ] Screenshots under Xvfb (day/night)
+- [x] Merge branches, wire UI ↔ services, fix regressions
+- [x] Bot playthrough test: gather → craft → scan → build → power → produce → save → reload → assert (`tests/integration/test_bot_playthrough.gd`)
+- [x] Screenshots under Xvfb (day/night) (`tools/capture_screenshots.tscn`, `tools/capture_gameplay.tscn`)
 - [ ] CI green + Windows build artifact
 
 ## Vertical slice — definition of done
 - [ ] Open in Godot 4.7.2 on Windows, Play, new world, walk a good-looking alien biome with day/night
+      *(verified on Linux + Xvfb renders; needs a run on a Windows PC — PLAYTEST §0)*
 - [ ] Friend joins over **Steam** (invite or lobby code) from another network; Direct IP works with Steam off
-- [ ] Both players see each other (model + name tag), building, harvested nodes, machines, creatures in sync
-- [ ] Gather → craft basic tools → craft O2 tank/consumables; survival stats matter; death drops a recoverable backpack
-- [ ] Scan ≥3 things to unlock ≥3 blueprints; research UI shows locked items and how to get them
-- [ ] Build a small base (foundation, walls, floor, ramp, door, roof); the base provides oxygen/shelter
-- [ ] Power + one automated chain keeps running while players are away (within the loaded world)
-- [ ] One hostile creature at night that players can fight off or avoid
-- [ ] 2–3 data logs at the crash site start the story
-- [ ] Host saves; quit; reload; friend rejoins with inventory, position and unlocks restored, and the whole world
+      *(Direct IP verified with two processes; Steam code is tested against a fake only — PLAYTEST §1, ADR 0002)*
+- [x] Both players see each other (model + name tag), building, harvested nodes, machines, creatures in sync
+- [x] Gather → craft basic tools → craft O2 tank/consumables; survival stats matter; death drops a recoverable backpack
+- [x] Scan ≥3 things to unlock ≥3 blueprints; research UI shows locked items and how to get them
+- [x] Build a small base (foundation, walls, floor, ramp, door, roof); the base provides oxygen/shelter
+- [x] Power + one automated chain keeps running while players are away (within the loaded world)
+- [x] One hostile creature at night that players can fight off or avoid
+- [x] 2–3 data logs at the crash site start the story
+- [x] Host saves; quit; reload; friend rejoins with inventory, position and unlocks restored, and the whole world
 - [ ] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
-- [ ] All docs exist and are accurate
+- [x] All docs exist and are accurate
+
+Automated evidence: 194 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
 
 ## Later (proposed)
 - Second biome + vehicles; deeper logistics (conveyors, sorting); deformable terrain (ADR 0006);

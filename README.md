@@ -50,7 +50,12 @@ blueprints, build a base, power it, automate production, and survive the night, 
 2. Host: main menu → **Host (Steam)** → choose or create a world. The pause menu shows a **lobby code**
    and an **Invite friends** button (opens the Steam overlay; Shift+Tab also works).
 3. Friend: accept the Steam invite (or right-click the host in the Steam friends list → **Join Game**),
-   or main menu → **Join by code** → paste the lobby code.
+   or main menu → **Join by code (Steam)** → paste the lobby code (looks like `LF-7K2Q9XD-4`; dashes
+   and letter case don't matter).
+4. You need **two different Steam accounts** on two PCs, and you must be Steam friends (lobbies are
+   friends-only). One account can't be in its own lobby twice.
+5. Steam traffic goes through Valve's relay: no port forwarding. If the host quits, everyone is
+   disconnected; the world stays on the host's PC.
 
 ### Direct IP (same house / LAN / testing)
 - Host: **Host (Direct IP)**. The pause menu shows your LAN address (port **24565**, UDP).
@@ -82,7 +87,8 @@ Development uses Valve's public test **App ID 480** ("Spacewar"). In Steam the g
      `tools/install_godotsteam.sh` on Linux).
 2. Create `steam_appid.txt` containing `480` next to `project.godot` (for editor runs) and next to
    `Landfall.exe` (for exported builds). It's git-ignored; the CI zip already includes it.
-3. Run with Steam open. The main menu shows "Steam: connected as <name>" when it works.
+3. Run with Steam open. The main menu shows "Steam: connected" when it works.
+
 
 ## Run the tests
 

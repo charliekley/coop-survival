@@ -155,7 +155,8 @@ Client: `request_move(from_id, from_slot, to_id, to_slot, count=-1)`, `request_o
 `Inventory` (core): `add/remove/remove_all/has_items/count_of/space_for/can_add_all/to_counts/to_data/load_data`.
 
 ### Gathering — `world.gathering: GatherService` (B)
-`request_hit(node_id, item_id)`, `is_node_alive(id)`, `get_node_def(id)`, `get_node_ids()`,
+`request_hit(node_id, item_id)` (server validates distance, tool kind/tier and `min_hit_interval_s`),
+`auto_tick` (tests), `is_node_alive(id)`, `get_node_def(id)`, `get_node_ids()`,
 `get_node_position(id)`; signals `node_state_changed(id, alive)`, `harvested(key, id, drops)`.
 
 ### Unlocks / scanning — `world.unlocks: UnlockService` (C)
@@ -166,9 +167,10 @@ client `request_scan(scannable_id, instance_key)`; signals `unlocks_changed(key)
 `Scannable` node (core): `scannable_id`, `instance_key` (unique per placed instance).
 
 ### Crafting — `world.crafting: CraftingService` (C)
-`request_craft(recipe_id, station_entity_id=0)`, `check_craft(key, recipe, station) -> reason`,
-`get_available_recipes(key, station)`, server `server_craft(key, recipe, station) -> reason`;
-signals `craft_started/finished/failed`.
+`request_craft(recipe_id, station_entity_id=0, count=1)`, `check_craft(key, recipe, station) -> reason`,
+`get_available_recipes(key, station)`, `get_queue(key)`; server `server_enqueue(key, recipe, station) -> reason`
+(takes the inputs now, delivers after `craft_time`), `server_craft(key, recipe, station) -> reason` (instant);
+signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved. Tunables: `CraftingConfig`.
 
 ### Story — `world.story: StoryService` (C)
 `has_log(key, log)`, `get_collected_logs(key)`, `request_collect_log(log)`, `server_grant_log(key, log)`;
@@ -184,14 +186,19 @@ Registers air + shelter providers with the World (inside an enclosed base = brea
 `on_placed(world, entity_id)`, `serialize_entity() -> Dictionary`, `deserialize_entity(d)`, `on_removed()`.
 
 ### Power & machines — `world.power: PowerService` (E)
-`register_machine(m)`, `unregister_machine(m)`, `get_machines()`, `is_powered(m)`, `get_network_stats(m)`;
+`register_machine(m)`, `unregister_machine(m)`, `get_machines()`, `get_machine(entity_id)`, `is_powered(m)`,
+`get_network_stats(m)`, `get_network_machines(m)`, `auto_tick` + `tick(delta)` (tests drive time with `PowerTestHelper.advance`);
 signal `networks_changed`. `Machine` base (extends StaticBody3D): `machine_def`, `entity_id`, `powered`,
-`progress`, `status_text`, `machine_tick(delta)` (server), `get_input_inventory_id()`, `get_output_inventory_id()`.
+`progress`, `status_text`, `machine_tick(delta)` (server), `get_input_inventory_id()`, `get_output_inventory_id()`,
+`get_info()` (UI). Output is pushed automatically into the next machine/storage within link range; state
+(powered/progress/status) reaches clients through a per-machine `StateSync` MultiplayerSynchronizer.
 Machines tick on the server every physics frame while the world runs, regardless of player distance.
 
 ### Creatures — `world.creatures: CreatureService` (G)
 `request_attack(entity_id, item_id)`, server `server_damage(entity_id, amount, source_key)`,
-`server_spawn(creature_id, pos) -> entity_id`, `get_creature_nodes()`; signal `creature_died`.
+`server_spawn(creature_id, pos) -> entity_id`, `server_remove(id)`, `get_creature(id)`, `get_creature_nodes()`,
+`ai_enabled` (tests/bots); signals `creature_died(id, creature)`, `creature_attacked(id, key, amount)` (server).
+Drifters (passive grazers) persist; stalkers spawn at night from the director and are not saved.
 Creatures damage players with `world.survival.server_damage(key, amount, "creature")`.
 
 ### Survival — `world.survival: SurvivalService` (A)
@@ -213,7 +220,16 @@ signals `phase_changed(is_night)`, `day_changed(day)`.
 
 ### Environment — `world.environment: GameEnvironment` (F)
 `build(seed)`, `get_height(x, z)`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,
-`ore_field`, `cave`, `artifact`), `get_poi_names()`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `get_world_size()`.
+`ore_field`, `cave`, `artifact`), `get_poi_names()`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `get_world_size()`,
+`apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
+Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.
+
+### Audio (F + lead)
+`Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in
+`assets/audio/sound_library.tres` (no-op headless). `AudioDirector` (in the environment) runs day/night ambience.
+`WorldAudio` (child of every World) turns service signals into local sounds: footsteps, gather hits, pickups,
+crafting, building, scans, hurt and the low-oxygen beep. New sounds: add a `SoundDef` to the library, then
+either call `Sfx` from presentation code or add a handler in `WorldAudio`. Never play sounds from server logic.
 
 ### World helpers
 `World.of(node)`, `request_ui(kind, data)` + signal `ui_requested(kind, data)` (local only: gameplay asks
@@ -233,6 +249,12 @@ ray (mask: world, structure, interactable, creature) and calls these.
 `TransportFactory.create("offline"|"enet"|"steam")` (null when Steam is unavailable).
 `Session`: `start_solo/start_host/start_client/shutdown`, `players`, `get_player(_by_key)`, signals
 `connected`, `connection_failed(reason)`, `disconnected(reason)`, `player_joined/left(info)`.
+`SteamTransport` (I): hosts a friends-only Steam lobby tagged with `SteamConstants` metadata (game + protocol),
+connects through `SteamMultiplayerPeer`; `get_join_info()` is a lobby code (`LobbyCode.encode/parse`, `LF-XXXXXXX-C`),
+`invite_friends()` opens the overlay, `find_lobbies()` lists friends' lobbies. `Platform` (autoload) initialises
+Steam if the GodotSteam addon is present (duck-typed: `Engine.get_singleton("Steam")`), supplies identity
+(`steam:<id>` or `local:<uuid>`), and emits `lobby_join_requested(lobby_id)` for overlay joins and
+`+connect_lobby`. Tests use `FakeSteam`; see ADR 0002.
 
 ## Physics layers
 

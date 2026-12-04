@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Integration: gameplay sounds via `WorldAudio` (footsteps, gather hits, pickups, crafting, building, scans, hurt, low-O2 beep); replicated flashlight (F); drop key (G); bot playthrough test (client gathers → crafts → scans → builds → powers an extractor→smelter→storage chain → host saves, restarts, client rejoins, all asserted); `tools/capture_gameplay.tscn` UI screenshots.
 - Steam integration (untested on real Steam): `Platform` init/identity/launch-arg join, `SteamTransport` (lobbies, relay peer, invites, lobby browser), lobby codes; fake-Steam unit tests.
 - Player & survival: SurvivalService (O2/hunger/thirst/health sim, death backpacks, respawn, saves), player stamina/crouch/head bob/footsteps/remote smoothing/held-item visuals.
 - Inventory & gathering: equip/unequip, drop/pickup entities, split, quick-move, container reach checks, overflow drops; seeded resource node placement (~320 nodes) with procedural visuals, tool/tier rules, respawn and saves.

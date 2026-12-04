@@ -7,7 +7,7 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 
 ## 0. Setup
 - [ ] Both have Steam running and logged in; both have `steam_appid.txt` (480) next to the exe/project
-- [ ] Main menu shows "Steam: connected as <name>" on both
+- [ ] Main menu shows "Steam: connected" on both (needs two different Steam accounts)
 - [ ] Graphics preset set (Settings → Graphics); FPS acceptable on both PCs (F3 shows debug)
 
 ## 1. Connect
@@ -33,7 +33,7 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 
 ## 4. Build a base
 - [ ] Place foundations (snap), walls, a door wall (door opens), floor, ramp, roof
-- [ ] Inside the closed base: oxygen refills ("Sheltered" shown)
+- [ ] Inside the closed base: oxygen refills (HUD shows "Breathable air · Sheltered")
 - [ ] Deconstruct a wall → materials refunded
 - [ ] Both see all pieces; F builds too
 
@@ -54,6 +54,10 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] H: Host (Steam) → Load "playtest1"; F rejoins
 - [ ] F's inventory, position, stats and unlocks restored; base, machines (with contents), time of day restored
 
-## 8. Fallback
+## 8. Feel and sound
+- [ ] Footsteps, gather hits, craft/build/scan sounds, hurt and low-O2 beep are audible; volume sliders work
+- [ ] F (flashlight) works at night and the other player sees your beam
+
+## 9. Fallback
 - [ ] Close Steam; start the game: menu says Steam unavailable; Solo and Direct IP still work
 - [ ] LAN only: Host (Direct IP) and Join (Direct IP) on the same network

@@ -15,6 +15,11 @@ const LIBRARY_PATH: String = "res://assets/audio/sound_library.tres"
 static var _library: SoundLibrary
 
 
+## Releases the cached sound table (App calls this at exit).
+static func clear_cache() -> void:
+	_library = null
+
+
 static func get_library() -> SoundLibrary:
 	if _library == null:
 		_library = load(LIBRARY_PATH) as SoundLibrary

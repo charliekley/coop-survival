@@ -17,6 +17,8 @@ signal session_ended(reason: String)
 
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const GAME_UI_SCENE := "res://ui/game_ui.tscn"
+const STATIC_CACHE_SCRIPTS: Array[String] = ["res://ui/item_icons.gd", "res://ui/ui_style.gd",
+	"res://game/environment/audio/sfx.gd"]
 
 var session: Session
 var main_root: Node
@@ -29,6 +31,15 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	_args = parse_args(OS.get_cmdline_user_args() + OS.get_cmdline_args())
 	Platform.lobby_join_requested.connect(func(lobby_id: int) -> void: join("steam", str(lobby_id)))
+
+
+func _exit_tree() -> void:
+	# Static caches outlive the scene tree; release them so exit is leak-free. Loaded by path because
+	# autoloads compile before (and must not depend on) game/UI classes.
+	for path: String in STATIC_CACHE_SCRIPTS:
+		var script := load(path) as Script
+		if script != null and script.has_method("clear_cache"):
+			script.call("clear_cache")
 
 
 func _notification(what: int) -> void:

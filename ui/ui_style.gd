@@ -32,6 +32,11 @@ const VARIATION_SMALL := &"SmallLabel"
 static var _theme: Theme
 
 
+## Releases the cached theme (App calls this at exit).
+static func clear_cache() -> void:
+	_theme = null
+
+
 static func get_theme() -> Theme:
 	if _theme == null:
 		_theme = load(THEME_PATH) as Theme

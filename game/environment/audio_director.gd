@@ -28,6 +28,14 @@ func _ready() -> void:
 	_night.play()
 
 
+func _exit_tree() -> void:
+	# Stop the loops before the AudioServer shuts down, or their playbacks are reported as leaked at exit.
+	for p: AudioStreamPlayer in [_day, _night]:
+		if p != null:
+			p.stop()
+			p.stream = null
+
+
 ## Call whenever the phase is known (also at startup with `instant`).
 func set_night(night: bool, instant: bool = false) -> void:
 	if _day == null:

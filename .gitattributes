@@ -40,3 +40,4 @@ docs/screenshots/*.png filter=lfs diff=lfs merge=lfs -text
 # Third-party addon kept as plain text/binary as shipped.
 addons/gut/** -filter -diff -merge
 addons/gut/**/*.gd text eol=lf
+CHANGELOG.md merge=union

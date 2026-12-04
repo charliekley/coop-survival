@@ -14,11 +14,11 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 ## Milestone 1 — Vertical slice
 
 ### A — Player & survival
-- [ ] First-person feel: head bob, sprint stamina, crouch, footstep hooks, smoothed remote players
-- [ ] Hotbar selection drives `held_item_id`; tool use repeat; held item visual
-- [ ] SurvivalService: O2/hunger/thirst/health simulation, breathable zones, consumables
-- [ ] Death → backpack container at death spot (recoverable by anyone) → respawn at pod
-- [ ] Tests: stat drain, O2 refill in pod air, death/backpack/respawn over the network
+- [x] First-person feel: head bob, sprint stamina, crouch, footstep hooks, smoothed remote players
+- [x] Hotbar selection drives `held_item_id`; tool use repeat; held item visual
+- [x] SurvivalService: O2/hunger/thirst/health simulation, breathable zones, consumables
+- [x] Death → backpack container at death spot (recoverable by anyone) → respawn at pod
+- [x] Tests: stat drain, O2 refill in pod air, death/backpack/respawn over the network
 
 ### B — Inventory & gathering
 - [ ] InventoryService: equip/unequip, drop, split, consume wiring, container distance checks

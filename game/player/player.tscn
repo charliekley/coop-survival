@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://game/player/player.gd" id="1_player"]
 
@@ -25,6 +25,14 @@ emission = Color(0.1, 0.5, 0.6, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_visor"]
 material = SubResource("Mat_visor")
 size = Vector3(0.5, 0.22, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_pack"]
+albedo_color = Color(0.3, 0.32, 0.36, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_pack"]
+material = SubResource("Mat_pack")
+size = Vector3(0.5, 0.65, 0.25)
 
 [sub_resource type="SceneReplicationConfig" id="Repl_player"]
 properties/0/path = NodePath(".:position")
@@ -59,6 +67,23 @@ mesh = SubResource("CapsuleMesh_body")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -0.3)
 mesh = SubResource("BoxMesh_visor")
 
+[node name="Backpack" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0.38)
+mesh = SubResource("BoxMesh_pack")
+
+[node name="Hand" type="Node3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 1.05, -0.35)
+
+[node name="NameTag" type="Label3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+billboard = 1
+no_depth_test = true
+fixed_size = true
+pixel_size = 0.0008
+font_size = 28
+outline_size = 8
+text = "Player"
+
 [node name="Head" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 
@@ -71,16 +96,6 @@ far = 2000.0
 target_position = Vector3(0, 0, -6)
 collision_mask = 29
 collide_with_areas = true
-
-[node name="NameTag" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
-billboard = 1
-no_depth_test = true
-fixed_size = true
-pixel_size = 0.0008
-font_size = 28
-outline_size = 8
-text = "Player"
 
 [node name="Sync" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("Repl_player")

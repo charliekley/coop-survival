@@ -27,7 +27,9 @@ func test_alien_alloy_blueprint_unlocks_the_finale() -> void:
 	assert_true(bp.unlocks_recipes.has("alien_alloy"))
 	assert_true(bp.unlocks_build_pieces.has("signal_array"))
 	assert_eq(Content.get_build_piece("signal_array").requires_blueprint, "bp_alien_alloy")
-	var final := ObjectiveList.load_default().objectives.back() as ObjectiveDef
+	# Keep the list in a local: chaining `.objectives` off the loaded temporary leaks scripts at exit.
+	var list := ObjectiveList.load_default()
+	var final: ObjectiveDef = list.objectives.back()
 	assert_eq(final.target, ENDING_LOG, "the last objective is the finale")
 	assert_true(Content.get_log(ENDING_LOG).auto_open)
 

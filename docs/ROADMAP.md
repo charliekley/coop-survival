@@ -27,10 +27,10 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [ ] Tests: gather over network, respawn, saves
 
 ### C — Crafting, scanning, story
-- [ ] CraftingService: hand + fabricator crafting with craft time, validation
-- [ ] Scanner tool behaviour + Scannable instances in the crash site (fabricator, tank fragments, solar wreck, extractor fragments) and artifact
-- [ ] StoryService: log pickups at POIs, collection, per-player saved logs
-- [ ] Tests: unlock by scanning, craft gated by blueprint, logs persist
+- [x] CraftingService: hand + fabricator crafting with craft time, validation
+- [x] Scanner tool behaviour + Scannable instances in the crash site (fabricator, tank fragments, solar wreck, extractor fragments) and artifact
+- [x] StoryService: log pickups at POIs, collection, per-player saved logs
+- [x] Tests: unlock by scanning, craft gated by blueprint, logs persist
 
 ### D — Building
 - [ ] Piece scenes (foundation, floor, wall, door wall, ramp, roof, storage crate shell) in stylized placeholder style

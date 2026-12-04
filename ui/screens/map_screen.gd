@@ -26,7 +26,8 @@ func _build_body(body: VBoxContainer) -> void:
 	row.add_child(legend)
 	legend.add_child(UiStyle.label("North is up. Wheel: zoom   Drag: pan", UiStyle.VARIATION_DIM))
 	for entry: Array in [["Escape pod (air)", Compass.POD_COLOR], ["Distress signal", PoiBuilder.DISTRESS_COLOR],
-			["Your structures", WorldMap.STRUCTURE_COLOR], ["Death backpack", Compass.BACKPACK_COLOR]]:
+			["Your structures", WorldMap.STRUCTURE_COLOR], ["Death backpack", Compass.BACKPACK_COLOR],
+			["Current objective", Compass.OBJECTIVE_COLOR]]:
 		var l := UiStyle.label("■  " + str(entry[0]))
 		l.add_theme_color_override(&"font_color", entry[1])
 		legend.add_child(l)
@@ -37,6 +38,9 @@ func _build_body(body: VBoxContainer) -> void:
 
 func _on_open(_data: Dictionary) -> void:
 	_map.player_key = get_local_key()
+	var list := ObjectiveList.load_default()
+	var idx := list.current_index(world, _map.player_key) if world != null else list.objectives.size()
+	_map.objective_poi = list.objectives[idx].poi if idx < list.objectives.size() else ""
 	if not _map.is_baked():
 		_map.bake()
 		_map.reset_view()

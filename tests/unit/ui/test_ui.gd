@@ -282,3 +282,6 @@ func test_compass_points_at_the_current_objective() -> void:
 	assert_eq(hud.get_compass().objective_poi, "ore_field")
 	assert_eq(hud.get_compass().objective_label, "Ore field")
 	assert_true(host.world.environment.get_poi_names().has("ore_field"))
+	ui.open_screen("map")
+	await wait_process_frames(2)
+	assert_eq((ui.get_screen("map") as MapScreen).get_map().objective_poi, "ore_field", "map rings it too")

@@ -19,9 +19,12 @@ const POI_LABELS: Dictionary = {
 	"cave": "Crystal cave", "artifact": "Standing stones", "aft_section": "Aft section",
 }
 const FONT_SIZE := 13
+const OBJECTIVE_RING := 9.0
 
 var world: World
 var player_key: String = ""
+## POI of the current objective ("" = none): drawn with a gold ring.
+var objective_poi: String = ""
 var _tex: ImageTexture
 var _font: Font
 ## Visible window: centre (world x, z) and width in meters.
@@ -161,6 +164,9 @@ func _draw() -> void:
 		if env.get_poi_names().has(poi):
 			var p := world_to_map(env.get_poi(poi))
 			var color := Compass.POD_COLOR if poi == "pod" else (PoiBuilder.DISTRESS_COLOR if poi == "aft_section" else UiStyle.COLOR_TEXT)
+			if poi == objective_poi:
+				color = Compass.OBJECTIVE_COLOR
+				draw_arc(p, OBJECTIVE_RING, 0.0, TAU, 24, color, 2.0)
 			draw_circle(p, 4.0, color)
 			_label(str(POI_LABELS[poi]), p + Vector2(7, 4), color)
 	if world.survival != null:

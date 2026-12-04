@@ -51,10 +51,10 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [ ] Screenshot tool (day/night) for docs/screenshots
 
 ### G — Creatures
-- [ ] Passive grazer (day): wander, flee, drops
-- [ ] Night predator: spawns at night, hunts nearest player, avoids shelter, attacks, can be killed
-- [ ] Server AI, synced movement, save/restore
-- [ ] Tests: predator spawns at night and damages a player; killing drops loot
+- [x] Passive grazer (day): wander, flee, drops
+- [x] Night predator: spawns at night, hunts nearest player, avoids shelter, attacks, can be killed
+- [x] Server AI, synced movement, save/restore
+- [x] Tests: predator spawns at night and damages a player; killing drops loot
 
 ### H — UI/UX
 - [ ] Main menu: Solo / Host (Steam) / Join (invite/code) / Direct IP / Load-New world / Settings / Quit

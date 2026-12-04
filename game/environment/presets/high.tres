@@ -17,6 +17,7 @@ sdfgi = true
 sdfgi_cascades = 4
 volumetric_fog = true
 volumetric_fog_length = 100
+particle_density = 1.0
 flora_density = 1.0
 flora_visibility = 1.5
 terrain_lod_distance = 200

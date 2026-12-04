@@ -45,6 +45,7 @@ var _terrain: TerrainBuilder
 var _flora: FloraScatter
 var _sky: SkyDirector
 var _dust: StormDust
+var _particle_density: float = 1.0
 var _audio: AudioDirector
 
 @onready var sun: DirectionalLight3D = $Sun
@@ -220,7 +221,7 @@ func set_storm(amount: float, color: Color, fog_density: float) -> void:
 		_dust = StormDust.new()
 		add_child(_dust)
 	if _dust != null:
-		_dust.set_amount_fraction(amount)
+		_dust.set_amount_fraction(amount * _particle_density)
 	if _audio != null:
 		_audio.set_storm(amount)
 
@@ -237,6 +238,9 @@ func apply_graphics_preset(preset: String) -> void:
 		_flora.set_quality(data.flora_density, data.flora_visibility)
 	if _terrain != null:
 		_terrain.set_lod_distance(data.terrain_lod_distance)
+	_particle_density = data.particle_density
+	if _dust != null:
+		_dust.set_amount_fraction(storm_amount * _particle_density)
 
 
 func _on_setting_changed(key: String, value: Variant) -> void:

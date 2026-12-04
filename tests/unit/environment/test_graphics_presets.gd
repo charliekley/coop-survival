@@ -24,6 +24,7 @@ func test_low_is_cheaper_than_high() -> void:
 	assert_false(low.sdfgi, "low: no SDFGI")
 	assert_true(high.sdfgi, "high: SDFGI")
 	assert_lt(low.flora_density, high.flora_density)
+	assert_lt(low.particle_density, high.particle_density, "fewer storm particles on Low")
 	assert_lt(low.shadow_max_distance, high.shadow_max_distance)
 	assert_lt(low.scaling_scale, 1.0, "low upscales")
 

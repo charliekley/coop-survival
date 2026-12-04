@@ -22,6 +22,8 @@ extends Resource
 @export_group("World detail")
 ## Multiplier on every flora density (0..1).
 @export_range(0.0, 1.0, 0.05) var flora_density: float = 0.7
+## Fraction of weather particles (storm dust) to draw.
+@export_range(0.0, 1.0, 0.05) var particle_density: float = 1.0
 ## Multiplier on flora visibility ranges.
 @export var flora_visibility: float = 1.0
 @export var terrain_lod_distance: float = 140.0

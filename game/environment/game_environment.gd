@@ -44,6 +44,7 @@ var _mats: EnvMaterials
 var _terrain: TerrainBuilder
 var _flora: FloraScatter
 var _sky: SkyDirector
+var _dust: StormDust
 var _audio: AudioDirector
 
 @onready var sun: DirectionalLight3D = $Sun
@@ -215,6 +216,11 @@ func set_storm(amount: float, color: Color, fog_density: float) -> void:
 	storm_amount = amount
 	if _sky != null:
 		_sky.set_storm(amount, color, fog_density)
+	if _dust == null and amount > 0.0:
+		_dust = StormDust.new()
+		add_child(_dust)
+	if _dust != null:
+		_dust.set_amount_fraction(amount)
 
 
 ## Applies "low" | "medium" | "high" to the viewport, environment, shadows, flora and terrain LOD.

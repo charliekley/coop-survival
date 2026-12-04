@@ -13,4 +13,4 @@ requires_blueprint = "bp_survival_basics"
 machine_id = ""
 build_category = "structure"
 max_health = 200.0
-scene_path = ""
+scene_path = "res://assets/models/building/roof.tscn"

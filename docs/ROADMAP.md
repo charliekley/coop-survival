@@ -33,10 +33,10 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests: unlock by scanning, craft gated by blueprint, logs persist
 
 ### D — Building
-- [ ] Piece scenes (foundation, floor, wall, door wall, ramp, roof, storage crate shell) in stylized placeholder style
-- [ ] Placement mode: ghost, snapping (grid floor/wall/free), rotate, validity color, place/deconstruct with refund
-- [ ] Shelter/air provider (enclosed base is breathable), door open/close synced
-- [ ] Tests: place/remove over network, refund, save/load pieces + entity state
+- [x] Piece scenes (foundation, floor, wall, door wall, ramp, roof, storage crate shell) in stylized placeholder style
+- [x] Placement mode: ghost, snapping (grid floor/wall/free), rotate, validity color, place/deconstruct with refund
+- [x] Shelter/air provider (enclosed base is breathable), door open/close synced
+- [x] Tests: place/remove over network, refund, save/load pieces + entity state
 
 ### E — Power & automation
 - [ ] Machine scenes: fabricator, storage crate, solar panel, biomass generator, power pole, oxygenator, auto-extractor, smelter

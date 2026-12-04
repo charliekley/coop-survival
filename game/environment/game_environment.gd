@@ -1,85 +1,125 @@
 class_name GameEnvironment
 extends Node3D
-## Terrain, sky, lighting and points of interest for the world. Built deterministically from the
+## Terrain, sky, lighting, audio and points of interest for the world. Built deterministically from the
 ## world seed on every peer (visuals + collision are local; gameplay state is not stored here).
 ## OWNER: agent F (world/environment).
 ##
 ## CONTRACT (other systems rely on these):
-##   build(seed)                       - generate terrain/flora. Called once by World.configure().
-##   get_height(x, z) -> float         - terrain height (meters) at world x/z.
-##   get_spawn_point() -> Vector3      - default player spawn (near the crash site).
+##   build(seed)                       - generate terrain/collision/POIs/flora. Called once by World.configure().
+##   get_height(x, z) -> float         - terrain height (meters) at world x/z. Pure function of the seed.
+##   get_spawn_point() -> Vector3      - default player spawn (just outside the escape pod hatch).
 ##   get_poi(name) -> Vector3          - named points of interest: "crash_site", "pod", "cave",
 ##                                       "artifact", "ore_field", "grove". Unknown -> crash site.
 ##   get_poi_names() -> PackedStringArray
 ##   set_time_of_day(t: float)         - 0..1 (0 = midnight, 0.5 = noon), driven by TimeService.
 ##   is_in_pod_air(pos) -> bool        - the crashed escape pod is a breathable safe zone.
 ##   get_world_size() -> float         - playable square side length in meters.
+## Collision (terrain, wreck, pod, cave, standing stones, boulders) is on physics layer 1, also headless.
+## Everything visual (meshes, flora, sky shader work, audio) is skipped when the display server is headless.
 
 signal built
 
-## Playable area side length in meters (centered on origin).
-@export var world_size: float = 640.0
-## Heightmap sample spacing in meters.
-@export var cell_size: float = 2.0
-@export var height_scale: float = 18.0
+@export var config: EnvironmentConfig
+@export var sky_config: SkyConfig
 
 var world_seed: int = 0
 var time_of_day: float = 0.3
+var world_size: float:
+	get:
+		return config.world_size if config != null else 0.0
+
 var _noise: FastNoiseLite
 var _detail: FastNoiseLite
 var _pois: Dictionary = {}
+var _pads: Array[Vector4] = []
+var _pad_heights: PackedFloat32Array = PackedFloat32Array()
+var _paths: Array[Vector4] = []
+var _exclusions: Array[Vector3] = []
 var _built: bool = false
+var _generated: Node3D
+var _mats: EnvMaterials
+var _terrain: TerrainBuilder
+var _flora: FloraScatter
+var _sky: SkyDirector
+var _audio: AudioDirector
 
 @onready var sun: DirectionalLight3D = $Sun
+@onready var moon: DirectionalLight3D = $Moon
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 
 
+func _ready() -> void:
+	_ensure_config()
+	_sky = SkyDirector.new()
+	_sky.name = "SkyDirector"
+	add_child(_sky)
+	_sky.setup(sky_config, sun, moon, world_env)
+	if not Settings.changed.is_connected(_on_setting_changed):
+		Settings.changed.connect(_on_setting_changed)
+
+
+func _exit_tree() -> void:
+	if Settings.changed.is_connected(_on_setting_changed):
+		Settings.changed.disconnect(_on_setting_changed)
+
+
+func _ensure_config() -> void:
+	if config == null:
+		config = load("res://game/environment/environment_config.tres") as EnvironmentConfig
+	if sky_config == null:
+		sky_config = load("res://game/environment/sky_config.tres") as SkyConfig
+
+
 func build(p_seed: int) -> void:
+	_ensure_config()
 	world_seed = p_seed
-	_noise = FastNoiseLite.new()
-	_noise.seed = p_seed
-	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_noise.frequency = 0.004
-	_noise.fractal_octaves = 4
-	_detail = FastNoiseLite.new()
-	_detail.seed = p_seed + 7
-	_detail.frequency = 0.03
-	var rng := RandomNumberGenerator.new()
-	rng.seed = p_seed
-	_pois = {
-		"crash_site": Vector3(0, 0, 0),
-		"pod": Vector3(6, 0, 4),
-		"grove": Vector3(rng.randf_range(-120, -60), 0, rng.randf_range(40, 110)),
-		"ore_field": Vector3(rng.randf_range(60, 140), 0, rng.randf_range(-120, -50)),
-		"cave": Vector3(rng.randf_range(-180, -120), 0, rng.randf_range(-160, -100)),
-		"artifact": Vector3(rng.randf_range(120, 200), 0, rng.randf_range(80, 160)),
-	}
-	for k: String in _pois:
-		var p: Vector3 = _pois[k]
-		_pois[k] = Vector3(p.x, get_height(p.x, p.z), p.z)
-	_build_terrain()
+	_clear_generated()
+	_setup_noise()
+	_place_pois()
+	_generated = Node3D.new()
+	_generated.name = "Generated"
+	add_child(_generated)
+	var visual := not _is_headless()
+	_mats = EnvMaterials.new(p_seed, config.flora) if visual else null
+	_terrain = TerrainBuilder.new()
+	_terrain.build(self, _generated, _mats.terrain if visual else null)
+	PoiBuilder.new().build(self, _generated, _mats)
+	if visual:
+		_flora = FloraScatter.new()
+		_flora.build(self, _generated, _mats)
+		if _audio == null:
+			_audio = AudioDirector.new()
+			_audio.name = "AudioDirector"
+			add_child(_audio)
+		apply_graphics_preset(str(Settings.get_value("graphics_preset", GraphicsPresets.DEFAULT_PRESET)))
 	_built = true
 	set_time_of_day(time_of_day)
 	built.emit()
 
 
-## Flatten around the crash site so building is easy there.
+# --- Queries (contract) ---------------------------------------------------------------------------
+
 func get_height(x: float, z: float) -> float:
 	if _noise == null:
 		return 0.0
-	var h := _noise.get_noise_2d(x, z) * height_scale + _detail.get_noise_2d(x, z) * 1.2
-	var d := Vector2(x, z).length()
-	var flat := clampf((d - 25.0) / 40.0, 0.0, 1.0)
-	h = lerpf(0.5, h, flat)
-	# Raise the rim so players stay inside the playable square.
-	var edge := maxf(absf(x), absf(z)) - (world_size * 0.5 - 40.0)
+	var h := _raw_height(x, z)
+	for i in _pads.size():
+		var pad := _pads[i]
+		var d := Vector2(x - pad.x, z - pad.y).length()
+		var w := 1.0 - smoothstep(pad.z, pad.z + pad.w, d)
+		if w > 0.0:
+			h = lerpf(h, _pad_heights[i], w)
+	var edge := maxf(absf(x), absf(z)) - (config.world_size * 0.5 - config.rim_margin)
 	if edge > 0.0:
-		h += edge * edge * 0.05
+		h += edge * edge * config.rim_strength
 	return h
 
 
 func get_spawn_point() -> Vector3:
-	var p: Vector3 = _pois.get("pod", Vector3.ZERO) + Vector3(2, 0, 2)
+	var pod: Vector3 = _pois.get("pod", Vector3.ZERO)
+	var crash: Vector3 = _pois.get("crash_site", Vector3.ZERO)
+	var toward := Vector2(crash.x - pod.x, crash.z - pod.z).normalized()
+	var p := pod + Vector3(toward.x, 0.0, toward.y) * 2.4
 	return Vector3(p.x, get_height(p.x, p.z) + 1.0, p.z)
 
 
@@ -92,77 +132,146 @@ func get_poi_names() -> PackedStringArray:
 
 
 func get_world_size() -> float:
-	return world_size
+	return config.world_size
 
 
 func is_in_pod_air(pos: Vector3) -> bool:
-	return pos.distance_to(get_poi("pod")) < 6.0
+	return pos.distance_to(get_poi("pod")) < config.pod_air_radius
 
+
+## 1 on a footpath between crash site and the other POIs, fading to 0 within a few meters.
+func get_path_mask(x: float, z: float) -> float:
+	return 1.0 - smoothstep(config.path_width * 0.3, config.path_width * 0.6, _path_distance(x, z))
+
+
+## True when decorations (flora, boulders) may be placed at x/z with the given extra clearance.
+func is_clear_for_decor(x: float, z: float, margin: float = 0.0) -> bool:
+	for ex in _exclusions:
+		if Vector2(x - ex.x, z - ex.y).length() < ex.z + margin:
+			return false
+	return _path_distance(x, z) >= config.path_width * 0.5 + margin
+
+
+func _path_distance(x: float, z: float) -> float:
+	var best := INF
+	var p := Vector2(x, z)
+	for seg in _paths:
+		var a := Vector2(seg.x, seg.y)
+		var ab := Vector2(seg.z, seg.w) - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		best = minf(best, p.distance_to(a + ab * t))
+	return best
+
+
+## Surface normal Y (1 = flat), by finite differences.
+func get_normal_y(x: float, z: float) -> float:
+	var e := 1.0
+	var dx := get_height(x - e, z) - get_height(x + e, z)
+	var dz := get_height(x, z - e) - get_height(x, z + e)
+	return Vector3(dx, 2.0 * e, dz).normalized().y
+
+
+## Unit vectors pointing at the sun / main moon (for effects, tests and tools).
+func get_sun_direction() -> Vector3:
+	return _sky.sun_vector if _sky != null else Vector3.UP
+
+
+func get_moon_direction() -> Vector3:
+	return _sky.moon_vector if _sky != null else Vector3.DOWN
+
+
+# --- Time of day / settings -----------------------------------------------------------------------
 
 func set_time_of_day(t: float) -> void:
 	time_of_day = fposmod(t, 1.0)
-	if sun == null:
+	if _sky == null:
 		return
-	# Sun rises at 0.25, noon at 0.5, sets at 0.75.
-	var angle := (time_of_day - 0.25) * TAU
-	sun.rotation = Vector3(-sin(angle) * PI * 0.5 - 0.05, deg_to_rad(35.0), 0)
-	var day := clampf(sin(angle) * 3.0, 0.0, 1.0)
-	sun.light_energy = lerpf(0.0, 1.4, day)
-	sun.visible = day > 0.01
-	var env := world_env.environment
-	if env:
-		env.ambient_light_energy = lerpf(0.25, 1.0, day)
-		env.background_energy_multiplier = lerpf(0.15, 1.0, day)
+	_sky.apply(time_of_day, not _built)
+	if _mats != null:
+		_mats.set_night_glow(_sky.night_amount * sky_config.night_glow_strength)
+	if _audio != null:
+		_audio.set_night(_sky.night_amount > 0.5)
 
 
-func _build_terrain() -> void:
-	var n := int(world_size / cell_size) + 1
-	var half := world_size * 0.5
-	var heights := PackedFloat32Array()
-	heights.resize(n * n)
-	for zi in n:
-		for xi in n:
-			heights[zi * n + xi] = get_height(-half + xi * cell_size, -half + zi * cell_size)
-	# Collision.
-	var body := StaticBody3D.new()
-	body.name = "TerrainBody"
-	body.collision_layer = 1
-	var shape := HeightMapShape3D.new()
-	shape.map_width = n
-	shape.map_depth = n
-	shape.map_data = heights
-	var cs := CollisionShape3D.new()
-	cs.shape = shape
-	cs.scale = Vector3(cell_size, 1.0, cell_size)
-	body.add_child(cs)
-	add_child(body)
-	# Visual mesh (skipped on headless servers/tests).
-	if DisplayServer.get_name() == "headless":
+## Applies "low" | "medium" | "high" to the viewport, environment, shadows, flora and terrain LOD.
+func apply_graphics_preset(preset: String) -> void:
+	if world_env == null or _is_headless():
 		return
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for zi in n:
-		for xi in n:
-			var h := heights[zi * n + xi]
-			var tint := clampf((h + height_scale) / (2.0 * height_scale), 0.0, 1.0)
-			st.set_color(Color(0.18, 0.42, 0.44).lerp(Color(0.55, 0.38, 0.62), tint))
-			st.set_uv(Vector2(xi, zi) * 0.25)
-			st.add_vertex(Vector3(-half + xi * cell_size, h, -half + zi * cell_size))
-	for zi in n - 1:
-		for xi in n - 1:
-			var i := zi * n + xi
-			st.add_index(i)
-			st.add_index(i + 1)
-			st.add_index(i + n)
-			st.add_index(i + 1)
-			st.add_index(i + n + 1)
-			st.add_index(i + n)
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = "TerrainMesh"
-	mi.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
-	mi.material_override = mat
-	add_child(mi)
+	var data := GraphicsPresets.apply(get_viewport(), world_env.environment, preset)
+	if _sky != null:
+		_sky.set_moon_shadows(data.moon_shadows)
+		_sky.set_shadow_distance(data.shadow_max_distance)
+	if _flora != null:
+		_flora.set_quality(data.flora_density, data.flora_visibility)
+	if _terrain != null:
+		_terrain.set_lod_distance(data.terrain_lod_distance)
+
+
+func _on_setting_changed(key: String, value: Variant) -> void:
+	if key == "graphics_preset":
+		apply_graphics_preset(str(value))
+
+
+# --- Generation -----------------------------------------------------------------------------------
+
+func _is_headless() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
+func _clear_generated() -> void:
+	if _generated != null and is_instance_valid(_generated):
+		remove_child(_generated)
+		_generated.queue_free()
+	_generated = null
+	_flora = null
+	_terrain = null
+
+
+func _setup_noise() -> void:
+	_noise = FastNoiseLite.new()
+	_noise.seed = world_seed
+	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_noise.frequency = config.height_frequency
+	_noise.fractal_octaves = config.height_octaves
+	_detail = FastNoiseLite.new()
+	_detail.seed = world_seed + 7
+	_detail.frequency = config.detail_frequency
+
+
+func _raw_height(x: float, z: float) -> float:
+	return _noise.get_noise_2d(x, z) * config.height_scale + _detail.get_noise_2d(x, z) * config.detail_amplitude
+
+
+func _place_pois() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed
+	var flat: Dictionary = {}
+	flat["crash_site"] = Vector3.ZERO
+	flat["pod"] = config.pod_offset
+	for entry: Array in [["grove", config.grove_area], ["ore_field", config.ore_field_area], ["cave", config.cave_area], ["artifact", config.artifact_area]]:
+		var area: Rect2 = entry[1]
+		flat[entry[0]] = Vector3(rng.randf_range(area.position.x, area.end.x), 0.0, rng.randf_range(area.position.y, area.end.y))
+	_pads.clear()
+	_pad_heights.clear()
+	_pads.append(Vector4(0.0, 0.0, config.crash_flat_radius, config.crash_flat_blend))
+	_pad_heights.append(config.crash_flat_height)
+	for k: String in ["grove", "ore_field", "artifact"]:
+		var p: Vector3 = flat[k]
+		_pads.append(Vector4(p.x, p.z, config.poi_flat_radius, config.poi_flat_blend))
+		_pad_heights.append(_raw_height(p.x, p.z))
+	var cave: Vector3 = flat["cave"]
+	_pads.append(Vector4(cave.x, cave.z, config.cave_ring_radius + 4.0, config.poi_flat_blend))
+	_pad_heights.append(_raw_height(cave.x, cave.z))
+	_pois.clear()
+	for k: String in flat:
+		var p: Vector3 = flat[k]
+		_pois[k] = Vector3(p.x, get_height(p.x, p.z), p.z)
+	_paths.clear()
+	for k: String in ["grove", "ore_field", "cave", "artifact"]:
+		var p: Vector3 = _pois[k]
+		_paths.append(Vector4(0.0, 0.0, p.x, p.z))
+	_exclusions.clear()
+	_exclusions.append(Vector3(0.0, 0.0, config.crash_flat_radius))
+	var art: Vector3 = _pois["artifact"]
+	_exclusions.append(Vector3(art.x, art.z, config.artifact_ring_radius + config.artifact_clear_radius))
+	_exclusions.append(Vector3(cave.x, cave.z, config.cave_ring_radius + 6.0))

@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="EnvironmentConfig" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://game/environment/environment_config.gd" id="cfg"]
+[ext_resource type="Script" path="res://game/environment/flora_spec.gd" id="spec"]
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("spec")
+id = "ribbon_grass"
+kind = 1
+density_per_1000m2 = 55
+scale_range = Vector2(0.8, 1.4)
+min_normal_y = 0.7
+biome_bias = 0.0
+grove_boost = 1.0
+visibility_range = 90.0
+glows = true
+sway = 0.25
+variants = 1
+cast_shadow = false
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("spec")
+id = "bulb_tree"
+kind = 0
+density_per_1000m2 = 1.5
+scale_range = Vector2(0.8, 1.4)
+min_normal_y = 0.85
+biome_bias = 0.4
+grove_boost = 4.0
+visibility_range = 220.0
+glows = true
+sway = 0.12
+variants = 3
+cast_shadow = true
+
+[sub_resource type="Resource" id="f2"]
+script = ExtResource("spec")
+id = "mushroom"
+kind = 2
+density_per_1000m2 = 4
+scale_range = Vector2(0.8, 1.6)
+min_normal_y = 0.8
+biome_bias = -0.4
+grove_boost = 2.0
+visibility_range = 100.0
+glows = true
+sway = 0.0
+variants = 2
+cast_shadow = false
+
+[sub_resource type="Resource" id="f3"]
+script = ExtResource("spec")
+id = "coral_fan"
+kind = 3
+density_per_1000m2 = 2.5
+scale_range = Vector2(0.8, 1.6)
+min_normal_y = 0.8
+biome_bias = 0.3
+grove_boost = 1.0
+visibility_range = 110.0
+glows = true
+sway = 0.0
+variants = 1
+cast_shadow = false
+
+[sub_resource type="Resource" id="f4"]
+script = ExtResource("spec")
+id = "glow_stalk"
+kind = 4
+density_per_1000m2 = 7
+scale_range = Vector2(0.8, 1.5)
+min_normal_y = 0.8
+biome_bias = 0.0
+grove_boost = 3.0
+visibility_range = 100.0
+glows = true
+sway = 0.2
+variants = 1
+cast_shadow = false
+
+[sub_resource type="Resource" id="f5"]
+script = ExtResource("spec")
+id = "pebble"
+kind = 5
+density_per_1000m2 = 8
+scale_range = Vector2(0.6, 1.6)
+min_normal_y = 0.6
+biome_bias = 0.0
+grove_boost = 1.0
+visibility_range = 70.0
+glows = false
+sway = 0.0
+variants = 3
+cast_shadow = false
+
+[resource]
+script = ExtResource("cfg")
+flora = Array[ExtResource("spec")]([SubResource("f0"), SubResource("f1"), SubResource("f2"), SubResource("f3"), SubResource("f4"), SubResource("f5")])

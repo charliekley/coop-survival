@@ -45,10 +45,10 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests: chain produces ingots headless over time; state persists through save/load
 
 ### F — World, environment, graphics, audio
-- [ ] Biome: alien flora (decorative + bioluminescent at night), rocks, crash wreck + pod at crash site, cave, artifact site
-- [ ] Sky/day-night polish (alien sun + moon), fog, glow, GI choice (ADR 0008), graphics presets Low/Med/High
-- [ ] Audio: ambient loops day/night, footsteps, gather/craft/build SFX, creature sounds (CC0), bus volumes
-- [ ] Screenshot tool (day/night) for docs/screenshots
+- [x] Biome: alien flora (decorative + bioluminescent at night), rocks, crash wreck + pod at crash site, cave, artifact site
+- [x] Sky/day-night polish (alien sun + moon), fog, glow, GI choice (ADR 0008), graphics presets Low/Med/High
+- [x] Audio: ambient loops day/night, footsteps, gather/craft/build SFX, creature sounds (CC0), bus volumes
+- [x] Screenshot tool (day/night) for docs/screenshots
 
 ### G — Creatures
 - [x] Passive grazer (day): wander, flee, drops

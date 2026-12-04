@@ -1,0 +1,95 @@
+class_name EnvMaterials
+extends RefCounted
+## Builds the shared materials of one environment (client only; never created on headless runs).
+
+const TERRAIN_SHADER: String = "res://game/environment/shaders/terrain.gdshader"
+const FLORA_SHADER: String = "res://game/environment/shaders/flora.gdshader"
+const SCORCH_SHADER: String = "res://game/environment/shaders/scorch.gdshader"
+const NOISE_SIZE: int = 256
+const NOISE_FREQUENCY: float = 0.045
+
+var noise_texture: ImageTexture
+var terrain: ShaderMaterial
+var scorch: ShaderMaterial
+var stone: ShaderMaterial
+var flora: Dictionary = {}
+var rock: StandardMaterial3D
+var hull: StandardMaterial3D
+var pod_shell: StandardMaterial3D
+var dark_metal: StandardMaterial3D
+var screen_glow: StandardMaterial3D
+var warning_glow: StandardMaterial3D
+var crystal: StandardMaterial3D
+
+var _flora_shader: Shader
+
+
+func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
+	noise_texture = _make_noise(world_seed)
+	terrain = ShaderMaterial.new()
+	terrain.shader = load(TERRAIN_SHADER) as Shader
+	terrain.set_shader_parameter("detail_noise", noise_texture)
+	scorch = ShaderMaterial.new()
+	scorch.shader = load(SCORCH_SHADER) as Shader
+	scorch.set_shader_parameter("noise", noise_texture)
+	_flora_shader = load(FLORA_SHADER) as Shader
+	for s: FloraSpec in specs:
+		if s.kind == FloraSpec.Kind.PEBBLE:
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = _flora_shader
+		m.set_shader_parameter("sway", s.sway)
+		m.set_shader_parameter("glow_energy", 2.2 if s.glows else 0.0)
+		flora[s.id] = m
+	stone = ShaderMaterial.new()
+	stone.shader = _flora_shader
+	stone.set_shader_parameter("sway", 0.0)
+	stone.set_shader_parameter("hue_variation", 0.0)
+	stone.set_shader_parameter("glow_floor", 0.35)
+	stone.set_shader_parameter("roughness", 0.85)
+	rock = _solid(Color.WHITE, 0.95, 0.0)
+	hull = _solid(Color.WHITE, 0.45, 0.65)
+	pod_shell = _solid(Color(0.92, 0.95, 1.0), 0.35, 0.3)
+	dark_metal = _solid(Color(0.18, 0.18, 0.21), 0.6, 0.7)
+	screen_glow = _emissive(Color(0.3, 1.0, 0.8), 2.0)
+	warning_glow = _emissive(Color(1.0, 0.35, 0.1), 2.5)
+	crystal = _emissive(Color(0.7, 0.35, 1.0), 2.2)
+
+
+## Night-time bioluminescence 0..1 (flora + moss speckles).
+func set_night_glow(amount: float) -> void:
+	for m: ShaderMaterial in flora.values():
+		m.set_shader_parameter("glow", amount)
+	stone.set_shader_parameter("glow", amount)
+	terrain.set_shader_parameter("night_glow", amount)
+
+
+func _solid(albedo: Color, rough: float, metal: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = albedo
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = rough
+	m.metallic = metal
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+func _emissive(color: Color, energy: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	return m
+
+
+func _make_noise(world_seed: int) -> ImageTexture:
+	var n := FastNoiseLite.new()
+	n.seed = world_seed
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.fractal_octaves = 3
+	n.frequency = NOISE_FREQUENCY
+	var img := n.get_seamless_image(NOISE_SIZE, NOISE_SIZE)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)

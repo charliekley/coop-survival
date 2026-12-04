@@ -1,0 +1,54 @@
+class_name EnvironmentConfig
+extends Resource
+## Every terrain / POI / scatter tunable of the environment (data: `environment_config.tres`).
+
+@export_group("Terrain")
+@export var world_size: float = 640.0
+@export var cell_size: float = 2.0
+@export var height_scale: float = 18.0
+@export var height_frequency: float = 0.004
+@export var height_octaves: int = 4
+@export var detail_frequency: float = 0.03
+@export var detail_amplitude: float = 1.2
+## Terrain height of the flattened crash area.
+@export var crash_flat_height: float = 0.5
+## Fully flat within this radius of crash_site (must stay >= 25 m: the build area).
+@export var crash_flat_radius: float = 30.0
+@export var crash_flat_blend: float = 40.0
+## Other POIs get a flat pad at their natural height.
+@export var poi_flat_radius: float = 12.0
+@export var poi_flat_blend: float = 14.0
+## The world edge is raised to keep players inside.
+@export var rim_margin: float = 40.0
+@export var rim_strength: float = 0.05
+@export_group("Terrain mesh")
+@export var chunks_per_side: int = 8
+## Cells between sampled vertices of the distant LOD (relative to cell_size).
+@export var lod_step: int = 4
+## Distance at which a chunk swaps to its low-detail mesh (meters).
+@export var lod_distance: float = 140.0
+@export var skirt_depth: float = 3.0
+@export var path_width: float = 3.0
+@export_group("POIs")
+@export var pod_offset: Vector3 = Vector3(6.0, 0.0, 4.0)
+@export var pod_air_radius: float = 6.0
+## Areas (x, z, width, depth) in which each POI is placed (seeded).
+@export var grove_area: Rect2 = Rect2(-120.0, 40.0, 60.0, 70.0)
+@export var ore_field_area: Rect2 = Rect2(60.0, -120.0, 80.0, 70.0)
+@export var cave_area: Rect2 = Rect2(-180.0, -160.0, 60.0, 60.0)
+@export var artifact_area: Rect2 = Rect2(120.0, 80.0, 80.0, 80.0)
+@export var grove_radius: float = 45.0
+@export var artifact_clear_radius: float = 3.0
+@export var artifact_stone_count: int = 9
+@export var artifact_ring_radius: float = 5.5
+@export var cave_rock_count: int = 12
+@export var cave_ring_radius: float = 8.0
+@export var wreck_panel_count: int = 14
+@export_group("Scatter")
+@export var flora_cell_size: float = 80.0
+@export var flora: Array[FloraSpec] = []
+@export var big_rock_count: int = 40
+@export var big_rock_scale: Vector2 = Vector2(1.5, 4.5)
+@export var biome_frequency: float = 0.006
+## Margin kept free of flora/rocks around POIs (added to their radii).
+@export var clear_margin: float = 4.0

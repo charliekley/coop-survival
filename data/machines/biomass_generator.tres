@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "biomass_generator"
+display_name = "Biomass Generator"
+behaviour = "generator_biomass"
+power = 30.0
+input_slots = 4
+work_time = 30.0
+item_id = "plant_fiber"
+params = {"fuels": {"plant_fiber": 30.0, "resin": 60.0}}

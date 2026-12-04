@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plant_fiber"
+display_name = "Plant Fiber"
+description = "Tough strands from fibrous alien plants."
+category = 0
+color = Color(0.45, 0.8, 0.4, 1)

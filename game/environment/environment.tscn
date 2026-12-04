@@ -1,0 +1,42 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://game/environment/game_environment.gd" id="1_env"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
+sky_top_color = Color(0.28, 0.2, 0.55, 1)
+sky_horizon_color = Color(0.85, 0.55, 0.5, 1)
+ground_bottom_color = Color(0.1, 0.08, 0.15, 1)
+ground_horizon_color = Color(0.6, 0.45, 0.5, 1)
+sun_angle_max = 40.0
+
+[sub_resource type="Sky" id="Sky_res"]
+sky_material = SubResource("Sky_mat")
+
+[sub_resource type="Environment" id="Env_res"]
+background_mode = 2
+sky = SubResource("Sky_res")
+ambient_light_source = 3
+ambient_light_color = Color(0.55, 0.6, 0.8, 1)
+tonemap_mode = 4
+ssao_enabled = true
+glow_enabled = true
+glow_bloom = 0.1
+fog_enabled = true
+fog_light_color = Color(0.55, 0.45, 0.7, 1)
+fog_density = 0.004
+fog_sky_affect = 0.35
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.012
+volumetric_fog_albedo = Color(0.75, 0.65, 0.95, 1)
+
+[node name="Environment" type="Node3D"]
+script = ExtResource("1_env")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_res")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 50, 0)
+light_color = Color(1, 0.88, 0.75, 1)
+shadow_enabled = true
+directional_shadow_max_distance = 150.0

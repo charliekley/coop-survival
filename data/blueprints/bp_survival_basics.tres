@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_survival_basics"
+display_name = "Survival Basics"
+description = "What every Meridian crew member learns in week one."
+unlocks_recipes = PackedStringArray()
+unlocks_build_pieces = PackedStringArray("foundation", "floor", "wall", "door_wall", "ramp", "roof", "storage_crate")
+default_unlocked = true
+hint = ""
+tier = 1

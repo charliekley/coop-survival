@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_medical"
+display_name = "Field Medicine"
+description = "Medkits from native plants."
+unlocks_recipes = PackedStringArray("medkit")
+unlocks_build_pieces = PackedStringArray()
+default_unlocked = false
+hint = "Scan a Mender Frond (pale, glowing plant)."
+tier = 1

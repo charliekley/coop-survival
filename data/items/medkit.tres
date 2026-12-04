@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "medkit"
+display_name = "Medkit"
+description = "Restores health."
+category = 3
+color = Color(0.95, 0.3, 0.35, 1)
+max_stack = 5
+consume_effects = {"health": 50.0}

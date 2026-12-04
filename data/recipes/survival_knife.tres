@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survival_knife"
+display_name = "Survival Knife"
+inputs = {"scrap_metal": 2, "rope": 1}
+outputs = {"survival_knife": 1}
+station = "hand"
+craft_time = 2.0
+requires_blueprint = ""

@@ -1,0 +1,71 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu.gd" id="1_menu"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_menu")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.07, 0.08, 0.14, 1)
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -160.0
+offset_right = 160.0
+offset_bottom = 160.0
+
+[node name="Title" type="Label" parent="Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "LANDFALL"
+horizontal_alignment = 1
+
+[node name="WorldName" type="LineEdit" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "World name"
+
+[node name="Solo" type="Button" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Play Solo"
+
+[node name="Host" type="Button" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Host (Direct IP)"
+
+[node name="Address" type="LineEdit" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Host IP[:port]"
+
+[node name="Join" type="Button" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Join (Direct IP)"
+
+[node name="Quit" type="Button" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit"
+
+[node name="Status" type="Label" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3

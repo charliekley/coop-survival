@@ -87,3 +87,23 @@ func test_landing_dips_the_view() -> void:
 	assert_true(player.is_on_floor(), "landed")
 	assert_gt(player.get_land_dip(), 0.0, "a 4 m drop dips the camera")
 	assert_lte(player.get_land_dip(), player.land_dip_max)
+
+
+func test_fov_setting_reaches_the_camera() -> void:
+	var old: Variant = Settings.get_value("fov")
+	Settings.set_value("fov", 95.0)
+	await wait_process_frames(240)
+	assert_almost_eq(player.camera.fov, 95.0, 1.0, "camera follows the Field of view slider")
+	Settings.set_value("fov", old)
+
+
+func test_camera_motion_off_keeps_the_head_still() -> void:
+	var old: Variant = Settings.get_value("camera_motion")
+	Settings.set_value("camera_motion", false)
+	player._bob = PI * 0.5
+	player._bob_amount = 1.0
+	player._land_dip = 0.1
+	await wait_process_frames(2)
+	assert_almost_eq(player.head.position.x, 0.0, 0.0001)
+	assert_almost_eq(player.head.position.y, player._head_height, 0.0001)
+	Settings.set_value("camera_motion", old)

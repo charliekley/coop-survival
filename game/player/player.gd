@@ -423,13 +423,13 @@ func _update_locomotion(delta: float) -> void:
 		_head_height = lerpf(_head_height, target_h, clampf(crouch_blend_speed * delta, 0.0, 1.0))
 		_bob_amount = lerpf(_bob_amount, 1.0 if walking else 0.0, clampf(bob_blend_speed * delta, 0.0, 1.0))
 		_land_dip = lerpf(_land_dip, 0.0, clampf(land_recover_speed * delta, 0.0, 1.0))
+		var motion := 1.0 if bool(Settings.get_value("camera_motion", true)) else 0.0
 		head.position = Vector3(
-			cos(_bob) * bob_sway * _bob_amount,
-			_head_height + absf(sin(_bob)) * bob_amplitude * _bob_amount - _land_dip, 0.0)
+			cos(_bob) * bob_sway * _bob_amount * motion,
+			_head_height + (absf(sin(_bob)) * bob_amplitude * _bob_amount - _land_dip) * motion, 0.0)
 		if camera != null:
-			if _base_fov <= 0.0:
-				_base_fov = camera.fov
-			var target_fov := _base_fov + (sprint_fov_boost if _sprint_view else 0.0)
+			_base_fov = float(Settings.get_value("fov", camera.fov))
+			var target_fov := _base_fov + (sprint_fov_boost * motion if _sprint_view else 0.0)
 			camera.fov = lerpf(camera.fov, target_fov, clampf(fov_blend_speed * delta, 0.0, 1.0))
 
 

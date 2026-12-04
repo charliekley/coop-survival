@@ -67,3 +67,23 @@ func test_crouching_cannot_sprint() -> void:
 	var start := player.stamina
 	player.move_with_input(Vector2(0, -1), false, true, 0.5, true)
 	assert_eq(player.stamina, start)
+
+
+func test_landing_dips_the_view() -> void:
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(20, 1, 20)
+	shape.shape = box
+	floor_body.add_child(shape)
+	floor_body.position = Vector3(0, -0.5, 0)
+	add_child_autofree(floor_body)
+	player.global_position = Vector3(0, 4, 0)
+	await wait_physics_frames(2)
+	var guard := 0
+	while not player.is_on_floor() and guard < 200:
+		player.move_with_input(Vector2.ZERO, false, false, 1.0 / 60.0)
+		guard += 1
+	assert_true(player.is_on_floor(), "landed")
+	assert_gt(player.get_land_dip(), 0.0, "a 4 m drop dips the camera")
+	assert_lte(player.get_land_dip(), player.land_dip_max)

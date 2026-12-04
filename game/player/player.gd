@@ -48,6 +48,14 @@ const THRUST_SOUND := "thruster_loop"
 @export var sprint_stride_length: float = 2.9
 @export var crouch_stride_length: float = 1.6
 @export var min_step_speed: float = 0.8
+## Camera widens by this many degrees while sprinting.
+@export var sprint_fov_boost: float = 6.0
+@export var fov_blend_speed: float = 6.0
+## Landing: the view dips by fall speed x this (capped), then recovers.
+@export var land_dip_per_speed: float = 0.014
+@export var land_dip_max: float = 0.16
+@export var land_min_speed: float = 3.0
+@export var land_recover_speed: float = 9.0
 ## Remote players are rendered through a smoothed body that chases the synced position.
 @export var remote_smooth_rate: float = 14.0
 @export_group("Held item")
@@ -88,6 +96,10 @@ var _exhausted: bool = false
 var _regen_wait: float = 0.0
 var _head_height: float = 1.6
 var _bob: float = 0.0
+var _base_fov: float = 0.0
+var _sprint_view: bool = false
+var _land_dip: float = 0.0
+var _was_on_floor: bool = true
 var _bob_amount: float = 0.0
 var _step_dist: float = 0.0
 var _last_loco_pos: Vector3 = Vector3.ZERO
@@ -229,7 +241,13 @@ func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delt
 	var a := accel if is_on_floor() else air_accel
 	velocity.x = lerpf(velocity.x, dir.x * speed, clampf(a * delta, 0.0, 1.0))
 	velocity.z = lerpf(velocity.z, dir.z * speed, clampf(a * delta, 0.0, 1.0))
+	var fall_speed := -velocity.y
 	move_and_slide()
+	var on_floor := is_on_floor()
+	if on_floor and not _was_on_floor and fall_speed > land_min_speed:
+		_land_dip = minf(land_dip_max, fall_speed * land_dip_per_speed)
+	_was_on_floor = on_floor
+	_sprint_view = sprint_now and on_floor
 	# Safety net: never fall through the world.
 	if global_position.y < -200.0:
 		var w := get_world()
@@ -239,6 +257,10 @@ func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delt
 
 
 ## Upward acceleration from equipped gear (0 without a thruster pack).
+func get_land_dip() -> float:
+	return _land_dip
+
+
 func get_thrust() -> float:
 	if _world == null or _world.inventory == null:
 		return 0.0
@@ -384,9 +406,15 @@ func _update_locomotion(delta: float) -> void:
 		var target_h := crouch_head_height if crouching else stand_head_height
 		_head_height = lerpf(_head_height, target_h, clampf(crouch_blend_speed * delta, 0.0, 1.0))
 		_bob_amount = lerpf(_bob_amount, 1.0 if walking else 0.0, clampf(bob_blend_speed * delta, 0.0, 1.0))
+		_land_dip = lerpf(_land_dip, 0.0, clampf(land_recover_speed * delta, 0.0, 1.0))
 		head.position = Vector3(
 			cos(_bob) * bob_sway * _bob_amount,
-			_head_height + absf(sin(_bob)) * bob_amplitude * _bob_amount, 0.0)
+			_head_height + absf(sin(_bob)) * bob_amplitude * _bob_amount - _land_dip, 0.0)
+		if camera != null:
+			if _base_fov <= 0.0:
+				_base_fov = camera.fov
+			var target_fov := _base_fov + (sprint_fov_boost if _sprint_view else 0.0)
+			camera.fov = lerpf(camera.fov, target_fov, clampf(fov_blend_speed * delta, 0.0, 1.0))
 
 
 func _floor_surface() -> String:

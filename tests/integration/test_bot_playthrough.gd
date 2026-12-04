@@ -107,7 +107,11 @@ func test_full_loop_survives_save_and_reload() -> void:
 	host.world.inventory.server_give(CLIENT_KEY, "scrap_metal", 40)
 	host.world.inventory.server_give(CLIENT_KEY, "stone", 40)
 	host.world.inventory.server_give(CLIENT_KEY, "plant_fiber", 12)
-	for r: String in ["rope", "rope", "rope", "pickaxe", "build_tool"]:
+	for r: String in ["rope", "rope", "rope"]:
+		client.world.crafting.request_craft(r)
+	# Inputs are taken when a craft is queued, so wait for the ropes before queueing the tools.
+	assert_true(await eventually(func() -> bool: return _count(client, "rope") >= 4, 10.0), "crafted ropes")
+	for r: String in ["pickaxe", "build_tool"]:
 		client.world.crafting.request_craft(r)
 	assert_true(await eventually(func() -> bool: return _count(client, "pickaxe") >= 1 and _count(client, "build_tool") >= 1, 15.0), "crafted tools")
 

@@ -167,7 +167,16 @@ func get_player_name() -> String:
 			return arg.get_slice("=", 1)
 	if _steam_name != "":
 		return _steam_name
-	return OS.get_environment("USERNAME") if OS.get_environment("USERNAME") != "" else "Survivor"
+	return default_name(OS.get_environment("USERNAME"), OS.get_environment("USER"), Settings.profile_name())
+
+
+## OS account name (Windows USERNAME, else USER) or "Survivor", plus the profile when running two
+## local instances so they can tell each other apart ("Charlie (p2)").
+static func default_name(username: String, user: String, profile: String) -> String:
+	var n := username if username != "" else user
+	if n == "":
+		n = "Survivor"
+	return n if profile == "" else "%s (%s)" % [n, profile]
 
 
 func get_identity() -> Dictionary:

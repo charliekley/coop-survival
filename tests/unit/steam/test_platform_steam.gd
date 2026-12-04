@@ -80,3 +80,10 @@ func test_startup_lobby_announced_after_delay() -> void:
 	assert_signal_not_emitted(platform, "lobby_join_requested")
 	await wait_seconds(0.15)
 	assert_signal_emitted_with_parameters(platform, "lobby_join_requested", [77])
+
+
+func test_default_name_tells_local_instances_apart() -> void:
+	assert_eq(Platform.default_name("Charlie", "", ""), "Charlie")
+	assert_eq(Platform.default_name("", "charlie", "p2"), "charlie (p2)")
+	assert_eq(Platform.default_name("", "", ""), "Survivor")
+	assert_eq(Platform.default_name("", "", "p1"), "Survivor (p1)")

@@ -31,11 +31,17 @@ func _ready() -> void:
 
 ## Settings live in the profile dir so two local instances (--profile=p2) don't share them.
 func profile_dir() -> String:
+	var profile := profile_name()
+	return "user://" if profile == "" else "user://profiles/%s" % profile.validate_filename()
+
+
+## The --profile=NAME argument, or "" when none was given.
+func profile_name() -> String:
 	var profile := ""
 	for arg: String in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if arg.begins_with("--profile="):
 			profile = arg.get_slice("=", 1)
-	return "user://" if profile == "" else "user://profiles/%s" % profile.validate_filename()
+	return profile
 
 
 func get_value(key: String, default_value: Variant = null) -> Variant:

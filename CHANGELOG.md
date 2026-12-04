@@ -32,3 +32,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - GUT test suite with in-process host/client multiplayer harness; CI with headless tests and Windows export.
 - Docs: AGENTS, README, CONTRIBUTING, GDD, ARCHITECTURE, ROADMAP, STORY, PLAYTEST, ADRs 0001–0007.
 - UI/UX: shared dark-navy/teal theme, animated main menu (solo/host/join via Steam or direct IP, world select/new/delete, settings), HUD (stat bars, hotbar, prompts, clock, scan bar, toasts, damage vignette, death screen, F3 overlay) and modal screens (inventory + equipment + hand crafting, station crafting, build menu, research, logs, container, machine panel, pause) with generated item icons.
+
+### Fixed
+- Two local instances no longer share a name: the default name is the OS account name (USER on Linux/macOS) plus the profile, e.g. "Charlie (p2)".
+- First-person pickaxe/knife are held upright instead of pointing into the camera.

@@ -266,8 +266,8 @@ func _decide_stalker() -> void:
 	var target := CreatureAI.pick_target(position, snaps, def.aggro_range, last_attacker)
 	var has_target := not target.is_empty()
 	var dist: float = CreatureAI.flat_dist(position, target["pos"]) if has_target else INF
-	# Guardians defend their home at any hour; stalkers only hunt at night.
-	var night := service.is_night() or def.behaviour == GUARDIAN
+	# Guardians defend their home at any hour; stalkers hunt at night and in dust storms.
+	var night := service.is_hunting_time() or def.behaviour == GUARDIAN
 	var prev := state
 	var nxt := CreatureAI.next_stalker_state(state, state_time, dist, has_target, night,
 			get_health_frac(), _attack_cd <= 0.0, def.params)

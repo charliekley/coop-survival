@@ -217,6 +217,11 @@ func is_night() -> bool:
 	return world.time_service != null and world.time_service.is_night()
 
 
+## Stalkers spawn and hunt at night and in dust storms (day spawners hide while it lasts).
+func is_hunting_time() -> bool:
+	return is_night() or (world.time_service != null and world.time_service.is_storm())
+
+
 ## [{key, pos, sheltered, dead, speed}] for every player; cached for `snapshot_interval` while AI runs.
 func get_player_snapshots() -> Array:
 	var now := Time.get_ticks_msec()
@@ -270,7 +275,7 @@ func server_director_tick() -> void:
 	var positions: Array = []
 	for p: Player in players:
 		positions.append(p.global_position)
-	var night := is_night()
+	var night := is_hunting_time()
 	var counts: Dictionary = {}
 	for c: Creature in _live():
 		if CreatureAI.should_despawn_far(c.position, positions, despawn_distance):

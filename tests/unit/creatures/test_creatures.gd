@@ -306,3 +306,22 @@ func test_director_spawns_wreck_crawlers_only_at_the_aft_section() -> void:
 	assert_lte(found.size(), 2)
 	for c: Creature in found:
 		assert_lt(CreatureAI.flat_dist(c.position, aft), 15.0, "spawned at the wreck")
+
+
+func test_dust_storm_brings_out_stalkers_by_day() -> void:
+	var pair := await _setup_pair()
+	var host: Session = pair[0]
+	var client: Session = pair[1]
+	await _move_client_player(host, client, FAR_POS)
+	host.world.time_service.set_time(0.5)
+	assert_false(host.world.creatures.is_hunting_time())
+	host.world.time_service.server_set_storm(StormCycle.Phase.STORM)
+	assert_true(host.world.creatures.is_hunting_time(), "storm counts as hunting time")
+	for i in 5:
+		host.world.creatures.server_director_tick()
+	var stalkers := 0
+	for c in host.world.creatures.get_creature_nodes():
+		if (c as Creature).def.id == "stalker":
+			stalkers += 1
+	assert_gt(stalkers, 0, "stalkers come out in the dust")
+	host.world.time_service.server_set_storm(StormCycle.Phase.CLEAR)

@@ -212,7 +212,8 @@ Logs with `DataLogDef.auto_open` open the reader on the receiving client.
 `request_attack(entity_id, item_id)`, server `server_damage(entity_id, amount, source_key)`,
 `server_spawn(creature_id, pos) -> entity_id`, `server_remove(id)`, `get_creature(id)`, `get_creature_nodes()`,
 `ai_enabled` (tests/bots); signals `creature_died(id, creature)`, `creature_attacked(id, key, amount)` (server).
-Drifters (passive grazers) persist; stalkers spawn at night from the director and are not saved.
+Drifters (passive grazers) persist; stalkers spawn at night and in dust storms (`is_hunting_time()`) from the
+director and are not saved.
 Wreck crawlers (`guardian`) spawn around a POI (`params.poi/poi_bias/poi_radius`) at any hour and only
 target players within `params.leash` of their spawn point (`CreatureAI.within_leash`); not saved.
 Creatures damage players with `world.survival.server_damage(key, amount, "creature")`.

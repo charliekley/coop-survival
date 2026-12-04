@@ -182,7 +182,7 @@ func _on_sleep_changed(sleeping: int, needed: int) -> void:
 
 const STORM_TOASTS: Dictionary = {
 	StormCycle.Phase.WARNING: "Dust storm incoming! Get to shelter, air or a tether line",
-	StormCycle.Phase.STORM: "Dust storm: oxygen drains faster outside",
+	StormCycle.Phase.STORM: "Dust storm: oxygen drains faster outside, and stalkers hunt in the dust",
 	StormCycle.Phase.CLEAR: "The dust storm has passed",
 }
 

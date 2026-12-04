@@ -28,3 +28,16 @@ func test_roundtrip_data() -> void:
 	assert_eq(copy.inventory_id, "player:x")
 	assert_eq(copy.size(), 3)
 	assert_eq(copy.count_of("a"), 5)
+
+
+func test_sort_range_merges_and_orders() -> void:
+	var inv := Inventory.new("t", 6)
+	inv.set_slot(0, "zeta", 1)       # outside the range: untouched
+	inv.set_slot(2, "beta", 3)
+	inv.set_slot(3, "alpha", 2)
+	inv.set_slot(5, "beta", 4)
+	inv.sort_range(1, 6, func(id: String) -> String: return id)
+	assert_eq(inv.get_slot(0), {"id": "zeta", "count": 1})
+	assert_eq(inv.get_slot(1), {"id": "alpha", "count": 2})
+	assert_eq(inv.get_slot(2), {"id": "beta", "count": 7})
+	assert_true(inv.is_slot_empty(3) and inv.is_slot_empty(4) and inv.is_slot_empty(5))

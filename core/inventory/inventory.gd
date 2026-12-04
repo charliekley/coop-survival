@@ -158,6 +158,36 @@ func swap_slots(a: int, b: int) -> void:
 	changed.emit()
 
 
+## Merge and reorder the slots in [from, to): full stacks first, ordered by `sort_key(item_id)` (a
+## String; ties by id), empty slots last. Slots outside the range are untouched.
+func sort_range(from: int, to: int, sort_key: Callable) -> void:
+	from = clampi(from, 0, slots.size())
+	to = clampi(to, from, slots.size())
+	var counts: Dictionary = {}
+	for i in range(from, to):
+		var s := slots[i]
+		if not s.is_empty():
+			counts[s["id"]] = int(counts.get(s["id"], 0)) + int(s["count"])
+	var ids: Array = counts.keys()
+	ids.sort_custom(func(a: Variant, b: Variant) -> bool:
+		var ka := "%s|%s" % [str(sort_key.call(str(a))), a]
+		var kb := "%s|%s" % [str(sort_key.call(str(b))), b]
+		return ka < kb)
+	var i := from
+	for id: Variant in ids:
+		var left := int(counts[id])
+		var cap := maxi(1, _max_stack(str(id)))
+		while left > 0 and i < to:
+			var n := mini(cap, left)
+			slots[i] = {"id": str(id), "count": n}
+			left -= n
+			i += 1
+	while i < to:
+		slots[i] = {}
+		i += 1
+	changed.emit()
+
+
 func clear() -> void:
 	for i in slots.size():
 		slots[i] = {}

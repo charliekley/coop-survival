@@ -232,3 +232,26 @@ func test_client_take_all_over_network() -> void:
 	assert_true(ok, "client backpack mirror got the items")
 	assert_true(box.is_empty())
 	assert_eq(svc.get_player_inventory(key).count_of("resin"), 3)
+
+
+func test_sort_backpack_and_container() -> void:
+	var s := await _solo()
+	var svc := s.world.inventory
+	var inv := _clear(s)
+	inv.set_slot(0, "stone", 4)            # hotbar: stays put
+	inv.set_slot(12, "stone", 3)
+	inv.set_slot(9, "stone", 2)
+	inv.set_slot(15, "pickaxe", 1)
+	assert_true(svc.server_sort(1, InventoryService.player_inv_id(HOST_KEY)))
+	assert_eq(inv.get_slot(0)["count"], 4, "hotbar untouched")
+	var first := inv.get_slot(svc.hotbar_slots)
+	assert_eq(first, {"id": "stone", "count": 5}, "merged, resources before tools")
+	assert_eq(inv.get_slot(svc.hotbar_slots + 1)["id"], "pickaxe")
+	var cid := "container:903"
+	var box := svc.server_create_inventory(cid, 4)
+	box.set_slot(3, "stone", 1)
+	assert_false(svc.server_sort(1, cid), "must have it open")
+	svc.server_set_viewer(cid, 1, true)
+	assert_true(svc.server_sort(1, cid))
+	assert_eq(box.get_slot(0), {"id": "stone", "count": 1})
+	assert_false(svc.server_sort(1, InventoryService.equip_inv_id(HOST_KEY)), "equipment is never sorted")

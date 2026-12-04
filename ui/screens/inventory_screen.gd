@@ -31,7 +31,18 @@ func _build_body(body: VBoxContainer) -> void:
 	body.add_child(row)
 	var left := VBoxContainer.new()
 	row.add_child(left)
-	left.add_child(UiStyle.label("Backpack  (top row = hotbar)", UiStyle.VARIATION_DIM))
+	var head := HBoxContainer.new()
+	left.add_child(head)
+	var lbl := UiStyle.label("Backpack  (top row = hotbar)", UiStyle.VARIATION_DIM)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(lbl)
+	var sort := UiStyle.button("Sort")
+	sort.tooltip_text = "Merge stacks and group items by kind (the hotbar stays as it is)"
+	sort.focus_mode = Control.FOCUS_NONE
+	sort.pressed.connect(func() -> void:
+		if world != null and world.inventory != null:
+			world.inventory.request_sort(actions.local_inv_id()))
+	head.add_child(sort)
 	_grid = InventoryGrid.new()
 	left.add_child(_grid)
 	_grid.setup(world, actions, actions.local_inv_id(), GRID_COLUMNS, InventoryActions.HOTBAR_COUNT)

@@ -599,6 +599,37 @@ func server_transfer_all(key: String, peer: int, container_id: String, mode: Str
 	return moved
 
 
+## Sort a backpack (hotbar left alone) or an open storage container: merge stacks, group by category.
+func request_sort(inventory_id: String) -> void:
+	_srv_sort.rpc_id(1, inventory_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_sort(inventory_id: String) -> void:
+	if not is_server():
+		return
+	server_sort(sender_peer(), inventory_id)
+
+
+func server_sort(peer: int, inventory_id: String) -> bool:
+	var inv := get_inventory(inventory_id)
+	if inv == null or inventory_id.begins_with("equip:") or inventory_id.begins_with("machine:") \
+			or not _can_access(peer, inventory_id):
+		return false
+	var own := inventory_id == player_inv_id(world.session.get_player_key(peer))
+	inv.sort_range(hotbar_slots if own else 0, inv.size(), sort_key)
+	server_changed(inventory_id)
+	return true
+
+
+## Sort order for an item: category, then display name.
+static func sort_key(item_id: String) -> String:
+	var def := Content.get_item(item_id)
+	if def == null:
+		return "9|" + item_id
+	return "%d|%s" % [int(def.category), def.display_name.to_lower()]
+
+
 func _move_stack(src: Inventory, slot: int, dst: Inventory) -> int:
 	var s := src.get_slot(slot)
 	if s.is_empty():

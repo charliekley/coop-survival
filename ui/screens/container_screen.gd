@@ -36,6 +36,12 @@ func _build_body(body: VBoxContainer) -> void:
 	dep.tooltip_text = "Move every backpack stack (not the hotbar) whose item is already in this container"
 	dep.pressed.connect(func() -> void: _transfer("deposit"))
 	head.add_child(dep)
+	var sort := UiStyle.button("Sort")
+	sort.tooltip_text = "Merge stacks and group items by kind"
+	sort.pressed.connect(func() -> void:
+		if world != null and world.inventory != null and _container_id != "":
+			world.inventory.request_sort(_container_id))
+	head.add_child(sort)
 	_container_grid = InventoryGrid.new()
 	left.add_child(_container_grid)
 	row.add_child(VSeparator.new())

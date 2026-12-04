@@ -102,7 +102,7 @@ Automated evidence: 226 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Content: aft section wreck (2nd POI) with logs, wreck crawlers, life support (condenser, hydro bed,
       field cooker + well-fed buff), mining drill, thruster pack
 - [x] Audio: creature growl/hit/chirp, thruster loop; distinct default names for two local instances
-- [x] Storage: take all / deposit matching
+- [x] Storage: take all / deposit matching / sort
 - [x] Weather: dust storms (warning, fog, faster O2 drain outside)
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 

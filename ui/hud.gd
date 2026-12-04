@@ -245,6 +245,9 @@ func _poll() -> void:
 	if world == null:
 		return
 	_objectives.refresh(world, world.local_player_key())
+	var obj := _objectives.get_current()
+	_compass.objective_poi = obj.poi if obj != null else ""
+	_compass.objective_label = (obj.poi_label if obj.poi_label != "" else obj.poi.capitalize()) if obj != null else ""
 	if world.time_service != null:
 		_clock.text = "Day %d   %s" % [world.time_service.day, world.time_service.get_clock_string()]
 	if player != null and is_instance_valid(player):

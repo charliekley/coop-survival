@@ -9,3 +9,7 @@ extends Resource
 @export var count: int = 1
 ## Shown on the HUD; include the key to press.
 @export var text: String = ""
+## Optional GameEnvironment POI to point at while this is the current objective (compass marker).
+@export var poi: String = ""
+## Compass label for that marker.
+@export var poi_label: String = ""

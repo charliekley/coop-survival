@@ -1,6 +1,7 @@
 class_name Compass
 extends Control
 ## Top-of-screen compass strip: cardinal letters, the escape pod, the aft section's distress signal,
+## the current objective's POI (gold),
 ## beacons, backpacks and every other player (in their suit colour, with distance). Pure presentation; reads positions from the World each frame.
 
 const WIDTH := 560.0
@@ -16,6 +17,7 @@ const CARDINALS: Dictionary = {0.0: "N", -90.0: "E", 180.0: "S", 90.0: "W"}
 const POD_COLOR := Color(0.35, 0.95, 1.0)
 const BG := Color(0.04, 0.07, 0.1, 0.55)
 const BACKPACK_COLOR := Color(1.0, 0.6, 0.2)
+const OBJECTIVE_COLOR := Color(1.0, 0.88, 0.35)
 ## Fixed world POIs always on the compass: poi name -> [label, colour].
 const POI_MARKERS: Dictionary = {
 	"pod": ["Pod", POD_COLOR],
@@ -24,6 +26,9 @@ const POI_MARKERS: Dictionary = {
 
 var world: World
 var player: Player
+## Set by the HUD from the current objective: a POI name to point at ("" = none) and its label.
+var objective_poi: String = ""
+var objective_label: String = ""
 var _font: Font
 var _pending: Array[Dictionary] = []
 
@@ -83,6 +88,8 @@ func _draw() -> void:
 			if names.has(poi):
 				var m: Array = POI_MARKERS[poi]
 				_marker(world.environment.get_poi(poi), str(m[0]), m[1], yaw, here, w)
+		if objective_poi != "" and not POI_MARKERS.has(objective_poi) and names.has(objective_poi):
+			_marker(world.environment.get_poi(objective_poi), objective_label, OBJECTIVE_COLOR, yaw, here, w)
 	if world.building != null:
 		for b: Dictionary in world.building.get_pieces_of(world.building.config.beacon_piece_id):
 			_marker(b["pos"], "Beacon", AstronautModel.color_for_key(str(b["owner"])), yaw, here, w)

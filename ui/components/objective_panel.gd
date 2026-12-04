@@ -55,5 +55,10 @@ func refresh(world: World, player_key: String) -> int:
 	return idx
 
 
+## The current objective, or null when all are done.
+func get_current() -> ObjectiveDef:
+	return list.objectives[_index] if _index >= 0 and _index < list.objectives.size() else null
+
+
 func get_text() -> String:
 	return _text.text

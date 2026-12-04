@@ -223,6 +223,8 @@ func test_objectives_data_is_valid() -> void:
 				assert_true(Content.has_log(o.target), "log %s" % o.target)
 			_:
 				fail_test("unknown objective kind %s" % o.kind)
+		if o.poi != "":
+			assert_true(o.poi in ["crash_site", "pod", "grove", "ore_field", "cave", "artifact", "aft_section"], "poi %s exists" % o.poi)
 
 
 func test_objective_panel_follows_progress() -> void:
@@ -265,3 +267,18 @@ func test_map_bakes_and_projects_north_up() -> void:
 	map.zoom(0.5, at)
 	assert_almost_eq(map.view_span, map.max_span() * 0.5, 0.01, "zoomed in")
 	assert_true(map.world_to_map(target).is_equal_approx(at), "point under cursor stays put")
+
+
+func test_compass_points_at_the_current_objective() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := "local:host"
+	var hud := ui.get_hud()
+	host.world.unlocks.server_unlock(key, "bp_automation")
+	hud._poll()
+	var obj := hud.get_objective_panel().get_current()
+	assert_eq(obj.target, "auto_extractor")
+	assert_eq(hud.get_compass().objective_poi, "ore_field")
+	assert_eq(hud.get_compass().objective_label, "Ore field")
+	assert_true(host.world.environment.get_poi_names().has("ore_field"))

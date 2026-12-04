@@ -19,6 +19,8 @@ extends Resource
 @export var starvation_damage_per_s: float = 1.0
 @export var dehydration_damage_per_s: float = 1.5
 @export var regen_per_s: float = 0.4
+## Hunger/thirst drain multiplier while "well fed" (cooked meals).
+@export var well_fed_drain_mult: float = 0.5
 ## Health only regenerates while hunger and thirst are above these and oxygen > 0.
 @export var regen_min_hunger: float = 40.0
 @export var regen_min_thirst: float = 40.0

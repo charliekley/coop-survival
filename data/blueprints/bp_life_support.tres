@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "bp_life_support"
 display_name = "Life Support"
-description = "Powered water condensers and hydroponic beds: food and water without foraging."
+description = "Powered water condensers, hydroponic beds and a field cooker: food and water without foraging."
 unlocks_recipes = PackedStringArray()
-unlocks_build_pieces = PackedStringArray("water_condenser", "hydro_bed")
+unlocks_build_pieces = PackedStringArray("water_condenser", "hydro_bed", "field_cooker")
 default_unlocked = false
 hint = "Scan the condensers at the aft section wreck (2)."
 tier = 3

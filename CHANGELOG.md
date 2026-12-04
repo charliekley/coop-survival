@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Field Cooker (Life Support blueprint, powered): cooks Hearty Stew (2 bio-paste + water bulb) and Frond Broth (filtered water + 2 fiber). Cooked meals restore more and make you **Well fed** (hunger/thirst drain at half rate for 5 / 2 minutes, shown on the HUD, saved).
 - Thruster Pack (suit slot): scan the manoeuvring thruster by the aft section's engines, craft at the fabricator (3 metal plate, 2 copper wire, 1 O2 canister). Hold Space in the air to fly up; it drains stamina like sprinting and climbs at most 5 m/s. Other players see blue flames under your tanks.
 - World map (M): hill-shaded terrain baked from the seed, footpaths, named POIs, your structures, beacons, backpacks and players in their suit colours; wheel to zoom, drag to pan.
 - Guided objectives: a top-left HUD card shows the next step ("Craft a Pickaxe…", "Build an O2 Tether…", … "Follow the red distress signal…"), 14 steps in `data/config/objectives.tres`. Progress is derived from replicated state (inventory, unlocks, placed pieces, logs), so it needs no saving and skipping ahead just moves it on.

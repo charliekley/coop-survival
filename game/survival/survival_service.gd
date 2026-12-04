@@ -46,7 +46,7 @@ func serialize() -> Dictionary:
 	for k: String in _stats:
 		var s: Dictionary = _stats[k]
 		stats[k] = {"health": s["health"], "oxygen": s["oxygen"], "hunger": s["hunger"],
-			"thirst": s["thirst"], "dead": s["dead"], "cause": s["cause"]}
+			"thirst": s["thirst"], "dead": s["dead"], "cause": s["cause"], "well_fed": float(s.get("well_fed", 0.0))}
 	var packs: Array = []
 	for id: int in _backpacks:
 		packs.append({"id": id, "pos": Codec.v3(_backpacks[id])})
@@ -64,6 +64,7 @@ func deserialize(data: Dictionary) -> void:
 			"health": float(d.get("health", config.max_health)), "oxygen": float(d.get("oxygen", config.base_oxygen)),
 			"hunger": float(d.get("hunger", config.max_hunger)), "thirst": float(d.get("thirst", config.max_thirst)),
 			"dead": bool(d.get("dead", false)), "cause": str(d.get("cause", "")),
+			"well_fed": float(d.get("well_fed", 0.0)),
 		}
 	for b: Variant in data.get("backpacks", []):
 		var bd: Dictionary = b

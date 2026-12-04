@@ -53,6 +53,7 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] Oxygenator makes air breathable around it when powered
 - [ ] Expedition: follow the path north (or follow the red distress beam) to the aft section wreck (~200 m; bring an O2 tank or chain tethers). Read the pilot's log, scan both condensers (Life Support) and the drill rig (Mining Drill)
 - [ ] Scan the thruster by the aft engines, craft a Thruster Pack, equip it (Tab): hold Space mid-jump to fly; the other player sees blue flames
+- [ ] Build a Field Cooker, put 2 bio-paste + a water bulb in: Hearty Stew comes out; eating it shows "Well fed 5:00" on the HUD
 - [ ] Powered Water Condenser fills with filtered water and a Hydroponic Bed with bio-paste; the mining drill breaks rocks in half the hits
 
 ## 6. Night

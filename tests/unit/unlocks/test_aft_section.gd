@@ -104,3 +104,31 @@ func test_mining_drill_mines_twice_as_fast() -> void:
 		g.request_hit(rock, "mining_drill")
 		await wait_physics_frames(2)
 	assert_false(g.is_node_alive(rock), "%d-hit rock broken in %d drill hits" % [hits, ceili(hits / 2.0)])
+
+
+func test_field_cooker_makes_stew_and_it_keeps_you_fed() -> void:
+	var host := await start_host({}, KEY, true)
+	var w := host.world
+	w.power.auto_tick = false
+	w.time_service.paused = true
+	w.time_service.set_time(0.5)
+	PowerTestHelper.spawn(w, "solar_panel", SOLAR_OFFSET)
+	var cooker := PowerTestHelper.spawn(w, "field_cooker", Vector3.ZERO) as Machine
+	var input := w.inventory.get_inventory(cooker.get_input_inventory_id())
+	input.add("bio_paste", 2)
+	input.add("water_bulb", 1)
+	PowerTestHelper.advance(w, CONDENSER_SECONDS)
+	var out := w.inventory.get_inventory(cooker.get_output_inventory_id())
+	assert_eq(out.count_of("hearty_stew"), 1, "stew cooked")
+	w.inventory.server_give(KEY, "hearty_stew", 1)
+	var inv := w.inventory.get_player_inventory(KEY)
+	var slot := -1
+	for i in inv.size():
+		if not inv.get_slot(i).is_empty() and str(inv.get_slot(i)["id"]) == "hearty_stew":
+			slot = i
+	w.inventory.request_consume(slot)
+	await wait_physics_frames(2)
+	assert_gt(float(w.survival.get_stats(KEY).get("well_fed", 0.0)), 0.0, "well fed after eating stew")
+	var saved := w.survival.serialize()
+	w.survival.deserialize(saved)
+	assert_gt(float(w.survival.get_stats(KEY).get("well_fed", 0.0)), 0.0, "buff survives save/load")

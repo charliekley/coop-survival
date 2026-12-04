@@ -1,7 +1,8 @@
 class_name SurvivalModel
 extends RefCounted
 ## Pure stat math (no nodes, no networking) so it can be unit tested.
-## A stats dictionary holds {health, oxygen, hunger, thirst, dead, cause}.
+## A stats dictionary holds {health, oxygen, hunger, thirst, dead, cause} and optionally
+## well_fed (seconds left of halved hunger/thirst drain, from cooked meals).
 
 
 static func new_stats(cfg: SurvivalConfig, max_oxygen: float) -> Dictionary:
@@ -22,8 +23,12 @@ static func step(s: Dictionary, delta: float, breathable: bool, max_oxygen: floa
 		o2 = maxf(0.0, o2 - cfg.oxygen_drain_per_s * delta)
 	o2 = minf(o2, max_oxygen)
 	s["oxygen"] = o2
-	s["hunger"] = maxf(0.0, float(s["hunger"]) - cfg.hunger_drain_per_s() * delta)
-	s["thirst"] = maxf(0.0, float(s["thirst"]) - cfg.thirst_drain_per_s() * delta)
+	var fed := float(s.get("well_fed", 0.0))
+	var need_mult := cfg.well_fed_drain_mult if fed > 0.0 else 1.0
+	if fed > 0.0:
+		s["well_fed"] = maxf(0.0, fed - delta)
+	s["hunger"] = maxf(0.0, float(s["hunger"]) - cfg.hunger_drain_per_s() * need_mult * delta)
+	s["thirst"] = maxf(0.0, float(s["thirst"]) - cfg.thirst_drain_per_s() * need_mult * delta)
 	var dmg := 0.0
 	if o2 <= 0.0:
 		dmg += cfg.suffocation_damage_per_s
@@ -59,7 +64,8 @@ static func damage(s: Dictionary, amount: float) -> bool:
 	return float(s["health"]) <= 0.0
 
 
-## Apply {health, oxygen, hunger, thirst} deltas, clamped to [0, max]. Negative health effects are clamped at 0; the service handles death.
+## Apply {health, oxygen, hunger, thirst} deltas, clamped to [0, max]; "well_fed" (seconds) extends
+## the well-fed timer up to that value. Negative health effects are clamped at 0; the service handles death.
 static func apply_effects(s: Dictionary, effects: Dictionary, max_oxygen: float, cfg: SurvivalConfig) -> void:
 	if bool(s["dead"]):
 		return
@@ -67,3 +73,5 @@ static func apply_effects(s: Dictionary, effects: Dictionary, max_oxygen: float,
 	for k: String in maxes:
 		if effects.has(k):
 			s[k] = clampf(float(s[k]) + float(effects[k]), 0.0, float(maxes[k]))
+	if effects.has("well_fed"):
+		s["well_fed"] = maxf(float(s.get("well_fed", 0.0)), float(effects["well_fed"]))

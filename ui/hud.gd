@@ -254,6 +254,10 @@ func _poll() -> void:
 		parts.append("Breathable air" if breathable else "No breathable air")
 		if sheltered:
 			parts.append("Sheltered")
+		if world.survival != null:
+			var fed := float(world.survival.get_local_stats().get("well_fed", 0.0))
+			if fed > 0.0:
+				parts.append("Well fed %d:%02d" % [int(fed) / 60, int(fed) % 60])
 		_air_label.text = " | ".join(parts)
 		_air_label.theme_type_variation = UiStyle.VARIATION_GOOD if breathable else UiStyle.VARIATION_WARN
 	if world.building != null:

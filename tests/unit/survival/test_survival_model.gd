@@ -97,3 +97,22 @@ func test_damage_and_dead_ignored() -> void:
 	s["health"] = 0.0
 	SurvivalModel.apply_effects(s, {"health": 50.0}, cfg.base_oxygen, cfg)
 	assert_eq(float(s["health"]), 0.0, "dead players are not healed by effects")
+
+
+func test_well_fed_halves_need_drain_then_expires() -> void:
+	var normal := _fresh()
+	var fed := _fresh()
+	SurvivalModel.apply_effects(fed, {"well_fed": 100.0}, cfg.base_oxygen, cfg)
+	assert_eq(float(fed["well_fed"]), 100.0)
+	SurvivalModel.step(normal, 60.0, true, cfg.base_oxygen, cfg)
+	SurvivalModel.step(fed, 60.0, true, cfg.base_oxygen, cfg)
+	var normal_loss := cfg.max_hunger - float(normal["hunger"])
+	var fed_loss := cfg.max_hunger - float(fed["hunger"])
+	assert_almost_eq(fed_loss, normal_loss * cfg.well_fed_drain_mult, 0.01, "hunger drains at half rate")
+	assert_almost_eq(float(fed["well_fed"]), 40.0, 0.01, "timer counts down")
+	SurvivalModel.step(fed, 50.0, true, cfg.base_oxygen, cfg)
+	assert_eq(float(fed["well_fed"]), 0.0, "expires")
+	# A shorter meal never shortens a longer buff.
+	SurvivalModel.apply_effects(fed, {"well_fed": 300.0}, cfg.base_oxygen, cfg)
+	SurvivalModel.apply_effects(fed, {"well_fed": 120.0}, cfg.base_oxygen, cfg)
+	assert_eq(float(fed["well_fed"]), 300.0)

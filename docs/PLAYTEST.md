@@ -10,6 +10,9 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] Main menu shows "Steam: connected" on both (needs two different Steam accounts)
 - [ ] Graphics preset set (Settings → Graphics); FPS acceptable on both PCs (F3 shows debug)
 
+Shortcut for checking late-game content: the host can launch with `--cheats` (F6 kit + all blueprints,
+F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it first.
+
 ## 1. Connect
 - [ ] H: Host (Steam) → New world "playtest1"
 - [ ] H: Pause → Invite friends → F receives invite → accepts → F loads into H's world

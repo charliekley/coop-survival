@@ -42,6 +42,10 @@ blueprints, build a base, power it, automate production, and survive the night, 
   **Left click** use tool (hold to repeat, hold the scanner on things to scan), **1–8 / wheel** hotbar,
   **Tab** inventory & crafting, **B** build menu, **R** rotate piece, **X** deconstruct, **J** research,
   **L** logs, **M** map, **Q** eat/drink selected item, **Esc** pause.
+- **Playtest cheats:** launch with `-- --solo --cheats` (editor: *Debug > Customize Run Instances*, or
+  *Project Settings > Editor > Run > Main Run Args*). On the host: **F6** unlock everything + late-game kit,
+  **F7** next dust-storm phase, **F8** skip 6 hours, **F9** refill stats. Handy for trying storms and the
+  Signal Array ending without hours of progression.
 
 ## Play together
 

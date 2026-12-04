@@ -28,6 +28,7 @@ var _hud: Hud
 var _toasts: ToastHost
 var _death: DeathOverlay
 var _debug: DebugOverlay
+var _cheats: DevCheats
 var _screens: Dictionary = {}  # screen_id -> UiScreen
 var _current: UiScreen
 var _dead: bool = false
@@ -100,6 +101,12 @@ func is_screen_open() -> bool:
 
 func _start_binding() -> void:
 	_debug.session = session
+	if _cheats == null:
+		_cheats = DevCheats.new()
+		_cheats.name = "DevCheats"
+		add_child(_cheats)
+	_cheats.session = session
+	_cheats.enabled = App.has_arg("cheats")
 	session.player_joined.connect(_on_player_joined)
 	session.player_left.connect(_on_player_left)
 	if session.world != null:

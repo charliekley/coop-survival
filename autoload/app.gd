@@ -10,6 +10,7 @@ extends Node
 ##   --profile=NAME         separate settings/identity (run two instances on one PC)
 ##   --name=NAME            display name                    --player-key=KEY  override identity
 ##   --port=N               ENet port
+##   --cheats               host-only playtest keys F6-F9 (see ui/components/dev_cheats.gd)
 ##   --selftest             load all content, print a summary and exit (CI check of exported builds)
 
 signal session_started(session: Session)
@@ -47,6 +48,11 @@ func _notification(what: int) -> void:
 		if session:
 			session.shutdown(true)
 		get_tree().quit()
+
+
+## True when the game was launched with `--NAME` (e.g. "cheats").
+func has_arg(arg_name: String) -> bool:
+	return _args.has(arg_name)
 
 
 static func parse_args(args: PackedStringArray) -> Dictionary:

@@ -205,3 +205,42 @@ func test_compass_bearings() -> void:
 	var r := await _make_ui()
 	var ui: GameUI = r[1]
 	assert_not_null(ui.get_hud().get_compass().player, "compass follows the local player")
+
+
+func test_objectives_data_is_valid() -> void:
+	var list := ObjectiveList.load_default()
+	assert_gt(list.objectives.size(), 5)
+	for o: ObjectiveDef in list.objectives:
+		assert_ne(o.text, "", "objective has text")
+		match o.kind:
+			"item":
+				assert_true(Content.has_item(o.target), "item %s" % o.target)
+			"blueprint":
+				assert_not_null(Content.get_blueprint(o.target), "blueprint %s" % o.target)
+			"piece":
+				assert_not_null(Content.get_build_piece(o.target), "piece %s" % o.target)
+			"log":
+				assert_true(Content.has_log(o.target), "log %s" % o.target)
+			_:
+				fail_test("unknown objective kind %s" % o.kind)
+
+
+func test_objective_panel_follows_progress() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := "local:host"
+	var panel := ui.get_hud().get_objective_panel()
+	var list := panel.list
+	assert_eq(panel.refresh(host.world, key), 0, "fresh player starts at the first objective")
+	assert_eq(panel.get_text(), list.objectives[0].text)
+	host.world.inventory.server_give(key, "pickaxe", 1)
+	assert_eq(panel.refresh(host.world, key), 1, "pickaxe done")
+	# Skipping ahead counts everything before as done.
+	host.world.unlocks.server_unlock(key, "bp_power")
+	var power_idx := -1
+	for i in list.objectives.size():
+		if list.objectives[i].target == "bp_power":
+			power_idx = i
+	assert_eq(panel.refresh(host.world, key), power_idx + 1)
+	assert_true(panel.visible)

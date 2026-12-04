@@ -28,6 +28,8 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] Compass at the top shows N/E/S/W, the Pod and your friend (with distance); a placed Beacon shows a light beam and appears on both compasses
 - [ ] Your friend looks like an astronaut in their own suit colour; legs/arms swing when they walk; their held tool is visible
 
+- [ ] Top-left "NEXT 1/14" objective card updates as you progress (pickaxe → tether → fabricator scan → …); both players see their own progress
+
 ## 3. Craft and scan
 - [ ] Craft rope → knife → pickaxe → builder (Tab → Crafting)
 - [ ] Mine rock and copper/iron ore with the pickaxe

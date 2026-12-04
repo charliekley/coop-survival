@@ -25,6 +25,7 @@ var player: Player
 var _bars: Dictionary = {}  # key -> StatBar
 var _stamina_bar: StatBar
 var _compass: Compass
+var _objectives: ObjectivePanel
 var _stats_box: VBoxContainer
 var _air_label: Label
 var _hotbar: Hotbar
@@ -88,6 +89,12 @@ func _build() -> void:
 	bl.add_child(_stamina_bar)
 	_stamina_bar.setup("Stamina", UiStyle.COLOR_STAMINA)
 	_stamina_bar.visible = false
+
+	# Top-left: guided objective.
+	_objectives = ObjectivePanel.new()
+	_objectives.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_objectives.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	margin.add_child(_objectives)
 
 	# Bottom-center: hotbar.
 	_hotbar = Hotbar.new()
@@ -226,6 +233,10 @@ func get_compass() -> Compass:
 	return _compass
 
 
+func get_objective_panel() -> ObjectivePanel:
+	return _objectives
+
+
 func get_stamina_bar() -> StatBar:
 	return _stamina_bar
 
@@ -233,6 +244,7 @@ func get_stamina_bar() -> StatBar:
 func _poll() -> void:
 	if world == null:
 		return
+	_objectives.refresh(world, world.local_player_key())
 	if world.time_service != null:
 		_clock.text = "Day %d   %s" % [world.time_service.day, world.time_service.get_clock_string()]
 	if player != null and is_instance_valid(player):

@@ -175,6 +175,9 @@ signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved.
 ### Story — `world.story: StoryService` (C)
 `has_log(key, log)`, `get_collected_logs(key)`, `request_collect_log(log)`, `server_grant_log(key, log)`;
 signal `log_collected(key, log)`. Log pickups are placed from `DataLogDef.spawn_poi/spawn_offset`.
+Guided objectives (`ObjectiveList`, data `data/config/objectives.tres`) are not a service: progress is
+derived on any peer from replicated state (`current_index(world, key)` = one past the furthest met
+objective; kinds `item`/`blueprint`/`piece`/`log`). Nothing is saved or sent.
 
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,

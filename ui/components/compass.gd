@@ -4,7 +4,11 @@ extends Control
 ## beacons, backpacks and every other player (in their suit colour, with distance). Pure presentation; reads positions from the World each frame.
 
 const WIDTH := 560.0
-const HEIGHT := 40.0
+const HEIGHT := 56.0
+## Marker labels go on the first free of these rows (skipped if both overlap).
+const LABEL_ROWS: Array[float] = [34.0, 48.0]
+const MARKER_Y := 24.0
+const LABEL_GAP := 6.0
 ## Degrees of view shown across the strip.
 const SPAN_DEG := 160.0
 const TICK_STEP_DEG := 15.0
@@ -21,6 +25,7 @@ const POI_MARKERS: Dictionary = {
 var world: World
 var player: Player
 var _font: Font
+var _pending: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -71,6 +76,7 @@ func _draw() -> void:
 		deg += TICK_STEP_DEG
 	draw_line(Vector2(w * 0.5, 0), Vector2(w * 0.5, 6), UiStyle.COLOR_TEAL, 2.0)
 	var here := player.global_position
+	_pending.clear()
 	if world.environment != null:
 		var names := world.environment.get_poi_names()
 		for poi: String in POI_MARKERS:
@@ -87,17 +93,38 @@ func _draw() -> void:
 		for p: Player in world.players.get_all_players():
 			if p != player and is_instance_valid(p):
 				_marker(p.global_position, p.display_name, AstronautModel.color_for_key(p.player_key), yaw, here, w)
+	_draw_labels()
 
 
 func _marker(pos: Vector3, label: String, color: Color, yaw: float, here: Vector3, w: float) -> void:
 	var x := bearing_to_x(relative_bearing(yaw, here, pos), w)
 	if is_nan(x):
 		return
-	var y := 26.0
+	var y := MARKER_Y
 	var pts := PackedVector2Array([Vector2(x, y - 6), Vector2(x + 5, y), Vector2(x, y + 6), Vector2(x - 5, y)])
 	draw_colored_polygon(pts, color)
 	var dist := Vector2(pos.x - here.x, pos.z - here.z).length()
-	_text("%s %dm" % [label, roundi(dist)], Vector2(x + 8, y + 5), color, 12, false)
+	_pending.append({"x": x, "text": "%s %dm" % [label, roundi(dist)], "color": color})
+
+
+## Labels centred under their markers, sorted left to right; a label that would overlap the previous
+## one in a row drops to the next row.
+func _draw_labels() -> void:
+	if _font == null:
+		return
+	_pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
+	var row_end: Array[float] = []
+	for r in LABEL_ROWS.size():
+		row_end.append(-INF)
+	for m: Dictionary in _pending:
+		var t := str(m["text"])
+		var tw := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var left := clampf(float(m["x"]) - tw * 0.5, 0.0, size.x - tw)
+		for r in LABEL_ROWS.size():
+			if left >= row_end[r] + LABEL_GAP:
+				draw_string(_font, Vector2(left, LABEL_ROWS[r] + 5.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, m["color"])
+				row_end[r] = left + tw
+				break
 
 
 func _text(t: String, at: Vector2, color: Color, font_size: int, centered: bool = true) -> void:

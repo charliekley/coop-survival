@@ -6,6 +6,8 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Guided objectives: a top-left HUD card shows the next step ("Craft a Pickaxe…", "Build an O2 Tether…", … "Follow the red distress signal…"), 14 steps in `data/config/objectives.tres`. Progress is derived from replicated state (inventory, unlocks, placed pieces, logs), so it needs no saving and skipping ahead just moves it on.
+- Compass labels no longer overlap (second label row).
 - Aft section wreck: a second crash site ~200 m north (seeded, older worlds keep their layout) with a pilot's log, 2 life-support condensers and a survey drill rig to scan. Unlocks **Life Support** (Water Condenser: filtered water from air; Hydroponic Bed: bio-paste; both need power) and **Mining Drill** (iron + circuit board at the fabricator: tier-2 pickaxe that hits twice per swing). New log for scanning the condensers. Machines with a fixed `MachineDef.item_id` reuse the extractor behaviour. A red distress beam over the wreck is visible from the crash site and the compass shows a "Distress signal" marker; its leaking life support keeps a 7 m air pocket so the trip is a round trip.
 - Glow Lamp (1 glow crystal + 1 scrap): lights a 9 m circle that night predators won't enter or attack into (`World.is_lit` / `is_safe_from_creatures`).
 - Sleeping Cot: at night, when every living player is in a cot, the night is skipped to dawn (server-validated; HUD shows "Sleeping 1/2").

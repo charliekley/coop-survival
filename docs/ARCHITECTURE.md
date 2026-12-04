@@ -228,7 +228,7 @@ night, cot, distance, alive); when all living players sleep the clock jumps to `
 
 ### Environment — `world.environment: GameEnvironment` (F)
 `build(seed)`, `get_height(x, z)`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,
-`ore_field`, `cave`, `artifact`), `get_poi_names()`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `get_world_size()`,
+`ore_field`, `cave`, `artifact`, `aft_section`), `get_poi_names()`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
 `apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
 Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.
 

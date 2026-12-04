@@ -72,7 +72,7 @@ func deserialize(data: Dictionary) -> void:
 
 
 func on_world_configured() -> void:
-	world.register_air_provider(world.environment.is_in_pod_air)
+	world.register_air_provider(world.environment.is_in_wreck_air)
 
 
 func on_peer_ready(info: PlayerInfo) -> void:

@@ -41,6 +41,9 @@ extends Resource
 @export var aft_area: Rect2 = Rect2(-50.0, -215.0, 100.0, 35.0)
 @export var aft_flat_radius: float = 18.0
 @export var aft_clear_radius: float = 14.0
+## The aft section's leaking life support keeps a small air pocket in front of the hull.
+@export var aft_air_radius: float = 7.0
+@export var aft_air_offset: Vector3 = Vector3(0.0, 0.0, 1.0)
 @export var grove_radius: float = 45.0
 @export var artifact_clear_radius: float = 3.0
 @export var artifact_stone_count: int = 9

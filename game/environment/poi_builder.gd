@@ -24,6 +24,11 @@ const AFT_HULL_OFFSET: Vector3 = Vector3(-8.0, 2.6, -10.0)
 const AFT_GAP_DEG: float = 127.0
 const AFT_GAP_WIDTH_DEG: float = 110.0
 const AFT_PITCH_DEG: float = 6.0
+## Distress beam over the aft section: visible through fog from the crash site.
+const DISTRESS_COLOR: Color = Color(1.0, 0.35, 0.2)
+const DISTRESS_BEAM_RADIUS: float = 0.4
+const DISTRESS_BEAM_HEIGHT: float = 90.0
+const DISTRESS_BEAM_ALPHA: float = 0.3
 const AFT_ENGINE_SPACING: float = 2.4
 
 var _env: GameEnvironment
@@ -401,6 +406,31 @@ func _build_aft_section() -> void:
 	_light(aft + AFT_HULL_OFFSET + Vector3(AFT_HULL_LENGTH * 0.5, 1.5, 0.0), Color(0.3, 0.8, 1.0), 1.6, 12.0, "AftEmergencyLight")
 	if _visual:
 		_smoke(aft + AFT_HULL_OFFSET + Vector3(AFT_HULL_LENGTH + 1.5, 0.5, 0.0), "SmokeAft")
+		_distress_beam(aft + AFT_HULL_OFFSET + Vector3(AFT_HULL_LENGTH * 0.5, 0.0, 0.0))
+
+
+func _distress_beam(base: Vector3) -> void:
+	var beam := MeshInstance3D.new()
+	beam.name = "AftDistressBeam"
+	var m := CylinderMesh.new()
+	m.top_radius = DISTRESS_BEAM_RADIUS
+	m.bottom_radius = DISTRESS_BEAM_RADIUS
+	m.height = DISTRESS_BEAM_HEIGHT
+	m.cap_top = false
+	m.cap_bottom = false
+	m.radial_segments = 10
+	beam.mesh = m
+	beam.position = base + Vector3(0, DISTRESS_BEAM_HEIGHT * 0.5, 0)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_fog = true
+	mat.albedo_color = Color(DISTRESS_COLOR, DISTRESS_BEAM_ALPHA)
+	beam.material_override = mat
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_parent.add_child(beam)
 
 
 # --- boulders ----------------------------------------------------------------------------------------

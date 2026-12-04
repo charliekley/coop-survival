@@ -45,5 +45,5 @@ a scannable), done. New POIs are added in `GameEnvironment` (agent F).
 ## Slice content
 At the crash site: *Captain's Log: Final Entry*, *Engineering: Gravity Anomaly*, *Navigation Data
 Fragment*. Scanning the artifact grants *Artifact Resonance*.
-At the aft section wreck (~200 m south, arc `aft`): *Aft Section: Separation* on the ground; scanning
+At the aft section wreck (~200 m north, arc `aft`): *Aft Section: Separation* on the ground; scanning
 both life-support condensers grants *Hydroponics: Maintenance Note*.

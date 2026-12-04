@@ -1,7 +1,7 @@
 class_name Compass
 extends Control
-## Top-of-screen compass strip: cardinal letters, the escape pod and every other player (in their
-## suit colour, with distance). Pure presentation; reads positions from the World each frame.
+## Top-of-screen compass strip: cardinal letters, the escape pod, the aft section's distress signal,
+## beacons, backpacks and every other player (in their suit colour, with distance). Pure presentation; reads positions from the World each frame.
 
 const WIDTH := 560.0
 const HEIGHT := 40.0
@@ -12,6 +12,11 @@ const CARDINALS: Dictionary = {0.0: "N", -90.0: "E", 180.0: "S", 90.0: "W"}
 const POD_COLOR := Color(0.35, 0.95, 1.0)
 const BG := Color(0.04, 0.07, 0.1, 0.55)
 const BACKPACK_COLOR := Color(1.0, 0.6, 0.2)
+## Fixed world POIs always on the compass: poi name -> [label, colour].
+const POI_MARKERS: Dictionary = {
+	"pod": ["Pod", POD_COLOR],
+	"aft_section": ["Distress signal", PoiBuilder.DISTRESS_COLOR],
+}
 
 var world: World
 var player: Player
@@ -67,7 +72,11 @@ func _draw() -> void:
 	draw_line(Vector2(w * 0.5, 0), Vector2(w * 0.5, 6), UiStyle.COLOR_TEAL, 2.0)
 	var here := player.global_position
 	if world.environment != null:
-		_marker(world.environment.get_poi("pod"), "Pod", POD_COLOR, yaw, here, w)
+		var names := world.environment.get_poi_names()
+		for poi: String in POI_MARKERS:
+			if names.has(poi):
+				var m: Array = POI_MARKERS[poi]
+				_marker(world.environment.get_poi(poi), str(m[0]), m[1], yaw, here, w)
 	if world.building != null:
 		for b: Dictionary in world.building.get_pieces_of(world.building.config.beacon_piece_id):
 			_marker(b["pos"], "Beacon", AstronautModel.color_for_key(str(b["owner"])), yaw, here, w)

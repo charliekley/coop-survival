@@ -13,6 +13,7 @@ extends Node3D
 ##   get_poi_names() -> PackedStringArray
 ##   set_time_of_day(t: float)         - 0..1 (0 = midnight, 0.5 = noon), driven by TimeService.
 ##   is_in_pod_air(pos) -> bool        - the crashed escape pod is a breathable safe zone.
+##   is_in_wreck_air(pos) -> bool      - pod air or the aft section air pocket (the air provider).
 ##   get_world_size() -> float         - playable square side length in meters.
 ## Collision (terrain, wreck, pod, cave, standing stones, boulders) is on physics layer 1, also headless.
 ## Everything visual (meshes, flora, sky shader work, audio) is skipped when the display server is headless.
@@ -137,6 +138,15 @@ func get_world_size() -> float:
 
 func is_in_pod_air(pos: Vector3) -> bool:
 	return pos.distance_to(get_poi("pod")) < config.pod_air_radius
+
+
+## Pod air or the aft section's air pocket (registered as an air provider by SurvivalService).
+func is_in_wreck_air(pos: Vector3) -> bool:
+	if is_in_pod_air(pos):
+		return true
+	if not _pois.has("aft_section"):
+		return false
+	return pos.distance_to(get_poi("aft_section") + config.aft_air_offset) < config.aft_air_radius
 
 
 ## 1 on a footpath between crash site and the other POIs, fading to 0 within a few meters.

@@ -20,6 +20,14 @@ func test_poi_is_a_long_flat_trek_away() -> void:
 	assert_not_null(host.world.find_child("AftWreckBody", true, false), "wreck collision built")
 
 
+func test_aft_section_has_an_air_pocket() -> void:
+	var host := await start_host({}, KEY, true)
+	var env := host.world.environment
+	var aft := env.get_poi("aft_section")
+	assert_true(host.world.is_breathable(aft + env.config.aft_air_offset), "air in front of the hull")
+	assert_false(host.world.is_breathable(aft + Vector3(0, 0, 30)), "no air 30 m out")
+
+
 func test_condensers_unlock_life_support_and_grant_log() -> void:
 	var host := await start_host({}, KEY, true)
 	var u := host.world.unlocks

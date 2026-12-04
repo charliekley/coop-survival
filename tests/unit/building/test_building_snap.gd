@@ -100,3 +100,18 @@ func test_slot_registry_blocks_duplicates() -> void:
 	assert_true(svc._slots.has(svc._slot_key("door_wall", _at(0, 0, 2))), "wall and door wall share a slot")
 	svc._unregister(1)
 	assert_false(svc._slots.has(svc._slot_key("wall", _at(0, 0, 2))))
+
+
+func test_window_wall_snaps_and_stacks_like_a_wall() -> void:
+	svc._register(1, "foundation", _at(0, _top(), 0), "")
+	var w := svc.snap_transform("window_wall", _at(0.3, _top(), 1.7))
+	assert_almost_eq(w.origin.z, 2.0, 0.001)
+	assert_almost_eq(w.origin.y, _top(), 0.001)
+	var piece := (load(Content.get_build_piece("window_wall").scene_path) as PackedScene).instantiate() as StructurePiece
+	add_child_autofree(piece)
+	assert_eq(piece.kind, StructurePiece.Kind.WINDOW_WALL)
+	var shapes := 0
+	for c: Node in piece.get_children():
+		if c is CollisionShape3D:
+			shapes += 1
+	assert_eq(shapes, 1, "one solid collider: glass blocks like a wall")

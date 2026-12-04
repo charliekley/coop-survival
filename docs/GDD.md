@@ -59,7 +59,7 @@ flowchart LR
   plan tethers/tanks) for life support (powered water + food) and the mining drill; future: second biome, vehicles, deeper logistics.
 
 ## Content (slice)
-31 items, 20 recipes, 10 blueprints, 9 scannables, 23 build pieces (13 machines), 10 resource node types,
+31 items, 20 recipes, 10 blueprints, 9 scannables, 24 build pieces (13 machines), 10 resource node types,
 3 creatures, 10 data logs. All in `data/`.
 
 ## Multiplayer

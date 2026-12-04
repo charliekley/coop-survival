@@ -6,10 +6,14 @@ extends StaticBody3D
 ##
 ## Origin conventions (the BuildService snapping relies on them):
 ##   foundation / floor / roof: origin at the TOP surface centre.
-##   wall / door wall:          origin at the BOTTOM of the wall, centred on the cell edge.
+##   wall / door / window wall: origin at the BOTTOM of the wall, centred on the cell edge.
 ##   ramp:                      origin at the bottom level centre; rises towards local -Z.
 
-enum Kind { FOUNDATION, FLOOR, WALL, DOOR_WALL, RAMP, ROOF }
+enum Kind { FOUNDATION, FLOOR, WALL, DOOR_WALL, RAMP, ROOF, WINDOW_WALL }
+
+const GLASS_COLOR := Color(0.55, 0.85, 0.95, 0.28)
+const GLASS_THICKNESS := 0.04
+const MULLION := 0.06
 
 @export var kind: Kind = Kind.FOUNDATION
 
@@ -52,6 +56,8 @@ func build() -> void:
 			_build_wall()
 		Kind.DOOR_WALL:
 			_build_door_wall()
+		Kind.WINDOW_WALL:
+			_build_window_wall()
 		Kind.RAMP:
 			_build_ramp()
 
@@ -110,6 +116,36 @@ func _build_door_wall() -> void:
 	for s: float in [-1.0, 1.0]:
 		_box(Vector3(s * (dw / 2.0 + f / 2.0), dh / 2.0, 0), Vector3(f, dh, th + 0.02), materials.accent)
 	_box(Vector3(0, dh + f / 2.0, 0), Vector3(dw + f * 2.0, f, th + 0.02), materials.accent)
+
+
+## Solid like a wall (glass blocks players and creatures) with a glazed opening.
+func _build_window_wall() -> void:
+	var g := config.grid_size
+	var h := config.level_height
+	var th := config.wall_thickness
+	var ww := config.window_width
+	var y0 := config.window_sill_height
+	var y1 := config.window_top_height
+	_collider(Vector3(0, h / 2.0, 0), Vector3(g, h, th))
+	_wall_visual(-g / 2.0, -ww / 2.0, 0.0, h, th)
+	_wall_visual(ww / 2.0, g / 2.0, 0.0, h, th)
+	_wall_visual(-ww / 2.0, ww / 2.0, 0.0, y0, th)
+	_wall_visual(-ww / 2.0, ww / 2.0, y1, h, th)
+	_wall_trim(g, h, th)
+	_box(Vector3(0, (y0 + y1) / 2.0, 0), Vector3(ww, y1 - y0, GLASS_THICKNESS), glass_material())
+	_box(Vector3(0, (y0 + y1) / 2.0, 0), Vector3(MULLION, y1 - y0, th - 0.06), materials.trim)
+	for y: float in [y0, y1]:
+		_box(Vector3(0, y, 0), Vector3(ww + MULLION * 2.0, MULLION, th + 0.02), materials.accent)
+
+
+static func glass_material() -> StandardMaterial3D:
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = GLASS_COLOR
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.05
+	glass.metallic = 0.3
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return glass
 
 
 func _build_ramp() -> void:

@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Window Wall build piece (Survival Basics: 2 scrap, 2 resin): snaps and stacks like a wall, just as solid, with a tinted resin-glass window (`StructurePiece.Kind.WINDOW_WALL`).
 - Story: three new logs follow Chief Engineer Reyes's trail through the glow grove, the ore field and the crystal cave, rewarding exploration and pointing at the Signal Array (arc *Trail*).
 - Shift-click **Craft** to queue up to 5 at once (as many as your backpack and the queue allow).
 - Co-op pings: press **T** to mark where you're looking. Every player sees a beam in your suit colour, a "<name> ping" compass marker with distance, and a toast. Host-validated, rate limited, gone after 30 s (`PlayerService.request_ping`, new input action `ping`).

@@ -20,7 +20,7 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 ## Floors and roofs: share a slot per level and start at level 1.
 @export var deck_pieces: PackedStringArray = PackedStringArray(["floor", "roof"])
 @export var deck_min_level: int = 1
-@export var wall_pieces: PackedStringArray = PackedStringArray(["wall", "door_wall"])
+@export var wall_pieces: PackedStringArray = PackedStringArray(["wall", "door_wall", "window_wall"])
 ## Pieces counting as "floor below" / "roof above" for shelter and air.
 @export var shelter_floor_pieces: PackedStringArray = PackedStringArray(["foundation", "floor"])
 @export var shelter_roof_pieces: PackedStringArray = PackedStringArray(["roof", "floor"])
@@ -56,6 +56,10 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var door_width: float = 1.4
 @export var door_height: float = 2.4
 @export var door_thickness: float = 0.12
+## Window wall: glazed opening width and its bottom/top heights.
+@export var window_width: float = 2.4
+@export var window_sill_height: float = 1.0
+@export var window_top_height: float = 2.4
 @export var door_slide_time: float = 0.35
 @export var ramp_thickness: float = 0.2
 

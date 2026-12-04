@@ -285,3 +285,20 @@ func test_compass_points_at_the_current_objective() -> void:
 	ui.open_screen("map")
 	await wait_process_frames(2)
 	assert_eq((ui.get_screen("map") as MapScreen).get_map().objective_poi, "ore_field", "map rings it too")
+
+
+func test_bulk_craft_counts_what_you_can_afford() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var key := "local:host"
+	var inv := host.world.inventory.get_player_inventory(key)
+	inv.clear()
+	host.world.inventory.server_give(key, "plant_fiber", 7)
+	var panel := CraftingPanel.new()
+	add_child_autofree(panel)
+	panel.setup(host.world, "hand", 0)
+	var need := int(Content.get_recipe("rope").inputs["plant_fiber"])
+	assert_eq(panel.affordable_count("rope", CraftingPanel.BULK_COUNT), 7 / need)
+	assert_eq(panel.affordable_count("rope", 1), 1, "single click is always 1")
+	inv.clear()
+	assert_eq(panel.affordable_count("rope", CraftingPanel.BULK_COUNT), 1, "nothing affordable: 1, so the failure is reported")

@@ -7,6 +7,9 @@ signal toast(text: String)
 
 const LIST_MIN_HEIGHT := 300.0
 
+## Shift-click on Craft queues up to this many.
+const BULK_COUNT := 5
+
 var station: String = "hand"
 var station_entity_id: int = 0
 
@@ -126,12 +129,33 @@ func _make_row(r: RecipeDef, unlocked: bool, inv: Inventory) -> Control:
 		info.add_child(UiStyle.label("Locked: " + hint, UiStyle.VARIATION_WARN))
 	var btn := UiStyle.button("Craft", &"AccentButton")
 	btn.disabled = not unlocked or not all_have
-	btn.pressed.connect(func() -> void: _craft(r.id))
+	btn.pressed.connect(func() -> void: _craft(r.id, BULK_COUNT if Input.is_key_pressed(KEY_SHIFT) else 1))
+	btn.tooltip_text = "Shift-click: craft up to %d" % BULK_COUNT
 	btn.focus_mode = Control.FOCUS_NONE
 	row.add_child(btn)
 	return panel
 
 
-func _craft(recipe_id: String) -> void:
-	if _world != null and _world.crafting != null:
-		_world.crafting.request_craft(recipe_id, station_entity_id)
+func _craft(recipe_id: String, wanted: int = 1) -> void:
+	if _world == null or _world.crafting == null:
+		return
+	var n := affordable_count(recipe_id, wanted)
+	if n > 0:
+		_world.crafting.request_craft(recipe_id, station_entity_id, n)
+
+
+## How many of `recipe_id` (up to `wanted`) the local player can queue now: inputs in the backpack
+## and free queue slots. At least 1 so a single click still reports why it failed.
+func affordable_count(recipe_id: String, wanted: int) -> int:
+	var r := Content.get_recipe(recipe_id)
+	var inv := _world.inventory.get_local_inventory() if _world.inventory != null else null
+	if r == null or inv == null or wanted <= 1:
+		return 1
+	var n := wanted
+	for k: Variant in r.inputs:
+		var need := int(r.inputs[k])
+		if need > 0:
+			n = mini(n, inv.count_of(str(k)) / need)
+	var key := _world.local_player_key()
+	n = mini(n, _world.crafting.config.max_queue - _world.crafting.get_queue(key).size())
+	return maxi(n, 1)

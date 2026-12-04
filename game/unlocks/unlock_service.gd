@@ -10,6 +10,8 @@ extends WorldService
 signal unlocks_changed(player_key: String)
 ## Fired on server and on the scanning client.
 signal scan_completed(player_key: String, scannable_id: String, unlocked: PackedStringArray)
+## LOCAL ONLY: the local scanner's progress on the aimed scannable (0..1); -1 when not scanning.
+signal scan_progress(scannable_id: String, fraction: float)
 
 ## player_key -> {"blueprints": Array[String], "scanned": Array[String] (instance keys),
 ##                 "scan_counts": {scannable_id: int}}

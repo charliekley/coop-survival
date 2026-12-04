@@ -9,6 +9,10 @@ extends Node3D
 ##   client: Session creates World before connecting -> host welcomes -> configure(info).
 
 signal configured
+## LOCAL ONLY: gameplay code asks the local UI to open a screen. The UI (ui/) listens.
+## kind / data:  "container" {"inventory_id", "title"} · "machine" {"entity_id"} ·
+##   "crafting" {"station", "entity_id"} · "log" {"log_id"} · "build_menu" {} · "message" {"text"}
+signal ui_requested(kind: String, data: Dictionary)
 
 ## Services in hook order. Order matters: deserialization and peer_ready snapshots run in this order.
 @onready var time_service: TimeService = $Services/TimeService
@@ -170,6 +174,11 @@ func is_sheltered(pos: Vector3) -> bool:
 
 
 # --- Local helpers (client side) -------------------------------------------------------------------
+
+## Ask the local UI to open a screen (see `ui_requested`). Call only from local-client code.
+func request_ui(kind: String, data: Dictionary = {}) -> void:
+	ui_requested.emit(kind, data)
+
 
 func local_player_key() -> String:
 	return session.local_player_key() if session else ""

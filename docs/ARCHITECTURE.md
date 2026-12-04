@@ -158,7 +158,7 @@ Client: `request_move(from_id, from_slot, to_id, to_slot, count=-1)`, `request_o
 
 ### Unlocks / scanning — `world.unlocks: UnlockService` (C)
 `is_blueprint_unlocked(key, bp)`, `is_recipe_unlocked(key, recipe)`, `is_build_piece_unlocked(key, piece)`,
-`get_unlocked_blueprints(key)`, `get_scan_count(key, scannable)`, `has_scanned_instance(key, instance)`;
+signal `scan_progress(scannable, fraction)` (local scanner), `get_unlocked_blueprints(key)`, `get_scan_count(key, scannable)`, `has_scanned_instance(key, instance)`;
 server `server_unlock(key, bp)`, `server_register_scan(key, scannable, instance) -> PackedStringArray`;
 client `request_scan(scannable_id, instance_key)`; signals `unlocks_changed(key)`, `scan_completed(key, scannable, unlocked)`.
 `Scannable` node (core): `scannable_id`, `instance_key` (unique per placed instance).
@@ -214,7 +214,8 @@ signals `phase_changed(is_night)`, `day_changed(day)`.
 `ore_field`, `cave`, `artifact`), `get_poi_names()`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `get_world_size()`.
 
 ### World helpers
-`World.of(node)`, `world.is_server()`, `new_entity_id()`, `make_entity_container(name, spawn_fn)`,
+`World.of(node)`, `request_ui(kind, data)` + signal `ui_requested(kind, data)` (local only: gameplay asks
+the UI to open `"container"`, `"machine"`, `"crafting"`, `"log"`, `"build_menu"`, `"message"` screens), `world.is_server()`, `new_entity_id()`, `make_entity_container(name, spawn_fn)`,
 `register_air_provider(fn)`, `is_breathable(pos)`, `register_shelter_provider(fn)`, `is_sheltered(pos)`,
 `get_height(x, z)`, `get_local_player()`.
 

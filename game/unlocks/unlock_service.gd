@@ -16,6 +16,35 @@ signal scan_progress(scannable_id: String, fraction: float)
 ## player_key -> {"blueprints": Array[String], "scanned": Array[String] (instance keys),
 ##                 "scan_counts": {scannable_id: int}}
 var records: Dictionary = {}
+## instance_key -> {"id": scannable_id ("" = any), "pos": Vector3}. Filled on every peer by whoever
+## places scannable instances (`register_scannable_instance`); the server validates scans with it.
+var scannable_instances: Dictionary = {}
+
+var config: CraftingConfig = CraftingConfig.load_default()
+var _props_root: Node3D
+
+
+## Instance keys that start with this prefix (resource nodes from GatherService) are accepted
+## without a registered position.
+const NODE_INSTANCE_PREFIX := "node_"
+
+
+func on_world_configured() -> void:
+	if _props_root == null:
+		_props_root = ScanProps.build_all(world, self)
+	world.players.local_player_spawned.connect(_on_local_player_spawned)
+
+
+func _on_local_player_spawned(player: Player) -> void:
+	var ctl := ScanController.new()
+	ctl.name = "ScanController"
+	player.add_child(ctl)
+	ctl.setup(player, world)
+
+
+## Everyone: tell the service where a scannable instance is (server uses it to validate scans).
+func register_scannable_instance(instance_key: String, pos: Vector3, scannable_id: String = "") -> void:
+	scannable_instances[instance_key] = {"id": scannable_id, "pos": pos}
 
 
 func get_save_key() -> String:
@@ -82,6 +111,31 @@ func get_scan_count(player_key: String, scannable_id: String) -> int:
 	return int((rec.get("scan_counts", {}) as Dictionary).get(scannable_id, 0))
 
 
+## Research UI: {"unlocked": bool, "hint": String, "progress": [scanned, required],
+## "sources": [{"scannable": id, "name": String, "scanned": int, "required": int}]}.
+## `progress` is the source closest to completion (or [n, n] once unlocked, [0, 0] if nothing unlocks it).
+func get_blueprint_status(player_key: String, blueprint_id: String) -> Dictionary:
+	var bp := Content.get_blueprint(blueprint_id)
+	var out := {"unlocked": is_blueprint_unlocked(player_key, blueprint_id),
+		"hint": bp.hint if bp else "", "progress": [0, 0], "sources": []}
+	var best := -1.0
+	for sid: String in Content.scannables:
+		var def: ScannableDef = Content.scannables[sid]
+		if not def.unlocks_blueprints.has(blueprint_id):
+			continue
+		var scanned := mini(get_scan_count(player_key, sid), def.scans_required)
+		(out["sources"] as Array).append({"scannable": sid, "name": def.display_name,
+			"scanned": scanned, "required": def.scans_required})
+		var frac := float(scanned) / float(maxi(1, def.scans_required))
+		if frac > best:
+			best = frac
+			out["progress"] = [scanned, def.scans_required]
+	if out["unlocked"] and best >= 0.0:
+		var req: int = (out["progress"] as Array)[1]
+		out["progress"] = [req, req]
+	return out
+
+
 # --- Server API -----------------------------------------------------------------------------------
 
 func server_unlock(player_key: String, blueprint_id: String) -> bool:
@@ -141,9 +195,27 @@ func _rpc_scan_completed(player_key: String, scannable_id: String, unlocked: Pac
 
 # --- Client requests -------------------------------------------------------------------------------
 
-## The local scanner finished scanning an instance. TODO(agent C): validate distance on server.
+## The local scanner finished scanning an instance (see ScanController).
 func request_scan(scannable_id: String, instance_key: String) -> void:
 	_srv_scan.rpc_id(1, scannable_id, instance_key)
+
+
+## Server: "" if `player_key` may register a scan of this instance now, else a reason.
+func check_scan(player_key: String, scannable_id: String, instance_key: String) -> String:
+	if Content.get_scannable(scannable_id) == null:
+		return "unknown scannable"
+	if instance_key == "":
+		return "no instance"
+	var inst: Dictionary = scannable_instances.get(instance_key, {})
+	if inst.is_empty():
+		return "" if instance_key.begins_with(NODE_INSTANCE_PREFIX) else "unknown instance"
+	var inst_id := str(inst["id"])
+	if inst_id != "" and inst_id != scannable_id:
+		return "instance mismatch"
+	var player := world.players.get_player_by_key(player_key)
+	if player == null or player.global_position.distance_to(inst["pos"]) > config.scan_reach:
+		return "too far"
+	return ""
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -151,5 +223,5 @@ func _srv_scan(scannable_id: String, instance_key: String) -> void:
 	if not is_server():
 		return
 	var key := sender_key()
-	if key != "":
+	if key != "" and check_scan(key, scannable_id, instance_key) == "":
 		server_register_scan(key, scannable_id, instance_key)

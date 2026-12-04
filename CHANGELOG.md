@@ -48,6 +48,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ### Fixed
 - The Field of view slider in Settings now actually changes the camera (it was saved but never applied). New *Camera motion* toggle turns off head bob, the sprint FOV kick and the landing dip.
+- Fullscreen is restored on the next launch (it was saved but the game always opened windowed).
 - Creatures were silent: stalkers and wreck crawlers now growl when they charge, every creature makes a hit sound, drifters chirp now and then. The thruster pack has a looping roar (new synthesized `thruster_loop`).
 - Two local instances no longer share a name: the default name is the OS account name (USER on Linux/macOS) plus the profile, e.g. "Charlie (p2)".
 - First-person pickaxe/knife are held upright instead of pointing into the camera.

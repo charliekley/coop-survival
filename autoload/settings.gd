@@ -28,6 +28,8 @@ func _ready() -> void:
 	_path = profile_dir().path_join("settings.cfg")
 	load_settings()
 	_apply_audio()
+	if bool(get_value("fullscreen", false)) and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 ## Settings live in the profile dir so two local instances (--profile=p2) don't share them.

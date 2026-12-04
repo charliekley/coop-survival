@@ -6,6 +6,7 @@ Writes mono 22.05 kHz 16-bit WAVs to assets/audio/ and the sound table assets/au
 Deterministic: every sound uses a fixed RNG seed, so re-running produces identical files.
 """
 import os
+import sys
 import wave
 import numpy as np
 
@@ -228,6 +229,17 @@ def machine_hum():
     return norm(hum, 0.5)
 
 
+def thruster_loop():
+    dur = 1.0
+    t = t_axis(dur)
+    rng = np.random.default_rng(21)
+    roar = filt(noise(len(t), rng), 150, 2400)
+    # integer cycles so the loop is seamless
+    roar *= 0.8 + 0.2 * sine(1.0 / dur * 6, t)
+    rumble = sine(70, t) * 0.35 + sine(140, t, 0.3) * 0.15
+    return norm(fade_edges(roar + rumble, 2), 0.55)
+
+
 def door():
     rng = np.random.default_rng(12)
     n = int(SR * 0.7)
@@ -310,6 +322,7 @@ SOUNDS = {
     "door": (door, "SFX", -3.0, 0.05, False, 35.0),
     "ambient_day": (ambient_day, "Ambient", -6.0, 0.0, True, 0.0),
     "ambient_night": (ambient_night, "Ambient", -6.0, 0.0, True, 0.0),
+    "thruster_loop": (thruster_loop, "SFX", -8.0, 0.0, True, 35.0),
 }
 
 
@@ -343,7 +356,10 @@ def write_library():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    only = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")]
     for sid, row in SOUNDS.items():
+        if only and sid not in only:
+            continue
         x = row[0]()
         write_wav(os.path.join(OUT, sid + ".wav"), x)
         print("%-26s %6.2fs %5d KB" % (sid, len(x) / SR, len(x) * 2 // 1024))

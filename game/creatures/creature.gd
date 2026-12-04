@@ -18,6 +18,13 @@ const BASE_COLLIDER_RADIUS: float = 0.6
 const STALKER_BOX := Vector3(0.9, 0.9, 1.9)
 ## Behaviour id of territorial creatures (stalker logic, any hour, leashed to `home`).
 const GUARDIAN := "guardian"
+## Client sounds: hostile creatures growl when they start a charge; grazers chirp now and then.
+const SOUND_HIT := "creature_hit"
+const SOUND_GROWL := "creature_predator_growl"
+const SOUND_GRAZER := "creature_grazer"
+const GROWL_COOLDOWN: float = 4.0
+const GRAZER_CALL_MIN: float = 8.0
+const GRAZER_CALL_MAX: float = 20.0
 
 var def: CreatureDef
 var entity_id: int = 0
@@ -59,6 +66,11 @@ var _anim_clock: float = 0.0
 var _flash: float = 0.0
 var _seen_hit_seq: int = 0
 var _death_progress: float = 0.0
+var _last_anim: int = CreatureAI.Anim.IDLE
+var _sound_cd: float = 0.0
+var _sound_started: bool = false
+## Separate from `rng` so client-side sound timing never shifts the server AI's random draws.
+var _sound_rng := RandomNumberGenerator.new()
 
 
 func p(key: String, fallback: float = 0.0) -> float:
@@ -145,6 +157,8 @@ func _process(delta: float) -> void:
 	if hit_seq != _seen_hit_seq:
 		_seen_hit_seq = hit_seq
 		_flash = FLASH_TIME
+		Sfx.play_3d(self, SOUND_HIT, global_position)
+	_update_sounds(delta)
 	_flash = maxf(0.0, _flash - delta)
 	if anim == CreatureAI.Anim.DEAD:
 		_death_progress = minf(1.0, _death_progress + delta / maxf(p("death_time", 1.5), 0.1))
@@ -153,6 +167,23 @@ func _process(delta: float) -> void:
 	if world.time_service and world.time_service.is_night():
 		night = 1.0
 	_visuals.animate(_anim_clock, anim, night, _flash / FLASH_TIME, _death_progress)
+
+
+func _update_sounds(delta: float) -> void:
+	_sound_cd -= delta
+	if anim == CreatureAI.Anim.DEAD:
+		return
+	if def.behaviour == "passive_grazer":
+		if _sound_cd <= 0.0:
+			if _sound_started:
+				Sfx.play_3d(self, SOUND_GRAZER, global_position)
+			_sound_started = true
+			_sound_cd = _sound_rng.randf_range(GRAZER_CALL_MIN, GRAZER_CALL_MAX)
+		return
+	if anim == CreatureAI.Anim.RUN and _last_anim != CreatureAI.Anim.RUN and _sound_cd <= 0.0:
+		Sfx.play_3d(self, SOUND_GROWL, global_position)
+		_sound_cd = GROWL_COOLDOWN
+	_last_anim = anim
 
 
 # --- Server: AI -------------------------------------------------------------------------------------

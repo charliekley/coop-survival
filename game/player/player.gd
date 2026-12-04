@@ -14,6 +14,7 @@ signal footstep(surface: String)
 
 const MOUSE_SENS_BASE := 0.0022
 const DEFAULT_SURFACE := "ground"
+const THRUST_SOUND := "thruster_loop"
 
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.5
@@ -77,8 +78,9 @@ var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_grav
 var _aim: Interactable = null
 var _use_cooldown: float = 0.0
 var _world: World
-## True while the thruster pack is firing (local only).
+## True while the thruster pack is firing (replicated for the flame and sound).
 var thrusting: bool = false
+var _thrust_sound: Node
 ## Local sprint stamina (0..stamina_max), not networked.
 var stamina: float = 100.0
 var crouching: bool = false
@@ -335,6 +337,7 @@ func _process(delta: float) -> void:
 		head.rotation.x = head_pitch
 		_smooth_remote(delta)
 	_update_locomotion(delta)
+	_update_thrust_sound()
 	if held_item_id != _shown_held_id:
 		_rebuild_held_mesh()
 
@@ -347,6 +350,15 @@ func _smooth_remote(delta: float) -> void:
 
 
 ## Head height, bob and footsteps, from the actually travelled distance (works for remote players too).
+## Looping thruster roar while the pack fires (local and remote players; no-op headless).
+func _update_thrust_sound() -> void:
+	if thrusting and _thrust_sound == null:
+		_thrust_sound = Sfx.play_3d(self, THRUST_SOUND, global_position)
+	elif not thrusting and _thrust_sound != null:
+		Sfx.stop(_thrust_sound)
+		_thrust_sound = null
+
+
 func _update_locomotion(delta: float) -> void:
 	var pos := global_position if is_local() else _smooth_pos
 	var d := pos - _last_loco_pos

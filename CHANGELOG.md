@@ -37,5 +37,6 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - UI/UX: shared dark-navy/teal theme, animated main menu (solo/host/join via Steam or direct IP, world select/new/delete, settings), HUD (stat bars, hotbar, prompts, clock, scan bar, toasts, damage vignette, death screen, F3 overlay) and modal screens (inventory + equipment + hand crafting, station crafting, build menu, research, logs, container, machine panel, pause) with generated item icons.
 
 ### Fixed
+- Creatures were silent: stalkers and wreck crawlers now growl when they charge, every creature makes a hit sound, drifters chirp now and then. The thruster pack has a looping roar (new synthesized `thruster_loop`).
 - Two local instances no longer share a name: the default name is the OS account name (USER on Linux/macOS) plus the profile, e.g. "Charlie (p2)".
 - First-person pickaxe/knife are held upright instead of pointing into the camera.

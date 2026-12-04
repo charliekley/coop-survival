@@ -39,10 +39,10 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests: place/remove over network, refund, save/load pieces + entity state
 
 ### E — Power & automation
-- [ ] Machine scenes: fabricator, storage crate, solar panel, biomass generator, power pole, oxygenator, auto-extractor, smelter
-- [ ] Power networks (auto-link in range), satisfaction, link visuals
-- [ ] Extractor → smelter → storage chain with auto-transfer; oxygenator air provider
-- [ ] Tests: chain produces ingots headless over time; state persists through save/load
+- [x] Machine scenes: fabricator, storage crate, solar panel, biomass generator, power pole, oxygenator, auto-extractor, smelter
+- [x] Power networks (auto-link in range), satisfaction, link visuals
+- [x] Extractor → smelter → storage chain with auto-transfer; oxygenator air provider
+- [x] Tests: chain produces ingots headless over time; state persists through save/load
 
 ### F — World, environment, graphics, audio
 - [ ] Biome: alien flora (decorative + bioluminescent at night), rocks, crash wreck + pod at crash site, cave, artifact site

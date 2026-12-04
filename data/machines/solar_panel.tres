@@ -7,4 +7,4 @@ script = ExtResource("1")
 id = "solar_panel"
 display_name = "Solar Panel"
 behaviour = "generator_solar"
-power = 20.0
+power = 40.0

@@ -1,7 +1,8 @@
-extends SceneTree
+extends Node
 ## Renders day/night screenshots of the biome into docs/screenshots/.
 ## Needs a real or virtual display + Vulkan (e.g. Xvfb + Mesa lavapipe):
-##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . -s tools/capture_screenshots.gd -- --seed=1234
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . res://tools/capture_screenshots.tscn -- --seed=1234
+## (Run as a scene, not with -s, so autoloads such as Content are available.)
 ## Options: --out=res://docs/screenshots  --seed=N  --size=1600x900
 
 const VIEWS: Array[Dictionary] = [
@@ -15,7 +16,7 @@ const TIMES: Dictionary = {"day": 0.42, "dusk": 0.76, "night": 0.95}
 var _args: Dictionary = {}
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	_args = _parse(OS.get_cmdline_user_args())
 	_run.call_deferred()
 
@@ -31,21 +32,21 @@ func _parse(args: PackedStringArray) -> Dictionary:
 
 func _run() -> void:
 	var size_parts := str(_args.get("size", "1600x900")).split("x")
-	root.size = Vector2i(int(size_parts[0]), int(size_parts[1]))
+	get_window().size = Vector2i(int(size_parts[0]), int(size_parts[1]))
 	var out_dir := str(_args.get("out", "res://docs/screenshots"))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 	var session := Session.new()
 	session.name = "Session"
 	session.save_root = "user://screenshot_saves"
-	root.add_child(session)
+	add_child(session)
 	var err := session.start_solo({"world_name": "screenshots", "new": true, "seed": int(_args.get("seed", "1234"))},
 		{"player_key": "local:screenshot", "display_name": "Camera"})
 	if err != OK:
 		printerr("could not start session")
-		quit(1)
+		get_tree().quit(1)
 		return
 	for i in 30:
-		await process_frame
+		await get_tree().process_frame
 	var world := session.world
 	var player := world.get_local_player()
 	if player:
@@ -68,10 +69,10 @@ func _run() -> void:
 			world.time_service.set_time(TIMES[time_name])
 			# Let fog/GI/TAA settle.
 			for f in 45:
-				await process_frame
-			var img := root.get_texture().get_image()
+				await get_tree().process_frame
+			var img := get_viewport().get_texture().get_image()
 			var path := "%s/%s_%s.png" % [out_dir, view["name"], time_name]
 			img.save_png(ProjectSettings.globalize_path(path))
 			print("saved ", path)
 	session.shutdown(false)
-	quit(0)
+	get_tree().quit(0)

@@ -60,6 +60,12 @@ var held_item_id: String = ""
 var selected_slot: int = 0
 ## Local only: when true, the player ignores movement/look input (menus open, dead...).
 var input_locked: bool = false
+## Replicated: flashlight state (F key), so other players see your light.
+var flashlight_on: bool = false:
+	set(value):
+		flashlight_on = value
+		if is_node_ready():
+			$Head/Flashlight.visible = value
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _aim: Interactable = null
@@ -145,6 +151,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_aim.interact(self)
 	elif event.is_action_pressed("consume") and _world and _world.inventory:
 		_world.inventory.request_consume(selected_slot)
+	elif event.is_action_pressed("flashlight"):
+		flashlight_on = not flashlight_on
 	elif event.is_action_pressed("drop_item") and _world and _world.inventory:
 		_world.inventory.request_drop(InventoryService.player_inv_id(player_key), selected_slot, 1)
 	for i in 8:

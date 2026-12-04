@@ -208,6 +208,7 @@ func _fail(reason: String) -> void:
 
 
 func _register(info: PlayerInfo) -> void:
+	print("[Session:%s] player joined: %s (peer %d)" % [Mode.keys()[mode], info.display_name, info.peer_id])
 	players[info.peer_id] = info
 	player_joined.emit(info)
 

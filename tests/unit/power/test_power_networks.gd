@@ -83,13 +83,14 @@ func test_biomass_burns_fuel_and_runs_at_night() -> void:
 func test_oxygenator_air_provider() -> void:
 	var host := await _solo()
 	var w := host.world
-	var solar := PowerTestHelper.spawn(w, "solar_panel", Vector3(0, 0, 0))
-	var oxy := PowerTestHelper.spawn(w, "oxygenator", Vector3(3, 0, 0))
-	var near := Vector3(5, 0, 0)
+	var solar := PowerTestHelper.spawn(w, "solar_panel", Vector3(-20, 0, 0))
+	var oxy := PowerTestHelper.spawn(w, "oxygenator", Vector3(-17, 0, 0))
+	# Keep clear of the escape pod (breathable zone near the crash site).
+	var near := Vector3(-15, 0, 0)
 	assert_false(w.is_breathable(near), "unpowered before first tick")
 	w.power.tick(0.1)
 	assert_true(w.is_breathable(near))
-	assert_false(w.is_breathable(Vector3(60, 0, 0)), "outside radius")
+	assert_false(w.is_breathable(Vector3(-80, 0, 0)), "outside radius")
 	w.time_service.set_time(0.0)
 	w.power.tick(0.1)
 	assert_false(w.is_breathable(near), "night: unpowered")

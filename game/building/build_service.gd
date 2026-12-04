@@ -59,7 +59,11 @@ func on_world_configured() -> void:
 	world.register_air_provider(is_enclosed)
 	var inv: Node = world.inventory
 	if inv != null and inv.has_method("register_container_locator"):
-		inv.call("register_container_locator", Callable(self, "get_container_position"))
+		var locate := func(inventory_id: String) -> Vector3:
+			var p: Variant = get_container_position(inventory_id)
+			return p if p is Vector3 else Vector3.INF
+		inv.call("register_container_locator", "container:", locate)
+		inv.call("register_container_locator", "machine:", locate)
 
 
 func get_save_key() -> String:

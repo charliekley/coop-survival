@@ -140,7 +140,7 @@ func test_hut_is_breathable_and_sheltered() -> void:
 	for id: int in hut["ids"]:
 		assert_ne(id, 0, "piece placed")
 	var inside := Vector3(0, y + 1.0, 0)
-	var outside := Vector3(8, y + 1.0, 0)
+	var outside := Vector3(-8, y + 1.0, 0)  # away from the escape pod's air zone
 	assert_true(host.world.is_breathable(inside), "inside breathable")
 	assert_true(host.world.is_sheltered(inside), "inside sheltered")
 	assert_false(host.world.is_breathable(outside), "outside not breathable")

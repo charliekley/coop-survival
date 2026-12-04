@@ -1,0 +1,29 @@
+class_name GatherConfig
+extends Resource
+## Tunables for resource nodes. Loaded from data/config/gathering.tres by the GatherService.
+
+## Max distance (m) between the hitting player and the node.
+@export var max_hit_distance: float = 5.0
+## Server-side minimum seconds between two hits by the same player (anti-macro).
+@export var min_hit_interval_s: float = 0.12
+## Hit multiplier of a knife against `placement == "flora"` nodes.
+@export var knife_flora_multiplier: int = 2
+@export var knife_tool_kind: String = "knife"
+@export var flora_placement: String = "flora"
+## No node is generated closer than this to the escape pod (m).
+@export var pod_exclusion_radius: float = 6.0
+## Minimum spacing between two nodes (m).
+@export var min_node_spacing: float = 2.5
+## Nodes stay this far from the edge of the playable square (m).
+@export var world_margin: float = 40.0
+## Attempts to find a valid position per node before giving up on it.
+@export var placement_attempts: int = 24
+## Seed salt so node placement differs from other seeded systems.
+@export var seed_salt: int = 7919
+## Prompt shown for each tool kind (and "" = hands); `placement_prompts` overrides by placement.
+@export var tool_prompts: Dictionary = {"pickaxe": "Mine", "axe": "Chop", "knife": "Cut", "": "Harvest"}
+@export var placement_prompts: Dictionary = {"debris": "Salvage", "flora": "Harvest", "cave": "Mine"}
+## Seconds of the client-side hit "punch" animation.
+@export var punch_duration_s: float = 0.16
+@export var punch_scale: float = 0.86
+@export var rules: Array[NodeSpawnRule] = []

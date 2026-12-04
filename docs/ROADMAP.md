@@ -21,10 +21,10 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests: stat drain, O2 refill in pod air, death/backpack/respawn over the network
 
 ### B — Inventory & gathering
-- [ ] InventoryService: equip/unequip, drop, split, consume wiring, container distance checks
-- [ ] GatherService: seeded node placement around POIs, visuals per node type, hits/drops/respawn
+- [x] InventoryService: equip/unequip, drop, split, consume wiring, container distance checks
+- [x] GatherService: seeded node placement around POIs, visuals per node type, hits/drops/respawn
 - [ ] Tool rules (tool kind + tier), hit feedback
-- [ ] Tests: gather over network, respawn, saves
+- [x] Tests: gather over network, respawn, saves
 
 ### C — Crafting, scanning, story
 - [ ] CraftingService: hand + fabricator crafting with craft time, validation

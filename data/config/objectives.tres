@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ObjectiveList" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="ObjectiveList" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://game/story/objective_list.gd" id="1"]
 [ext_resource type="Script" path="res://game/story/objective_def.gd" id="2"]
@@ -7,81 +7,87 @@
 script = ExtResource("2")
 kind = "item"
 target = "pickaxe"
-text = "Craft a Pickaxe: gather scrap and fiber, then craft it in your inventory (Tab)"
+text = "Gather scrap, stones and plant fiber, twist fiber into Rope, then craft a Pickaxe (Tab)"
 
 [sub_resource type="Resource" id="o1"]
 script = ExtResource("2")
-kind = "piece"
-target = "o2_tether"
-text = "Air is short. Build an O2 Tether (B) near the pod and chain more to explore"
+kind = "item"
+target = "build_tool"
+text = "Craft a Builder (3 scrap, 2 rope) and hold it to build"
 
 [sub_resource type="Resource" id="o2"]
+script = ExtResource("2")
+kind = "piece"
+target = "o2_tether"
+text = "Air is short. Hold the Builder, press B and place an O2 Tether near the pod; chain more to explore"
+
+[sub_resource type="Resource" id="o3"]
 script = ExtResource("2")
 kind = "blueprint"
 target = "bp_fabricator"
 text = "Select the scanner and hold left-click on the crashed fabricator at the wreck"
 
-[sub_resource type="Resource" id="o3"]
+[sub_resource type="Resource" id="o4"]
 script = ExtResource("2")
 kind = "piece"
 target = "fabricator"
 text = "Build the Fabricator (B)"
 
-[sub_resource type="Resource" id="o4"]
+[sub_resource type="Resource" id="o5"]
 script = ExtResource("2")
 kind = "blueprint"
 target = "bp_o2_tank"
 text = "Scan 2 oxygen tank fragments around the crash site"
 
-[sub_resource type="Resource" id="o5"]
+[sub_resource type="Resource" id="o6"]
 script = ExtResource("2")
 kind = "item"
 target = "o2_tank"
 text = "Craft an O2 Tank at the fabricator and equip it (Tab)"
 
-[sub_resource type="Resource" id="o6"]
+[sub_resource type="Resource" id="o7"]
 script = ExtResource("2")
 kind = "piece"
 target = "roof"
 text = "Build a shelter: foundation, walls, a door wall and a roof. Sealed rooms have air"
 
-[sub_resource type="Resource" id="o7"]
+[sub_resource type="Resource" id="o8"]
 script = ExtResource("2")
 kind = "blueprint"
 target = "bp_power"
 text = "Scan the solar array wreck near the crash site"
 
-[sub_resource type="Resource" id="o8"]
+[sub_resource type="Resource" id="o9"]
 script = ExtResource("2")
 kind = "piece"
 target = "solar_panel"
 text = "Build a Solar Panel to power machines"
 
-[sub_resource type="Resource" id="o9"]
+[sub_resource type="Resource" id="o10"]
 script = ExtResource("2")
 kind = "blueprint"
 target = "bp_automation"
 text = "Scan 2 auto-extractor fragments around the wreck"
 
-[sub_resource type="Resource" id="o10"]
+[sub_resource type="Resource" id="o11"]
 script = ExtResource("2")
 kind = "piece"
 target = "auto_extractor"
 text = "Build an Auto-Extractor next to an ore vein"
 
-[sub_resource type="Resource" id="o11"]
+[sub_resource type="Resource" id="o12"]
 script = ExtResource("2")
 kind = "log"
 target = "log_aft_pilot"
-text = "Follow the red distress signal north to the aft section"
+text = "Follow the red distress signal north to the aft section (watch for crawlers)"
 
-[sub_resource type="Resource" id="o12"]
+[sub_resource type="Resource" id="o13"]
 script = ExtResource("2")
 kind = "blueprint"
 target = "bp_life_support"
 text = "Scan both life-support condensers at the aft section"
 
-[sub_resource type="Resource" id="o13"]
+[sub_resource type="Resource" id="o14"]
 script = ExtResource("2")
 kind = "blueprint"
 target = "bp_alien_alloy"
@@ -89,4 +95,4 @@ text = "Scan the alien artifact inside the ring of standing stones"
 
 [resource]
 script = ExtResource("1")
-objectives = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13")])
+objectives = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13"), SubResource("o14")])

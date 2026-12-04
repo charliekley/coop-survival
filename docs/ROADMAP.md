@@ -104,6 +104,7 @@ Automated evidence: 226 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Audio: creature growl/hit/chirp, thruster loop; distinct default names for two local instances
 - [x] Storage: take all / deposit matching / sort
 - [x] Weather: dust storms (warning, fog, faster O2 drain outside)
+- [x] Co-op pings (T)
 - [x] Battery bank (store solar for night and storms)
 - [x] Act 1 ending: alien alloy + Signal Array (powered charge, finale log for everyone)
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)

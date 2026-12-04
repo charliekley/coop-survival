@@ -168,6 +168,8 @@ func _connect_toasts() -> void:
 	if world.time_service != null:
 		world.time_service.sleep_changed.connect(_on_sleep_changed)
 		world.time_service.storm_changed.connect(_on_storm_changed)
+	if world.players != null:
+		world.players.pinged.connect(_on_pinged)
 
 
 # --- Toast sources ---------------------------------------------------------------------------------
@@ -231,6 +233,12 @@ func _on_log_collected(key: String, log_id: String) -> void:
 func _on_player_joined(info: PlayerInfo) -> void:
 	if info.player_key != session.local_player_key():
 		_toasts.push("%s joined" % info.display_name)
+
+
+func _on_pinged(key: String, _pos: Vector3) -> void:
+	if not _is_local(key):
+		var p := world.players.get_player_by_key(key)
+		_toasts.push("%s marked a spot (see compass)" % (p.display_name if p != null else "Someone"))
 
 
 func _on_player_left(info: PlayerInfo) -> void:

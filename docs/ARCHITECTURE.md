@@ -226,6 +226,9 @@ Also `request_recover(backpack_entity_id)`, server `server_respawn(key)`, `serve
 ### Players — `world.players: PlayerService` (A)
 `get_local_player()`, `get_player_node(peer)`, `get_player_by_key(key)`, `get_all_players()`,
 `server_teleport(key, pos)`; signals `player_spawned(p)`, `local_player_spawned(p)`, `player_despawned(key)`.
+Pings (T): `request_ping(pos)` → server `server_ping(key, pos)` (alive, within `ping_max_distance`, rate
+limit) → `_rpc_ping` to all peers → `pings` / `get_active_pings()` (transient, not saved; expire after
+`ping_lifetime_s`), signal `pinged(key, pos)`; the compass and a local beam show them.
 `Player`: `peer_id`, `player_key`, `display_name`, `is_local()`, `held_item_id`, `selected_slot`,
 `input_locked`, `get_aim_target()`, `get_aim_origin/direction()`, `use_primary()`, `move_with_input(...)`;
 signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`, `footstep(surface)`; local `stamina`, `crouching`.

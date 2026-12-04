@@ -19,6 +19,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] F leaves; H copies the lobby code; F: Join by code → joins again
 - [ ] F: right-click H in Steam friends → Join Game → works
 - [ ] Both see each other's avatar and name tag moving smoothly
+- [ ] Each presses **T** at something: the other gets a toast, a beam in the pinger's colour and "<name> ping" on the compass
 
 ## 2. Survive and gather
 - [ ] Oxygen drains outside the pod; refills inside the pod; HUD warns at low O2

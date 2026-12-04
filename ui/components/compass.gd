@@ -97,6 +97,10 @@ func _draw() -> void:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_marker(pos, "Backpack", BACKPACK_COLOR, yaw, here, w)
 	if world.players != null:
+		for pg: Dictionary in world.players.get_active_pings():
+			var who := world.players.get_player_by_key(str(pg["key"]))
+			var nm := who.display_name if who != null else "Ping"
+			_marker(pg["pos"], "%s ping" % nm, AstronautModel.color_for_key(str(pg["key"])), yaw, here, w)
 		for p: Player in world.players.get_all_players():
 			if p != player and is_instance_valid(p):
 				_marker(p.global_position, p.display_name, AstronautModel.color_for_key(p.player_key), yaw, here, w)

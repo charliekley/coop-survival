@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Co-op pings: press **T** to mark where you're looking. Every player sees a beam in your suit colour, a "<name> ping" compass marker with distance, and a toast. Host-validated, rate limited, gone after 30 s (`PlayerService.request_ping`, new input action `ping`).
 - Hitting rocks, ore, plants and debris throws a small burst of chips in the node's colour (`HitChips`).
 - Movement feel: the view widens a little while sprinting and dips on hard landings (tunable in the player's *Feel* exports).
 - Battery Bank (Power Systems blueprint: 3 plates, 3 wire, 2 resin): soaks up a network's spare power and supplies up to 40 W when the sun is down or dimmed by a storm (12 kJ, ~5 min at 40 W). Batteries stack (`BatteryMachine`, `PowerService._balance_batteries`).

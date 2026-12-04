@@ -185,6 +185,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_world.inventory.request_consume(selected_slot)
 	elif event.is_action_pressed("flashlight"):
 		flashlight_on = not flashlight_on
+	elif event.is_action_pressed("ping") and _world and _world.players:
+		var at := ping_target()
+		if at.is_finite():
+			_world.players.request_ping(at)
 	elif event.is_action_pressed("drop_item") and _world and _world.inventory:
 		_world.inventory.request_drop(InventoryService.player_inv_id(player_key), selected_slot, 1)
 	for i in 8:
@@ -194,6 +198,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		select_slot((selected_slot + 1) % 8)
 	elif event.is_action_pressed("hotbar_prev"):
 		select_slot((selected_slot + 7) % 8)
+
+
+## Where the crosshair points, up to the ping range (Vector3.INF = nothing hit).
+func ping_target() -> Vector3:
+	if camera == null or not is_inside_tree():
+		return Vector3.INF
+	var from := camera.global_position
+	var range_m := _world.players.ping_max_distance if _world != null and _world.players != null else 0.0
+	var q := PhysicsRayQueryParameters3D.create(from, from - camera.global_transform.basis.z * range_m)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit["position"] if not hit.is_empty() else Vector3.INF
 
 
 func select_slot(index: int) -> void:

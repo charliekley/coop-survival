@@ -16,6 +16,8 @@ extends WorldService
 signal inventory_changed(inventory_id: String)
 ## Owning client + server: items were added to a player's inventory (pickup toasts).
 signal items_received(player_key: String, item_id: String, count: int)
+## Owning client + server: items given to a player didn't fit and fell to the ground beside them.
+signal items_overflowed(player_key: String, item_id: String, count: int)
 
 const PLAYER_SLOTS := 32
 const HOTBAR_SLOTS := 8
@@ -194,6 +196,10 @@ func _drop_overflow(player_key: String, item_id: String, count: int) -> int:
 	if player == null:
 		return count
 	server_spawn_pickup(item_id, count, _drop_position(player))
+	var peer := peer_for_key(player_key)
+	if peer > 0 and peer != multiplayer.get_unique_id():
+		_notify_overflow.rpc_id(peer, player_key, item_id, count)
+	items_overflowed.emit(player_key, item_id, count)
 	return 0
 
 
@@ -275,6 +281,11 @@ func _rpc_snapshot(data: Dictionary) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _notify_received(player_key: String, item_id: String, count: int) -> void:
 	items_received.emit(player_key, item_id, count)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _notify_overflow(player_key: String, item_id: String, count: int) -> void:
+	items_overflowed.emit(player_key, item_id, count)
 
 
 # --- Client requests ----------------------------------------------------------------------------

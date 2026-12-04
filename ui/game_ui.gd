@@ -160,6 +160,7 @@ func _hook_player(p: Player) -> void:
 func _connect_toasts() -> void:
 	if world.inventory != null:
 		world.inventory.items_received.connect(_on_items_received)
+		world.inventory.items_overflowed.connect(_on_items_overflowed)
 	if world.unlocks != null:
 		world.unlocks.scan_completed.connect(_on_scan_completed)
 	if world.crafting != null:
@@ -200,6 +201,11 @@ func _is_local(key: String) -> bool:
 func _on_items_received(key: String, item_id: String, count: int) -> void:
 	if _is_local(key):
 		_toasts.push("+%d %s" % [count, Content.item_name(item_id)], ToastHost.Kind.GOOD)
+
+
+func _on_items_overflowed(key: String, item_id: String, count: int) -> void:
+	if _is_local(key):
+		_toasts.push("Backpack full: %d %s dropped at your feet" % [count, Content.item_name(item_id)], ToastHost.Kind.WARN)
 
 
 func _on_scan_completed(key: String, scannable_id: String, unlocked: PackedStringArray) -> void:

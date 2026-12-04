@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- "Backpack full" warning toast when gathered or crafted items don't fit and drop at your feet (`InventoryService.items_overflowed`, sent to the owning client).
 - Death screen says what killed you (oxygen, thirst, hunger or a creature) with a tip on how to avoid it next time.
 - Build menu: hover a card to see what the piece does. Every item and build piece now has a description (checked by a test).
 - Window Wall build piece (Survival Basics: 2 scrap, 2 resin): snaps and stacks like a wall, just as solid, with a tinted resin-glass window (`StructurePiece.Kind.WINDOW_WALL`).

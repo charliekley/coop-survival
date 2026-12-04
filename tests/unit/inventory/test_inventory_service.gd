@@ -234,6 +234,22 @@ func test_client_take_all_over_network() -> void:
 	assert_eq(svc.get_player_inventory(key).count_of("resin"), 3)
 
 
+func test_client_is_told_when_overflow_drops() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	var key := client_key(client)
+	var inv := host.world.inventory.get_player_inventory(key)
+	for i in inv.size():
+		inv.set_slot(i, "pickaxe", 1)
+	var got: Array = []
+	client.world.inventory.items_overflowed.connect(func(k: String, item: String, n: int) -> void: got.append([k, item, n]))
+	assert_eq(host.world.inventory.server_give(key, "stone", 4), 0)
+	var ok := await eventually(func() -> bool: return not got.is_empty(), 5.0)
+	assert_true(ok, "client heard about the dropped overflow")
+	if ok:
+		assert_eq(got[0], [key, "stone", 4])
+
+
 func test_sort_backpack_and_container() -> void:
 	var s := await _solo()
 	var svc := s.world.inventory

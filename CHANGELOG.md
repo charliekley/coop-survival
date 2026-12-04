@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Hitting rocks, ore, plants and debris throws a small burst of chips in the node's colour (`HitChips`).
 - Movement feel: the view widens a little while sprinting and dips on hard landings (tunable in the player's *Feel* exports).
 - Battery Bank (Power Systems blueprint: 3 plates, 3 wire, 2 resin): soaks up a network's spare power and supplies up to 40 W when the sun is down or dimmed by a storm (12 kJ, ~5 min at 40 W). Batteries stack (`BatteryMachine`, `PowerService._balance_batteries`).
 - Objective waypoints: objectives can name a POI (`ObjectiveDef.poi/poi_label`); the compass shows it as a gold marker with distance ("Wreck", "Ore field", "Standing stones", "Crystal cave") and the map (M) rings it in gold.

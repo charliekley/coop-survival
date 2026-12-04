@@ -86,3 +86,5 @@ func punch() -> void:
 	_visual.scale = Vector3.ONE * _punch_scale
 	_punch_tween = create_tween()
 	_punch_tween.tween_property(_visual, "scale", Vector3.ONE, _punch_duration).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if def != null:
+		HitChips.burst(self, def.color)

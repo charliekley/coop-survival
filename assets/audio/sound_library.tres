@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SoundLibrary" load_steps=45 format=3]
+[gd_resource type="Resource" script_class="SoundLibrary" load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://game/environment/audio/sound_library.gd" id="lib"]
 [ext_resource type="Script" path="res://game/environment/audio/sound_def.gd" id="def"]
@@ -23,6 +23,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/ambient_day.wav" id="w18"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambient_night.wav" id="w19"]
 [ext_resource type="AudioStream" path="res://assets/audio/thruster_loop.wav" id="w20"]
+[ext_resource type="AudioStream" path="res://assets/audio/storm_wind.wav" id="w21"]
 
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("def")
@@ -234,6 +235,16 @@ pitch_variation = 0.0
 loop = true
 max_distance = 35.0
 
+[sub_resource type="Resource" id="s21"]
+script = ExtResource("def")
+id = "storm_wind"
+stream = ExtResource("w21")
+bus = &"Ambient"
+volume_db = -4.0
+pitch_variation = 0.0
+loop = true
+max_distance = 40.0
+
 [resource]
 script = ExtResource("lib")
-sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20")])
+sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21")])

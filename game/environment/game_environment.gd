@@ -221,6 +221,8 @@ func set_storm(amount: float, color: Color, fog_density: float) -> void:
 		add_child(_dust)
 	if _dust != null:
 		_dust.set_amount_fraction(amount)
+	if _audio != null:
+		_audio.set_storm(amount)
 
 
 ## Applies "low" | "medium" | "high" to the viewport, environment, shadows, flora and terrain LOD.

@@ -5,7 +5,7 @@ const REQUIRED_IDS: Array[String] = [
 	"footstep_ground", "gather_plant", "gather_rock", "gather_metal", "item_pickup", "craft_done",
 	"build_place", "build_remove", "scan_loop", "scan_done", "ui_click", "creature_grazer",
 	"creature_predator_growl", "creature_hit", "player_hurt", "low_oxygen_beep", "machine_hum", "door",
-	"ambient_day", "ambient_night", "thruster_loop",
+	"ambient_day", "ambient_night", "thruster_loop", "storm_wind",
 ]
 
 
@@ -22,7 +22,7 @@ func test_library_has_all_ids_with_streams() -> void:
 
 func test_loop_flags() -> void:
 	var lib := Sfx.get_library()
-	for id in ["scan_loop", "machine_hum", "ambient_day", "ambient_night", "thruster_loop"]:
+	for id in ["scan_loop", "machine_hum", "ambient_day", "ambient_night", "thruster_loop", "storm_wind"]:
 		assert_true(lib.find(id).loop, "%s loops" % id)
 	assert_false(lib.find("footstep_ground").loop)
 

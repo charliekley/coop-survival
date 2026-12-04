@@ -300,6 +300,19 @@ def ambient_night():
     return norm(buf, 0.45)
 
 
+def storm_wind():
+    dur = 8.0
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(31)
+    buf = wind(n, rng, 80, 900, dur, 3) * 1.0
+    buf += wind(n, rng, 600, 3500, dur, 5) * 0.45
+    # sand hiss, gated by slow gusts
+    hiss = filt(noise(n, rng), 3000, 9000) * (0.5 + 0.5 * sine(4.0 / dur, t, 1.3)) ** 2
+    buf += hiss * 0.18
+    return norm(buf, 0.6)
+
+
 # id -> (generator, bus, volume_db, pitch_variation, loop, max_distance)
 SOUNDS = {
     "footstep_ground": (footstep_ground, "SFX", -6.0, 0.12, False, 25.0),
@@ -323,6 +336,7 @@ SOUNDS = {
     "ambient_day": (ambient_day, "Ambient", -6.0, 0.0, True, 0.0),
     "ambient_night": (ambient_night, "Ambient", -6.0, 0.0, True, 0.0),
     "thruster_loop": (thruster_loop, "SFX", -8.0, 0.0, True, 35.0),
+    "storm_wind": (storm_wind, "Ambient", -4.0, 0.0, True, 0.0),
 }
 
 

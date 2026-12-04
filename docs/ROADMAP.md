@@ -90,7 +90,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
-Automated evidence: 226 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+Automated evidence: 253 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
 
 ## Post-slice improvements (lead, first playtest feedback)
 - [x] Oxygen: Astroneer-style O2 tethers from pod/base; base O2 45 s -> 60 s
@@ -98,17 +98,19 @@ Automated evidence: 226 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Feel: stamina bar, procedural held tools with swing, astronaut avatars with suit colours
 - [x] Navigation: HUD compass (pod, beacons, teammates, backpacks, distress signal), world map (M), beacons
 - [x] Night: glow lamps keep predators out; sleeping cots skip the night when everyone sleeps
-- [x] Onboarding: guided objective card (15 steps, derived from state)
+- [x] Onboarding: guided objective card (17 steps, derived from state) with gold compass/map waypoints
 - [x] Content: aft section wreck (2nd POI) with logs, wreck crawlers, life support (condenser, hydro bed,
       field cooker + well-fed buff), mining drill, thruster pack
 - [x] Audio: creature growl/hit/chirp, thruster loop; distinct default names for two local instances
 - [x] Storage: take all / deposit matching / sort
-- [x] Weather: dust storms (warning, fog, faster O2 drain outside)
+- [x] Weather: dust storms (warning, fog, dust, wind, faster O2 drain outside, dimmer solar, stalkers by day)
 - [x] Co-op pings (T)
 - [x] Battery bank (store solar for night and storms)
 - [x] Act 1 ending: alien alloy + Signal Array (powered charge, finale log for everyone)
+- [x] Feel: hit chips, sprint FOV kick, landing dip (Camera motion toggle); FOV/fullscreen settings fixed
+- [x] Playtest tools: `--cheats` (F6-F9); shift-click bulk crafting
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 
 ## Later (proposed)
 - Second biome + vehicles; deeper logistics (conveyors, sorting); deformable terrain (ADR 0006);
-  more story (the Source); dedicated server; 4-player polish; inventory sorting.
+  more story (the Source, Act 2); dedicated server; 4-player polish.

@@ -65,8 +65,8 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 ### I — Steam
 - [x] Platform: GodotSteam detection + init (App ID 480), persona name, `steam:` player keys
 - [x] SteamTransport: lobby create (metadata filter key), join by lobby code/id, SteamMultiplayerPeer
-- [ ] Friend invite / overlay Join Game / `+connect_lobby` handling; graceful fallback when unavailable
-- [ ] Install script + docs for the GodotSteam addon
+- [x] Friend invite / overlay Join Game / `+connect_lobby` handling; graceful fallback when unavailable
+- [x] Install script + docs for the GodotSteam addon
 
 ### Lead — integration
 - [ ] Merge branches, wire UI ↔ services, fix regressions

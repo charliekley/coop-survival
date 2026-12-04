@@ -17,6 +17,7 @@ const TETHER_TIME := 0.8      # dusk, so the glow shows
 const AFT_EYE := Vector3(10, 1.0, 20)        # camera relative to the aft section POI
 const AFT_LOOK := Vector3(0, 0, -4)
 const AFT_TIME := 0.7
+const AFT_CRAWLER := Vector3(5, 0, 10)
 
 var _args: Dictionary = {}
 var _out_dir: String = ""
@@ -127,8 +128,11 @@ func _aft_shot(player: Player) -> void:
 	var look := aft + AFT_LOOK - eye
 	player.rotation.y = atan2(-look.x, -look.z)
 	_world.time_service.set_time(AFT_TIME)
+	_world.creatures.ai_enabled = false
+	_world.creatures.server_spawn("wreck_crawler", aft + AFT_CRAWLER)
 	await _frames(SETTLE_FRAMES)
 	await _shot("game_aft_section")
+	_world.creatures.ai_enabled = true
 
 
 func _shot(shot_name: String) -> void:

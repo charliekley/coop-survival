@@ -208,10 +208,12 @@ Machines tick on the server every physics frame while the world runs, regardless
 `server_spawn(creature_id, pos) -> entity_id`, `server_remove(id)`, `get_creature(id)`, `get_creature_nodes()`,
 `ai_enabled` (tests/bots); signals `creature_died(id, creature)`, `creature_attacked(id, key, amount)` (server).
 Drifters (passive grazers) persist; stalkers spawn at night from the director and are not saved.
+Wreck crawlers (`guardian`) spawn around a POI (`params.poi/poi_bias/poi_radius`) at any hour and only
+target players within `params.leash` of their spawn point (`CreatureAI.within_leash`); not saved.
 Creatures damage players with `world.survival.server_damage(key, amount, "creature")`.
 
 ### Survival — `world.survival: SurvivalService` (A)
-`get_stats(key) -> {health, max_health, oxygen, max_oxygen, hunger, thirst, dead}`, `get_local_stats()`,
+`get_stats(key) -> {health, max_health, oxygen, max_oxygen, hunger, thirst, dead, well_fed}`, `get_local_stats()`,
 `is_dead(key)`, server `server_damage(key, amount, cause)`, `server_apply_effects(key, effects)`,
 client `request_respawn()`; signals `stats_changed(key, stats)`, `player_died(key, cause)`, `player_respawned(key)`.
 Also `request_recover(backpack_entity_id)`, server `server_respawn(key)`, `server_tick(delta)`/`time_scale` (tests), `get_backpack_ids()`; tunables in `data/config/survival.tres`. Oxygen drains unless `world.is_breathable(pos)`; capacity = base + `inventory.get_equipment_stat(key, "o2_capacity")`.

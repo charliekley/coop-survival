@@ -2,7 +2,8 @@ class_name CreatureDef
 extends ContentDef
 ## A creature type.
 
-## AI behaviour id implemented in code: "passive_grazer", "night_predator".
+## AI behaviour id implemented in code: "passive_grazer", "night_predator", "guardian" (stalker
+## logic at any hour, leashed to its spawn point by params.leash).
 @export var behaviour: String = ""
 @export_file("*.tscn") var scene_path: String = ""
 @export var max_health: float = 50.0

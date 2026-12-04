@@ -8,6 +8,10 @@ const DRIFTER_GLOW := Color(0.3, 1.0, 0.9)
 const DRIFTER_RIBBON := Color(0.35, 0.95, 0.85, 0.5)
 const STALKER_BODY := Color(0.17, 0.08, 0.27)
 const STALKER_EYE := Color(1.0, 0.65, 0.1)
+const GUARDIAN_BODY := Color(0.45, 0.22, 0.12)
+const GUARDIAN_EYE := Color(0.3, 1.0, 0.5)
+## Guardians (wreck crawlers) are squat, smaller stalker-likes.
+const GUARDIAN_SCALE := Vector3(1.0, 0.65, 0.75)
 const FLASH_COLOR := Color(1.0, 0.25, 0.2)
 
 const DRIFTER_BODY_RADIUS: float = 0.5
@@ -40,6 +44,7 @@ var _glow_mat: StandardMaterial3D
 var _is_drifter: bool = false
 var _base_y: float = 0.0
 var _phase_seed: float = 0.0
+var _scale: Vector3 = Vector3.ONE
 
 
 func build(behaviour: String, phase_seed: float) -> Node3D:
@@ -49,8 +54,12 @@ func build(behaviour: String, phase_seed: float) -> Node3D:
 	_is_drifter = behaviour == "passive_grazer"
 	if _is_drifter:
 		_build_drifter()
+	elif behaviour == "guardian":
+		_build_stalker(GUARDIAN_BODY, GUARDIAN_EYE)
+		_scale = GUARDIAN_SCALE
+		root.scale = _scale
 	else:
-		_build_stalker()
+		_build_stalker(STALKER_BODY, STALKER_EYE)
 	return root
 
 
@@ -106,8 +115,8 @@ func _build_drifter() -> void:
 		_tentacles.append(pivot)
 
 
-func _build_stalker() -> void:
-	var body_mat := _mat(STALKER_BODY)
+func _build_stalker(body_color: Color, eye_color: Color) -> void:
+	var body_mat := _mat(body_color)
 	_body_mats.append(body_mat)
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.32
@@ -122,12 +131,12 @@ func _build_stalker() -> void:
 	eye_mesh.radius = 0.06
 	eye_mesh.height = 0.12
 	for side in [-1.0, 1.0]:
-		var eye_mat := _mat(STALKER_EYE, true, STALKER_EYE_ENERGY)
+		var eye_mat := _mat(eye_color, true, STALKER_EYE_ENERGY)
 		_mesh(root, eye_mesh, eye_mat, Vector3(side * 0.11, 0.38, -1.03))
 	var leg_mesh := CapsuleMesh.new()
 	leg_mesh.radius = 0.05
 	leg_mesh.height = 0.7
-	var leg_mat := _mat(STALKER_BODY.lightened(0.08))
+	var leg_mat := _mat(body_color.lightened(0.08))
 	_body_mats.append(leg_mat)
 	for pair in STALKER_LEG_PAIRS:
 		for side in [-1.0, 1.0]:
@@ -168,7 +177,7 @@ func animate(t: float, anim: int, night: float, flash: float, death: float) -> v
 			m.emission_energy_multiplier = flash * FLASH_ENERGY
 	if death > 0.0:
 		root.rotation.z = death * DEATH_TILT
-		root.scale = Vector3.ONE * maxf(0.05, 1.0 - death)
+		root.scale = _scale * maxf(0.05, 1.0 - death)
 	else:
 		root.rotation.z = 0.0
-		root.scale = Vector3.ONE
+		root.scale = _scale

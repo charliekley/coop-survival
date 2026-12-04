@@ -30,6 +30,15 @@ static func pick_target(pos: Vector3, snaps: Array, aggro_range: float, prefer_k
 	return best
 
 
+## Snapshots of players within `leash` (flat) of `home`: guardians ignore anyone outside their turf.
+static func within_leash(snaps: Array, home: Vector3, leash: float) -> Array:
+	var out: Array = []
+	for s: Dictionary in snaps:
+		if flat_dist(home, s["pos"]) <= leash:
+			out.append(s)
+	return out
+
+
 ## Drifter: returns the snapshot of a player that scares us (too close, or sprinting nearby), or {}.
 static func drifter_threat(pos: Vector3, snaps: Array, p: Dictionary) -> Dictionary:
 	var best: Dictionary = {}

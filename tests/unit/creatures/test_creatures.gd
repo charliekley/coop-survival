@@ -252,3 +252,57 @@ func test_drifters_persist_stalkers_do_not() -> void:
 	assert_eq(c.entity_id, did)
 	assert_almost_eq(c.health, 30.0, 0.01)
 	assert_almost_eq(c.position.x, 30.0, 0.5)
+
+
+func test_wreck_crawler_bites_by_day_near_its_nest() -> void:
+	var pair := await _setup_pair()
+	var host: Session = pair[0]
+	var client: Session = pair[1]
+	host.world.time_service.set_time(0.5)
+	var player := await _move_client_player(host, client, FAR_POS)
+	var hits: Array = []
+	host.world.creatures.creature_attacked.connect(func(_id: int, k: String, _a: float) -> void: hits.append(k))
+	var id := host.world.creatures.server_spawn("wreck_crawler", player.global_position + Vector3(6, 0, 0))
+	_step(host.world.creatures.get_creature(id), 12.0)
+	assert_gt(hits.size(), 0, "crawler attacks in daylight")
+
+
+func test_wreck_crawler_ignores_players_outside_its_leash() -> void:
+	var pair := await _setup_pair()
+	var host: Session = pair[0]
+	var client: Session = pair[1]
+	host.world.time_service.set_time(0.5)
+	var player := await _move_client_player(host, client, FAR_POS)
+	var hits: Array = []
+	host.world.creatures.creature_attacked.connect(func(_id: int, k: String, _a: float) -> void: hits.append(k))
+	var id := host.world.creatures.server_spawn("wreck_crawler", player.global_position + Vector3(5, 0, 0))
+	var c := host.world.creatures.get_creature(id)
+	c.home = player.global_position + Vector3(80, 0, 0)
+	_step(c, 10.0)
+	assert_eq(hits.size(), 0, "player is off its turf")
+
+
+func test_director_spawns_wreck_crawlers_only_at_the_aft_section() -> void:
+	var pair := await _setup_pair()
+	var host: Session = pair[0]
+	var client: Session = pair[1]
+	host.world.time_service.set_time(0.5)
+	await _move_client_player(host, client, FAR_POS)
+	for i in 5:
+		host.world.creatures.server_director_tick()
+	var crawlers := func() -> Array[Creature]:
+		var out: Array[Creature] = []
+		for c in host.world.creatures.get_creature_nodes():
+			if (c as Creature).def.id == "wreck_crawler":
+				out.append(c)
+		return out
+	assert_eq((crawlers.call() as Array).size(), 0, "none while nobody is near the wreck")
+	var aft := host.world.environment.get_poi("aft_section")
+	await _move_client_player(host, client, aft + Vector3(0, 0, 45))
+	for i in 10:
+		host.world.creatures.server_director_tick()
+	var found: Array[Creature] = crawlers.call()
+	assert_gt(found.size(), 0, "crawlers nest at the wreck")
+	assert_lte(found.size(), 2)
+	for c: Creature in found:
+		assert_lt(CreatureAI.flat_dist(c.position, aft), 15.0, "spawned at the wreck")

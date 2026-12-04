@@ -16,6 +16,8 @@ const FLASH_TIME: float = 0.25
 const BOUNDS_MARGIN: float = 20.0
 const BASE_COLLIDER_RADIUS: float = 0.6
 const STALKER_BOX := Vector3(0.9, 0.9, 1.9)
+## Behaviour id of territorial creatures (stalker logic, any hour, leashed to `home`).
+const GUARDIAN := "guardian"
 
 var def: CreatureDef
 var entity_id: int = 0
@@ -227,10 +229,14 @@ func _pick_wander_point(radius: float) -> Vector3:
 
 func _decide_stalker() -> void:
 	var snaps := service.get_player_snapshots()
+	var leash := p("leash", 0.0)
+	if leash > 0.0:
+		snaps = CreatureAI.within_leash(snaps, home, leash)
 	var target := CreatureAI.pick_target(position, snaps, def.aggro_range, last_attacker)
 	var has_target := not target.is_empty()
 	var dist: float = CreatureAI.flat_dist(position, target["pos"]) if has_target else INF
-	var night := service.is_night()
+	# Guardians defend their home at any hour; stalkers only hunt at night.
+	var night := service.is_night() or def.behaviour == GUARDIAN
 	var prev := state
 	var nxt := CreatureAI.next_stalker_state(state, state_time, dist, has_target, night,
 			get_health_frac(), _attack_cd <= 0.0, def.params)

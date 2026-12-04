@@ -9,6 +9,8 @@ extends Resource
 ## Hit multiplier of a knife against `placement == "flora"` nodes.
 @export var knife_flora_multiplier: int = 2
 @export var knife_tool_kind: String = "knife"
+## ItemDef.stats key: hits dealt per swing to nodes that need this tool (mining drill = 2).
+@export var gather_power_stat: String = "gather_power"
 @export var flora_placement: String = "flora"
 ## No node is generated closer than this to the escape pod (m).
 @export var pod_exclusion_radius: float = 6.0

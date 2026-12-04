@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Aft section wreck: a second crash site ~200 m south (seeded, older worlds keep their layout) with a pilot's log, 2 life-support condensers and a survey drill rig to scan. Unlocks **Life Support** (Water Condenser: filtered water from air; Hydroponic Bed: bio-paste; both need power) and **Mining Drill** (iron + circuit board at the fabricator: tier-2 pickaxe that hits twice per swing). New log for scanning the condensers. Machines with a fixed `MachineDef.item_id` reuse the extractor behaviour.
 - Glow Lamp (1 glow crystal + 1 scrap): lights a 9 m circle that night predators won't enter or attack into (`World.is_lit` / `is_safe_from_creatures`).
 - Sleeping Cot: at night, when every living player is in a cot, the night is skipped to dawn (server-validated; HUD shows "Sleeping 1/2").
 - Feel: HUD stamina bar (shows while sprinting/recovering); procedural held-tool models (pickaxe, knife, scanner, builder, consumables) with a swing on use; other players are now chunky astronauts with walk animation, helmet that follows their look, O2 backpack and a suit colour per player.

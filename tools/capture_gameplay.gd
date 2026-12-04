@@ -14,6 +14,9 @@ const TETHER_DIRECTION := Vector3(-1, 0, 0.6)
 const TETHER_COUNT := 5
 const TETHER_SPACING := 0.8   # fraction of the link range between tethers
 const TETHER_TIME := 0.8      # dusk, so the glow shows
+const AFT_EYE := Vector3(10, 1.0, 20)        # camera relative to the aft section POI
+const AFT_LOOK := Vector3(0, 0, -4)
+const AFT_TIME := 0.7
 
 var _args: Dictionary = {}
 var _out_dir: String = ""
@@ -88,6 +91,7 @@ func _run() -> void:
 	await _shot("game_research")
 	_ui.call("close_screen")
 	await _tether_shot(player)
+	await _aft_shot(player)
 	_world.time_service.set_time(0.9)
 	player.flashlight_on = true
 	await _frames(SETTLE_FRAMES)
@@ -111,6 +115,18 @@ func _tether_shot(player: Player) -> void:
 	_world.time_service.set_time(TETHER_TIME)
 	await _frames(SETTLE_FRAMES)
 	await _shot("game_tethers")
+
+
+func _aft_shot(player: Player) -> void:
+	var aft := _world.environment.get_poi("aft_section")
+	var eye := aft + AFT_EYE
+	eye.y = _world.get_height(eye.x, eye.z) + AFT_EYE.y
+	player.teleport(eye)
+	var look := aft + AFT_LOOK - eye
+	player.rotation.y = atan2(-look.x, -look.z)
+	_world.time_service.set_time(AFT_TIME)
+	await _frames(SETTLE_FRAMES)
+	await _shot("game_aft_section")
 
 
 func _shot(shot_name: String) -> void:

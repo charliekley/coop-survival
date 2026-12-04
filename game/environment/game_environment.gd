@@ -9,7 +9,7 @@ extends Node3D
 ##   get_height(x, z) -> float         - terrain height (meters) at world x/z. Pure function of the seed.
 ##   get_spawn_point() -> Vector3      - default player spawn (just outside the escape pod hatch).
 ##   get_poi(name) -> Vector3          - named points of interest: "crash_site", "pod", "cave",
-##                                       "artifact", "ore_field", "grove". Unknown -> crash site.
+##                                       "artifact", "ore_field", "grove", "aft_section". Unknown -> crash site.
 ##   get_poi_names() -> PackedStringArray
 ##   set_time_of_day(t: float)         - 0..1 (0 = midnight, 0.5 = noon), driven by TimeService.
 ##   is_in_pod_air(pos) -> bool        - the crashed escape pod is a breathable safe zone.
@@ -253,6 +253,9 @@ func _place_pois() -> void:
 	for entry: Array in [["grove", config.grove_area], ["ore_field", config.ore_field_area], ["cave", config.cave_area], ["artifact", config.artifact_area]]:
 		var area: Rect2 = entry[1]
 		flat[entry[0]] = Vector3(rng.randf_range(area.position.x, area.end.x), 0.0, rng.randf_range(area.position.y, area.end.y))
+	# Drawn after the original POIs so older worlds keep their layout.
+	var aft := config.aft_area
+	flat["aft_section"] = Vector3(rng.randf_range(aft.position.x, aft.end.x), 0.0, rng.randf_range(aft.position.y, aft.end.y))
 	_pads.clear()
 	_pad_heights.clear()
 	_pads.append(Vector4(0.0, 0.0, config.crash_flat_radius, config.crash_flat_blend))
@@ -264,12 +267,15 @@ func _place_pois() -> void:
 	var cave: Vector3 = flat["cave"]
 	_pads.append(Vector4(cave.x, cave.z, config.cave_ring_radius + 4.0, config.poi_flat_blend))
 	_pad_heights.append(_raw_height(cave.x, cave.z))
+	var aft_p: Vector3 = flat["aft_section"]
+	_pads.append(Vector4(aft_p.x, aft_p.z, config.aft_flat_radius, config.poi_flat_blend))
+	_pad_heights.append(_raw_height(aft_p.x, aft_p.z))
 	_pois.clear()
 	for k: String in flat:
 		var p: Vector3 = flat[k]
 		_pois[k] = Vector3(p.x, get_height(p.x, p.z), p.z)
 	_paths.clear()
-	for k: String in ["grove", "ore_field", "cave", "artifact"]:
+	for k: String in ["grove", "ore_field", "cave", "artifact", "aft_section"]:
 		var p: Vector3 = _pois[k]
 		_paths.append(Vector4(0.0, 0.0, p.x, p.z))
 	_exclusions.clear()
@@ -277,3 +283,4 @@ func _place_pois() -> void:
 	var art: Vector3 = _pois["artifact"]
 	_exclusions.append(Vector3(art.x, art.z, config.artifact_ring_radius + config.artifact_clear_radius))
 	_exclusions.append(Vector3(cave.x, cave.z, config.cave_ring_radius + 6.0))
+	_exclusions.append(Vector3(aft_p.x, aft_p.z, config.aft_clear_radius))

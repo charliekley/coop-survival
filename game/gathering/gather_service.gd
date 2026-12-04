@@ -267,10 +267,13 @@ func check_hit(key: String, node_id: int, item_id: String) -> String:
 func server_hit(key: String, node_id: int, item_id: String) -> bool:
 	var def := get_node_def(node_id)
 	var power := 1
-	if def.placement == config.flora_placement and item_id != "":
-		var held := Content.get_item(item_id)
-		if held and held.tool_kind == config.knife_tool_kind:
-			power = config.knife_flora_multiplier
+	var held: ItemDef = Content.get_item(item_id) if item_id != "" else null
+	if held != null:
+		if def.placement == config.flora_placement:
+			if held.tool_kind == config.knife_tool_kind:
+				power = config.knife_flora_multiplier
+		elif def.tool_kind != "" and held.tool_kind == def.tool_kind:
+			power = maxi(1, int(held.stats.get(config.gather_power_stat, 1)))
 	var hits := int(_hits.get(node_id, 0)) + power
 	_hits[node_id] = hits
 	_rpc_hit_fx.rpc(node_id)

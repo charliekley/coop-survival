@@ -7,10 +7,14 @@ extends RefCounted
 const METAL := Color(0.62, 0.66, 0.7)
 const DARK := Color(0.18, 0.2, 0.24)
 const GRIP := Color(0.32, 0.22, 0.16)
+## Pickaxe-kind tools from this tier up are powered drills (held like the build tool).
+const DRILL_TIER := 2
 
 
 ## Extra first-person tilt per tool: swung tools are held upright, pointing tools aim forward.
 static func view_tilt(def: ItemDef) -> Vector3:
+	if def != null and def.tool_tier >= DRILL_TIER:
+		return Vector3.ZERO
 	match def.tool_kind if def != null else "":
 		"pickaxe":
 			return Vector3(1.15, 0.35, 0.25)
@@ -21,7 +25,7 @@ static func view_tilt(def: ItemDef) -> Vector3:
 
 ## First-person scale (the camera is very close to the hand).
 static func view_scale(def: ItemDef) -> float:
-	return 0.8 if def != null and def.tool_kind == "pickaxe" else 1.0
+	return 0.8 if def != null and def.tool_kind == "pickaxe" and def.tool_tier < DRILL_TIER else 1.0
 
 
 static func build(def: ItemDef) -> Node3D:
@@ -29,7 +33,14 @@ static func build(def: ItemDef) -> Node3D:
 	root.name = "HeldModel"
 	var accent := def.color if def != null else Color(0.8, 0.8, 0.8)
 	var kind := def.tool_kind if def != null else ""
+	if def != null and def.tool_tier >= DRILL_TIER and kind == "pickaxe":
+		kind = "drill"
 	match kind:
+		"drill":
+			_box(root, Vector3(0.07, 0.13, 0.08), Vector3(0, -0.06, 0.0), DARK)
+			_box(root, Vector3(0.13, 0.12, 0.24), Vector3(0, 0.03, -0.1), accent)
+			_cylinder(root, 0.05, 0.08, Vector3(0, 0.03, -0.26), METAL)
+			_cylinder(root, 0.015, 0.16, Vector3(0, 0.03, -0.38), METAL)
 		"pickaxe":
 			_box(root, Vector3(0.04, 0.04, 0.46), Vector3(0, 0, -0.2), GRIP)
 			_box(root, Vector3(0.34, 0.05, 0.06), Vector3(0, 0, -0.42), METAL)

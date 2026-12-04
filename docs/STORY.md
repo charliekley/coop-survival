@@ -28,6 +28,8 @@ they respond to whoever scans them. Why were you pulled down, and who built a ma
 - **Capt. Ines Okafor:** steady. Her last log is the first thing you read.
 - **Chief Engineer Tomás Reyes:** the first to notice the pulse. Missing; his trail leads to the cave.
 - **NAV (ship AI fragment):** clipped, automated, and honest about what it measured.
+- **Pilot Dev Halloran:** flew the separated aft section down; points survivors at its life support.
+- **Botanist Sun Wei:** ran the hydro deck; dry notes about paste-culture.
 
 ## Delivery
 - **Data logs** (`data/logs/*.tres`): `DataLogDef` with author, timestamp, body, arc and order. Placed
@@ -43,3 +45,5 @@ a scannable), done. New POIs are added in `GameEnvironment` (agent F).
 ## Slice content
 At the crash site: *Captain's Log: Final Entry*, *Engineering: Gravity Anomaly*, *Navigation Data
 Fragment*. Scanning the artifact grants *Artifact Resonance*.
+At the aft section wreck (~200 m south, arc `aft`): *Aft Section: Separation* on the ground; scanning
+both life-support condensers grants *Hydroponics: Maintenance Note*.

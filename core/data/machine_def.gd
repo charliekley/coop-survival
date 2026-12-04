@@ -15,7 +15,7 @@ extends ContentDef
 @export var output_slots: int = 0
 ## Seconds per produced unit for extractors / time multiplier for processors.
 @export var work_time: float = 5.0
-## Item produced by extractors / burned by biomass generators.
+## Fixed item produced by extractors (empty = mine the nearest ore node) / burned by biomass generators.
 @export var item_id: String = ""
 ## Free-form extra parameters.
 @export var params: Dictionary = {}

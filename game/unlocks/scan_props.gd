@@ -1,6 +1,6 @@
 class_name ScanProps
 extends RefCounted
-## Builds the scannable props at the crash site and the artifact (placeholder primitives).
+## Builds the scannable props at the crash site, the artifact and the aft section (primitives).
 ## Deterministic: every peer builds the same props with the same names and instance keys.
 
 const LAYER_STRUCTURE := 4
@@ -20,6 +20,9 @@ const LAYOUT: Array[Dictionary] = [
 	{"id": "extractor_fragment", "key": "crash_extractor_1", "poi": "crash_site", "off": Vector2(24, -4)},
 	{"id": "extractor_fragment", "key": "crash_extractor_2", "poi": "crash_site", "off": Vector2(10, 22)},
 	{"id": "alien_artifact", "key": "artifact_0", "poi": "artifact", "off": Vector2(0, 0)},
+	{"id": "aft_condenser", "key": "aft_condenser_0", "poi": "aft_section", "off": Vector2(-7, 2)},
+	{"id": "aft_condenser", "key": "aft_condenser_1", "poi": "aft_section", "off": Vector2(9, 3)},
+	{"id": "survey_drill", "key": "aft_drill_0", "poi": "aft_section", "off": Vector2(1, 6)},
 ]
 
 
@@ -58,6 +61,10 @@ static func build_prop(scannable_id: String, instance_key: String) -> StaticBody
 			height = _build_extractor(body)
 		"alien_artifact":
 			height = _build_artifact(body)
+		"aft_condenser":
+			height = _build_condenser(body)
+		"survey_drill":
+			height = _build_drill_rig(body)
 		_:
 			_add_box(body, Vector3(1, 1, 1), Vector3(0, 0.5, 0), Color(0.5, 0.5, 0.5))
 	var def := Content.get_scannable(scannable_id)
@@ -156,6 +163,27 @@ static func _build_extractor(b: Node3D) -> float:
 	_add_cyl(b, 0.0, 0.35, 1.3, Vector3(0, 0.95, 0), Color(0.7, 0.55, 0.2), Vector3(0, 0, 0.25))
 	_add_cyl(b, 0.08, 0.08, 0.6, Vector3(0.5, 0.7, 0.3), Color(0.25, 0.25, 0.28), Vector3(0.4, 0, 0))
 	return 1.6
+
+
+## Life-support condenser: tall tank on a skid with a cracked teal panel.
+static func _build_condenser(b: Node3D) -> float:
+	_add_box(b, Vector3(1.4, 0.25, 1.1), Vector3(0, 0.12, 0), Color(0.3, 0.3, 0.33))
+	_add_cyl(b, 0.45, 0.45, 1.6, Vector3(-0.2, 1.05, 0), Color(0.55, 0.62, 0.72), Vector3(0, 0, 0.12))
+	_add_box(b, Vector3(0.45, 0.6, 0.06), Vector3(0.45, 0.8, 0.45), GLYPH_COLOR, Vector3.ZERO, true)
+	_add_cyl(b, 0.07, 0.07, 1.1, Vector3(0.45, 0.5, -0.3), Color(0.25, 0.25, 0.28), Vector3(0, 0, 1.2))
+	return 1.9
+
+
+## Survey drill rig: tripod frame over a long bit.
+static func _build_drill_rig(b: Node3D) -> float:
+	var frame := Color(0.85, 0.6, 0.2)
+	for i: int in 3:
+		var a := TAU * float(i) / 3.0
+		var leg := _add_box(b, Vector3(0.12, 2.4, 0.12), Vector3(cos(a) * 0.55, 1.1, sin(a) * 0.55), frame)
+		leg.rotation = Vector3(sin(a) * 0.25, 0, -cos(a) * 0.25)
+	_add_box(b, Vector3(0.6, 0.4, 0.6), Vector3(0, 2.2, 0), Color(0.3, 0.3, 0.33))
+	_add_cyl(b, 0.02, 0.12, 1.8, Vector3(0, 1.0, 0), Color(0.62, 0.66, 0.7), Vector3(0, 0, 0.05))
+	return 2.4
 
 
 ## Dark faceted obelisk with emissive glyph strips.

@@ -2,7 +2,7 @@ extends GutTest
 ## GameEnvironment contract: deterministic heights, flat build area, POIs, pod air, collision, build time.
 
 const ENV_SCENE: String = "res://game/environment/environment.tscn"
-const REQUIRED_POIS: Array[String] = ["crash_site", "pod", "grove", "ore_field", "cave", "artifact"]
+const REQUIRED_POIS: Array[String] = ["crash_site", "pod", "grove", "ore_field", "cave", "artifact", "aft_section"]
 const BUILD_BUDGET_MS: int = 2000
 const BUILD_AREA_RADIUS: float = 25.0
 

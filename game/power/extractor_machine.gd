@@ -1,6 +1,7 @@
 class_name ExtractorMachine
 extends Machine
 ## Auto-extractor: while powered produces one item per work_time from the nearest ore node.
+## A MachineDef with `item_id` set (water condenser, hydroponic bed) always produces that item instead.
 
 ## An explicit resource (tests / saves) disables scanning.
 var resource_locked: bool = false
@@ -51,7 +52,9 @@ func _has_space() -> bool:
 
 
 func pre_tick(delta: float) -> void:
-	if not resource_locked:
+	if machine_def != null and machine_def.item_id != "":
+		resource_item = machine_def.item_id
+	elif not resource_locked:
 		_rescan_timer += delta
 		if resource_item == "" or _rescan_timer >= world.power.config.rescan_interval:
 			_rescan_timer = 0.0

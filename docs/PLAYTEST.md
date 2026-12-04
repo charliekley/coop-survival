@@ -47,6 +47,8 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] Auto-extractor next to an ore vein → smelter → storage crate; ingots accumulate in the crate
 - [ ] Walk far away (≥150 m) for 2 minutes; come back; more ingots than before
 - [ ] Oxygenator makes air breathable around it when powered
+- [ ] Expedition: follow the path south to the aft section wreck (~200 m; bring an O2 tank or chain tethers). Read the pilot's log, scan both condensers (Life Support) and the drill rig (Mining Drill)
+- [ ] Powered Water Condenser fills with filtered water and a Hydroponic Bed with bio-paste; the mining drill breaks rocks in half the hits
 
 ## 6. Night
 - [ ] Night falls: darker, fog, glowing flora; a predator appears

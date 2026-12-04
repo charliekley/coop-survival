@@ -37,6 +37,10 @@ extends Resource
 @export var ore_field_area: Rect2 = Rect2(60.0, -120.0, 80.0, 70.0)
 @export var cave_area: Rect2 = Rect2(-180.0, -160.0, 60.0, 60.0)
 @export var artifact_area: Rect2 = Rect2(120.0, 80.0, 80.0, 80.0)
+## Second wreck: the separated aft section, a long trek from the crash (tethers/tanks needed).
+@export var aft_area: Rect2 = Rect2(-50.0, -215.0, 100.0, 35.0)
+@export var aft_flat_radius: float = 18.0
+@export var aft_clear_radius: float = 14.0
 @export var grove_radius: float = 45.0
 @export var artifact_clear_radius: float = 3.0
 @export var artifact_stone_count: int = 9

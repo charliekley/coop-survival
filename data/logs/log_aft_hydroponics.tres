@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_aft_hydroponics"
+display_name = "Hydroponics: Maintenance Note"
+author = "Botanist Sun Wei"
+timestamp = "Day -12, ship time"
+body = "Reminder for the night shift: the condenser pulls water straight out of the air. It doesn't care what planet it's on, only that it has power.\n\nThe beds will grow paste-culture on anything. Feed them light and they'll feed you. Don't let the captain call it food."
+arc = "aft"
+order = 2
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

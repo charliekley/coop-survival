@@ -1,6 +1,7 @@
 class_name PoiBuilder
 extends RefCounted
-## Builds the hand-placed landmarks: Meridian wreck, escape pod, cave grotto, artifact ring, boulders.
+## Builds the hand-placed landmarks: Meridian wreck, escape pod, cave grotto, artifact ring,
+## aft section wreck, boulders.
 ## Collision (layer 1) is always built (deterministic, from CPU-side ProcMesh data); meshes, lights
 ## and particles only on clients.
 
@@ -16,6 +17,14 @@ const POD_HEIGHT: float = 3.6
 const SMOKE_AMOUNT: int = 20
 const SMOKE_LIFETIME: float = 6.0
 const ROCK_VARIANTS: int = 4
+## Aft section (second wreck): hull lies along local +X behind the scannables (which sit at z >= 0).
+const AFT_HULL_LENGTH: float = 16.0
+const AFT_HULL_RADIUS: float = 4.6
+const AFT_HULL_OFFSET: Vector3 = Vector3(-8.0, 2.6, -10.0)
+const AFT_GAP_DEG: float = 127.0
+const AFT_GAP_WIDTH_DEG: float = 110.0
+const AFT_PITCH_DEG: float = 6.0
+const AFT_ENGINE_SPACING: float = 2.4
 
 var _env: GameEnvironment
 var _cfg: EnvironmentConfig
@@ -36,6 +45,7 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
 	_build_pod()
 	_build_cave()
 	_build_artifact_site()
+	_build_aft_section()
 	_build_boulders()
 
 
@@ -356,6 +366,41 @@ func _build_artifact_site() -> void:
 		var dais := ProcMeshes.lathe(dais_prof, PackedColorArray([c, c, c]), 18)
 		_add_visual(_baked(dais, Transform3D(Basis(), Vector3(art.x, art.y, art.z))), _mats.rock, "ArtifactDais", false)
 		_light(art + Vector3(0, 2.0, 0), Color(0.35, 1.0, 0.9), 0.8, 10.0, "ArtifactGlow")
+
+
+# --- aft section -------------------------------------------------------------------------------------
+
+func _build_aft_section() -> void:
+	var aft := _env.get_poi("aft_section")
+	var body := _body("AftWreckBody")
+	var radii: Array[float] = [0.9, 1.0, 1.0, 1.0, 0.97, 0.9]
+	var profile := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in radii.size():
+		var t := float(i) / float(radii.size() - 1)
+		profile.append(Vector2(AFT_HULL_RADIUS * radii[i], t * AFT_HULL_LENGTH))
+		cols.append(Color(0.3, 0.26, 0.28).lerp(Color(0.7, 0.73, 0.8), sin(t * PI)))
+	# 260-degree shell; the torn-open side (centred on AFT_GAP_DEG) faces up and toward the approach.
+	var gap := deg_to_rad(AFT_GAP_DEG)
+	var half_gap := deg_to_rad(AFT_GAP_WIDTH_DEG) * 0.5
+	var shell := ProcMeshes.lathe(profile, cols, 14, Vector2(gap + half_gap, gap + TAU - half_gap), false, null, 0.0, 1.0, _env.world_seed + 7)
+	# Lathe axis (+Y) laid along +X with a slight nose-down pitch.
+	var hull_basis := Basis(Vector3.BACK, deg_to_rad(AFT_PITCH_DEG)) * Basis(Vector3.BACK, -PI * 0.5)
+	var hull_world := _baked(shell, Transform3D(hull_basis, aft + AFT_HULL_OFFSET))
+	_add_trimesh(body, hull_world)
+	_add_visual(hull_world, _mats.hull if _visual else null, "AftHull")
+	var bell_prof := PackedVector2Array([Vector2(0.7, 0.0), Vector2(1.0, 0.6), Vector2(1.4, 1.8), Vector2(1.7, 2.6)])
+	var bell_cols := PackedColorArray([Color(0.2, 0.2, 0.22), Color(0.4, 0.38, 0.4), Color(0.25, 0.2, 0.18), Color(0.12, 0.1, 0.1)])
+	var bell := ProcMeshes.lathe(bell_prof, bell_cols, 10, Vector2(0.0, TAU), true, null, 0.0, 0.0)
+	var bell_basis := Basis(Vector3.BACK, -PI * 0.5) * Basis(Vector3.RIGHT, deg_to_rad(8.0))
+	for side: float in [-1.0, 1.0]:
+		var at := aft + AFT_HULL_OFFSET + Vector3(AFT_HULL_LENGTH, -0.4, side * AFT_ENGINE_SPACING)
+		var bell_world := _baked(bell, Transform3D(bell_basis, at))
+		_add_trimesh(body, bell_world)
+		_add_visual(bell_world, _mats.hull if _visual else null, "AftEngine%d" % int(side + 1.0))
+	_light(aft + AFT_HULL_OFFSET + Vector3(AFT_HULL_LENGTH * 0.5, 1.5, 0.0), Color(0.3, 0.8, 1.0), 1.6, 12.0, "AftEmergencyLight")
+	if _visual:
+		_smoke(aft + AFT_HULL_OFFSET + Vector3(AFT_HULL_LENGTH + 1.5, 0.5, 0.0), "SmokeAft")
 
 
 # --- boulders ----------------------------------------------------------------------------------------

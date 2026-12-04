@@ -1,0 +1,98 @@
+# Landfall
+
+First-person co-op survival on an alien planet. Crash-land, scavenge, scan wreckage to learn
+blueprints, build a base, power it, automate production, and survive the night, together.
+
+> **Engine: Godot 4.7.2-stable (standard, not .NET).** Use exactly this version.
+
+---
+
+## Just want to play? (no Godot needed)
+
+1. Go to the repo's **Actions** tab on GitHub → the latest green **CI** run on `main` →
+   **Artifacts** → download `Landfall-windows.zip`.
+2. Unzip anywhere (e.g. `Documents\Landfall`) and run `Landfall.exe`.
+   - Windows SmartScreen may warn about an unknown app: **More info → Run anyway**.
+   - The first time you host, Windows Firewall asks about network access: allow **Private networks**
+     (needed for Direct IP/LAN; Steam play works through Steam's relay).
+3. For Steam play, have Steam running and logged in before starting the game.
+
+## Set up the project (first time, Windows)
+
+1. **Install Git** with **Git LFS**: <https://git-scm.com/download/win> (LFS is included; keep the
+   defaults). Open *Git Bash* once and run `git lfs install`.
+2. **Install Godot 4.7.2**: download *Godot Engine 4.7.2 – Windows 64-bit* (standard, **not** .NET)
+   from <https://godotengine.org/download/archive/4.7.2-stable/>. It's a single `.exe`; put it
+   somewhere like `C:\Tools\Godot\` (no installer).
+3. **Clone:**
+   ```bash
+   git clone https://github.com/charliekley/coop-survival.git
+   cd coop-survival
+   git lfs pull
+   ```
+4. **Open:** start Godot → **Import** → pick `coop-survival/project.godot` → **Import & Edit**. The first
+   import takes a minute.
+5. **Steam support (optional but needed for online play):** install the GodotSteam addon — see
+   [Steam setup](#steam-setup). Without it the game still runs (solo + Direct IP).
+
+## Play from the editor
+
+- Press **F5** (Play). Main menu → **Play Solo** → pick/enter a world name → you're in.
+- Controls: **WASD** move, **Shift** sprint, **Space** jump, **mouse** look, **E** interact,
+  **Left click** use tool (hold to repeat, hold the scanner on things to scan), **1–8 / wheel** hotbar,
+  **Tab** inventory & crafting, **B** build menu, **R** rotate piece, **X** deconstruct, **J** research,
+  **L** logs, **Q** eat/drink selected item, **Esc** pause.
+
+## Play together
+
+### Over Steam (different networks: the normal way)
+1. Both: Steam running and logged in, GodotSteam installed (or both use the CI build).
+2. Host: main menu → **Host (Steam)** → choose or create a world. The pause menu shows a **lobby code**
+   and an **Invite friends** button (opens the Steam overlay; Shift+Tab also works).
+3. Friend: accept the Steam invite (or right-click the host in the Steam friends list → **Join Game**),
+   or main menu → **Join by code** → paste the lobby code.
+
+### Direct IP (same house / LAN / testing)
+- Host: **Host (Direct IP)**. The pause menu shows your LAN address (port **24565**, UDP).
+- Friend: **Join (Direct IP)** → type `192.168.x.y` (or `192.168.x.y:24565`).
+- Over the internet this needs port forwarding of UDP 24565 on the host's router; use Steam instead.
+
+### Two instances on one PC (development)
+- Double-click `tools\run_two_instances.bat` (set `GODOT` inside it to your Godot exe path), or in the
+  editor: *Debug → Customize Run Instances…* → enable multiple instances → 2 instances with arguments
+  `-- --host --profile=p1` and `-- --join=127.0.0.1 --profile=p2`.
+
+## Saves
+
+The **host** keeps the world. Files are in
+`%APPDATA%\Godot\app_userdata\Landfall\saves\<world name>\world.json` (exported build:
+`%APPDATA%\Landfall\saves\...`), with `world.json.bak1-3` backups. The game autosaves every 3 minutes and
+when the host leaves or quits. Your friend's inventory, position and unlocks are stored in the host's save
+under their Steam ID, so they're restored when they rejoin.
+
+## Steam setup
+
+Development uses Valve's public test **App ID 480** ("Spacewar"). In Steam the game shows as Spacewar.
+
+1. Install the **GodotSteam GDExtension** (version 4.x, built for Godot 4.7) into `addons/godotsteam/`:
+   - In Godot: **AssetLib** tab → search **GodotSteam GDExtension** → Download → Install (keep the
+     `addons/godotsteam` path), then restart the editor. *or*
+   - From the release page (<https://codeberg.org/godotsteam/godotsteam/releases>) download the
+     *GDExtension* zip and run `tools\install_godotsteam.ps1 path\to\the.zip` (or
+     `tools/install_godotsteam.sh` on Linux).
+2. Create `steam_appid.txt` containing `480` next to `project.godot` (for editor runs) and next to
+   `Landfall.exe` (for exported builds). It's git-ignored; the CI zip already includes it.
+3. Run with Steam open. The main menu shows "Steam: connected as <name>" when it works.
+
+## Run the tests
+
+```bash
+tools/run_tests.sh                     # Linux/macOS/Git Bash, needs `godot` on PATH (or GODOT=...)
+```
+Windows (PowerShell): `& "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`
+
+## More docs
+[AGENTS.md](AGENTS.md) (how the code is organised; start here to contribute) ·
+[CONTRIBUTING.md](CONTRIBUTING.md) · [docs/GDD.md](docs/GDD.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
+[docs/ROADMAP.md](docs/ROADMAP.md) · [docs/PLAYTEST.md](docs/PLAYTEST.md) · [docs/STORY.md](docs/STORY.md) ·
+[docs/decisions/](docs/decisions/) · [CREDITS.md](CREDITS.md)

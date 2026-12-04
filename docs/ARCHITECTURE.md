@@ -1,0 +1,244 @@
+# Architecture
+
+This document is the **contract** between systems. If you change a public API listed here, update this
+file in the same PR.
+
+## Overview
+
+```mermaid
+flowchart TB
+    subgraph Autoloads["Autoloads (global, no game state)"]
+        Content["Content<br/>data registry"]
+        Settings
+        Platform["Platform<br/>identity + Steam"]
+        App["App<br/>menu ↔ game flow, CLI args"]
+    end
+    App -->|creates| Session
+    subgraph Session["Session (one per running game; own SceneMultiplayer)"]
+        T["Transport<br/>Offline / ENet / Steam"]
+        Reg["player registry<br/>peer_id → PlayerInfo"]
+        subgraph World
+            Env["Environment<br/>(GameEnvironment: terrain, sky, POIs)"]
+            subgraph Services
+                Time[TimeService] --> Unl[UnlockService] --> Inv[InventoryService] --> Gat[GatherService]
+                Gat --> Bld[BuildService] --> Pow[PowerService] --> Cra[CraftingService]
+                Cra --> Cre[CreatureService] --> Sto[StoryService] --> Sur[SurvivalService] --> Ply[PlayerService] --> Sav[SaveService]
+            end
+            Ent["Entities<br/>Players / Pieces / Creatures / Backpacks<br/>(MultiplayerSpawners)"]
+        end
+    end
+    T --- Reg
+    UI["ui/ (GameUI)<br/>local only"] -.reads + request_*.-> Services
+    Sav -->|JSON| Disk[("user://saves/&lt;world&gt;/world.json")]
+```
+
+- **Autoloads** are global and contain no per-game state: `Content` (read-only data), `Settings`
+  (user prefs), `Platform` (identity + Steam), `App` (scene flow).
+- A **Session** is one running game: transport, its own `SceneMultiplayer` (registered with
+  `SceneTree.set_multiplayer(mp, session_path)`), the player registry and the **World**. Because nothing
+  lives in autoloads, tests run a host and several clients side by side in one process.
+- The **World** holds the environment, the **services** (one per gameplay system, children of
+  `World/Services`, all extending `WorldService`) and entity containers.
+- UI is local-only and never mutates state: it reads services (mirrors on clients) and calls `request_*`.
+
+## Lifecycle
+
+| Step | Host / solo | Client |
+|---|---|---|
+| 1 | `Session.start_host(transport, opts, identity)` → `transport.host()` | `Session.start_client(transport, target, identity)` |
+| 2 | World instanced → `World.start_as_server(opts)`: load save if any → `configure(info)` → `SaveService.apply_loaded()` → each service `deserialize()` | World instanced immediately (unconfigured) so replication targets exist; transport connects |
+| 3 | host's own player registered → `notify_peer_ready()` | on connect: `Session._rpc_register(protocol, key, name)` → server |
+| 4 | validates protocol + unique key → `_rpc_welcome(info, roster)` → `notify_peer_ready(info)` → services send snapshots, PlayerService spawns avatar | `_rpc_welcome` → `World.configure(info)` → services `on_world_configured()` |
+| 5 | on disconnect: `notify_peer_left(info)` (services record state by `player_key`) | |
+| 6 | `Session.shutdown(save=true)` → `SaveService.save_now()` | |
+
+`WorldService` hooks (override what you need), called in service order:
+
+```gdscript
+func get_save_key() -> String            # "" = not persistent
+func serialize() -> Dictionary           # server; JSON-safe only
+func deserialize(data: Dictionary)       # server; after configure, before any player joins
+func on_world_configured()               # everyone; world.info (seed...) known
+func on_peer_ready(info: PlayerInfo)     # server; send this player its snapshots (also for host)
+func on_peer_left(info: PlayerInfo)      # server; remember per-player state by player_key
+# helpers: is_server(), sender_peer(), sender_key(), peer_for_key(key), local_player_key()
+```
+
+## Authority rules
+
+1. **Server-authoritative:** inventory, crafting, building placement/removal, resource nodes, machines,
+   power, creatures, survival stats, unlocks, story logs, time of day, saves.
+2. **Client-authoritative:** only the local player's own movement, look direction, held-item display
+   and hotbar selection (`Player` node authority = owning peer; synced with a MultiplayerSynchronizer).
+   The server moves a player only by asking its owner (`Player.teleport.rpc_id(peer, pos)`).
+3. **Requests:** client calls `request_x(args)` → `_srv_x.rpc_id(1, args)`; handler pattern:
+
+   ```gdscript
+   func request_place(piece_id: String, xform: Transform3D) -> void:
+       _srv_place.rpc_id(1, piece_id, xform)
+
+   @rpc("any_peer", "call_local", "reliable")
+   func _srv_place(piece_id: String, xform: Transform3D) -> void:
+       if not is_server(): return
+       var key := sender_key()
+       if key == "": return
+       var reason := check_place(key, piece_id, xform)   # validate EVERYTHING
+       if reason != "": return                           # optionally rpc a failure message back
+       server_place(piece_id, xform, key)
+   ```
+
+   `call_local` makes the host's own requests run through the same validation.
+4. **Replication:**
+   - per-player data (inventory, stats, unlocks, logs): `rpc_id(peer, snapshot)` on join and on change;
+     clients store a read-only mirror and emit the same `*_changed` signals as the server.
+   - world entities: `world.make_entity_container(name, spawn_fn)` (call in `_ready`, same name on all
+     peers) → server calls `container.get_meta("spawner").spawn(data)`; `spawn_fn(data) -> Node` runs on
+     every peer. Late joiners automatically receive existing entities.
+   - moving entities (creatures, machine status): `MultiplayerSynchronizer` with server authority.
+   - deterministic static content (terrain, decorative flora, log pickups) is built locally from the
+     seed; anything with state (resource node depletion) is replicated.
+5. **Server-only side effects** (`server_*` methods) must never be called on clients. Guard with
+   `if not is_server(): return`.
+
+## Identity & save keys
+
+- `player_key`: `"steam:<id64>"` on Steam, `"local:<uuid>"` otherwise (`Platform.get_player_key()`,
+  file `user://[profiles/<p>/]local_id.txt`, override `--player-key=`). Per-player saved data is always
+  keyed by `player_key`, so a friend's inventory/position/unlocks come back when they rejoin.
+- `peer_id` is per-connection only. Host is always peer 1.
+- `entity_id` (int): `world.new_entity_id()` on the server, persisted (`next_entity_id` in the save).
+
+## Save format
+
+`user://saves/<world_name>/world.json` (+ `world.json.bak1..3`), written atomically (temp + rename),
+autosaved every `core.tres:autosave_interval_s` and on host quit.
+
+```json
+{
+  "schema_version": 1,
+  "game_version": "0.1.0",
+  "saved_unix": 1764820000,
+  "world": {"info": {"world_name": "dev", "seed": 1234, "created_unix": 0}, "next_entity_id": 57},
+  "systems": {
+    "time": {"time_of_day": 0.41, "day": 3},
+    "unlocks": {"records": {"<player_key>": {"blueprints": [], "scanned": [], "scan_counts": {}}}},
+    "inventory": {"inventories": {"player:<key>": {"id": "...", "slots": [{"id": "stone", "count": 3}, {}]}}},
+    "gathering": {"depleted": {"17": 120.5}},
+    "building": {"pieces": [{"id": 4, "piece": "foundation", "xform": [12 floats], "owner": "<key>", "state": {}}]},
+    "creatures": {}, "story": {}, "survival": {}, "players": {"records": {"<key>": {"pos": [x, y, z], "yaw": 0.0}}}
+  }
+}
+```
+
+Changing the format: bump `GameConstants.SAVE_SCHEMA_VERSION`, add `_migrate_to_N` in
+`core/save/save_migrations.gd` (+ a `match` arm) and a test with an old fixture. `--new` never deletes
+old saves; they are overwritten only when a world with the same name is saved.
+
+## Service contracts
+
+Full signatures and doc comments live in the scripts; this is the summary other systems may rely on.
+
+### Data (`Content` autoload, `core/data/*.gd`)
+`Content.get_item/recipe/blueprint/scannable/build_piece/machine/creature/log/resource_node(id)`,
+`has_*`, `recipes_for_station(station)`, `item_name(id)`, `validate_all()`. Cross-references are string ids.
+
+### Inventory — `world.inventory: InventoryService` (B)
+Ids: `player:<key>` (32 slots, 0..7 hotbar), `equip:<key>` (slots: tank, suit), `container:<entity_id>`,
+`machine:<entity_id>:in|out`. Signals `inventory_changed(inventory_id)`, `items_received(key, item, n)`.
+Read: `get_inventory(id)`, `get_player_inventory(key)`, `get_local_inventory()`, `get_equipment_stat(key, stat)`.
+Server: `server_create_inventory(id, size)`, `server_remove_inventory(id)`, `server_give(key, item, n) -> leftover`,
+`server_take(id, {item: n}) -> bool`, `server_changed(id)`, `server_set_viewer(id, peer, bool)`.
+Client: `request_move(from_id, from_slot, to_id, to_slot, count=-1)`, `request_open(id)`, `request_close(id)`,
+`request_consume(slot)`, `request_equip(slot)`, `request_drop(slot, count)`.
+`Inventory` (core): `add/remove/remove_all/has_items/count_of/space_for/can_add_all/to_counts/to_data/load_data`.
+
+### Gathering — `world.gathering: GatherService` (B)
+`request_hit(node_id, item_id)`, `is_node_alive(id)`, `get_node_def(id)`, `get_node_ids()`,
+`get_node_position(id)`; signals `node_state_changed(id, alive)`, `harvested(key, id, drops)`.
+
+### Unlocks / scanning — `world.unlocks: UnlockService` (C)
+`is_blueprint_unlocked(key, bp)`, `is_recipe_unlocked(key, recipe)`, `is_build_piece_unlocked(key, piece)`,
+`get_unlocked_blueprints(key)`, `get_scan_count(key, scannable)`, `has_scanned_instance(key, instance)`;
+server `server_unlock(key, bp)`, `server_register_scan(key, scannable, instance) -> PackedStringArray`;
+client `request_scan(scannable_id, instance_key)`; signals `unlocks_changed(key)`, `scan_completed(key, scannable, unlocked)`.
+`Scannable` node (core): `scannable_id`, `instance_key` (unique per placed instance).
+
+### Crafting — `world.crafting: CraftingService` (C)
+`request_craft(recipe_id, station_entity_id=0)`, `check_craft(key, recipe, station) -> reason`,
+`get_available_recipes(key, station)`, server `server_craft(key, recipe, station) -> reason`;
+signals `craft_started/finished/failed`.
+
+### Story — `world.story: StoryService` (C)
+`has_log(key, log)`, `get_collected_logs(key)`, `request_collect_log(log)`, `server_grant_log(key, log)`;
+signal `log_collected(key, log)`. Log pickups are placed from `DataLogDef.spawn_poi/spawn_offset`.
+
+### Building — `world.building: BuildService` (D)
+`check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,
+server `server_place(piece, xform, owner="", state={}) -> entity_id`, `server_remove(entity_id, refund_to="")`,
+`get_piece_node(entity_id)`, `get_pieces()`, `snap_transform(piece, xform)`, client placement mode
+`begin_placement(piece)`, `cancel_placement()`, `is_placing()`; signals `piece_placed`, `piece_removed`.
+Registers air + shelter providers with the World (inside an enclosed base = breathable + sheltered).
+**Piece entity contract** (used by machines): root gets metas `entity_id`, `piece_id`; optional methods
+`on_placed(world, entity_id)`, `serialize_entity() -> Dictionary`, `deserialize_entity(d)`, `on_removed()`.
+
+### Power & machines — `world.power: PowerService` (E)
+`register_machine(m)`, `unregister_machine(m)`, `get_machines()`, `is_powered(m)`, `get_network_stats(m)`;
+signal `networks_changed`. `Machine` base (extends StaticBody3D): `machine_def`, `entity_id`, `powered`,
+`progress`, `status_text`, `machine_tick(delta)` (server), `get_input_inventory_id()`, `get_output_inventory_id()`.
+Machines tick on the server every physics frame while the world runs, regardless of player distance.
+
+### Creatures — `world.creatures: CreatureService` (G)
+`request_attack(entity_id, item_id)`, server `server_damage(entity_id, amount, source_key)`,
+`server_spawn(creature_id, pos) -> entity_id`, `get_creature_nodes()`; signal `creature_died`.
+Creatures damage players with `world.survival.server_damage(key, amount, "creature")`.
+
+### Survival — `world.survival: SurvivalService` (A)
+`get_stats(key) -> {health, max_health, oxygen, max_oxygen, hunger, thirst, dead}`, `get_local_stats()`,
+`is_dead(key)`, server `server_damage(key, amount, cause)`, `server_apply_effects(key, effects)`,
+client `request_respawn()`; signals `stats_changed(key, stats)`, `player_died(key, cause)`, `player_respawned(key)`.
+Oxygen drains unless `world.is_breathable(pos)`; capacity = base + `inventory.get_equipment_stat(key, "o2_capacity")`.
+
+### Players — `world.players: PlayerService` (A)
+`get_local_player()`, `get_player_node(peer)`, `get_player_by_key(key)`, `get_all_players()`,
+`server_teleport(key, pos)`; signals `player_spawned(p)`, `local_player_spawned(p)`, `player_despawned(key)`.
+`Player`: `peer_id`, `player_key`, `display_name`, `is_local()`, `held_item_id`, `selected_slot`,
+`input_locked`, `get_aim_target()`, `get_aim_origin/direction()`, `use_primary()`, `move_with_input(...)`;
+signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`.
+
+### Time — `world.time_service: TimeService` (F)
+`get_time_of_day()` (0..1, 0.5 = noon), `is_night()`, `get_clock_string()`, `day`, server `set_time(t)`;
+signals `phase_changed(is_night)`, `day_changed(day)`.
+
+### Environment — `world.environment: GameEnvironment` (F)
+`build(seed)`, `get_height(x, z)`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,
+`ore_field`, `cave`, `artifact`), `get_poi_names()`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `get_world_size()`.
+
+### World helpers
+`World.of(node)`, `world.is_server()`, `new_entity_id()`, `make_entity_container(name, spawn_fn)`,
+`register_air_provider(fn)`, `is_breathable(pos)`, `register_shelter_provider(fn)`, `is_sheltered(pos)`,
+`get_height(x, z)`, `get_local_player()`.
+
+### Interaction (core)
+`Interactable` node next to a collider: `prompt`, `use_prompt`, `max_distance`, `target_id`; signals
+`interacted(player)` (E) and `used(player, item_id)` (primary, repeats every `ItemDef.use_interval`).
+Signals fire on the **local client only**; handlers call `request_*`. The local `Player` aims with a
+ray (mask: world, structure, interactable, creature) and calls these.
+
+### Networking (core + I)
+`Transport` (`host(opts)`, `join(target)`, `poll()`, `close()`, `get_join_info()`, `supports_invites()`,
+`invite_friends()`, signals `host_ready(join_info)`, `join_failed(reason)`, `peer_ready(peer)`),
+`TransportFactory.create("offline"|"enet"|"steam")` (null when Steam is unavailable).
+`Session`: `start_solo/start_host/start_client/shutdown`, `players`, `get_player(_by_key)`, signals
+`connected`, `connection_failed(reason)`, `disconnected(reason)`, `player_joined/left(info)`.
+
+## Physics layers
+
+1 world (terrain, rocks) · 2 player · 3 structure (build pieces, machines) · 4 interactable (resource
+nodes, pickups, logs) · 5 creature · 6 placement ghost (never collides).
+
+## Testing
+
+- GUT 9.7.1 (`tests/`), run headless with `tools/run_tests.sh`.
+- `tests/helpers/net_test.gd` (`NetTest`): `start_host()`, `join_client(host, key)`, `eventually(cond)`;
+  real ENet over localhost, sessions in one process, throwaway save dir.
+- `tests/integration/` holds the multiplayer smoke test and the bot playthrough.

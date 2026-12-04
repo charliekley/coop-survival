@@ -1,0 +1,59 @@
+# Playtest checklist (two real PCs over Steam)
+
+Run this together on two Windows PCs on **different networks**. Tick boxes, note problems as GitHub
+issues (Bug template) with the host's log (`%APPDATA%\Godot\app_userdata\Landfall\logs\godot.log`).
+
+Host = **H**, friend = **F**. Use the CI build or both run the same commit from the editor.
+
+## 0. Setup
+- [ ] Both have Steam running and logged in; both have `steam_appid.txt` (480) next to the exe/project
+- [ ] Main menu shows "Steam: connected as <name>" on both
+- [ ] Graphics preset set (Settings → Graphics); FPS acceptable on both PCs (F3 shows debug)
+
+## 1. Connect
+- [ ] H: Host (Steam) → New world "playtest1"
+- [ ] H: Pause → Invite friends → F receives invite → accepts → F loads into H's world
+- [ ] F leaves; H copies the lobby code; F: Join by code → joins again
+- [ ] F: right-click H in Steam friends → Join Game → works
+- [ ] Both see each other's avatar and name tag moving smoothly
+
+## 2. Survive and gather
+- [ ] Oxygen drains outside the pod; refills inside the pod; HUD warns at low O2
+- [ ] Hunger and thirst drain slowly; eating a ration / drinking water restores them (Q)
+- [ ] F gathers plants by hand; H breaks crash debris; both see nodes disappear (and respawn later)
+- [ ] Read the 3 data logs at the crash site (L opens the log reader)
+
+## 3. Craft and scan
+- [ ] Craft rope → knife → pickaxe → builder (Tab → Crafting)
+- [ ] Mine rock and copper/iron ore with the pickaxe
+- [ ] Scan: crashed fabricator, 2 tank fragments, Mender Frond, solar array, 2 extractor fragments
+- [ ] Research screen (J) shows locked blueprints with hints, and unlocked ones
+- [ ] Each player's unlocks are their own (F's scan unlocks for F)
+- [ ] Build a Fabricator, craft metal plates and an O2 tank, equip it: O2 bar grows
+
+## 4. Build a base
+- [ ] Place foundations (snap), walls, a door wall (door opens), floor, ramp, roof
+- [ ] Inside the closed base: oxygen refills ("Sheltered" shown)
+- [ ] Deconstruct a wall → materials refunded
+- [ ] Both see all pieces; F builds too
+
+## 5. Power and automation
+- [ ] Solar panel + biomass generator; power pole links them; machines show "Powered"
+- [ ] Auto-extractor next to an ore vein → smelter → storage crate; ingots accumulate in the crate
+- [ ] Walk far away (≥150 m) for 2 minutes; come back; more ingots than before
+- [ ] Oxygenator makes air breathable around it when powered
+
+## 6. Night
+- [ ] Night falls: darker, fog, glowing flora; a predator appears
+- [ ] It attacks a player; you can fight it off (knife/pickaxe) or hide inside the base
+- [ ] Die on purpose (stay outside without O2): backpack drops; respawn at the pod; recover backpack
+
+## 7. Save and rejoin
+- [ ] H: Pause → Save; note F's inventory, position and unlocks
+- [ ] F quits; H quits to desktop
+- [ ] H: Host (Steam) → Load "playtest1"; F rejoins
+- [ ] F's inventory, position, stats and unlocks restored; base, machines (with contents), time of day restored
+
+## 8. Fallback
+- [ ] Close Steam; start the game: menu says Steam unavailable; Solo and Direct IP still work
+- [ ] LAN only: Host (Direct IP) and Join (Direct IP) on the same network

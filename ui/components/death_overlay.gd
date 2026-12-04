@@ -1,8 +1,17 @@
 class_name DeathOverlay
 extends Control
-## Full-screen "You died" overlay with a Respawn button.
+## Full-screen "You died" overlay: what killed you, a tip to avoid it, and a Respawn button.
 
 signal respawn_pressed
+
+const BACKPACK_LINE := "Your backpack is waiting where you fell."
+## SurvivalService death cause -> [what happened, how to avoid it].
+const CAUSES: Dictionary = {
+	"suffocation": ["You ran out of oxygen.", "Chain O2 tethers from the pod or a base, or craft an O2 tank."],
+	"dehydration": ["You died of thirst.", "Drink water bulbs (Q on the hotbar); a powered Water Condenser makes filtered water."],
+	"starvation": ["You starved.", "Eat bio-paste or cook a Hearty Stew in a Field Cooker."],
+	"creature": ["You were killed by a creature.", "Fight with a knife or pickaxe, hide in a closed base, or stay inside a Glow Lamp's light at night."],
+}
 
 var _cause: Label
 
@@ -27,10 +36,21 @@ func _init() -> void:
 	title.add_theme_color_override(&"font_color", UiStyle.COLOR_RED)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	_cause = UiStyle.label("Your backpack is waiting where you fell.", UiStyle.VARIATION_DIM)
+	_cause = UiStyle.label(BACKPACK_LINE, UiStyle.VARIATION_DIM)
 	_cause.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cause.name = "CauseLabel"
 	box.add_child(_cause)
 	var btn := UiStyle.button("Respawn", &"AccentButton")
 	btn.name = "RespawnButton"
 	btn.pressed.connect(func() -> void: respawn_pressed.emit())
 	box.add_child(btn)
+
+
+## Shows what killed you (a SurvivalService cause id; unknown ids just show the backpack line).
+func set_cause(cause: String) -> void:
+	var lines: Array = CAUSES.get(cause, [])
+	_cause.text = BACKPACK_LINE if lines.is_empty() else "%s %s\nTip: %s" % [lines[0], BACKPACK_LINE, lines[1]]
+
+
+func get_cause_text() -> String:
+	return _cause.text

@@ -138,7 +138,9 @@ func _on_configured() -> void:
 	_connect_toasts()
 	if world.survival != null:
 		world.survival.stats_changed.connect(_on_stats_changed)
-		_set_dead(bool(world.survival.get_local_stats().get("dead", false)))
+		var local_stats: Dictionary = world.survival.get_local_stats()
+		_death.set_cause(str(local_stats.get("cause", "")))
+		_set_dead(bool(local_stats.get("dead", false)))
 	if world.players != null:
 		world.players.local_player_spawned.connect(_hook_player)
 		var p := world.players.get_local_player()
@@ -249,6 +251,7 @@ func _on_player_left(info: PlayerInfo) -> void:
 
 func _on_stats_changed(key: String, stats: Dictionary) -> void:
 	if _is_local(key):
+		_death.set_cause(str(stats.get("cause", "")))
 		_set_dead(bool(stats.get("dead", false)))
 
 

@@ -41,7 +41,7 @@ blueprints, build a base, power it, automate production, and survive the night, 
 - Controls: **WASD** move, **Shift** sprint, **Space** jump, **mouse** look, **E** interact,
   **Left click** use tool (hold to repeat, hold the scanner on things to scan), **1–8 / wheel** hotbar,
   **Tab** inventory & crafting, **B** build menu, **R** rotate piece, **X** deconstruct, **J** research,
-  **L** logs, **Q** eat/drink selected item, **Esc** pause.
+  **L** logs, **M** map, **Q** eat/drink selected item, **Esc** pause.
 
 ## Play together
 

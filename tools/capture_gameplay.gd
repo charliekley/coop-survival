@@ -89,6 +89,8 @@ func _run() -> void:
 	await _shot("game_crafting")
 	_ui.call("open_screen", "research")
 	await _shot("game_research")
+	_ui.call("open_screen", "map")
+	await _shot("game_map")
 	_ui.call("close_screen")
 	await _tether_shot(player)
 	await _aft_shot(player)

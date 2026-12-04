@@ -30,6 +30,8 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 
 - [ ] Top-left "NEXT 1/14" objective card updates as you progress (pickaxe → tether → fabricator scan → …); both players see their own progress
 
+- [ ] Press M: map shows POIs, paths, both players (arrows in suit colours) and your base; wheel zooms, drag pans
+
 ## 3. Craft and scan
 - [ ] Craft rope → knife → pickaxe → builder (Tab → Crafting)
 - [ ] Mine rock and copper/iron ore with the pickaxe

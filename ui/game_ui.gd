@@ -10,6 +10,7 @@ const SCREEN_SCRIPTS: Array[GDScript] = [
 	preload("res://ui/screens/crafting_screen.gd"),
 	preload("res://ui/screens/build_menu_screen.gd"),
 	preload("res://ui/screens/research_screen.gd"),
+	preload("res://ui/screens/map_screen.gd"),
 	preload("res://ui/screens/logs_screen.gd"),
 	preload("res://ui/screens/container_screen.gd"),
 	preload("res://ui/screens/machine_screen.gd"),
@@ -284,7 +285,7 @@ func _apply_input_state() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if need_cursor else Input.MOUSE_MODE_CAPTURED
 
 
-const TOGGLE_ACTIONS: Dictionary = {"inventory": "inventory", "build_menu": "build_menu", "research": "research", "logs": "log"}
+const TOGGLE_ACTIONS: Dictionary = {"inventory": "inventory", "build_menu": "build_menu", "research": "research", "logs": "log", "map": "map"}
 
 
 func _input(event: InputEvent) -> void:

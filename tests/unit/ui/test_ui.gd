@@ -4,7 +4,7 @@ extends NetTest
 
 const MAIN_MENU := preload("res://ui/main_menu.tscn")
 const GAME_UI := preload("res://ui/game_ui.tscn")
-const ALL_SCREENS: Array[String] = ["inventory", "crafting", "build_menu", "research", "log", "container", "machine", "pause"]
+const ALL_SCREENS: Array[String] = ["inventory", "crafting", "build_menu", "research", "log", "container", "machine", "pause", "map"]
 
 
 func _make_ui() -> Array:
@@ -244,3 +244,24 @@ func test_objective_panel_follows_progress() -> void:
 			power_idx = i
 	assert_eq(panel.refresh(host.world, key), power_idx + 1)
 	assert_true(panel.visible)
+
+
+func test_map_bakes_and_projects_north_up() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	ui.open_screen("map")
+	await wait_process_frames(2)
+	var screen := ui.get_screen("map") as MapScreen
+	var map := screen.get_map()
+	assert_true(map.is_baked(), "terrain baked on open")
+	var s := map.size
+	var half := map.max_span() * 0.5
+	assert_eq(map.world_to_map(Vector3.ZERO), s * 0.5, "origin in the middle")
+	assert_eq(map.world_to_map(Vector3(0, 0, -half)), Vector2(s.x * 0.5, 0), "north (-Z) at the top")
+	assert_eq(map.world_to_map(Vector3(half, 0, 0)), Vector2(s.x, s.y * 0.5), "east at the right")
+	var target := Vector3(60, 0, -40)
+	var at := map.world_to_map(target)
+	map.zoom(0.5, at)
+	assert_almost_eq(map.view_span, map.max_span() * 0.5, 0.01, "zoomed in")
+	assert_true(map.world_to_map(target).is_equal_approx(at), "point under cursor stays put")

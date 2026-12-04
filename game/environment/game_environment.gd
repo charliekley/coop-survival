@@ -154,6 +154,11 @@ func get_path_mask(x: float, z: float) -> float:
 	return 1.0 - smoothstep(config.path_width * 0.3, config.path_width * 0.6, _path_distance(x, z))
 
 
+## Footpath segments (x0, z0, x1, z1) from the crash site to each POI (for the map screen).
+func get_path_segments() -> Array[Vector4]:
+	return _paths.duplicate()
+
+
 ## True when decorations (flora, boulders) may be placed at x/z with the given extra clearance.
 func is_clear_for_decor(x: float, z: float, margin: float = 0.0) -> bool:
 	for ex in _exclusions:

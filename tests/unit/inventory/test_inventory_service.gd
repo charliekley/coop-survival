@@ -186,3 +186,49 @@ func test_pickups_are_saved() -> void:
 	assert_eq(ids.size(), 1)
 	assert_eq(svc.get_pickup_info(ids[0])["count"], 7)
 	assert_eq(svc.get_pickup_info(ids[0])["pos"], Vector3(3, 1, 2))
+
+
+func test_take_all_and_deposit_matching() -> void:
+	var s := await _solo()
+	var svc := s.world.inventory
+	var inv := _clear(s)
+	var cid := "container:902"
+	var box := svc.server_create_inventory(cid, 8)
+	# Not viewing the container: refused.
+	box.add("stone", 5)
+	assert_eq(svc.server_transfer_all(HOST_KEY, 1, cid, "take_all"), 0, "must have it open")
+	svc.server_set_viewer(cid, 1, true)
+	box.add("plant_fiber", 3)
+	assert_eq(svc.server_transfer_all(HOST_KEY, 1, cid, "take_all"), 8)
+	assert_true(box.is_empty())
+	assert_eq(inv.count_of("stone"), 5)
+	# Deposit matching: only items the box already has, never from the hotbar.
+	inv.clear()
+	inv.set_slot(0, "stone", 4)          # hotbar: stays
+	inv.set_slot(10, "stone", 6)         # backpack: goes
+	inv.set_slot(11, "scrap_metal", 2)   # not in the box: stays
+	box.add("stone", 1)
+	assert_eq(svc.server_transfer_all(HOST_KEY, 1, cid, "deposit"), 6)
+	assert_eq(box.count_of("stone"), 7)
+	assert_eq(inv.get_slot(0)["count"], 4, "hotbar untouched")
+	assert_eq(inv.count_of("scrap_metal"), 2, "unmatched item stays")
+	assert_eq(svc.server_transfer_all(HOST_KEY, 1, InventoryService.player_inv_id(HOST_KEY), "take_all"), 0, "own backpack is not a container")
+
+
+func test_client_take_all_over_network() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	var key := client_key(client)
+	var svc := host.world.inventory
+	var cid := "container:903"
+	var box := svc.server_create_inventory(cid, 4)
+	box.add("resin", 3)
+	client.world.inventory.request_open(cid)
+	await wait_physics_frames(3)
+	client.world.inventory.request_transfer_all(cid, "take_all")
+	var ok := await eventually(func() -> bool:
+		var mine := client.world.inventory.get_local_inventory()
+		return mine != null and mine.count_of("resin") == 3, 5.0)
+	assert_true(ok, "client backpack mirror got the items")
+	assert_true(box.is_empty())
+	assert_eq(svc.get_player_inventory(key).count_of("resin"), 3)

@@ -34,6 +34,8 @@ const EQUIP_SLOTS: PackedStringArray = ["tank", "suit"]
 @export var drop_overflow: bool = true
 ## Oldest pickups are removed beyond this many.
 @export var max_pickups: int = 150
+## The first N player inventory slots are the hotbar; "deposit matching" leaves them alone.
+@export var hotbar_slots: int = 8
 
 ## inventory_id -> Inventory (authoritative on server, mirrors on clients)
 var inventories: Dictionary = {}
@@ -553,6 +555,58 @@ func _srv_quick_move(inventory_id: String, slot: int) -> void:
 	src.take_slot(slot, moved)
 	server_changed(inventory_id)
 	server_changed(target)
+
+
+## Container screen bulk actions: "take_all" (container -> backpack) or "deposit" (every backpack
+## stack, hotbar excluded, whose item the container already holds).
+func request_transfer_all(container_id: String, mode: String) -> void:
+	_srv_transfer_all.rpc_id(1, container_id, mode)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_transfer_all(container_id: String, mode: String) -> void:
+	if not is_server():
+		return
+	var peer := sender_peer()
+	server_transfer_all(world.session.get_player_key(peer), peer, container_id, mode)
+
+
+## Server: validated bulk transfer between a player's backpack and an open container in reach.
+## Returns the number of items moved.
+func server_transfer_all(key: String, peer: int, container_id: String, mode: String) -> int:
+	var inv_id := player_inv_id(key)
+	if container_id == inv_id or container_id.begins_with("equip:") or not _can_access(peer, container_id):
+		return 0
+	var container := get_inventory(container_id)
+	var backpack := get_inventory(inv_id)
+	if container == null or backpack == null:
+		return 0
+	var moved := 0
+	match mode:
+		"take_all":
+			for i in container.size():
+				moved += _move_stack(container, i, backpack)
+		"deposit":
+			if not _accepts(container_id, 0, ""):
+				return 0
+			for i in range(hotbar_slots, backpack.size()):
+				var s := backpack.get_slot(i)
+				if not s.is_empty() and container.count_of(str(s["id"])) > 0:
+					moved += _move_stack(backpack, i, container)
+	if moved > 0:
+		server_changed(container_id)
+		server_changed(inv_id)
+	return moved
+
+
+func _move_stack(src: Inventory, slot: int, dst: Inventory) -> int:
+	var s := src.get_slot(slot)
+	if s.is_empty():
+		return 0
+	var n := int(s["count"]) - dst.add(str(s["id"]), int(s["count"]))
+	if n > 0:
+		src.take_slot(slot, n)
+	return n
 
 
 ## Most recently opened container of `peer` that still exists, is in reach and accepts deposits.

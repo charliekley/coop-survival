@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Storage: "Take all" and "Deposit matching" buttons in the container screen (deposit skips the hotbar and only moves items the crate already holds); server-validated `request_transfer_all`.
 - Wreck Crawlers: squat rust-brown scavengers (up to 2) nest at the aft section and attack anyone within ~24 m of their nest, day or night, but won't chase further. They drop scrap and copper wire. New `guardian` creature behaviour (stalker combat, any hour, leashed to home via `params.leash`).
 - Field Cooker (Life Support blueprint, powered): cooks Hearty Stew (2 bio-paste + water bulb) and Frond Broth (filtered water + 2 fiber). Cooked meals restore more and make you **Well fed** (hunger/thirst drain at half rate for 5 / 2 minutes, shown on the HUD, saved).
 - Thruster Pack (suit slot): scan the manoeuvring thruster by the aft section's engines, craft at the fabricator (3 metal plate, 2 copper wire, 1 O2 canister). Hold Space in the air to fly up; it drains stamina like sprinting and climbs at most 5 m/s. Other players see blue flames under your tanks.

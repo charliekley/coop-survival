@@ -24,7 +24,18 @@ func _build_body(body: VBoxContainer) -> void:
 	body.add_child(row)
 	var left := VBoxContainer.new()
 	row.add_child(left)
-	left.add_child(UiStyle.label("Container", UiStyle.VARIATION_DIM))
+	var head := HBoxContainer.new()
+	left.add_child(head)
+	var lbl := UiStyle.label("Container", UiStyle.VARIATION_DIM)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(lbl)
+	var take := UiStyle.button("Take all")
+	take.pressed.connect(func() -> void: _transfer("take_all"))
+	head.add_child(take)
+	var dep := UiStyle.button("Deposit matching")
+	dep.tooltip_text = "Move every backpack stack (not the hotbar) whose item is already in this container"
+	dep.pressed.connect(func() -> void: _transfer("deposit"))
+	head.add_child(dep)
 	_container_grid = InventoryGrid.new()
 	left.add_child(_container_grid)
 	row.add_child(VSeparator.new())
@@ -52,6 +63,11 @@ func _on_close() -> void:
 		world.inventory.request_close(_container_id)
 	actions.clear_all()
 	_container_id = ""
+
+
+func _transfer(mode: String) -> void:
+	if world != null and world.inventory != null and _container_id != "":
+		world.inventory.request_transfer_all(_container_id, mode)
 
 
 func _get_title() -> String:

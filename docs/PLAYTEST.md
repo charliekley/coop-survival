@@ -46,6 +46,8 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] Deconstruct a wall → materials refunded
 - [ ] Both see all pieces; F builds too
 
+- [ ] Storage crate: "Deposit matching" moves backpack stone/fiber into a crate that already has some; "Take all" empties it
+
 ## 5. Power and automation
 - [ ] Solar panel + biomass generator; power pole links them; machines show "Powered"
 - [ ] Auto-extractor next to an ore vein → smelter → storage crate; ingots accumulate in the crate

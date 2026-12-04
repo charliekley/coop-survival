@@ -149,7 +149,9 @@ Read: `get_inventory(id)`, `get_player_inventory(key)`, `get_local_inventory()`,
 Server: `server_create_inventory(id, size)`, `server_remove_inventory(id)`, `server_give(key, item, n) -> leftover`,
 `server_take(id, {item: n}) -> bool`, `server_changed(id)`, `server_set_viewer(id, peer, bool)`.
 Client: `request_move(from_id, from_slot, to_id, to_slot, count=-1)`, `request_open(id)`, `request_close(id)`,
-`request_consume(slot)`, `request_equip(slot)`, `request_drop(slot, count)`.
+`request_consume(slot)`, `request_equip(slot)`, `request_unequip(equip_idx)`, `request_drop(inv_id, slot, count=-1)`,
+`request_split(inv_id, slot)`, `request_quick_move(inv_id, slot)`, `request_pickup(entity_id)`; server `register_container_locator(prefix, fn(inv_id)->Vector3)`,
+`server_spawn_pickup(item, n, pos)`; `server_give(key, item, n, allow_overflow_drop=true)` drops overflow as a pickup.
 `Inventory` (core): `add/remove/remove_all/has_items/count_of/space_for/can_add_all/to_counts/to_data/load_data`.
 
 ### Gathering — `world.gathering: GatherService` (B)

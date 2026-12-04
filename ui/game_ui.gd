@@ -160,6 +160,7 @@ func _connect_toasts() -> void:
 		world.story.log_collected.connect(_on_log_collected)
 	if world.time_service != null:
 		world.time_service.sleep_changed.connect(_on_sleep_changed)
+		world.time_service.storm_changed.connect(_on_storm_changed)
 
 
 # --- Toast sources ---------------------------------------------------------------------------------
@@ -169,6 +170,17 @@ func _on_sleep_changed(sleeping: int, needed: int) -> void:
 		return
 	if sleeping < needed:
 		_toasts.push("Sleeping %d/%d - waiting for everyone to get in a cot" % [sleeping, needed])
+
+const STORM_TOASTS: Dictionary = {
+	StormCycle.Phase.WARNING: "Dust storm incoming! Get to shelter, air or a tether line",
+	StormCycle.Phase.STORM: "Dust storm: oxygen drains faster outside",
+	StormCycle.Phase.CLEAR: "The dust storm has passed",
+}
+
+
+func _on_storm_changed(phase: int) -> void:
+	_toasts.push(str(STORM_TOASTS.get(phase, "")))
+
 
 func _is_local(key: String) -> bool:
 	return key == world.local_player_key()

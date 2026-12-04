@@ -230,6 +230,9 @@ signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`, `footste
 signals `phase_changed(is_night)`, `day_changed(day)`. Sleeping: `request_sleep(cot_entity_id)` (server checks
 night, cot, distance, alive); when all living players sleep the clock jumps to `config.wake_time`; signal
 `sleep_changed(sleeping, needed)` on every peer.
+Weather: `storm: StormCycle` (CLEAR → WARNING → STORM, host-driven from `time_config` Weather group, sent to
+joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by SurvivalService outside air), server
+`server_set_storm(phase, seconds)`; signal `storm_changed(phase)`; `environment.set_storm(amount)` drives the fog.
 
 ### Environment — `world.environment: GameEnvironment` (F)
 `build(seed)`, `get_height(x, z)`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,

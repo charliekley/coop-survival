@@ -11,8 +11,11 @@ signal phase_changed(is_night: bool)
 signal day_changed(day: int)
 ## Everyone (host + clients): how many players are asleep and how many are needed to skip the night.
 signal sleep_changed(sleeping: int, needed: int)
+## Everyone: the dust storm phase changed (StormCycle.Phase).
+signal storm_changed(phase: int)
 
 const DEFAULT_CONFIG_PATH: String = "res://game/environment/time_config.tres"
+const STORM_SEED_SALT: int = 977
 
 @export var config: TimeConfig
 
@@ -26,6 +29,8 @@ var _loaded_from_save: bool = false
 var sleepers: Dictionary = {}
 var sleeping_count: int = 0
 var sleep_needed: int = 0
+## Dust storms (server-driven, replicated on phase change; not saved).
+var storm := StormCycle.new()
 
 
 func _ready() -> void:
@@ -59,6 +64,7 @@ func deserialize(data: Dictionary) -> void:
 
 func on_world_configured() -> void:
 	_ensure_config()
+	storm.setup(config, int(world.info.get("seed", 0)) + STORM_SEED_SALT)
 	if is_server() and not _loaded_from_save:
 		time_of_day = config.start_time
 	_apply()
@@ -68,6 +74,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 	if info.peer_id != multiplayer.get_unique_id():
 		# Reliable: a joiner must not miss its first sync.
 		_rpc_sync_reliable.rpc_id(info.peer_id, time_of_day, day)
+		_rpc_storm.rpc_id(info.peer_id, storm.phase, storm.time_left)
 
 
 func _process(delta: float) -> void:
@@ -75,6 +82,7 @@ func _process(delta: float) -> void:
 		return
 	if is_server() and not sleepers.is_empty():
 		_validate_sleepers()
+	_advance_storm(delta)
 	if is_server():
 		if not paused:
 			advance(delta)
@@ -85,6 +93,43 @@ func _process(delta: float) -> void:
 	else:
 		time_of_day = fposmod(time_of_day + delta / maxf(1.0, config.day_length_s), 1.0)
 	_apply()
+
+
+func _advance_storm(delta: float) -> void:
+	if storm.config == null:
+		return
+	var auto := is_server() and config.storms_enabled
+	if storm.advance(delta, auto):
+		_rpc_storm.rpc(storm.phase, storm.time_left)
+		storm_changed.emit(storm.phase)
+	if world.environment != null:
+		world.environment.set_storm(storm.intensity(), config.storm_fog_color, config.storm_fog_density)
+
+
+## Server: jump straight to a storm phase (tests, debug). Replicates like a natural change.
+func server_set_storm(phase: int, seconds: float = -1.0) -> void:
+	if not is_server():
+		return
+	storm.enter(phase, seconds)
+	_rpc_storm.rpc(storm.phase, storm.time_left)
+	storm_changed.emit(storm.phase)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_storm(phase: int, seconds: float) -> void:
+	var changed := phase != storm.phase
+	storm.enter(phase, seconds)
+	if changed:
+		storm_changed.emit(phase)
+
+
+func is_storm() -> bool:
+	return storm.is_storm()
+
+
+## Oxygen drain multiplier for someone outside breathable air right now.
+func get_o2_drain_mult() -> float:
+	return config.storm_o2_drain_mult if storm.is_storm() else 1.0
 
 
 ## Advances the clock by `delta` real seconds (wraps the day, emits day/phase signals). Pure logic.

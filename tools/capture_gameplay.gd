@@ -132,6 +132,10 @@ func _aft_shot(player: Player) -> void:
 	_world.creatures.server_spawn("wreck_crawler", aft + AFT_CRAWLER)
 	await _frames(SETTLE_FRAMES)
 	await _shot("game_aft_section")
+	_world.time_service.server_set_storm(StormCycle.Phase.STORM)
+	await _frames(SETTLE_FRAMES)
+	await _shot("game_storm")
+	_world.time_service.server_set_storm(StormCycle.Phase.CLEAR)
 	_world.creatures.ai_enabled = true
 
 

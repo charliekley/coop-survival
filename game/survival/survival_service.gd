@@ -155,7 +155,8 @@ func server_tick(delta: float) -> void:
 		if p == null or bool(s["dead"]):
 			continue
 		var max_o2 := get_max_oxygen(key)
-		var died := SurvivalModel.step(s, delta, world.is_breathable(p.global_position), max_o2, config)
+		var o2_mult := world.time_service.get_o2_drain_mult() if world.time_service != null else 1.0
+		var died := SurvivalModel.step(s, delta, world.is_breathable(p.global_position), max_o2, config, o2_mult)
 		_dirty[key] = true
 		if died:
 			_kill(key, SurvivalModel.dominant_cause(s))

@@ -103,6 +103,7 @@ Automated evidence: 226 GUT tests incl. the host+client bot playthrough; `docs/s
       field cooker + well-fed buff), mining drill, thruster pack
 - [x] Audio: creature growl/hit/chirp, thruster loop; distinct default names for two local instances
 - [x] Storage: take all / deposit matching
+- [x] Weather: dust storms (warning, fog, faster O2 drain outside)
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 
 ## Later (proposed)

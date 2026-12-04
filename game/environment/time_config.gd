@@ -20,3 +20,17 @@ extends Resource
 
 func is_night_at(t: float) -> bool:
 	return t < night_end or t > night_start
+@export_group("Weather")
+## Dust storms: clear spell (random in [min, max] seconds) -> warning -> storm -> clear again.
+@export var storms_enabled: bool = true
+@export var storm_clear_min_s: float = 480.0
+@export var storm_clear_max_s: float = 900.0
+@export var storm_warning_s: float = 30.0
+@export var storm_duration_s: float = 120.0
+## Oxygen drains this much faster outside breathable air during a storm.
+@export var storm_o2_drain_mult: float = 1.75
+## Extra fog at full storm, and the dust tint.
+@export var storm_fog_density: float = 0.035
+@export var storm_fog_color: Color = Color(0.78, 0.52, 0.3)
+## Fraction of full storm shown during the warning (dust gathering on the horizon).
+@export var storm_warning_intensity: float = 0.25

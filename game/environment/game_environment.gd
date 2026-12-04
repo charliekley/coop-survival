@@ -32,6 +32,8 @@ var world_size: float:
 var _noise: FastNoiseLite
 var _detail: FastNoiseLite
 var _pois: Dictionary = {}
+## Current dust storm amount (0..1), for effects and tests.
+var storm_amount: float = 0.0
 var _pads: Array[Vector4] = []
 var _pad_heights: PackedFloat32Array = PackedFloat32Array()
 var _paths: Array[Vector4] = []
@@ -206,6 +208,13 @@ func set_time_of_day(t: float) -> void:
 		_mats.set_night_glow(_sky.night_amount * sky_config.night_glow_strength)
 	if _audio != null:
 		_audio.set_night(_sky.night_amount > 0.5)
+
+
+## Dust storm look: 0 = clear .. 1 = full storm (thicker, dust-tinted fog). Cheap when unchanged.
+func set_storm(amount: float, color: Color, fog_density: float) -> void:
+	storm_amount = amount
+	if _sky != null:
+		_sky.set_storm(amount, color, fog_density)
 
 
 ## Applies "low" | "medium" | "high" to the viewport, environment, shadows, flora and terrain LOD.

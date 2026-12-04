@@ -67,6 +67,8 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] Place a Glow Lamp (needs a glow crystal from the cave): a predator circles outside its light and doesn't attack you inside it
 - [ ] Both build a Sleeping Cot; at night H sleeps (E) → "Sleeping 1/2"; F sleeps too → jumps to dawn, Day +1
 
+- [ ] Dust storm (wait ~8-15 min, or host debug): warning toast, orange fog on both screens, "DUST STORM" on the HUD, O2 falls faster outside, normal inside the base / on tethers
+
 ## 7. Save and rejoin
 - [ ] H: Pause → Save; note F's inventory, position and unlocks
 - [ ] F quits; H quits to desktop

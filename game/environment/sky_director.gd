@@ -6,6 +6,9 @@ const UP_THRESHOLD: float = 0.99
 const MIN_STEP: float = 0.0002
 const FOG_ALBEDO_LIFT: float = 0.6
 const SUNSET_WIDTH: float = 0.25
+const STORM_STEP: float = 0.01
+## How far the fog colour moves toward the dust tint at full storm.
+const STORM_TINT: float = 0.85
 
 var night_amount: float = 0.0
 var sun_vector: Vector3 = Vector3.UP
@@ -17,6 +20,9 @@ var _moon: DirectionalLight3D
 var _world_env: WorldEnvironment
 var _sky_mat: ShaderMaterial
 var _last_t: float = -1.0
+var _storm: float = 0.0
+var _storm_color: Color = Color.WHITE
+var _storm_density: float = 0.0
 
 
 func setup(config: SkyConfig, sun: DirectionalLight3D, moon: DirectionalLight3D, world_env: WorldEnvironment) -> void:
@@ -39,6 +45,17 @@ func set_shadow_distance(distance: float) -> void:
 		_sun.directional_shadow_max_distance = distance
 	if _moon != null:
 		_moon.directional_shadow_max_distance = distance
+
+
+## Dust storm overlay (0..1). Re-applies the current time when it changes noticeably.
+func set_storm(amount: float, color: Color, fog_density: float) -> void:
+	if absf(amount - _storm) < STORM_STEP and is_equal_approx(fog_density, _storm_density):
+		return
+	_storm = amount
+	_storm_color = color
+	_storm_density = fog_density
+	if _last_t >= 0.0:
+		apply(_last_t, true)
 
 
 ## Applies the look of time `t` (0..1). Cheap early-out when time barely moved.
@@ -76,8 +93,10 @@ func apply(t: float, force: bool = false) -> void:
 		env.ambient_light_color = _cfg.ambient_color.sample(t) if _cfg.ambient_color != null else Color(0.5, 0.55, 0.7)
 		env.ambient_light_energy = lerpf(_cfg.ambient_energy_night, _cfg.ambient_energy_day, day)
 		var fog := _cfg.fog_color.sample(t) if _cfg.fog_color != null else Color(0.5, 0.45, 0.7)
+		if _storm > 0.0:
+			fog = fog.lerp(_storm_color * lerpf(0.35, 1.0, day), _storm * STORM_TINT)
 		env.fog_light_color = fog
-		env.fog_density = lerpf(_cfg.fog_density_night, _cfg.fog_density_day, day)
+		env.fog_density = lerpf(_cfg.fog_density_night, _cfg.fog_density_day, day) + _storm * _storm_density
 		env.volumetric_fog_density = lerpf(_cfg.volumetric_density_night, _cfg.volumetric_density_day, day)
 		env.volumetric_fog_albedo = fog.lerp(Color.WHITE, FOG_ALBEDO_LIFT)
 		env.glow_intensity = lerpf(_cfg.glow_intensity_night, _cfg.glow_intensity_day, day)

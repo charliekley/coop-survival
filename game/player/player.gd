@@ -145,6 +145,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_aim.interact(self)
 	elif event.is_action_pressed("consume") and _world and _world.inventory:
 		_world.inventory.request_consume(selected_slot)
+	elif event.is_action_pressed("drop_item") and _world and _world.inventory:
+		_world.inventory.request_drop(InventoryService.player_inv_id(player_key), selected_slot, 1)
 	for i in 8:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
 			select_slot(i)
@@ -246,6 +248,9 @@ func _update_aim() -> void:
 func _update_use(delta: float) -> void:
 	_use_cooldown = maxf(0.0, _use_cooldown - delta)
 	if is_input_blocked() or not Input.is_action_pressed("primary") or _use_cooldown > 0.0:
+		return
+	# The build placer owns the primary button while placing.
+	if _world and _world.building and _world.building.is_placing():
 		return
 	use_primary()
 

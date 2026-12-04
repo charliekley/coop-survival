@@ -38,6 +38,7 @@ var _configured: bool = false
 var _next_entity_id: int = 1
 var _air_providers: Array[Callable] = []
 var _shelter_providers: Array[Callable] = []
+var _light_providers: Array[Callable] = []
 var _audio: WorldAudio
 
 
@@ -75,6 +76,13 @@ func get_services() -> Array[WorldService]:
 		if s is WorldService:
 			out.append(s)
 	return out
+
+
+## False on headless runs and in sessions that opted out of visuals (tests): skip meshes, cameras, sky.
+func wants_visuals() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	return session == null or session.visuals_enabled
 
 
 func is_server() -> bool:
@@ -185,6 +193,24 @@ func is_sheltered(pos: Vector3) -> bool:
 		if p.is_valid() and bool(p.call(pos)):
 			return true
 	return false
+
+
+## Light providers: `func(pos: Vector3) -> bool`, true where a lamp lights the ground. Night predators
+## won't enter or attack in lit areas (see is_safe_from_creatures).
+func register_light_provider(provider: Callable) -> void:
+	_light_providers.append(provider)
+
+
+func is_lit(pos: Vector3) -> bool:
+	for p: Callable in _light_providers:
+		if p.is_valid() and bool(p.call(pos)):
+			return true
+	return false
+
+
+## Sheltered (inside a base) or lit by a lamp: creatures that avoid shelter stay out and won't attack.
+func is_safe_from_creatures(pos: Vector3) -> bool:
+	return is_sheltered(pos) or is_lit(pos)
 
 
 # --- Local helpers (client side) -------------------------------------------------------------------

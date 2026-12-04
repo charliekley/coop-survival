@@ -25,6 +25,9 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 
 - [ ] Build menu → Oxygen Tether: chain 3–4 out from the pod; tips glow cyan, cables connect, HUD shows "Breathable air" near them; an unlinked tether stays red; removing a middle tether cuts air beyond it
 
+- [ ] Compass at the top shows N/E/S/W, the Pod and your friend (with distance); a placed Beacon shows a light beam and appears on both compasses
+- [ ] Your friend looks like an astronaut in their own suit colour; legs/arms swing when they walk; their held tool is visible
+
 ## 3. Craft and scan
 - [ ] Craft rope → knife → pickaxe → builder (Tab → Crafting)
 - [ ] Mine rock and copper/iron ore with the pickaxe
@@ -49,6 +52,9 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 - [ ] Night falls: darker, fog, glowing flora; a predator appears
 - [ ] It attacks a player; you can fight it off (knife/pickaxe) or hide inside the base
 - [ ] Die on purpose (stay outside without O2): backpack drops; respawn at the pod; recover backpack
+
+- [ ] Place a Glow Lamp (needs a glow crystal from the cave): a predator circles outside its light and doesn't attack you inside it
+- [ ] Both build a Sleeping Cot; at night H sleeps (E) → "Sleeping 1/2"; F sleeps too → jumps to dawn, Day +1
 
 ## 7. Save and rejoin
 - [ ] H: Pause → Save; note F's inventory, position and unlocks

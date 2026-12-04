@@ -186,6 +186,8 @@ Registers air + shelter providers with the World (inside an enclosed base = brea
 `tether_link_range`) back to the escape pod (`tether_pod_link_range`) or a foundation; active tethers make air
 within `tether_air_radius`. Computed on every peer from the replicated piece registry (`is_tethered(pos)` is an
 air provider, `is_tether_active(id)`), so no extra replication; cables are drawn locally.
+`get_pieces_of(piece_id) -> [{id, pos, owner}]` and `get_piece_owner(id)` (every peer) feed the HUD compass
+(beacons). `world.survival.get_backpack_positions()` likewise.
 **Piece entity contract** (used by machines): root gets metas `entity_id`, `piece_id`; optional methods
 `on_placed(world, entity_id)`, `serialize_entity() -> Dictionary`, `deserialize_entity(d)`, `on_removed()`.
 
@@ -220,7 +222,9 @@ signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`, `footste
 
 ### Time — `world.time_service: TimeService` (F)
 `get_time_of_day()` (0..1, 0.5 = noon), `is_night()`, `get_clock_string()`, `day`, server `set_time(t)`;
-signals `phase_changed(is_night)`, `day_changed(day)`.
+signals `phase_changed(is_night)`, `day_changed(day)`. Sleeping: `request_sleep(cot_entity_id)` (server checks
+night, cot, distance, alive); when all living players sleep the clock jumps to `config.wake_time`; signal
+`sleep_changed(sleeping, needed)` on every peer.
 
 ### Environment — `world.environment: GameEnvironment` (F)
 `build(seed)`, `get_height(x, z)`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,
@@ -236,9 +240,11 @@ crafting, building, scans, hurt and the low-oxygen beep. New sounds: add a `Soun
 either call `Sfx` from presentation code or add a handler in `WorldAudio`. Never play sounds from server logic.
 
 ### World helpers
-`World.of(node)`, `request_ui(kind, data)` + signal `ui_requested(kind, data)` (local only: gameplay asks
+`world.wants_visuals()` (false headless and when `session.visuals_enabled` is off, which NetTest does):
+check it before building meshes, cameras or sky. `World.of(node)`, `request_ui(kind, data)` + signal `ui_requested(kind, data)` (local only: gameplay asks
 the UI to open `"container"`, `"machine"`, `"crafting"`, `"log"`, `"build_menu"`, `"message"` screens), `world.is_server()`, `new_entity_id()`, `make_entity_container(name, spawn_fn)`,
 `register_air_provider(fn)`, `is_breathable(pos)`, `register_shelter_provider(fn)`, `is_sheltered(pos)`,
+`register_light_provider(fn)`, `is_lit(pos)` (glow lamps), `is_safe_from_creatures(pos)` (sheltered or lit),
 `get_height(x, z)`, `get_local_player()`.
 
 ### Interaction (core)

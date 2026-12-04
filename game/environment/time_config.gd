@@ -11,6 +11,11 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var night_start: float = 0.77
 ## Seconds between periodic (unreliable) clock corrections to clients.
 @export var sync_interval_s: float = 1.0
+## Sleeping: when every living player is in a cot at night, the clock jumps to `wake_time` (dawn).
+@export_range(0.0, 1.0, 0.01) var wake_time: float = 0.26
+## How close a sleeper must stay to their cot (m); walking away cancels sleep.
+@export var sleep_range: float = 3.0
+@export var cot_piece_id: String = "sleeping_cot"
 
 
 func is_night_at(t: float) -> bool:

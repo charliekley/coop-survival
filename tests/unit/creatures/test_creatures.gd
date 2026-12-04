@@ -85,6 +85,29 @@ func test_stalker_ignores_sheltered_player() -> void:
 	assert_gt(CreatureAI.flat_dist(c.position, center), 6.0, "never entered the shelter")
 
 
+func test_stalker_stays_out_of_glow_lamp_light() -> void:
+	var pair := await _setup_pair()
+	var host: Session = pair[0]
+	var client: Session = pair[1]
+	host.world.time_service.set_time(0.0)
+	var player := await _move_client_player(host, client, FAR_POS)
+	var center := player.global_position
+	var lamp := host.world.building.server_place("glow_lamp", Transform3D(Basis.IDENTITY,
+		Vector3(center.x, host.world.get_height(center.x, center.z), center.z)), client_key(client))
+	assert_ne(lamp, 0, "lamp placed")
+	assert_true(host.world.is_lit(center), "lamp lights the player")
+	assert_true(client.world.is_lit(center) or await eventually(func() -> bool: return client.world.is_lit(center), 5.0),
+		"client agrees it is lit")
+	var hits: Array = []
+	host.world.creatures.creature_attacked.connect(func(_id: int, k: String, _a: float) -> void: hits.append(k))
+	var radius := host.world.building.config.lamp_radius
+	var id := host.world.creatures.server_spawn("stalker", center + Vector3(radius + 2.0, 0, 0))
+	var c := host.world.creatures.get_creature(id)
+	_step(c, 20.0)
+	assert_eq(hits.size(), 0, "no bites inside the lamp light")
+	assert_gt(CreatureAI.flat_dist(c.position, center), radius - 0.5, "never entered the light")
+
+
 func test_client_kills_drifter_and_gets_drops() -> void:
 	var pair := await _setup_pair()
 	var host: Session = pair[0]

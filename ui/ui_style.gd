@@ -16,6 +16,7 @@ const COLOR_HEALTH := Color(0.92, 0.32, 0.36)
 const COLOR_OXYGEN := Color(0.35, 0.75, 1.0)
 const COLOR_HUNGER := Color(0.95, 0.65, 0.25)
 const COLOR_THIRST := Color(0.35, 0.55, 0.95)
+const COLOR_STAMINA := Color(0.85, 0.9, 0.45)
 
 const SLOT_SIZE := Vector2(60, 60)
 const SPACING := 8

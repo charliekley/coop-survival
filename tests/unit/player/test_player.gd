@@ -11,8 +11,25 @@ func before_each() -> void:
 
 
 func test_player_builds_headless() -> void:
-	assert_not_null(player.get_node_or_null("Body/Backpack"))
+	assert_not_null(player.get_node_or_null("Body/Hand"))
 	assert_not_null(player.name_tag)
+
+
+func test_astronaut_model_builds_and_animates() -> void:
+	var m := AstronautModel.new()
+	add_child_autofree(m)
+	m.setup("local:someone")
+	assert_eq(m.suit_color, AstronautModel.color_for_key("local:someone"), "colour is stable per key")
+	assert_gt(m.get_child_count(), 5, "suit parts built")
+	m.animate(PI * 0.5, 1.0, 0.3)
+	assert_almost_eq(m.get_helmet().rotation.x, 0.3, 0.001, "helmet follows look pitch")
+
+
+func test_held_item_models_exist_for_every_item() -> void:
+	for id: String in Content.items:
+		var n := HeldItemModels.build(Content.get_item(id))
+		assert_gt(n.get_child_count(), 0, "%s has a held model" % id)
+		n.free()
 
 
 func test_sprint_drains_stamina_and_locks_when_empty() -> void:

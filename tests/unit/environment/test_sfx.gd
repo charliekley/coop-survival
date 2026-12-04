@@ -37,6 +37,12 @@ func test_make_looping_sets_loop_points() -> void:
 func test_play_is_a_safe_noop_headless() -> void:
 	var n := Node3D.new()
 	add_child_autofree(n)
+	if Sfx.is_available():
+		# Running with a display (e.g. from the editor's GUT panel): sounds really play.
+		var p := Sfx.play_ui(n, "ui_click")
+		assert_not_null(p, "plays with a display")
+		Sfx.stop(p)
+		return
 	assert_null(Sfx.play_3d(n, "gather_rock", Vector3.ZERO))
 	assert_null(Sfx.play_ui(n, "ui_click"))
 	assert_null(Sfx.play_3d(n, "does_not_exist", Vector3.ZERO))

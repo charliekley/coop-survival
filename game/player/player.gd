@@ -47,8 +47,10 @@ const DEFAULT_SURFACE := "ground"
 @export var remote_smooth_rate: float = 14.0
 @export_group("Held item")
 @export var held_view_offset: Vector3 = Vector3(0.32, -0.28, -0.55)
-@export var held_tool_size: Vector3 = Vector3(0.07, 0.07, 0.42)
-@export var held_item_size: Vector3 = Vector3(0.16, 0.16, 0.16)
+## First-person held model tilt (radians) and the swing played on each use.
+@export var held_view_rotation: Vector3 = Vector3(0.1, 0.15, 0.0)
+@export var held_swing_angle: float = 0.6
+@export var held_swing_time: float = 0.16
 
 var peer_id: int = 1
 var player_key: String = ""
@@ -84,7 +86,10 @@ var _last_loco_pos: Vector3 = Vector3.ZERO
 var _loco_speed: float = 0.0
 var _smooth_pos: Vector3 = Vector3.ZERO
 var _shown_held_id: String = "<unset>"
-var _held_mesh: MeshInstance3D
+var _held_mesh: Node3D
+var _avatar: AstronautModel
+var _avatar_walk: float = 0.0
+var _swing_tween: Tween
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -105,7 +110,8 @@ func _ready() -> void:
 	_last_loco_pos = global_position
 	_smooth_pos = global_position
 	if is_local():
-		camera.current = true
+		# Test sessions have no visuals: leave the camera off so nothing 3D is rendered.
+		camera.current = not _is_headless()
 		body_mesh.visible = false
 		name_tag.visible = false
 		if not _is_headless():
@@ -120,6 +126,11 @@ func _ready() -> void:
 		body_mesh.top_level = true
 		body_mesh.global_position = global_position
 		body_mesh.global_rotation = Vector3(0.0, rotation.y, 0.0)
+		if not _is_headless():
+			_avatar = AstronautModel.new()
+			_avatar.name = "Astronaut"
+			_avatar.setup(player_key)
+			body_mesh.add_child(_avatar)
 
 
 func is_local() -> bool:
@@ -131,7 +142,7 @@ func get_world() -> World:
 
 
 func _is_headless() -> bool:
-	return DisplayServer.get_name() == "headless"
+	return not _world.wants_visuals() if _world != null else DisplayServer.get_name() == "headless"
 
 
 func is_input_blocked() -> bool:
@@ -267,6 +278,8 @@ func _update_use(delta: float) -> void:
 func use_primary() -> bool:
 	var item_def: ItemDef = Content.get_item(held_item_id)
 	_use_cooldown = item_def.use_interval if item_def else 0.5
+	if item_def != null and item_def.tool_kind != "" and item_def.tool_kind != "scanner":
+		_swing_held()
 	if _aim:
 		_aim.use(self, held_item_id)
 		return true
@@ -330,6 +343,9 @@ func _update_locomotion(delta: float) -> void:
 			footstep.emit(_floor_surface())
 	else:
 		_step_dist = 0.0
+	if _avatar != null:
+		_avatar_walk = lerpf(_avatar_walk, 1.0 if walking else 0.0, clampf(bob_blend_speed * delta, 0.0, 1.0))
+		_avatar.animate(_bob, _avatar_walk, head_pitch)
 	if is_local():
 		var target_h := crouch_head_height if crouching else stand_head_height
 		_head_height = lerpf(_head_height, target_h, clampf(crouch_blend_speed * delta, 0.0, 1.0))
@@ -371,18 +387,22 @@ func _rebuild_held_mesh() -> void:
 		_held_mesh = null
 	if held_item_id == "":
 		return
-	var def: ItemDef = Content.get_item(held_item_id)
-	var box := BoxMesh.new()
-	var is_tool := def != null and def.tool_kind != ""
-	box.size = held_tool_size if is_tool else held_item_size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = def.color if def else Color(0.8, 0.8, 0.8)
-	box.material = mat
-	_held_mesh = MeshInstance3D.new()
-	_held_mesh.mesh = box
-	_held_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_held_mesh = HeldItemModels.build(Content.get_item(held_item_id))
 	if is_local():
 		_held_mesh.position = held_view_offset
+		_held_mesh.rotation = held_view_rotation
 		camera.add_child(_held_mesh)
 	else:
 		hand.add_child(_held_mesh)
+
+
+## Quick downward swing of the first-person held model (local feedback for gathering/fighting).
+func _swing_held() -> void:
+	if _held_mesh == null or not is_local():
+		return
+	if _swing_tween != null:
+		_swing_tween.kill()
+	_held_mesh.rotation = held_view_rotation
+	_swing_tween = create_tween()
+	_swing_tween.tween_property(_held_mesh, "rotation:x", held_view_rotation.x - held_swing_angle, held_swing_time * 0.4)
+	_swing_tween.tween_property(_held_mesh, "rotation:x", held_view_rotation.x, held_swing_time * 0.6)

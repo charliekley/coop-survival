@@ -13,6 +13,10 @@ func get_kind() -> String:
 func host(options: Dictionary) -> Error:
 	_port = int(options.get("port", Content.core_config.default_port))
 	var enet := ENetMultiplayerPeer.new()
+	# "bind" (e.g. "127.0.0.1") keeps tests on loopback so Windows Firewall doesn't prompt mid-run.
+	var bind := str(options.get("bind", ""))
+	if bind != "":
+		enet.set_bind_ip(bind)
 	var err := enet.create_server(_port, int(options.get("max_players", Content.core_config.max_players)))
 	if err != OK:
 		return err

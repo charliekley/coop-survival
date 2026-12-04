@@ -345,7 +345,7 @@ func _can_stand(pos: Vector3) -> bool:
 	var half := world.environment.get_world_size() * 0.5 - BOUNDS_MARGIN
 	if absf(pos.x) > half or absf(pos.z) > half:
 		return false
-	if def.params.has("avoid_shelter") and world.is_sheltered(pos):
+	if def.params.has("avoid_shelter") and world.is_safe_from_creatures(pos):
 		return false
 	return true
 

@@ -23,6 +23,8 @@ var world: World
 var player: Player
 
 var _bars: Dictionary = {}  # key -> StatBar
+var _stamina_bar: StatBar
+var _compass: Compass
 var _stats_box: VBoxContainer
 var _air_label: Label
 var _hotbar: Hotbar
@@ -81,6 +83,11 @@ func _build() -> void:
 		_stats_box.add_child(bar)
 		bar.setup(str(def["caption"]), def["color"] as Color)
 		_bars[str(def["key"])] = bar
+	# Stamina is local to the player (not a server stat): shown only while it isn't full.
+	_stamina_bar = StatBar.new()
+	bl.add_child(_stamina_bar)
+	_stamina_bar.setup("Stamina", UiStyle.COLOR_STAMINA)
+	_stamina_bar.visible = false
 
 	# Bottom-center: hotbar.
 	_hotbar = Hotbar.new()
@@ -93,11 +100,17 @@ func _build() -> void:
 	_clock.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_clock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	margin.add_child(_clock)
+	var top := VBoxContainer.new()
+	top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(top)
+	_compass = Compass.new()
+	top.add_child(_compass)
 	_scan_box = HBoxContainer.new()
 	_scan_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_scan_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_scan_box.visible = false
-	margin.add_child(_scan_box)
+	top.add_child(_scan_box)
 	_scan_label = UiStyle.label("Scanning")
 	_scan_box.add_child(_scan_label)
 	_scan_bar = ProgressBar.new()
@@ -152,6 +165,7 @@ static func make_vignette_texture() -> GradientTexture2D:
 
 func bind(p_world: World) -> void:
 	world = p_world
+	_compass.world = world
 	_hotbar.setup(world)
 	if world.survival != null:
 		world.survival.stats_changed.connect(_on_stats_changed)
@@ -163,6 +177,7 @@ func bind(p_world: World) -> void:
 
 func bind_player(p: Player) -> void:
 	player = p
+	_compass.player = p
 	_hotbar.bind_player(p)
 	if not p.aim_target_changed.is_connected(_on_aim_changed):
 		p.aim_target_changed.connect(_on_aim_changed)
@@ -188,12 +203,31 @@ func is_placement_hint_visible() -> bool:
 func _process(delta: float) -> void:
 	if world == null:
 		return
+	_update_stamina()
 	if _scan_box.visible and Time.get_ticks_msec() * 0.001 > _scan_hide_at:
 		_scan_box.visible = false
 	_poll_accum += delta
 	if _poll_accum >= POLL_INTERVAL:
 		_poll_accum = 0.0
 		_poll()
+
+
+func _update_stamina() -> void:
+	if player == null or not is_instance_valid(player):
+		_stamina_bar.visible = false
+		return
+	var full := player.stamina >= player.stamina_max
+	_stamina_bar.visible = not full
+	if not full:
+		_stamina_bar.set_value(player.stamina, player.stamina_max, "")
+
+
+func get_compass() -> Compass:
+	return _compass
+
+
+func get_stamina_bar() -> StatBar:
+	return _stamina_bar
 
 
 func _poll() -> void:

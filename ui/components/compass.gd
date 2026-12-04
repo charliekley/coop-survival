@@ -1,0 +1,99 @@
+class_name Compass
+extends Control
+## Top-of-screen compass strip: cardinal letters, the escape pod and every other player (in their
+## suit colour, with distance). Pure presentation; reads positions from the World each frame.
+
+const WIDTH := 560.0
+const HEIGHT := 40.0
+## Degrees of view shown across the strip.
+const SPAN_DEG := 160.0
+const TICK_STEP_DEG := 15.0
+const CARDINALS: Dictionary = {0.0: "N", -90.0: "E", 180.0: "S", 90.0: "W"}
+const POD_COLOR := Color(0.35, 0.95, 1.0)
+const BG := Color(0.04, 0.07, 0.1, 0.55)
+const BACKPACK_COLOR := Color(1.0, 0.6, 0.2)
+
+var world: World
+var player: Player
+var _font: Font
+
+
+func _init() -> void:
+	custom_minimum_size = Vector2(WIDTH, HEIGHT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _ready() -> void:
+	_font = get_theme_default_font()
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		queue_redraw()
+
+
+## Signed angle (radians) of `to` relative to where a viewer at `from` with heading `yaw` looks.
+## 0 = straight ahead, positive = to the left (Godot's yaw grows counter-clockwise from above).
+static func relative_bearing(yaw: float, from: Vector3, to: Vector3) -> float:
+	var d := to - from
+	var heading := atan2(-d.x, -d.z)
+	return wrapf(heading - yaw, -PI, PI)
+
+
+## Strip x position for a relative bearing, or NAN when it's outside the visible span.
+static func bearing_to_x(rel: float, width: float = WIDTH) -> float:
+	var half := deg_to_rad(SPAN_DEG) * 0.5
+	if absf(rel) > half:
+		return NAN
+	return width * 0.5 - rel / half * width * 0.5
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), BG)
+	if player == null or not is_instance_valid(player) or world == null:
+		return
+	var yaw := player.rotation.y
+	var w := size.x
+	var deg := -180.0
+	while deg < 180.0:
+		var rel := wrapf(deg_to_rad(deg) - yaw, -PI, PI)
+		var x := bearing_to_x(rel, w)
+		if not is_nan(x):
+			if CARDINALS.has(deg):
+				_text(CARDINALS[deg], Vector2(x, 15), UiStyle.COLOR_TEXT, 16)
+			else:
+				draw_line(Vector2(x, 4), Vector2(x, 10), UiStyle.COLOR_DIM, 1.0)
+		deg += TICK_STEP_DEG
+	draw_line(Vector2(w * 0.5, 0), Vector2(w * 0.5, 6), UiStyle.COLOR_TEAL, 2.0)
+	var here := player.global_position
+	if world.environment != null:
+		_marker(world.environment.get_poi("pod"), "Pod", POD_COLOR, yaw, here, w)
+	if world.building != null:
+		for b: Dictionary in world.building.get_pieces_of(world.building.config.beacon_piece_id):
+			_marker(b["pos"], "Beacon", AstronautModel.color_for_key(str(b["owner"])), yaw, here, w)
+	if world.survival != null:
+		for pos: Vector3 in world.survival.get_backpack_positions():
+			_marker(pos, "Backpack", BACKPACK_COLOR, yaw, here, w)
+	if world.players != null:
+		for p: Player in world.players.get_all_players():
+			if p != player and is_instance_valid(p):
+				_marker(p.global_position, p.display_name, AstronautModel.color_for_key(p.player_key), yaw, here, w)
+
+
+func _marker(pos: Vector3, label: String, color: Color, yaw: float, here: Vector3, w: float) -> void:
+	var x := bearing_to_x(relative_bearing(yaw, here, pos), w)
+	if is_nan(x):
+		return
+	var y := 26.0
+	var pts := PackedVector2Array([Vector2(x, y - 6), Vector2(x + 5, y), Vector2(x, y + 6), Vector2(x - 5, y)])
+	draw_colored_polygon(pts, color)
+	var dist := Vector2(pos.x - here.x, pos.z - here.z).length()
+	_text("%s %dm" % [label, roundi(dist)], Vector2(x + 8, y + 5), color, 12, false)
+
+
+func _text(t: String, at: Vector2, color: Color, font_size: int, centered: bool = true) -> void:
+	if _font == null:
+		return
+	var tw := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var p := at - Vector2(tw * 0.5, 0) if centered else at
+	draw_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

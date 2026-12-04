@@ -157,9 +157,17 @@ func _connect_toasts() -> void:
 		world.crafting.craft_failed.connect(_on_craft_failed)
 	if world.story != null:
 		world.story.log_collected.connect(_on_log_collected)
+	if world.time_service != null:
+		world.time_service.sleep_changed.connect(_on_sleep_changed)
 
 
 # --- Toast sources ---------------------------------------------------------------------------------
+
+func _on_sleep_changed(sleeping: int, needed: int) -> void:
+	if sleeping <= 0:
+		return
+	if sleeping < needed:
+		_toasts.push("Sleeping %d/%d - waiting for everyone to get in a cot" % [sleeping, needed])
 
 func _is_local(key: String) -> bool:
 	return key == world.local_player_key()

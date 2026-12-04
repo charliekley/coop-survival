@@ -97,6 +97,13 @@ tools/run_tests.sh                     # Linux/macOS/Git Bash, needs `godot` on 
 ```
 Windows (PowerShell): `& "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`
 
+**In the editor:** open the **GUT** tab at the bottom → **Run All**. The test folders are filled in
+automatically the first time you open the project (by the small `addons/landfall_editor` plugin; if the
+panel still says "You do not have any directories set", add `res://tests/unit` and
+`res://tests/integration` in its settings and tick *Include Subdirectories*). A full run takes a few
+minutes: the multiplayer tests start real hosts and clients on your PC (on 127.0.0.1 only, so no
+firewall prompt). Expect "run in progress" for a while; the slow part is `tests/integration`.
+
 ## More docs
 [AGENTS.md](AGENTS.md) (how the code is organised; start here to contribute) ·
 [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/GDD.md](docs/GDD.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·

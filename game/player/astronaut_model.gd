@@ -1,0 +1,138 @@
+class_name AstronautModel
+extends Node3D
+## Procedural third-person astronaut for OTHER players (the local player never sees its own body).
+## Chunky stylized suit: helmet with a glowing visor, torso, arms, legs, an O2 backpack with two
+## tanks and a chest lamp. Suit colour comes from the player key so friends are easy to tell apart.
+## `animate(phase, amount, pitch)` swings arms/legs (walk cycle) and tilts the helmet.
+
+## Suit colours picked by player key (stable across sessions).
+const SUIT_COLORS: Array[Color] = [
+	Color(0.92, 0.55, 0.18), Color(0.25, 0.7, 0.85), Color(0.85, 0.3, 0.45), Color(0.55, 0.8, 0.3),
+	Color(0.75, 0.55, 0.95), Color(0.95, 0.85, 0.3),
+]
+const TRIM := Color(0.88, 0.9, 0.92)
+const DARK := Color(0.22, 0.24, 0.28)
+const VISOR := Color(0.2, 0.85, 0.95)
+
+@export var limb_swing: float = 0.6
+@export var arm_swing: float = 0.45
+
+var suit_color: Color = SUIT_COLORS[0]
+var _helmet: Node3D
+var _arm_l: Node3D
+var _arm_r: Node3D
+var _leg_l: Node3D
+var _leg_r: Node3D
+
+
+static func color_for_key(player_key: String) -> Color:
+	return SUIT_COLORS[absi(hash(player_key)) % SUIT_COLORS.size()]
+
+
+func setup(player_key: String) -> void:
+	suit_color = color_for_key(player_key)
+	_build()
+
+
+func _build() -> void:
+	var suit := _mat(suit_color)
+	var trim := _mat(TRIM)
+	var dark := _mat(DARK)
+	# Legs pivot at the hips, arms at the shoulders, so rotating them swings the limb.
+	_leg_l = _pivot(Vector3(-0.15, 0.85, 0.0))
+	_capsule(_leg_l, 0.12, 0.8, Vector3(0, -0.4, 0), suit)
+	_box(_leg_l, Vector3(0.22, 0.12, 0.32), Vector3(0, -0.8, -0.05), dark)
+	_leg_r = _pivot(Vector3(0.15, 0.85, 0.0))
+	_capsule(_leg_r, 0.12, 0.8, Vector3(0, -0.4, 0), suit)
+	_box(_leg_r, Vector3(0.22, 0.12, 0.32), Vector3(0, -0.8, -0.05), dark)
+	_capsule(self, 0.3, 0.75, Vector3(0, 1.15, 0), suit)
+	_box(self, Vector3(0.5, 0.1, 0.36), Vector3(0, 0.9, 0), trim)  # belt
+	_box(self, Vector3(0.28, 0.16, 0.06), Vector3(0, 1.25, -0.28), trim)  # chest panel
+	var lamp := _box(self, Vector3(0.08, 0.05, 0.03), Vector3(0.09, 1.3, -0.31), _mat(VISOR, true))
+	lamp.name = "ChestLamp"
+	_arm_l = _pivot(Vector3(-0.38, 1.4, 0.0))
+	_capsule(_arm_l, 0.09, 0.62, Vector3(0, -0.3, 0), suit)
+	_sphere(_arm_l, 0.1, Vector3(0, -0.62, 0), trim)
+	_arm_r = _pivot(Vector3(0.38, 1.4, 0.0))
+	_capsule(_arm_r, 0.09, 0.62, Vector3(0, -0.3, 0), suit)
+	_sphere(_arm_r, 0.1, Vector3(0, -0.62, 0), trim)
+	# Backpack with two O2 tanks.
+	_box(self, Vector3(0.46, 0.55, 0.2), Vector3(0, 1.2, 0.3), dark)
+	for x: float in [-0.12, 0.12]:
+		var tank := _capsule(self, 0.08, 0.5, Vector3(x, 1.22, 0.43), trim)
+		tank.name = "Tank"
+	# Helmet pivots at the neck so it can follow the look pitch.
+	_helmet = _pivot(Vector3(0, 1.58, 0))
+	_sphere(_helmet, 0.26, Vector3(0, 0.16, 0), trim)
+	var visor := _sphere(_helmet, 0.2, Vector3(0, 0.17, -0.1), _mat(VISOR, true))
+	visor.scale = Vector3(1.0, 0.75, 0.75)
+	visor.name = "Visor"
+	_box(_helmet, Vector3(0.04, 0.16, 0.04), Vector3(0.18, 0.42, 0.05), dark)  # antenna
+
+
+## phase: walk cycle angle (radians); amount: 0 standing .. 1 walking; pitch: look pitch (radians).
+func animate(phase: float, amount: float, pitch: float) -> void:
+	if _leg_l == null:
+		return
+	var s := sin(phase) * amount
+	_leg_l.rotation.x = s * limb_swing
+	_leg_r.rotation.x = -s * limb_swing
+	_arm_l.rotation.x = -s * arm_swing
+	_arm_r.rotation.x = s * arm_swing
+	_helmet.rotation.x = clampf(pitch, -0.6, 0.6)
+
+
+func get_helmet() -> Node3D:
+	return _helmet
+
+
+func _pivot(pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	add_child(n)
+	return n
+
+
+func _capsule(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var c := CapsuleMesh.new()
+	c.radius = radius
+	c.height = maxf(height, radius * 2.0)
+	c.radial_segments = 10
+	c.rings = 3
+	return _add(parent, c, pos, mat)
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var b := BoxMesh.new()
+	b.size = size
+	return _add(parent, b, pos, mat)
+
+
+func _sphere(parent: Node3D, radius: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = radius
+	s.height = radius * 2.0
+	s.radial_segments = 12
+	s.rings = 6
+	return _add(parent, s, pos, mat)
+
+
+func _add(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.position = pos
+	m.material_override = mat
+	parent.add_child(m)
+	return m
+
+
+func _mat(color: Color, glow: bool = false) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.55
+	if glow:
+		mat.metallic = 0.5
+		mat.roughness = 0.15
+		mat.emission_enabled = true
+		mat.emission = color * 0.6
+	return mat

@@ -33,6 +33,9 @@ var local_identity: Dictionary = {}
 var save_root: String = "user://saves"
 ## Set false in tests/bots to avoid creating the local player's camera/UI.
 var headless_local_player: bool = false
+## Tests set this false so worlds skip terrain meshes, flora and ambience (collision is still built).
+## Keeps in-editor test runs (which have a window) as fast as headless ones.
+var visuals_enabled: bool = true
 
 var _connect_deadline_ms: int = 0
 var _closing: bool = false

@@ -9,6 +9,8 @@ extends WorldService
 
 signal phase_changed(is_night: bool)
 signal day_changed(day: int)
+## Everyone (host + clients): how many players are asleep and how many are needed to skip the night.
+signal sleep_changed(sleeping: int, needed: int)
 
 const DEFAULT_CONFIG_PATH: String = "res://game/environment/time_config.tres"
 
@@ -20,6 +22,10 @@ var paused: bool = false
 var _was_night: bool = false
 var _sync_accum: float = 0.0
 var _loaded_from_save: bool = false
+## Server: player_key -> cot entity_id. Clients only see the counts (sleep_changed).
+var sleepers: Dictionary = {}
+var sleeping_count: int = 0
+var sleep_needed: int = 0
 
 
 func _ready() -> void:
@@ -67,6 +73,8 @@ func on_peer_ready(info: PlayerInfo) -> void:
 func _process(delta: float) -> void:
 	if world == null or not world.is_configured():
 		return
+	if is_server() and not sleepers.is_empty():
+		_validate_sleepers()
 	if is_server():
 		if not paused:
 			advance(delta)
@@ -126,6 +134,75 @@ func set_time(t: float) -> void:
 	time_of_day = fposmod(t, 1.0)
 	_rpc_sync_reliable.rpc(time_of_day, day)
 	_apply()
+
+
+# --- Sleeping ----------------------------------------------------------------------------------------
+
+## Client: lie down in cot `entity_id` (server checks it's night, the cot exists and you're next to it).
+func request_sleep(entity_id: int) -> void:
+	_srv_sleep.rpc_id(1, entity_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_sleep(entity_id: int) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	if key == "" or not is_night() or not _can_sleep(key, entity_id):
+		return
+	sleepers[key] = entity_id
+	_check_sleep()
+
+
+func _can_sleep(key: String, entity_id: int) -> bool:
+	if world.building == null or str(world.building.get_pieces().get(entity_id, "")) != config.cot_piece_id:
+		return false
+	if world.survival != null and world.survival.is_dead(key):
+		return false
+	var p: Player = world.players.get_player_by_key(key) if world.players != null else null
+	var cot := world.building.get_piece_node(entity_id)
+	return p != null and cot != null and p.global_position.distance_to(cot.global_position) <= config.sleep_range
+
+
+## Server: drop sleepers who walked off, died, left, or whose cot is gone; skip the night when all sleep.
+func _validate_sleepers() -> void:
+	var changed := false
+	for key: String in sleepers.keys():
+		if world.session.get_player_by_key(key) == null or not _can_sleep(key, int(sleepers[key])) or not is_night():
+			sleepers.erase(key)
+			changed = true
+	if changed:
+		_check_sleep()
+
+
+func _check_sleep() -> void:
+	var needed := 0
+	for info: PlayerInfo in world.session.players.values():
+		if world.survival == null or not world.survival.is_dead(info.player_key):
+			needed += 1
+	if needed > 0 and sleepers.size() >= needed and is_night():
+		sleepers.clear()
+		if time_of_day > config.wake_time:
+			day += 1
+			day_changed.emit(day)
+		set_time(config.wake_time)
+	_broadcast_sleep(sleepers.size(), needed)
+
+
+func _broadcast_sleep(count: int, needed: int) -> void:
+	_rpc_sleep_state.rpc(count, needed)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_sleep_state(count: int, needed: int) -> void:
+	sleeping_count = count
+	sleep_needed = needed
+	sleep_changed.emit(count, needed)
+
+
+func on_peer_left(info: PlayerInfo) -> void:
+	if sleepers.erase(info.player_key) and is_server():
+		_check_sleep.call_deferred()
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

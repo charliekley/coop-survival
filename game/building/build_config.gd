@@ -77,6 +77,20 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var tether_link_color: Color = Color(0.35, 0.95, 1.0)
 @export var tether_inactive_color: Color = Color(0.8, 0.25, 0.2)
 @export var tether_line_segments: int = 8
+# --- Glow lamps ---
+@export var lamp_piece_id: String = "glow_lamp"
+## Lit radius: night predators won't enter it or attack players inside it.
+@export var lamp_radius: float = 9.0
+@export var lamp_height: float = 1.3
+@export var lamp_color: Color = Color(0.55, 1.0, 0.75)
+@export var lamp_energy: float = 2.5
+# --- Beacons ---
+@export var beacon_piece_id: String = "beacon"
+@export var beacon_height: float = 2.2
+@export var beacon_pole_radius: float = 0.06
+@export var beacon_beam_radius: float = 0.18
+@export var beacon_beam_height: float = 40.0
+@export var beacon_beam_alpha: float = 0.35
 @export var tether_line_sag: float = 0.35
 
 

@@ -108,6 +108,16 @@ func is_dead(player_key: String) -> bool:
 	return bool((_stats.get(player_key, {}) as Dictionary).get("dead", false))
 
 
+## Positions of death backpacks lying in the world (every peer; from the replicated nodes).
+func get_backpack_positions() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if _backpack_container != null:
+		for n: Node in _backpack_container.get_children():
+			if n is Backpack:
+				out.append((n as Backpack).global_position)
+	return out
+
+
 func get_backpack_ids() -> Array[int]:
 	var out: Array[int] = []
 	for id: int in _backpacks:

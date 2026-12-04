@@ -214,8 +214,10 @@ func _on_setting_changed(key: String, value: Variant) -> void:
 
 # --- Generation -----------------------------------------------------------------------------------
 
+## True when no visuals should be built: a headless run, or a session that opted out (tests).
 func _is_headless() -> bool:
-	return DisplayServer.get_name() == "headless"
+	var w := World.of(self)
+	return not w.wants_visuals() if w != null else DisplayServer.get_name() == "headless"
 
 
 func _clear_generated() -> void:

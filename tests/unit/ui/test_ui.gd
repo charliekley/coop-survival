@@ -176,3 +176,32 @@ func test_settings_panel_writes_settings() -> void:
 	assert_eq(float(Settings.get_value("fov")), 95.0)
 	Settings.set_value("fov", old)
 	panel.queue_free()
+
+
+func test_stamina_bar_shows_only_while_draining() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var p := host.world.get_local_player()
+	p.stamina = p.stamina_max
+	await wait_process_frames(2)
+	assert_false(ui.get_hud().get_stamina_bar().visible, "hidden when full")
+	p.set_physics_process(false)  # keep regen from refilling it during the check
+	p.stamina = p.stamina_max * 0.4
+	await wait_process_frames(2)
+	assert_true(ui.get_hud().get_stamina_bar().visible, "shown while not full")
+	assert_almost_eq(ui.get_hud().get_stamina_bar().get_fraction(), 0.4, 0.01)
+
+
+func test_compass_bearings() -> void:
+	# Facing north (-Z, yaw 0): a target to the east (+X) is 90 degrees to the right (negative).
+	assert_almost_eq(Compass.relative_bearing(0.0, Vector3.ZERO, Vector3(10, 0, 0)), -PI * 0.5, 0.001)
+	assert_almost_eq(Compass.relative_bearing(0.0, Vector3.ZERO, Vector3(0, 0, -10)), 0.0, 0.001)
+	# Turned left 90 degrees (facing west): the west target is straight ahead.
+	assert_almost_eq(Compass.relative_bearing(PI * 0.5, Vector3.ZERO, Vector3(-10, 0, 0)), 0.0, 0.001)
+	assert_almost_eq(Compass.bearing_to_x(0.0, 500.0), 250.0, 0.001)
+	assert_lt(Compass.bearing_to_x(0.5, 500.0), 250.0, "left of centre for targets on the left")
+	assert_true(is_nan(Compass.bearing_to_x(PI, 500.0)), "behind you is off the strip")
+	var r := await _make_ui()
+	var ui: GameUI = r[1]
+	assert_not_null(ui.get_hud().get_compass().player, "compass follows the local player")

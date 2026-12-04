@@ -63,6 +63,7 @@ func on_world_configured() -> void:
 	world.register_shelter_provider(is_enclosed)
 	world.register_air_provider(is_enclosed)
 	world.register_air_provider(is_tethered)
+	world.register_light_provider(is_lamp_lit)
 	_tethers_dirty = true
 	var inv: Node = world.inventory
 	if inv != null and inv.has_method("register_container_locator"):
@@ -121,6 +122,16 @@ func get_piece_node(entity_id: int) -> Node3D:
 	return _container.get_node_or_null("P%d" % entity_id) as Node3D if _container != null else null
 
 
+## World positions of every placed piece of one kind: [{"id", "pos", "owner"}] (every peer).
+func get_pieces_of(piece_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: int in _pieces:
+		var e: Dictionary = _pieces[id]
+		if e["piece"] == piece_id:
+			out.append({"id": id, "pos": (e["xform"] as Transform3D).origin, "owner": str(e["owner"])})
+	return out
+
+
 ## entity_id -> piece_id for all placed pieces.
 func get_pieces() -> Dictionary:
 	var out: Dictionary = {}
@@ -160,6 +171,15 @@ func is_tethered(pos: Vector3) -> bool:
 func is_tether_active(entity_id: int) -> bool:
 	_refresh_tethers()
 	return tethers.is_active(entity_id)
+
+
+## Light provider: within `lamp_radius` of a glow lamp (every peer, from the replicated registry).
+func is_lamp_lit(pos: Vector3) -> bool:
+	for id: int in _pieces:
+		var e: Dictionary = _pieces[id]
+		if e["piece"] == config.lamp_piece_id and (e["xform"] as Transform3D).origin.distance_to(pos) <= config.lamp_radius:
+			return true
+	return false
 
 
 func _process(_delta: float) -> void:

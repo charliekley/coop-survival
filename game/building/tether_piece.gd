@@ -23,7 +23,8 @@ func _ready() -> void:
 	shape.shape = cyl
 	shape.position.y = config.tether_height * 0.5
 	add_child(shape)
-	if DisplayServer.get_name() == "headless":
+	var vw := World.of(self)
+	if (vw != null and not vw.wants_visuals()) or DisplayServer.get_name() == "headless":
 		return
 	var pole := MeshInstance3D.new()
 	var pm := CylinderMesh.new()

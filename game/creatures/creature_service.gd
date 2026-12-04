@@ -230,7 +230,7 @@ func get_player_snapshots() -> Array:
 			_speeds[p.player_key] = Vector2(pos.x - _last_pos[p.player_key].x, pos.z - _last_pos[p.player_key].z).length() / dt
 		_last_pos[p.player_key] = pos
 		out.append({
-			"key": p.player_key, "pos": pos, "sheltered": world.is_sheltered(pos),
+			"key": p.player_key, "pos": pos, "sheltered": world.is_safe_from_creatures(pos),
 			"dead": world.survival.is_dead(p.player_key), "speed": float(_speeds.get(p.player_key, 0.0)),
 		})
 	_snapshots = out
@@ -315,6 +315,6 @@ func _find_spawn_pos(def: CreatureDef, positions: Array) -> Vector3:
 		var pos := Vector3(center.x + cos(a) * r, 0.0, center.z + sin(a) * r)
 		pos.y = world.get_height(pos.x, pos.z)
 		if CreatureAI.is_valid_spawn_pos(pos, positions, pod, min_d, despawn_distance * 0.9, pod_safe_radius,
-				world.is_sheltered(pos), half):
+				world.is_safe_from_creatures(pos), half):
 			return pos
 	return Vector3.INF

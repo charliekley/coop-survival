@@ -29,7 +29,7 @@ func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
 	cs.scale = Vector3(_cfg.cell_size, 1.0, _cfg.cell_size)
 	body.add_child(cs)
 	parent.add_child(body)
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or material == null:
 		return
 	var chunks := Node3D.new()
 	chunks.name = "TerrainChunks"

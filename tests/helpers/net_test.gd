@@ -37,6 +37,7 @@ func new_session(label: String) -> Session:
 	s.name = "%s_%d" % [label, sessions.size()]
 	s.save_root = save_root
 	s.headless_local_player = true
+	s.visuals_enabled = false
 	get_tree().root.add_child(s)
 	sessions.append(s)
 	return s
@@ -45,7 +46,7 @@ func new_session(label: String) -> Session:
 ## Starts an ENet host (or solo with solo=true). options are passed to Session.start_host.
 func start_host(options: Dictionary = {}, player_key: String = "local:host", solo: bool = false) -> Session:
 	var s := new_session("Host")
-	var opts := {"world_name": "test_world", "new": true, "seed": 1234, "port": _port}
+	var opts := {"world_name": "test_world", "new": true, "seed": 1234, "port": _port, "bind": "127.0.0.1"}
 	opts.merge(options, true)
 	var identity := {"player_key": player_key, "display_name": "Host"}
 	var err := s.start_solo(opts, identity) if solo else s.start_host(EnetTransport.new(), opts, identity)

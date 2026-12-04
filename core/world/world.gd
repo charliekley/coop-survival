@@ -38,6 +38,7 @@ var _configured: bool = false
 var _next_entity_id: int = 1
 var _air_providers: Array[Callable] = []
 var _shelter_providers: Array[Callable] = []
+var _audio: WorldAudio
 
 
 static func of(node: Node) -> World:
@@ -53,6 +54,19 @@ func _enter_tree() -> void:
 	for s: Node in $Services.get_children():
 		if s is WorldService:
 			(s as WorldService).world = self
+
+
+func _ready() -> void:
+	# Local gameplay sounds (no-op headless). Built in code so world.tscn stays untouched.
+	var audio := WorldAudio.new()
+	audio.name = "WorldAudio"
+	add_child(audio)
+	_audio = audio
+
+
+## Local sound glue (see WorldAudio). Null until _ready.
+func get_audio() -> WorldAudio:
+	return _audio
 
 
 func get_services() -> Array[WorldService]:

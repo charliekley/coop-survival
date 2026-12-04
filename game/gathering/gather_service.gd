@@ -331,6 +331,8 @@ func _hit_fx(node_id: int) -> void:
 	var n := get_node_visual(node_id)
 	if n:
 		n.punch()
+	if world != null and world.get_audio() != null:
+		world.get_audio().play_gather_hit(node_id)
 
 
 @rpc("authority", "call_remote", "reliable")

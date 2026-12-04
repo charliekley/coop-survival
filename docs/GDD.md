@@ -60,7 +60,7 @@ flowchart LR
 
 ## Content (slice)
 31 items, 20 recipes, 10 blueprints, 9 scannables, 23 build pieces (13 machines), 10 resource node types,
-3 creatures, 7 data logs. All in `data/`.
+3 creatures, 10 data logs. All in `data/`.
 
 ## Multiplayer
 Host-authoritative listen server, 2 players (designed for up to 4). Join via Steam invite or lobby code;

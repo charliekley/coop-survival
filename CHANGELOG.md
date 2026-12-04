@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Battery Bank (Power Systems blueprint: 3 plates, 3 wire, 2 resin): soaks up a network's spare power and supplies up to 40 W when the sun is down or dimmed by a storm (12 kJ, ~5 min at 40 W). Batteries stack (`BatteryMachine`, `PowerService._balance_batteries`).
 - Objective waypoints: objectives can name a POI (`ObjectiveDef.poi/poi_label`); the compass shows it as a gold marker with distance ("Wreck", "Ore field", "Standing stones", "Crystal cave") and the map (M) rings it in gold.
 - `--cheats` launch flag for playtesting (host only): F6 all blueprints + late-game kit, F7 next storm phase, F8 skip 6 hours, F9 refill stats (`DevCheats`).
 - Act 1 ending: the alien alloy blueprint now also unlocks **Alien Alloy** (fabricator: 2 iron ingots + 2 glow crystals) and the **Signal Array** machine (4 alloy, 3 circuits, 4 wire, 4 plates). Keep it on 60 W for 90 s and it transmits: a teal beam goes up and every player, late joiners included, gets the *Signal Sent* log, which opens by itself. Two new objectives lead there (17 total). `DataLogDef.auto_open` for story beats.

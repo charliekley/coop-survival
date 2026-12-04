@@ -11,6 +11,8 @@ signal networks_changed
 const CONFIG_PATH := "res://data/config/power.tres"
 const LINK_MATERIAL := "res://assets/materials/power/link.tres"
 const RADIAL_SEGMENTS := 6
+## Float slack when batteries cover a shortfall exactly.
+const BATTERY_EPSILON := 0.0001
 
 var config: PowerConfig
 ## Tests set this false and call tick() manually.
@@ -165,17 +167,43 @@ func tick(delta: float) -> void:
 	for net: Array in _networks:
 		var produced := 0.0
 		var consumed := 0.0
+		var batteries: Array[BatteryMachine] = []
 		for m: Machine in net:
 			m.output_now = m.get_power_output()
 			m.demand_now = m.get_power_demand()
 			produced += m.output_now
 			consumed += m.demand_now
+			if m is BatteryMachine:
+				batteries.append(m as BatteryMachine)
 		var satisfied := produced > 0.0 and produced >= consumed
+		if not batteries.is_empty():
+			satisfied = _balance_batteries(batteries, produced, consumed, delta)
 		for m: Machine in net:
 			m.powered = m.compute_powered(satisfied)
 	for m: Machine in _machines:
 		if m.machine_def != null:
 			m.machine_tick(delta)
+
+
+## Surplus charges the batteries; a shortfall is covered by them if they can cover all of it.
+## Returns whether the network counts as powered.
+static func _balance_batteries(batteries: Array[BatteryMachine], produced: float, consumed: float, delta: float) -> bool:
+	if produced >= consumed:
+		var surplus := produced - consumed
+		for b: BatteryMachine in batteries:
+			surplus -= b.charge(surplus, delta)
+		return produced > 0.0
+	var deficit := consumed - produced
+	var available := 0.0
+	for b: BatteryMachine in batteries:
+		available += b.max_discharge(delta)
+	if available + BATTERY_EPSILON < deficit:
+		return false
+	for b: BatteryMachine in batteries:
+		var w := minf(b.max_discharge(delta), deficit)
+		b.discharge(w, delta)
+		deficit -= w
+	return true
 
 
 # --- Visuals (client side, skipped headless) -----------------------------------------------------

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "battery"
+display_name = "Battery Bank"
+description = "Stores spare power and gives it back at night or in a dust storm (up to 40 W; holds 12 kJ, about 5 minutes of a 40 W load)."
+cost = {"metal_plate": 3, "copper_wire": 3, "resin": 2}
+snap = 3
+requires_blueprint = "bp_power"
+machine_id = "battery"
+build_category = "machine"
+max_health = 200.0
+scene_path = "res://assets/models/power/battery.tscn"

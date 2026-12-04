@@ -72,6 +72,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 
 - [ ] Dust storm (wait ~8-15 min, or host debug): warning toast, orange fog on both screens, "DUST STORM" on the HUD, O2 falls faster outside, normal inside the base / on tethers; solar panels show "(dust)" and lower output
 
+- [ ] Battery: solar + battery + oxygenator; by day the battery status says "charging", after dark the oxygenator stays on and the battery says "supplying"
 - [ ] Finale: scan the artifact, forge 4 alien alloy, build a Signal Array on 2 solar panels in daylight; status counts "Charging N%", after 90 s a teal beam appears and *Signal Sent* opens for both players
 
 ## 7. Save and rejoin

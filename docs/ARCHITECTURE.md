@@ -202,6 +202,8 @@ signal `networks_changed`. `Machine` base (extends StaticBody3D): `machine_def`,
 `get_info()` (UI). Output is pushed automatically into the next machine/storage within link range; state
 (powered/progress/status) reaches clients through a per-machine `StateSync` MultiplayerSynchronizer.
 Machines tick on the server every physics frame while the world runs, regardless of player distance.
+Networks with `BatteryMachine`s: surplus charges them (up to `params.max_rate`), a shortfall is drawn from
+them only if they can cover all of it (`_balance_batteries`); charge is `progress` x `params.capacity`.
 `SignalArrayMachine` (the Act 1 finale) charges `progress` while powered; at 1.0 it stops drawing power and
 grants `params.grants_log` to every online player each `params.grant_interval` (so late joiners get it).
 Logs with `DataLogDef.auto_open` open the reader on the receiving client.

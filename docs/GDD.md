@@ -43,7 +43,7 @@ flowchart LR
     SB --> F{{Scan crashed fabricator}} --> FAB[Fabricator]
     SB --> T{{Scan 2 tank fragments}} --> O2[Oxygen Storage<br/>O2 tank, canister]
     SB --> M{{Scan Mender Frond}} --> MED[Field Medicine<br/>medkit]
-    FAB --> P{{Scan solar array wreck}} --> PWR[Power Systems<br/>solar, biomass gen, pole, oxygenator]
+    FAB --> P{{Scan solar array wreck}} --> PWR[Power Systems<br/>solar, biomass gen, pole, oxygenator, battery]
     FAB --> X{{Scan 2 extractor fragments}} --> AUT[Automation<br/>auto-extractor, smelter, wire, circuits]
     AUT --> A{{Scan alien artifact}} --> ALLOY[Alien Alloy<br/>alloy, high-capacity tank, Signal Array] --> SIG([Power the Signal Array 90 s: Act 1 ending])
     PWR --> LS{{Aft wreck: scan 2 condensers}} --> LIFE[Life Support<br/>water condenser, hydroponic bed, field cooker]
@@ -59,7 +59,7 @@ flowchart LR
   plan tethers/tanks) for life support (powered water + food) and the mining drill; future: second biome, vehicles, deeper logistics.
 
 ## Content (slice)
-31 items, 20 recipes, 10 blueprints, 9 scannables, 22 build pieces (12 machines), 10 resource node types,
+31 items, 20 recipes, 10 blueprints, 9 scannables, 23 build pieces (13 machines), 10 resource node types,
 3 creatures, 7 data logs. All in `data/`.
 
 ## Multiplayer

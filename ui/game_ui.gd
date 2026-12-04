@@ -1,27 +1,307 @@
+class_name GameUI
 extends CanvasLayer
-## PLACEHOLDER in-game UI written by the lead for bootstrap. OWNER: agent H (replace freely).
-## App calls bind_session(session) right after the session starts.
+## In-game UI root. `App` instantiates this scene and calls `bind_session(session)`.
+## Owns the HUD, toasts, death overlay, debug overlay and the mutually exclusive modal screens.
+## While a screen is open (or the player is dead) the cursor is visible and the local player's
+## `input_locked` is set; closing restores mouse capture.
+
+const SCREEN_SCRIPTS: Array[GDScript] = [
+	preload("res://ui/screens/inventory_screen.gd"),
+	preload("res://ui/screens/crafting_screen.gd"),
+	preload("res://ui/screens/build_menu_screen.gd"),
+	preload("res://ui/screens/research_screen.gd"),
+	preload("res://ui/screens/logs_screen.gd"),
+	preload("res://ui/screens/container_screen.gd"),
+	preload("res://ui/screens/machine_screen.gd"),
+	preload("res://ui/screens/pause_screen.gd"),
+]
+const TOAST_MARGIN := 16
+const TOP_RIGHT_OFFSET_Y := 56
 
 var session: Session
+var world: World
+var player: Player
 
-@onready var _info: Label = %Info
+var _root: Control
+var _hud: Hud
+var _toasts: ToastHost
+var _death: DeathOverlay
+var _debug: DebugOverlay
+var _screens: Dictionary = {}  # screen_id -> UiScreen
+var _current: UiScreen
+var _dead: bool = false
+var _connecting: Label
+var _player_hooked: bool = false
 
 
+func _ready() -> void:
+	_root = Control.new()
+	_root.name = "Root"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.theme = UiStyle.get_theme()
+	add_child(_root)
+	_hud = Hud.new()
+	_hud.visible = false
+	_root.add_child(_hud)
+	_toasts = ToastHost.new()
+	_toasts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_toasts.offset_top = TOP_RIGHT_OFFSET_Y
+	_toasts.offset_right = -TOAST_MARGIN
+	_root.add_child(_toasts)
+	_debug = DebugOverlay.new()
+	_debug.position = Vector2(TOAST_MARGIN, TOAST_MARGIN)
+	_root.add_child(_debug)
+	_death = DeathOverlay.new()
+	_death.respawn_pressed.connect(_on_respawn)
+	_root.add_child(_death)
+	_connecting = UiStyle.label("Connecting...", UiStyle.VARIATION_HEADER)
+	_connecting.set_anchors_preset(Control.PRESET_CENTER)
+	_connecting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_root.add_child(_connecting)
+	if session != null:
+		_start_binding()
+
+
+## App entry point.
 func bind_session(s: Session) -> void:
 	session = s
+	if is_inside_tree():
+		_start_binding()
 
 
-func _process(_delta: float) -> void:
-	if session == null or session.world == null or not session.world.is_configured():
-		_info.text = "Connecting..."
+## Show an error / info message (also usable before the world exists).
+func show_message(msg: String) -> void:
+	if _toasts != null:
+		_toasts.push(msg, ToastHost.Kind.WARN)
+
+
+func get_hud() -> Hud:
+	return _hud
+
+
+func get_toasts() -> ToastHost:
+	return _toasts
+
+
+func get_screen(screen_id: String) -> UiScreen:
+	return _screens.get(screen_id)
+
+
+func get_current_screen() -> UiScreen:
+	return _current
+
+
+func is_screen_open() -> bool:
+	return _current != null
+
+
+func _start_binding() -> void:
+	_debug.session = session
+	session.player_joined.connect(_on_player_joined)
+	session.player_left.connect(_on_player_left)
+	if session.world != null:
+		_bind_world(session.world)
+	else:
+		session.world_created.connect(_bind_world)
+
+
+func _bind_world(w: World) -> void:
+	world = w
+	if world.is_configured():
+		_on_configured()
+	else:
+		world.configured.connect(_on_configured, CONNECT_ONE_SHOT)
+
+
+func _on_configured() -> void:
+	_connecting.visible = false
+	_hud.visible = true
+	_hud.bind(world)
+	for script: GDScript in SCREEN_SCRIPTS:
+		var screen := script.new() as UiScreen
+		_root.add_child(screen)
+		screen.setup(world, session)
+		screen.close_requested.connect(close_screen)
+		screen.toast.connect(func(t: String) -> void: _toasts.push(t))
+		_screens[screen.screen_id] = screen
+	world.ui_requested.connect(_on_ui_requested)
+	_connect_toasts()
+	if world.survival != null:
+		world.survival.stats_changed.connect(_on_stats_changed)
+		_set_dead(bool(world.survival.get_local_stats().get("dead", false)))
+	if world.players != null:
+		world.players.local_player_spawned.connect(_hook_player)
+		var p := world.players.get_local_player()
+		if p != null:
+			_hook_player(p)
+
+
+func _hook_player(p: Player) -> void:
+	if _player_hooked:
 		return
-	var w := session.world
-	_info.text = "%s  |  %s  |  players: %d" % [w.info.get("world_name", ""), w.time_service.get_clock_string(), session.players.size()]
+	_player_hooked = true
+	player = p
+	_hud.bind_player(p)
+	_apply_input_state()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _connect_toasts() -> void:
+	if world.inventory != null:
+		world.inventory.items_received.connect(_on_items_received)
+	if world.unlocks != null:
+		world.unlocks.scan_completed.connect(_on_scan_completed)
+	if world.crafting != null:
+		world.crafting.craft_finished.connect(_on_craft_finished)
+		world.crafting.craft_failed.connect(_on_craft_failed)
+	if world.story != null:
+		world.story.log_collected.connect(_on_log_collected)
+
+
+# --- Toast sources ---------------------------------------------------------------------------------
+
+func _is_local(key: String) -> bool:
+	return key == world.local_player_key()
+
+
+func _on_items_received(key: String, item_id: String, count: int) -> void:
+	if _is_local(key):
+		_toasts.push("+%d %s" % [count, Content.item_name(item_id)], ToastHost.Kind.GOOD)
+
+
+func _on_scan_completed(key: String, scannable_id: String, unlocked: PackedStringArray) -> void:
+	if not _is_local(key):
+		return
+	var def := Content.get_scannable(scannable_id)
+	_toasts.push("Scan complete: %s" % (def.display_name if def != null and def.display_name != "" else scannable_id), ToastHost.Kind.GOOD)
+	for bp_id: String in unlocked:
+		var bp := Content.get_blueprint(bp_id)
+		_toasts.push("Blueprint unlocked: %s" % (bp.display_name if bp != null and bp.display_name != "" else bp_id), ToastHost.Kind.GOOD)
+
+
+func _on_craft_finished(key: String, recipe_id: String) -> void:
+	if not _is_local(key):
+		return
+	var r := Content.get_recipe(recipe_id)
+	_toasts.push("Crafted: %s" % (UiStyle.format_items(r.outputs) if r != null else recipe_id), ToastHost.Kind.GOOD)
+
+
+func _on_craft_failed(key: String, recipe_id: String, reason: String) -> void:
+	if _is_local(key):
+		_toasts.push("Craft failed (%s): %s" % [recipe_id, reason], ToastHost.Kind.BAD)
+
+
+func _on_log_collected(key: String, log_id: String) -> void:
+	if _is_local(key):
+		var def := Content.get_log(log_id)
+		_toasts.push("Log collected: %s" % (def.display_name if def != null and def.display_name != "" else log_id), ToastHost.Kind.INFO)
+
+
+func _on_player_joined(info: PlayerInfo) -> void:
+	if info.player_key != session.local_player_key():
+		_toasts.push("%s joined" % info.display_name)
+
+
+func _on_player_left(info: PlayerInfo) -> void:
+	_toasts.push("%s left" % info.display_name)
+
+
+# --- Death -------------------------------------------------------------------------------------------
+
+func _on_stats_changed(key: String, stats: Dictionary) -> void:
+	if _is_local(key):
+		_set_dead(bool(stats.get("dead", false)))
+
+
+func _set_dead(dead: bool) -> void:
+	if dead == _dead:
+		return
+	_dead = dead
+	_death.visible = dead
+	if dead:
+		close_screen()
+	_apply_input_state()
+
+
+func _on_respawn() -> void:
+	if world != null and world.survival != null:
+		world.survival.request_respawn()
+
+
+# --- Screens -----------------------------------------------------------------------------------------
+
+func _on_ui_requested(kind: String, req: Dictionary) -> void:
+	match kind:
+		"message":
+			_toasts.push(str(req.get("text", "")))
+		"crafting", "container", "machine", "log", "build_menu":
+			open_screen(kind, req)
+		_:
+			if _screens.has(kind):
+				open_screen(kind, req)
+
+
+## Opens a screen by id (closing any other). Unknown ids are ignored.
+func open_screen(screen_id: String, req: Dictionary = {}) -> void:
+	var screen: UiScreen = _screens.get(screen_id)
+	if screen == null or _dead:
+		return
+	if _current != null and _current != screen:
+		_current.close()
+	_current = screen
+	screen.open(req)
+	_apply_input_state()
+
+
+func close_screen() -> void:
+	if _current != null:
+		_current.close()
+		_current = null
+	_apply_input_state()
+
+
+func toggle_screen(screen_id: String) -> void:
+	if _current != null and _current.screen_id == screen_id:
+		close_screen()
+	else:
+		open_screen(screen_id)
+
+
+func _apply_input_state() -> void:
+	var need_cursor := _current != null or _dead
+	if player != null and is_instance_valid(player):
+		player.input_locked = need_cursor
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if need_cursor else Input.MOUSE_MODE_CAPTURED
+
+
+const TOGGLE_ACTIONS: Dictionary = {"inventory": "inventory", "build_menu": "build_menu", "research": "research", "logs": "log"}
+
+
+func _input(event: InputEvent) -> void:
+	if world == null or not world.is_configured() or not event.is_pressed() or event.is_echo():
+		return
+	if event.is_action_pressed("toggle_debug"):
+		_debug.visible = not _debug.visible
+		return
 	if event.is_action_pressed("pause"):
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		else:
-			App.leave()
+		if _current != null:
+			close_screen()
+		elif not _dead:
+			open_screen("pause")
+		get_viewport().set_input_as_handled()
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return
+	for action: String in TOGGLE_ACTIONS:
+		if event.is_action_pressed(action):
+			toggle_screen(str(TOGGLE_ACTIONS[action]))
+			get_viewport().set_input_as_handled()
+			return
+
+
+func _exit_tree() -> void:
+	if player != null and is_instance_valid(player):
+		player.input_locked = false

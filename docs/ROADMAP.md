@@ -56,11 +56,11 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [ ] Server AI, synced movement, save/restore
 - [ ] Tests: predator spawns at night and damages a player; killing drops loot
 
-### H — UI/UX
-- [ ] Main menu: Solo / Host (Steam) / Join (invite/code) / Direct IP / Load-New world / Settings / Quit
-- [ ] HUD: stats, hotbar, crosshair + prompts, time, scan progress, toasts, damage/O2 warnings
-- [ ] Inventory + equipment + container screens; crafting screen (hand/fabricator); build menu; research/unlock screen (locked + hint); log reader; pause; settings (graphics, audio, mouse, name)
-- [ ] Machine panel (status, power, buffers)
+### H — UI/UX (agent H)
+- [x] Main menu: Solo / Host (Steam) / Join (invite/code) / Direct IP / Load-New world / Settings / Quit
+- [x] HUD: stats, hotbar, crosshair + prompts, time, scan progress, toasts, damage/O2 warnings
+- [x] Inventory + equipment + container screens; crafting screen (hand/fabricator); build menu; research/unlock screen (locked + hint); log reader; pause; settings (graphics, audio, mouse, name)
+- [x] Machine panel (status, power, buffers)
 
 ### I — Steam
 - [ ] Platform: GodotSteam detection + init (App ID 480), persona name, `steam:` player keys

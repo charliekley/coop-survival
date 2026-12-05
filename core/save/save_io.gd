@@ -71,7 +71,8 @@ static func list_worlds(save_root: String) -> Array[Dictionary]:
 		var data := read_json(path, 0)
 		var w: Dictionary = data.get("world", {})
 		var info: Dictionary = w.get("info", {})
-		out.append({"world_name": str(info.get("world_name", sub)), "dir": sub, "saved_unix": int(data.get("saved_unix", 0))})
+		out.append({"world_name": str(info.get("world_name", sub)), "dir": sub, "saved_unix": int(data.get("saved_unix", 0)),
+			"difficulty": str(info.get("difficulty", "normal"))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["saved_unix"] > b["saved_unix"])
 	return out
 

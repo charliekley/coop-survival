@@ -207,8 +207,9 @@ func _kill(c: Creature, killer_key: String) -> void:
 
 ## Called by a stalker when it bites a player.
 func server_creature_bite(c: Creature, player_key: String, amount: float) -> void:
-	creature_attacked.emit(c.entity_id, player_key, amount)
-	world.survival.server_damage(player_key, amount, CREATURE_CAUSE)
+	var dmg := world.survival.creature_damage(amount)
+	creature_attacked.emit(c.entity_id, player_key, dmg)
+	world.survival.server_damage(player_key, dmg, CREATURE_CAUSE)
 
 
 # --- Player snapshots (for AI) ----------------------------------------------------------------------

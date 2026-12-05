@@ -51,6 +51,11 @@ func test_world_select_lists_and_creates() -> void:
 	assert_eq(chosen[0]["world_name"], "alpha")
 	assert_eq(chosen[0]["seed"], 42)
 	assert_true(chosen[0]["new"])
+	assert_eq(chosen[0]["difficulty"], "normal", "Normal by default")
+	panel.set_difficulty("relaxed")
+	panel._name_edit.text = "beta"
+	panel._on_create()
+	assert_eq(chosen[1]["difficulty"], "relaxed")
 	panel.queue_free()
 
 

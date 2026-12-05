@@ -105,7 +105,8 @@ func start_as_server(options: Dictionary) -> Error:
 			return ERR_FILE_CORRUPT
 	if data.is_empty():
 		var seed_value := int(options.get("seed", randi()))
-		configure({"world_name": world_name, "seed": seed_value, "created_unix": int(Time.get_unix_time_from_system())})
+		configure({"world_name": world_name, "seed": seed_value, "created_unix": int(Time.get_unix_time_from_system()),
+			"difficulty": str(options.get("difficulty", "normal"))})
 	else:
 		var w: Dictionary = data.get("world", {})
 		_next_entity_id = int(w.get("next_entity_id", 1))

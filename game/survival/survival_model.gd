@@ -14,7 +14,7 @@ static func new_stats(cfg: SurvivalConfig, max_oxygen: float) -> Dictionary:
 
 ## Advance `s` by `delta` seconds. Returns true if health reached 0 (caller handles death).
 static func step(s: Dictionary, delta: float, breathable: bool, max_oxygen: float, cfg: SurvivalConfig,
-		o2_drain_mult: float = 1.0) -> bool:
+		o2_drain_mult: float = 1.0, needs_drain_mult: float = 1.0) -> bool:
 	if bool(s["dead"]) or delta <= 0.0:
 		return false
 	var o2 := float(s["oxygen"])
@@ -25,7 +25,7 @@ static func step(s: Dictionary, delta: float, breathable: bool, max_oxygen: floa
 	o2 = minf(o2, max_oxygen)
 	s["oxygen"] = o2
 	var fed := float(s.get("well_fed", 0.0))
-	var need_mult := cfg.well_fed_drain_mult if fed > 0.0 else 1.0
+	var need_mult := (cfg.well_fed_drain_mult if fed > 0.0 else 1.0) * needs_drain_mult
 	if fed > 0.0:
 		s["well_fed"] = maxf(0.0, fed - delta)
 	s["hunger"] = maxf(0.0, float(s["hunger"]) - cfg.hunger_drain_per_s() * need_mult * delta)

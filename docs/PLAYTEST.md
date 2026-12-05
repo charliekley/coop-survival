@@ -15,7 +15,7 @@ Shortcut for checking late-game content: the host can launch with `--cheats` (F6
 F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it first.
 
 ## 1. Connect
-- [ ] H: Host (Steam) → New world "playtest1"
+- [ ] H: Host (Steam) → New world "playtest1" (Normal; try a Relaxed world another time if survival feels too punishing)
 - [ ] H: Pause → Invite friends → F receives invite → accepts → F loads into H's world
 - [ ] F leaves; H copies the lobby code; F: Join by code → joins again
 - [ ] F: right-click H in Steam friends → Join Game → works

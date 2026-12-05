@@ -19,6 +19,9 @@ signal anyone_died(player_key: String, cause: String)
 signal respawn_point_set(player_key: String, entity_id: int)
 
 const CONFIG_PATH := "res://data/config/survival.tres"
+## World difficulty ids (world.info["difficulty"]).
+const DIFFICULTY_NORMAL := "normal"
+const DIFFICULTY_RELAXED := "relaxed"
 
 var config: SurvivalConfig
 ## Server-only: multiplies simulated time (tests / debugging).
@@ -171,10 +174,29 @@ func server_tick(delta: float) -> void:
 			continue
 		var max_o2 := get_max_oxygen(key)
 		var o2_mult := world.time_service.get_o2_drain_mult() if world.time_service != null else 1.0
-		var died := SurvivalModel.step(s, delta, world.is_breathable(p.global_position), max_o2, config, o2_mult)
+		var relaxed := is_relaxed()
+		o2_mult *= config.relaxed_o2_drain_mult if relaxed else 1.0
+		var needs_mult := config.relaxed_needs_drain_mult if relaxed else 1.0
+		var died := SurvivalModel.step(s, delta, world.is_breathable(p.global_position), max_o2, config, o2_mult, needs_mult)
 		_dirty[key] = true
 		if died:
 			_kill(key, SurvivalModel.dominant_cause(s))
+
+
+## Everyone: this world was created on Relaxed difficulty.
+func is_relaxed() -> bool:
+	return world != null and str(world.info.get("difficulty", DIFFICULTY_NORMAL)) == DIFFICULTY_RELAXED
+
+
+## Everyone: how many seconds `oxygen` lasts outside in clear weather (the HUD's "60s").
+func oxygen_seconds(oxygen: float) -> float:
+	var rate := config.oxygen_drain_per_s * (config.relaxed_o2_drain_mult if is_relaxed() else 1.0)
+	return oxygen / maxf(0.001, rate)
+
+
+## Server: damage a creature deals to a player, after the world's difficulty.
+func creature_damage(amount: float) -> float:
+	return amount * (config.relaxed_creature_damage_mult if is_relaxed() else 1.0)
 
 
 ## Server: send dirty snapshots now.

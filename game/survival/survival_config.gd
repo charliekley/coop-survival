@@ -26,6 +26,11 @@ extends Resource
 @export var regen_min_thirst: float = 40.0
 
 @export_group("Respawn")
+## "Relaxed" world difficulty (chosen when the world is created): multipliers on oxygen drain outside,
+## hunger/thirst drain and creature damage.
+@export var relaxed_o2_drain_mult: float = 0.5
+@export var relaxed_needs_drain_mult: float = 0.5
+@export var relaxed_creature_damage_mult: float = 0.5
 @export var respawn_health: float = 50.0
 @export var respawn_min_hunger: float = 30.0
 @export var respawn_min_thirst: float = 30.0

@@ -193,3 +193,20 @@ func test_respawn_at_your_cot_until_it_is_removed() -> void:
 	await wait_physics_frames(2)
 	assert_eq(sv.get_respawn_cot(CKEY), 0)
 	assert_eq(sv.get_respawn_position(CKEY), spawn, "falls back to the pod")
+
+
+func test_relaxed_world_is_gentler() -> void:
+	var host := await start_host({"difficulty": "relaxed"}, "local:host", true)
+	var sv := host.world.survival
+	assert_true(sv.is_relaxed(), "difficulty comes from the new-world options")
+	assert_eq(str(host.world.info["difficulty"]), "relaxed", "and is stored in the world info (saved)")
+	assert_almost_eq(sv.creature_damage(10.0), 10.0 * sv.config.relaxed_creature_damage_mult, 0.001)
+	assert_almost_eq(sv.oxygen_seconds(30.0), 30.0 / (sv.config.oxygen_drain_per_s * sv.config.relaxed_o2_drain_mult), 0.01)
+	var normal := SurvivalModel.new_stats(sv.config, 60.0)
+	var relaxed := SurvivalModel.new_stats(sv.config, 60.0)
+	SurvivalModel.step(normal, 10.0, false, 60.0, sv.config)
+	SurvivalModel.step(relaxed, 10.0, false, 60.0, sv.config, sv.config.relaxed_o2_drain_mult, sv.config.relaxed_needs_drain_mult)
+	assert_gt(float(relaxed["oxygen"]), float(normal["oxygen"]), "oxygen lasts longer")
+	assert_gt(float(relaxed["hunger"]), float(normal["hunger"]), "hunger drains slower")
+	var plain := await start_host({}, "local:other", true)
+	assert_false(plain.world.survival.is_relaxed(), "normal by default")

@@ -289,7 +289,8 @@ func _apply_stats(stats: Dictionary) -> void:
 		var v := float(stats.get(k, 0.0))
 		var text := ""
 		if k == "oxygen":
-			text = "%ds" % int(ceilf(v))
+			var secs := world.survival.oxygen_seconds(v) if world != null and world.survival != null else v
+			text = "%ds" % int(ceilf(secs))
 		(_bars[k] as StatBar).set_value(v, max_v, text)
 	var health := float(stats.get("health", 0.0))
 	if _last_health >= 0.0 and health < _last_health:

@@ -9,6 +9,9 @@ const SAVE_ROOT := "user://saves"
 const DEFAULT_WORLD_NAME := "My World"
 const LIST_MIN_HEIGHT := 220.0
 
+## Difficulty id -> label (new worlds; stored in the world info).
+const DIFFICULTIES: Dictionary = {"normal": "Normal", "relaxed": "Relaxed"}
+
 ## Show a port field (Direct IP hosting).
 var show_port: bool = false
 var save_root: String = SAVE_ROOT
@@ -16,6 +19,7 @@ var save_root: String = SAVE_ROOT
 var _list: VBoxContainer
 var _name_edit: LineEdit
 var _seed_edit: LineEdit
+var _difficulty: OptionButton
 var _port_edit: LineEdit
 var _error: Label
 var _confirm_dir: String = ""
@@ -41,6 +45,11 @@ func _ready() -> void:
 	_seed_edit.placeholder_text = "Seed (optional)"
 	_seed_edit.custom_minimum_size.x = 180
 	row.add_child(_seed_edit)
+	_difficulty = OptionButton.new()
+	for d: String in DIFFICULTIES:
+		_difficulty.add_item(str(DIFFICULTIES[d]))
+	_difficulty.tooltip_text = "Relaxed: oxygen, hunger and thirst drain at half speed and creatures hit half as hard."
+	row.add_child(_difficulty)
 	_port_edit = LineEdit.new()
 	_port_edit.placeholder_text = "Port (default %d)" % Content.core_config.default_port
 	_port_edit.custom_minimum_size.x = 160
@@ -52,6 +61,14 @@ func _ready() -> void:
 	_error = UiStyle.label("", UiStyle.VARIATION_BAD)
 	add_child(_error)
 	refresh()
+
+
+func selected_difficulty() -> String:
+	return str(DIFFICULTIES.keys()[maxi(0, _difficulty.selected)]) if _difficulty != null else "normal"
+
+
+func set_difficulty(id: String) -> void:
+	_difficulty.select(maxi(0, DIFFICULTIES.keys().find(id)))
 
 
 func set_show_port(on: bool) -> void:
@@ -88,7 +105,9 @@ func _unique_name(base: String, worlds: Array[Dictionary]) -> String:
 
 func _make_row(w: Dictionary) -> Control:
 	var row := HBoxContainer.new()
-	var name_label := UiStyle.label(str(w["world_name"]))
+	var diff := str(w.get("difficulty", "normal"))
+	var tag := "" if diff == "normal" else "  (%s)" % str(DIFFICULTIES.get(diff, diff))
+	var name_label := UiStyle.label(str(w["world_name"]) + tag)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
 	var saved := int(w["saved_unix"])
@@ -127,7 +146,7 @@ func _on_create() -> void:
 		if str(w["dir"]) == SaveIO.sanitize_name(world_name):
 			_error.text = "A world with that name already exists."
 			return
-	var opts := {"world_name": world_name, "new": true}
+	var opts := {"world_name": world_name, "new": true, "difficulty": selected_difficulty()}
 	var seed_text := _seed_edit.text.strip_edges()
 	if seed_text != "":
 		opts["seed"] = int(seed_text) if seed_text.is_valid_int() else hash(seed_text)

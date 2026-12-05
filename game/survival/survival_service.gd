@@ -33,6 +33,8 @@ var _pending_backpacks: Array = []
 var _backpack_container: Node3D
 ## Server: player_key -> entity id of the cot they respawn at (falls back to the pod if it's gone).
 var _spawn_cots: Dictionary = {}
+## Every peer: the local player's respawn cot (0 = the pod), for the compass and map.
+var local_respawn_cot: int = 0
 
 
 func _ready() -> void:
@@ -90,6 +92,8 @@ func on_peer_ready(info: PlayerInfo) -> void:
 	if not _stats.has(info.player_key):
 		_stats[info.player_key] = SurvivalModel.new_stats(config, get_max_oxygen(info.player_key))
 	_send_stats(info.player_key)
+	if _spawn_cots.has(info.player_key):
+		_tell_respawn_point(info.player_key, int(_spawn_cots[info.player_key]), false)
 
 
 # --- Queries --------------------------------------------------------------------------------------
@@ -290,15 +294,36 @@ func _srv_set_respawn(entity_id: int) -> void:
 	if p.global_position.distance_to(cot.global_position) > world.time_service.config.sleep_range:
 		return
 	_spawn_cots[key] = entity_id
+	_tell_respawn_point(key, entity_id, true)
+
+
+## Server: let the owner know their respawn cot (`announce` = they just set it: toast).
+func _tell_respawn_point(key: String, entity_id: int, announce: bool) -> void:
 	var peer := peer_for_key(key)
 	if peer > 0 and peer != multiplayer.get_unique_id():
-		_rpc_respawn_point_set.rpc_id(peer, key, entity_id)
-	respawn_point_set.emit(key, entity_id)
+		_rpc_respawn_point_set.rpc_id(peer, key, entity_id, announce)
+	_on_respawn_point(key, entity_id, announce)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_respawn_point_set(player_key: String, entity_id: int) -> void:
-	respawn_point_set.emit(player_key, entity_id)
+func _rpc_respawn_point_set(player_key: String, entity_id: int, announce: bool) -> void:
+	_on_respawn_point(player_key, entity_id, announce)
+
+
+func _on_respawn_point(key: String, entity_id: int, announce: bool) -> void:
+	if key == local_player_key():
+		local_respawn_cot = entity_id
+	if announce:
+		respawn_point_set.emit(key, entity_id)
+
+
+## Every peer: where the local player's respawn cot stands (Vector3.INF if none or it's gone).
+func get_local_respawn_cot_pos() -> Vector3:
+	if local_respawn_cot <= 0 or world.building == null or world.time_service == null:
+		return Vector3.INF
+	if str(world.building.get_pieces().get(local_respawn_cot, "")) != world.time_service.config.cot_piece_id:
+		return Vector3.INF
+	return world.building.get_piece_transform(local_respawn_cot).origin
 
 
 ## Server: the cot entity id this player respawns at (0 = the pod).

@@ -172,6 +172,10 @@ func _draw() -> void:
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_diamond(world_to_map(pos), Compass.BACKPACK_COLOR, 5.0)
+		var cot := world.survival.get_local_respawn_cot_pos()
+		if cot != Vector3.INF:
+			_diamond(world_to_map(cot), Compass.COT_COLOR, 5.0)
+			_label("Your cot", world_to_map(cot) + Vector2(7, 4), Compass.COT_COLOR)
 	if world.players != null:
 		for pl: Player in world.players.get_all_players():
 			if is_instance_valid(pl):

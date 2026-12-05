@@ -167,6 +167,7 @@ func test_respawn_at_your_cot_until_it_is_removed() -> void:
 	client.world.survival.request_set_respawn(cot)
 	assert_true(await eventually(func() -> bool: return sv.get_respawn_cot(CKEY) == cot), "respawn point set")
 	assert_true(await eventually(func() -> bool: return heard == [cot]), "client told (toast)")
+	assert_lt(client.world.survival.get_local_respawn_cot_pos().distance_to(cot_pos), 0.5, "client knows where its cot is (compass)")
 	# Die far away; respawn beside the cot.
 	await _move_client(host, client, _far_pos(host))
 	sv.server_damage(CKEY, 1000.0, "test")
@@ -177,6 +178,10 @@ func test_respawn_at_your_cot_until_it_is_removed() -> void:
 	var data := sv.serialize()
 	sv.deserialize(JSON.parse_string(JSON.stringify(data)))
 	assert_eq(sv.get_respawn_cot(CKEY), cot, "respawn point survives a save")
+	client.world.survival.local_respawn_cot = 0
+	sv.on_peer_ready(host.get_player_by_key(CKEY))
+	assert_true(await eventually(func() -> bool: return client.world.survival.local_respawn_cot == cot), "rejoiners learn their cot")
+	assert_eq(heard.size(), 1, "quietly (no second toast)")
 	# Cot gone: back to the pod.
 	host.world.building.server_remove(cot)
 	await wait_physics_frames(2)

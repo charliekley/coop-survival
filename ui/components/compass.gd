@@ -2,7 +2,7 @@ class_name Compass
 extends Control
 ## Top-of-screen compass strip: cardinal letters, the escape pod, the aft section's distress signal,
 ## the current objective's POI (gold),
-## beacons, backpacks and every other player (in their suit colour, with distance). Pure presentation; reads positions from the World each frame.
+## beacons, backpacks, your respawn cot and every other player (in their suit colour, with distance). Pure presentation; reads positions from the World each frame.
 
 const WIDTH := 560.0
 const HEIGHT := 56.0
@@ -18,6 +18,7 @@ const POD_COLOR := Color(0.35, 0.95, 1.0)
 const BG := Color(0.04, 0.07, 0.1, 0.55)
 const BACKPACK_COLOR := Color(1.0, 0.6, 0.2)
 const OBJECTIVE_COLOR := Color(1.0, 0.88, 0.35)
+const COT_COLOR := Color(0.55, 0.75, 1.0)
 ## Fixed world POIs always on the compass: poi name -> [label, colour].
 const POI_MARKERS: Dictionary = {
 	"pod": ["Pod", POD_COLOR],
@@ -96,6 +97,9 @@ func _draw() -> void:
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_marker(pos, "Backpack", BACKPACK_COLOR, yaw, here, w)
+		var cot := world.survival.get_local_respawn_cot_pos()
+		if cot != Vector3.INF:
+			_marker(cot, "Your cot", COT_COLOR, yaw, here, w)
 	if world.players != null:
 		for pg: Dictionary in world.players.get_active_pings():
 			var who := world.players.get_player_by_key(str(pg["key"]))

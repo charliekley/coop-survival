@@ -144,3 +144,41 @@ func test_stats_and_backpack_persist() -> void:
 	assert_true(await eventually(func() -> bool:
 		return client2.world.get_node_or_null("Entities/Backpacks/Backpack_%d" % id) != null), "backpack respawned for clients")
 	assert_eq(host2.world.inventory.get_inventory(InventoryService.container_inv_id(id)).count_of("scanner"), 1)
+
+
+func test_respawn_at_your_cot_until_it_is_removed() -> void:
+	var pair := await _setup()
+	var host: Session = pair[0]
+	var client: Session = pair[1]
+	var sv := host.world.survival
+	var spawn := host.world.environment.get_spawn_point()
+	var base := spawn + Vector3(20, 0, 0)
+	base.y = host.world.get_height(base.x, base.z) + 1.0
+	await _move_client(host, client, base)
+	var cot_pos := Vector3(base.x + 1.5, host.world.get_height(base.x + 1.5, base.z), base.z)
+	var cot := host.world.building.server_place("sleeping_cot", Transform3D(Basis.IDENTITY, cot_pos), CKEY)
+	assert_gt(cot, 0)
+	var far := host.world.building.server_place("sleeping_cot", Transform3D(Basis.IDENTITY, cot_pos + Vector3(40, 0, 0)), CKEY)
+	var heard: Array[int] = []
+	client.world.survival.respawn_point_set.connect(func(_k: String, id: int) -> void: heard.append(id))
+	client.world.survival.request_set_respawn(far)
+	await wait_physics_frames(10)
+	assert_eq(sv.get_respawn_cot(CKEY), 0, "must stand next to the cot")
+	client.world.survival.request_set_respawn(cot)
+	assert_true(await eventually(func() -> bool: return sv.get_respawn_cot(CKEY) == cot), "respawn point set")
+	assert_true(await eventually(func() -> bool: return heard == [cot]), "client told (toast)")
+	# Die far away; respawn beside the cot.
+	await _move_client(host, client, _far_pos(host))
+	sv.server_damage(CKEY, 1000.0, "test")
+	sv.server_respawn(CKEY)
+	var p := host.world.players.get_player_by_key(CKEY)
+	assert_true(await eventually(func() -> bool: return p.global_position.distance_to(cot_pos) < 3.0), "woke up at the cot")
+	# Saved with the world.
+	var data := sv.serialize()
+	sv.deserialize(JSON.parse_string(JSON.stringify(data)))
+	assert_eq(sv.get_respawn_cot(CKEY), cot, "respawn point survives a save")
+	# Cot gone: back to the pod.
+	host.world.building.server_remove(cot)
+	await wait_physics_frames(2)
+	assert_eq(sv.get_respawn_cot(CKEY), 0)
+	assert_eq(sv.get_respawn_position(CKEY), spawn, "falls back to the pod")

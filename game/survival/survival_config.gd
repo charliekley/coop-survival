@@ -29,6 +29,9 @@ extends Resource
 @export var respawn_health: float = 50.0
 @export var respawn_min_hunger: float = 30.0
 @export var respawn_min_thirst: float = 30.0
+## Respawning at your cot puts you this far beside it (m, along the cot's side) and this far up.
+@export var cot_respawn_side: float = 1.2
+@export var cot_respawn_lift: float = 0.5
 
 @export_group("Backpack")
 @export var recover_distance: float = 4.0

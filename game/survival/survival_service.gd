@@ -1,7 +1,8 @@
 class_name SurvivalService
 extends WorldService
 ## Per-player survival stats: health, oxygen, hunger, thirst. Server simulates and sends each
-## player their own stats. Death drops a backpack container with the inventory; respawn at the pod.
+## player their own stats. Death drops a backpack container with the inventory; respawn at the pod, or
+## beside the player's chosen sleeping cot.
 ## OWNER: agent A (player/survival).
 ##
 ## Oxygen drains unless world.is_breathable(player position). Base O2 capacity plus
@@ -12,6 +13,8 @@ extends WorldService
 signal stats_changed(player_key: String, stats: Dictionary)
 signal player_died(player_key: String, cause: String)
 signal player_respawned(player_key: String)
+## Owning client + server: this player's respawn point is now a cot (entity id).
+signal respawn_point_set(player_key: String, entity_id: int)
 
 const CONFIG_PATH := "res://data/config/survival.tres"
 
@@ -28,6 +31,8 @@ var _sync_timer: float = 0.0
 var _backpacks: Dictionary = {}
 var _pending_backpacks: Array = []
 var _backpack_container: Node3D
+## Server: player_key -> entity id of the cot they respawn at (falls back to the pod if it's gone).
+var _spawn_cots: Dictionary = {}
 
 
 func _ready() -> void:
@@ -50,13 +55,17 @@ func serialize() -> Dictionary:
 	var packs: Array = []
 	for id: int in _backpacks:
 		packs.append({"id": id, "pos": Codec.v3(_backpacks[id])})
-	return {"stats": stats, "backpacks": packs}
+	return {"stats": stats, "backpacks": packs, "spawn_cots": _spawn_cots.duplicate()}
 
 
 func deserialize(data: Dictionary) -> void:
 	_stats.clear()
 	_backpacks.clear()
 	_pending_backpacks.clear()
+	_spawn_cots.clear()
+	var cots: Dictionary = data.get("spawn_cots", {})
+	for k: String in cots:
+		_spawn_cots[k] = int(cots[k])
 	var stats: Dictionary = data.get("stats", {})
 	for k: String in stats:
 		var d: Dictionary = stats[k]
@@ -255,11 +264,64 @@ func server_respawn(player_key: String) -> void:
 	s["oxygen"] = get_max_oxygen(player_key)
 	s["hunger"] = maxf(float(s["hunger"]), config.respawn_min_hunger)
 	s["thirst"] = maxf(float(s["thirst"]), config.respawn_min_thirst)
-	world.players.server_teleport(player_key, world.environment.get_spawn_point())
+	world.players.server_teleport(player_key, get_respawn_position(player_key))
 	if player_key == local_player_key():
 		_apply_dead_lock(false)
 	_send_stats(player_key)
 	player_respawned.emit(player_key)
+
+
+# --- Respawn point (sleeping cots) ---------------------------------------------------------------
+
+## Client: make cot `entity_id` your respawn point (server checks it's a cot and you're next to it).
+func request_set_respawn(entity_id: int) -> void:
+	_srv_set_respawn.rpc_id(1, entity_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_set_respawn(entity_id: int) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	var p: Player = world.players.get_player_by_key(key) if key != "" else null
+	var cot := _cot_node(entity_id)
+	if p == null or cot == null or is_dead(key):
+		return
+	if p.global_position.distance_to(cot.global_position) > world.time_service.config.sleep_range:
+		return
+	_spawn_cots[key] = entity_id
+	var peer := peer_for_key(key)
+	if peer > 0 and peer != multiplayer.get_unique_id():
+		_rpc_respawn_point_set.rpc_id(peer, key, entity_id)
+	respawn_point_set.emit(key, entity_id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_respawn_point_set(player_key: String, entity_id: int) -> void:
+	respawn_point_set.emit(player_key, entity_id)
+
+
+## Server: the cot entity id this player respawns at (0 = the pod).
+func get_respawn_cot(player_key: String) -> int:
+	var id := int(_spawn_cots.get(player_key, 0))
+	return id if _cot_node(id) != null else 0
+
+
+## Server: where this player comes back: beside their cot if it still stands, else at the pod.
+func get_respawn_position(player_key: String) -> Vector3:
+	var cot := _cot_node(int(_spawn_cots.get(player_key, 0)))
+	if cot == null:
+		return world.environment.get_spawn_point()
+	var side := cot.global_transform.basis.x.normalized() * config.cot_respawn_side
+	return cot.global_position + side + Vector3.UP * config.cot_respawn_lift
+
+
+func _cot_node(entity_id: int) -> Node3D:
+	if entity_id <= 0 or world.building == null or world.time_service == null:
+		return null
+	if str(world.building.get_pieces().get(entity_id, "")) != world.time_service.config.cot_piece_id:
+		return null
+	return world.building.get_piece_node(entity_id)
 
 
 # --- Backpacks ------------------------------------------------------------------------------------

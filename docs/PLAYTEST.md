@@ -69,6 +69,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] Die on purpose (stay outside without O2): backpack drops; respawn at the pod; recover backpack
 
 - [ ] Place a Glow Lamp (needs a glow crystal from the cave): a predator circles outside its light and doesn't attack you inside it
+- [ ] Press E on your cot by day: "Respawn point set". Die away from it: you respawn next to the cot, not the pod
 - [ ] Both build a Sleeping Cot; at night H sleeps (E) → "Sleeping 1/2"; F sleeps too → jumps to dawn, Day +1
 
 - [ ] Dust storm (wait ~8-15 min, or host debug): warning toast, orange fog on both screens, "DUST STORM" on the HUD, O2 falls faster outside, normal inside the base / on tethers; solar panels show "(dust)" and lower output; stalkers show up even by day

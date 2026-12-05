@@ -90,7 +90,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
-Automated evidence: 259 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+Automated evidence: 260 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
 
 ## Post-slice improvements (lead, first playtest feedback)
 - [x] Oxygen: Astroneer-style O2 tethers from pod/base; base O2 45 s -> 60 s
@@ -109,6 +109,7 @@ Automated evidence: 259 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Act 1 ending: alien alloy + Signal Array (powered charge, finale log for everyone)
 - [x] Feel: hit chips, sprint FOV kick, landing dip (Camera motion toggle); FOV/fullscreen settings fixed
 - [x] Playtest tools: `--cheats` (F6-F9); shift-click bulk crafting
+- [x] Respawn at your sleeping cot; death screen explains the cause; build-menu tooltips; backpack-full toast
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 
 ## Later (proposed)

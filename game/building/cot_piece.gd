@@ -1,6 +1,6 @@
 class_name CotPiece
 extends StaticBody3D
-## Sleeping cot: interact (E) at night to lie down. When every living player is in a cot, the night
+## Sleeping cot: interact (E) to make it your respawn point; at night you also lie down. When every living player is in a cot, the night
 ## is skipped (TimeService does the server-side check). Visual + collision + interactable only.
 
 const SIZE := Vector3(0.9, 0.45, 2.0)
@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_child(shape)
 	interactable = Interactable.new()
 	interactable.name = "CotInteractable"
-	interactable.prompt = "Sleep (skips the night when everyone sleeps)"
+	interactable.prompt = "Set respawn / sleep (skips the night when everyone sleeps)"
 	interactable.interacted.connect(_on_interacted)
 	add_child(interactable)
 	var w := World.of(self)
@@ -40,10 +40,13 @@ func _on_interacted(_player: Player) -> void:
 	var w := World.of(self)
 	if w == null or w.time_service == null:
 		return
+	var id := int(get_meta("entity_id", 0))
+	if w.survival != null:
+		w.survival.request_set_respawn(id)
 	if not w.time_service.is_night():
 		w.request_ui("message", {"text": "You can only sleep at night."})
 		return
-	w.time_service.request_sleep(int(get_meta("entity_id", 0)))
+	w.time_service.request_sleep(id)
 
 
 func _box(size: Vector3, pos: Vector3, color: Color) -> void:

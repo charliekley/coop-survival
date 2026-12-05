@@ -138,6 +138,9 @@ func _on_configured() -> void:
 	_connect_toasts()
 	if world.survival != null:
 		world.survival.stats_changed.connect(_on_stats_changed)
+		world.survival.respawn_point_set.connect(func(key: String, _id: int) -> void:
+			if _is_local(key):
+				_toasts.push("Respawn point set: you'll wake up at this cot", ToastHost.Kind.GOOD))
 		var local_stats: Dictionary = world.survival.get_local_stats()
 		_death.set_cause(str(local_stats.get("cause", "")))
 		_set_dead(bool(local_stats.get("dead", false)))

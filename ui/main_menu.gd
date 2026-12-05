@@ -3,7 +3,7 @@ extends Control
 ## Main menu: Play Solo, Host/Join via Steam or direct IP, Settings, Quit. World selection for
 ## Solo/Host. Calls the App API (start_solo / host / join). `show_message` displays errors.
 
-enum Page { MAIN, WORLDS, JOIN_STEAM, JOIN_IP, SETTINGS }
+enum Page { MAIN, WORLDS, JOIN_STEAM, JOIN_IP, SETTINGS, CONTROLS }
 enum HostMode { SOLO, STEAM, DIRECT }
 
 const STEAM_UNAVAILABLE_TEXT := "Steam unavailable (start Steam / install GodotSteam)"
@@ -12,6 +12,7 @@ const MESSAGE_SECONDS := 10.0
 const STATUS_POLL_S := 1.0
 const COLUMN_WIDTH := 340.0
 const PAGE_WIDTH := 640.0
+const CONTROLS_HEIGHT := 460.0
 
 var _page: Page = Page.MAIN
 var _host_mode: HostMode = HostMode.SOLO
@@ -52,6 +53,7 @@ func _ready() -> void:
 	_pages[Page.JOIN_STEAM] = _build_join_steam_page()
 	_pages[Page.JOIN_IP] = _build_join_ip_page()
 	_pages[Page.SETTINGS] = _build_settings_page()
+	_pages[Page.CONTROLS] = _build_controls_page()
 	for p: Control in _pages.values():
 		stack.add_child(p)
 	_message = UiStyle.label("", UiStyle.VARIATION_WARN)
@@ -123,6 +125,7 @@ func _build_main_column() -> Control:
 	col.add_child(_menu_button("Host (Direct IP)", func() -> void: _open_worlds(HostMode.DIRECT)))
 	col.add_child(_menu_button("Join (Direct IP)", func() -> void: _show_page(Page.JOIN_IP)))
 	col.add_child(_menu_button("Settings", func() -> void: _show_page(Page.SETTINGS)))
+	col.add_child(_menu_button("Controls", func() -> void: _show_page(Page.CONTROLS)))
 	col.add_child(_menu_button("Quit", func() -> void: get_tree().quit(), &"DangerButton"))
 	_steam_status = UiStyle.label("", UiStyle.VARIATION_SMALL)
 	col.add_child(_steam_status)
@@ -197,6 +200,20 @@ func _build_settings_page() -> Control:
 	box.add_child(_settings)
 	box.add_child(_back_button())
 	return box
+
+
+func _build_controls_page() -> Control:
+	var box := _page_box("Controls")
+	var scroll := UiScreen.make_scroll(CONTROLS_HEIGHT)
+	scroll.add_child(ControlsList.new())
+	box.add_child(scroll)
+	box.add_child(_back_button())
+	return box
+
+
+## Opens a page (tests / external callers).
+func show_page(page: Page) -> void:
+	_show_page(page)
 
 
 # --- Navigation ------------------------------------------------------------------------------------

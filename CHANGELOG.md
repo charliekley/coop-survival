@@ -6,7 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
-- Pause menu → **Controls**: every key and what it does, read from the live input map.
+- **Controls** page (main menu and pause menu): every key and what it does, read from the live input map.
 - The Fabricator crafts with materials from storage crates within 8 m (backpack first, then the nearest crates). Its panel counts them and says how many crates it uses (`CraftingService.request_station_stock`).
 - Co-op: when a teammate dies everyone gets a toast with the reason and a pointer to their backpack on the compass (`SurvivalService.anyone_died`).
 - Hunting: drifters drop **Drifter Meat** (edible raw, but poor). Two cuts in a Field Cooker make a **Drifter Roast** (+70 hunger, +20 health, well fed 4 min).

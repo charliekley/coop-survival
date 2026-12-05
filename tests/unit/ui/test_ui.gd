@@ -31,6 +31,9 @@ func test_main_menu_builds_and_shows_message() -> void:
 	menu.show_message("Could not join: nope")
 	assert_eq(menu.get_message_text(), "Could not join: nope")
 	assert_ne(menu.get_steam_status_text(), "")
+	menu.show_page(MainMenu.Page.CONTROLS)
+	assert_true(menu.is_page_visible(), "Controls page from the main menu")
+	assert_gt(menu.find_children("*", "ControlsList", true, false).size(), 0)
 	menu.queue_free()
 
 

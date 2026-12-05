@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Test: three players in one world (building, pings, deaths and leaving reach everyone).
 - Sounds that existed but never played: menu buttons click, doors slide with a sound, the scanner hums while scanning, and powered machines (consumers and the biomass generator) hum nearby.
 - **Controls** page (main menu and pause menu): every key and what it does, read from the live input map.
 - The Fabricator crafts with materials from storage crates within 8 m (backpack first, then the nearest crates). Its panel counts them and says how many crates it uses (`CraftingService.request_station_stock`).

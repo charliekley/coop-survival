@@ -65,3 +65,21 @@ func test_deserialize_survives_missing_keys() -> void:
 	t.deserialize({})
 	assert_eq(t.day, 1)
 	assert_between(t.time_of_day, 0.0, 1.0)
+
+
+func test_dusk_warning_fires_once_before_night() -> void:
+	var t := _make()
+	var lead := t.config.dusk_warning_s / t.config.day_length_s
+	t.time_of_day = t.config.night_start - lead * 2.0
+	t.advance(0.0)
+	assert_false(t.is_dusk())
+	watch_signals(t)
+	t.advance(t.config.dusk_warning_s * 1.5)
+	assert_true(t.is_dusk(), "inside the warning window")
+	assert_signal_emit_count(t, "dusk_warning", 1)
+	t.advance(1.0)
+	assert_signal_emit_count(t, "dusk_warning", 1, "only once")
+	t.advance(t.config.dusk_warning_s)
+	assert_true(t.is_night())
+	assert_false(t.is_dusk())
+	assert_signal_emit_count(t, "dusk_warning", 1)

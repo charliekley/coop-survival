@@ -404,3 +404,14 @@ func test_pause_controls_page_lists_real_bindings() -> void:
 			assert_true(InputMap.has_action(a), "controls list action %s exists" % a)
 	pause.show_page("main")
 	assert_eq(pause.get_page(), "main")
+
+
+func test_dusk_and_night_toasts() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	host.world.time_service.dusk_warning.emit()
+	host.world.time_service.phase_changed.emit(true)
+	var texts := " | ".join(ui.get_toasts().get_texts())
+	assert_string_contains(texts, "Dusk")
+	assert_string_contains(texts, "predators are hunting")

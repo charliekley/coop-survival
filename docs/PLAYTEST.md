@@ -67,6 +67,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] Powered Water Condenser fills with filtered water and a Hydroponic Bed with bio-paste; the mining drill breaks rocks in half the hits
 
 ## 6. Night
+- [ ] Shortly before dark a "Dusk" toast warns you; at nightfall a toast says how to stay safe
 - [ ] Night falls: darker, fog, glowing flora; a predator appears
 - [ ] It attacks a player; you can fight it off (knife/pickaxe) or hide inside the base
 - [ ] Die on purpose (stay outside without O2): backpack drops; respawn at the pod; recover backpack

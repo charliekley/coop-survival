@@ -9,6 +9,8 @@ extends WorldService
 
 signal phase_changed(is_night: bool)
 signal day_changed(day: int)
+## Everyone: night falls in about `config.dusk_warning_s` seconds.
+signal dusk_warning
 ## Everyone (host + clients): how many players are asleep and how many are needed to skip the night.
 signal sleep_changed(sleeping: int, needed: int)
 ## Everyone: the dust storm phase changed (StormCycle.Phase).
@@ -23,6 +25,7 @@ var time_of_day: float = 0.3
 var day: int = 1
 var paused: bool = false
 var _was_night: bool = false
+var _was_dusk: bool = false
 var _sync_accum: float = 0.0
 var _loaded_from_save: bool = false
 ## Server: player_key -> cot entity_id. Clients only see the counts (sleep_changed).
@@ -37,6 +40,7 @@ func _ready() -> void:
 	_ensure_config()
 	time_of_day = config.start_time
 	_was_night = is_night()
+	_was_dusk = is_dusk()
 
 
 func _ensure_config() -> void:
@@ -60,6 +64,7 @@ func deserialize(data: Dictionary) -> void:
 	day = maxi(1, int(data.get("day", 1)))
 	_loaded_from_save = true
 	_was_night = is_night()
+	_was_dusk = is_dusk()
 
 
 func on_world_configured() -> void:
@@ -156,6 +161,10 @@ func _apply() -> void:
 
 
 func _update_phase() -> void:
+	var dusk := is_dusk()
+	if dusk and not _was_dusk:
+		dusk_warning.emit()
+	_was_dusk = dusk
 	var night := is_night()
 	if night != _was_night:
 		_was_night = night
@@ -165,6 +174,13 @@ func _update_phase() -> void:
 func is_night() -> bool:
 	_ensure_config()
 	return config.is_night_at(time_of_day)
+
+
+## The last `config.dusk_warning_s` seconds of daylight.
+func is_dusk() -> bool:
+	_ensure_config()
+	var window := config.dusk_warning_s / maxf(1.0, config.day_length_s)
+	return time_of_day <= config.night_start and time_of_day > config.night_start - window
 
 
 func get_time_of_day() -> float:

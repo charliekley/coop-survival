@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Dusk warning toast ~45 s before nightfall, and toasts at nightfall (what to do about predators) and dawn (`TimeService.dusk_warning`, `TimeConfig.dusk_warning_s`).
 - Test: three players in one world (building, pings, deaths and leaving reach everyone).
 - Sounds that existed but never played: menu buttons click, doors slide with a sound, the scanner hums while scanning, and powered machines (consumers and the biomass generator) hum nearby.
 - **Controls** page (main menu and pause menu): every key and what it does, read from the live input map.

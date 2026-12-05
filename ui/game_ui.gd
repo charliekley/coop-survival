@@ -141,6 +141,14 @@ func _on_configured() -> void:
 	if world.survival != null:
 		world.survival.stats_changed.connect(_on_stats_changed)
 		world.survival.anyone_died.connect(_on_anyone_died)
+	if world.time_service != null:
+		world.time_service.dusk_warning.connect(func() -> void:
+			_toasts.push("Dusk: night falls soon. Head for shelter or a Glow Lamp.", ToastHost.Kind.WARN))
+		world.time_service.phase_changed.connect(func(night: bool) -> void:
+			if night:
+				_toasts.push("Night: predators are hunting. Stay in a closed base, a lamp's light, or sleep in a cot.", ToastHost.Kind.WARN)
+			else:
+				_toasts.push("Dawn: the predators retreat.", ToastHost.Kind.INFO))
 		world.survival.respawn_point_set.connect(func(key: String, _id: int) -> void:
 			if _is_local(key):
 				_toasts.push("Respawn point set: you'll wake up at this cot", ToastHost.Kind.GOOD))

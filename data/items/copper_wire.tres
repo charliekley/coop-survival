@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "copper_wire"
+display_name = "Copper Wire"
+description = "Conductive wire."
+category = 1
+color = Color(0.9, 0.55, 0.25, 1)

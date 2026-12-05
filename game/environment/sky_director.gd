@@ -1,0 +1,120 @@
+class_name SkyDirector
+extends Node
+## Drives the sun, two moons, the sky shader, ambient light, fog and glow from the time of day.
+
+const UP_THRESHOLD: float = 0.99
+const MIN_STEP: float = 0.0002
+const FOG_ALBEDO_LIFT: float = 0.6
+const SUNSET_WIDTH: float = 0.25
+const STORM_STEP: float = 0.01
+## How far the fog colour moves toward the dust tint at full storm.
+const STORM_TINT: float = 0.85
+
+var night_amount: float = 0.0
+var sun_vector: Vector3 = Vector3.UP
+var moon_vector: Vector3 = Vector3.DOWN
+
+var _cfg: SkyConfig
+var _sun: DirectionalLight3D
+var _moon: DirectionalLight3D
+var _world_env: WorldEnvironment
+var _sky_mat: ShaderMaterial
+var _last_t: float = -1.0
+var _storm: float = 0.0
+var _storm_color: Color = Color.WHITE
+var _storm_density: float = 0.0
+
+
+func setup(config: SkyConfig, sun: DirectionalLight3D, moon: DirectionalLight3D, world_env: WorldEnvironment) -> void:
+	_cfg = config
+	_sun = sun
+	_moon = moon
+	_world_env = world_env
+	var env := world_env.environment
+	if env != null and env.sky != null:
+		_sky_mat = env.sky.sky_material as ShaderMaterial
+
+
+func set_moon_shadows(enabled: bool) -> void:
+	if _moon != null:
+		_moon.shadow_enabled = enabled
+
+
+func set_shadow_distance(distance: float) -> void:
+	if _sun != null:
+		_sun.directional_shadow_max_distance = distance
+	if _moon != null:
+		_moon.directional_shadow_max_distance = distance
+
+
+## Dust storm overlay (0..1). Re-applies the current time when it changes noticeably.
+func set_storm(amount: float, color: Color, fog_density: float) -> void:
+	if absf(amount - _storm) < STORM_STEP and is_equal_approx(fog_density, _storm_density):
+		return
+	_storm = amount
+	_storm_color = color
+	_storm_density = fog_density
+	if _last_t >= 0.0:
+		apply(_last_t, true)
+
+
+## Applies the look of time `t` (0..1). Cheap early-out when time barely moved.
+func apply(t: float, force: bool = false) -> void:
+	if _cfg == null or _sun == null:
+		return
+	if not force and absf(t - _last_t) < MIN_STEP:
+		return
+	_last_t = t
+	var angle := (t - 0.25) * TAU
+	sun_vector = _orbit(angle, _cfg.sun_tilt_deg, _cfg.sun_azimuth_deg)
+	moon_vector = _orbit(angle + PI + _cfg.moon_phase_offset * TAU, _cfg.moon_tilt_deg, _cfg.moon_azimuth_deg)
+	var moon2 := _orbit(angle * _cfg.moon2_speed + _cfg.moon2_phase_offset * TAU, _cfg.moon2_tilt_deg, _cfg.moon2_azimuth_deg)
+	var elev := sun_vector.y
+	var day := smoothstep(_cfg.twilight_range.x, _cfg.twilight_range.y, elev)
+	night_amount = 1.0 - day
+	var sunset := clampf(1.0 - absf(elev - 0.02) / SUNSET_WIDTH, 0.0, 1.0)
+
+	_aim(_sun, sun_vector)
+	var sun_k := smoothstep(-0.03, 0.18, elev)
+	_sun.light_energy = _cfg.sun_energy * sun_k
+	_sun.visible = sun_k > 0.002
+	if _cfg.sun_color != null:
+		_sun.light_color = _cfg.sun_color.sample(t)
+
+	_aim(_moon, moon_vector)
+	var moon_k := smoothstep(-0.05, 0.25, moon_vector.y) * night_amount
+	_moon.light_energy = _cfg.moon_energy * moon_k
+	_moon.visible = moon_k > 0.002
+	_moon.light_color = _cfg.moon_color
+
+	var env := _world_env.environment
+	if env != null:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = _cfg.ambient_color.sample(t) if _cfg.ambient_color != null else Color(0.5, 0.55, 0.7)
+		env.ambient_light_energy = lerpf(_cfg.ambient_energy_night, _cfg.ambient_energy_day, day)
+		var fog := _cfg.fog_color.sample(t) if _cfg.fog_color != null else Color(0.5, 0.45, 0.7)
+		if _storm > 0.0:
+			fog = fog.lerp(_storm_color * lerpf(0.35, 1.0, day), _storm * STORM_TINT)
+		env.fog_light_color = fog
+		env.fog_density = lerpf(_cfg.fog_density_night, _cfg.fog_density_day, day) + _storm * _storm_density
+		env.volumetric_fog_density = lerpf(_cfg.volumetric_density_night, _cfg.volumetric_density_day, day)
+		env.volumetric_fog_albedo = fog.lerp(Color.WHITE, FOG_ALBEDO_LIFT)
+		env.glow_intensity = lerpf(_cfg.glow_intensity_night, _cfg.glow_intensity_day, day)
+		env.tonemap_exposure = lerpf(_cfg.exposure_night, _cfg.exposure_day, day)
+	if _sky_mat != null:
+		_sky_mat.set_shader_parameter("sun_dir", sun_vector)
+		_sky_mat.set_shader_parameter("moon_dir", moon_vector)
+		_sky_mat.set_shader_parameter("moon2_dir", moon2)
+		_sky_mat.set_shader_parameter("day_amount", day)
+		_sky_mat.set_shader_parameter("twilight_amount", sunset)
+
+
+func _orbit(angle: float, tilt_deg: float, azimuth_deg: float) -> Vector3:
+	var v := Vector3(-cos(angle), sin(angle), 0.0)
+	return v.rotated(Vector3.RIGHT, deg_to_rad(tilt_deg)).rotated(Vector3.UP, deg_to_rad(azimuth_deg)).normalized()
+
+
+func _aim(light: DirectionalLight3D, to_body: Vector3) -> void:
+	var dir := -to_body
+	var up := Vector3.RIGHT if absf(dir.dot(Vector3.UP)) > UP_THRESHOLD else Vector3.UP
+	light.transform = Transform3D(Basis.looking_at(dir, up), light.transform.origin)

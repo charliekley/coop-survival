@@ -1,0 +1,250 @@
+[gd_resource type="Resource" script_class="SoundLibrary" load_steps=47 format=3]
+
+[ext_resource type="Script" path="res://game/environment/audio/sound_library.gd" id="lib"]
+[ext_resource type="Script" path="res://game/environment/audio/sound_def.gd" id="def"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_ground.wav" id="w0"]
+[ext_resource type="AudioStream" path="res://assets/audio/gather_plant.wav" id="w1"]
+[ext_resource type="AudioStream" path="res://assets/audio/gather_rock.wav" id="w2"]
+[ext_resource type="AudioStream" path="res://assets/audio/gather_metal.wav" id="w3"]
+[ext_resource type="AudioStream" path="res://assets/audio/item_pickup.wav" id="w4"]
+[ext_resource type="AudioStream" path="res://assets/audio/craft_done.wav" id="w5"]
+[ext_resource type="AudioStream" path="res://assets/audio/build_place.wav" id="w6"]
+[ext_resource type="AudioStream" path="res://assets/audio/build_remove.wav" id="w7"]
+[ext_resource type="AudioStream" path="res://assets/audio/scan_loop.wav" id="w8"]
+[ext_resource type="AudioStream" path="res://assets/audio/scan_done.wav" id="w9"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui_click.wav" id="w10"]
+[ext_resource type="AudioStream" path="res://assets/audio/creature_grazer.wav" id="w11"]
+[ext_resource type="AudioStream" path="res://assets/audio/creature_predator_growl.wav" id="w12"]
+[ext_resource type="AudioStream" path="res://assets/audio/creature_hit.wav" id="w13"]
+[ext_resource type="AudioStream" path="res://assets/audio/player_hurt.wav" id="w14"]
+[ext_resource type="AudioStream" path="res://assets/audio/low_oxygen_beep.wav" id="w15"]
+[ext_resource type="AudioStream" path="res://assets/audio/machine_hum.wav" id="w16"]
+[ext_resource type="AudioStream" path="res://assets/audio/door.wav" id="w17"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambient_day.wav" id="w18"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambient_night.wav" id="w19"]
+[ext_resource type="AudioStream" path="res://assets/audio/thruster_loop.wav" id="w20"]
+[ext_resource type="AudioStream" path="res://assets/audio/storm_wind.wav" id="w21"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("def")
+id = "footstep_ground"
+stream = ExtResource("w0")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.12
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("def")
+id = "gather_plant"
+stream = ExtResource("w1")
+bus = &"SFX"
+volume_db = -3.0
+pitch_variation = 0.08
+loop = false
+max_distance = 35.0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("def")
+id = "gather_rock"
+stream = ExtResource("w2")
+bus = &"SFX"
+volume_db = -2.0
+pitch_variation = 0.08
+loop = false
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("def")
+id = "gather_metal"
+stream = ExtResource("w3")
+bus = &"SFX"
+volume_db = -4.0
+pitch_variation = 0.06
+loop = false
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("def")
+id = "item_pickup"
+stream = ExtResource("w4")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.03
+loop = false
+max_distance = 20.0
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("def")
+id = "craft_done"
+stream = ExtResource("w5")
+bus = &"SFX"
+volume_db = -5.0
+pitch_variation = 0.0
+loop = false
+max_distance = 30.0
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("def")
+id = "build_place"
+stream = ExtResource("w6")
+bus = &"SFX"
+volume_db = -2.0
+pitch_variation = 0.06
+loop = false
+max_distance = 45.0
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("def")
+id = "build_remove"
+stream = ExtResource("w7")
+bus = &"SFX"
+volume_db = -2.0
+pitch_variation = 0.06
+loop = false
+max_distance = 45.0
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("def")
+id = "scan_loop"
+stream = ExtResource("w8")
+bus = &"SFX"
+volume_db = -10.0
+pitch_variation = 0.0
+loop = true
+max_distance = 25.0
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("def")
+id = "scan_done"
+stream = ExtResource("w9")
+bus = &"SFX"
+volume_db = -5.0
+pitch_variation = 0.0
+loop = false
+max_distance = 30.0
+
+[sub_resource type="Resource" id="s10"]
+script = ExtResource("def")
+id = "ui_click"
+stream = ExtResource("w10")
+bus = &"SFX"
+volume_db = -8.0
+pitch_variation = 0.03
+loop = false
+max_distance = 20.0
+
+[sub_resource type="Resource" id="s11"]
+script = ExtResource("def")
+id = "creature_grazer"
+stream = ExtResource("w11")
+bus = &"SFX"
+volume_db = -3.0
+pitch_variation = 0.15
+loop = false
+max_distance = 60.0
+
+[sub_resource type="Resource" id="s12"]
+script = ExtResource("def")
+id = "creature_predator_growl"
+stream = ExtResource("w12")
+bus = &"SFX"
+volume_db = 0.0
+pitch_variation = 0.1
+loop = false
+max_distance = 80.0
+
+[sub_resource type="Resource" id="s13"]
+script = ExtResource("def")
+id = "creature_hit"
+stream = ExtResource("w13")
+bus = &"SFX"
+volume_db = -2.0
+pitch_variation = 0.1
+loop = false
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s14"]
+script = ExtResource("def")
+id = "player_hurt"
+stream = ExtResource("w14")
+bus = &"SFX"
+volume_db = -2.0
+pitch_variation = 0.06
+loop = false
+max_distance = 30.0
+
+[sub_resource type="Resource" id="s15"]
+script = ExtResource("def")
+id = "low_oxygen_beep"
+stream = ExtResource("w15")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.0
+loop = false
+max_distance = 20.0
+
+[sub_resource type="Resource" id="s16"]
+script = ExtResource("def")
+id = "machine_hum"
+stream = ExtResource("w16")
+bus = &"SFX"
+volume_db = -12.0
+pitch_variation = 0.0
+loop = true
+max_distance = 30.0
+
+[sub_resource type="Resource" id="s17"]
+script = ExtResource("def")
+id = "door"
+stream = ExtResource("w17")
+bus = &"SFX"
+volume_db = -3.0
+pitch_variation = 0.05
+loop = false
+max_distance = 35.0
+
+[sub_resource type="Resource" id="s18"]
+script = ExtResource("def")
+id = "ambient_day"
+stream = ExtResource("w18")
+bus = &"Ambient"
+volume_db = -6.0
+pitch_variation = 0.0
+loop = true
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s19"]
+script = ExtResource("def")
+id = "ambient_night"
+stream = ExtResource("w19")
+bus = &"Ambient"
+volume_db = -6.0
+pitch_variation = 0.0
+loop = true
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s20"]
+script = ExtResource("def")
+id = "thruster_loop"
+stream = ExtResource("w20")
+bus = &"SFX"
+volume_db = -8.0
+pitch_variation = 0.0
+loop = true
+max_distance = 35.0
+
+[sub_resource type="Resource" id="s21"]
+script = ExtResource("def")
+id = "storm_wind"
+stream = ExtResource("w21")
+bus = &"Ambient"
+volume_db = -4.0
+pitch_variation = 0.0
+loop = true
+max_distance = 40.0
+
+[resource]
+script = ExtResource("lib")
+sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21")])

@@ -1,0 +1,438 @@
+extends NetTest
+## UI smoke tests: menu, HUD bound to a solo session, every screen opens/closes with the input
+## lock toggling, hotbar reacts to inventory changes, icon generator, settings.
+
+const MAIN_MENU := preload("res://ui/main_menu.tscn")
+const GAME_UI := preload("res://ui/game_ui.tscn")
+const ALL_SCREENS: Array[String] = ["inventory", "crafting", "build_menu", "research", "log", "container", "machine", "pause", "map"]
+
+
+func _make_ui() -> Array:
+	var host := await start_host({}, "local:host", true)
+	var ui := GAME_UI.instantiate() as GameUI
+	get_tree().root.add_child(ui)
+	ui.bind_session(host)
+	await wait_physics_frames(3)
+	return [host, ui]
+
+
+func after_each() -> void:
+	for n: Node in get_tree().root.get_children():
+		if n is GameUI or n is MainMenu:
+			n.queue_free()
+	await super.after_each()
+
+
+func test_main_menu_builds_and_shows_message() -> void:
+	var menu := MAIN_MENU.instantiate() as MainMenu
+	get_tree().root.add_child(menu)
+	await wait_physics_frames(2)
+	assert_eq(menu.get_page(), MainMenu.Page.MAIN)
+	menu.show_message("Could not join: nope")
+	assert_eq(menu.get_message_text(), "Could not join: nope")
+	assert_ne(menu.get_steam_status_text(), "")
+	menu.show_page(MainMenu.Page.CONTROLS)
+	assert_true(menu.is_page_visible(), "Controls page from the main menu")
+	assert_gt(menu.find_children("*", "ControlsList", true, false).size(), 0)
+	menu.queue_free()
+
+
+func test_world_select_lists_and_creates() -> void:
+	var panel := WorldSelectPanel.new()
+	panel.save_root = save_root
+	get_tree().root.add_child(panel)
+	await wait_physics_frames(1)
+	var chosen: Array[Dictionary] = []
+	panel.world_chosen.connect(func(o: Dictionary) -> void: chosen.append(o))
+	panel._name_edit.text = "alpha"
+	panel._seed_edit.text = "42"
+	panel._on_create()
+	assert_eq(chosen.size(), 1)
+	assert_eq(chosen[0]["world_name"], "alpha")
+	assert_eq(chosen[0]["seed"], 42)
+	assert_true(chosen[0]["new"])
+	assert_eq(chosen[0]["difficulty"], "normal", "Normal by default")
+	panel.set_difficulty("relaxed")
+	panel._name_edit.text = "beta"
+	panel._on_create()
+	assert_eq(chosen[1]["difficulty"], "relaxed")
+	panel.queue_free()
+
+
+func test_screens_open_close_toggle_input_lock() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var player := host.world.get_local_player()
+	assert_not_null(player, "local player exists")
+	for id: String in ALL_SCREENS:
+		ui.open_screen(id, {"entity_id": 0, "inventory_id": "nope", "station": "hand", "log_id": ""})
+		await wait_physics_frames(1)
+		assert_not_null(ui.get_screen(id), id)
+		assert_eq(ui.get_current_screen(), ui.get_screen(id), "%s open" % id)
+		assert_true(player.input_locked, "%s locks input" % id)
+		ui.close_screen()
+		assert_false(player.input_locked, "%s unlocks input" % id)
+		assert_null(ui.get_current_screen())
+
+
+func test_screens_are_mutually_exclusive() -> void:
+	var r := await _make_ui()
+	var ui: GameUI = r[1]
+	ui.open_screen("inventory")
+	ui.open_screen("research")
+	assert_false(ui.get_screen("inventory").visible)
+	assert_true(ui.get_screen("research").visible)
+	ui.toggle_screen("research")
+	assert_false(ui.is_screen_open())
+
+
+func test_ui_requested_opens_screens_and_toasts() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	host.world.request_ui("build_menu")
+	assert_eq(ui.get_current_screen().screen_id, "build_menu")
+	host.world.request_ui("message", {"text": "hello there"})
+	assert_true("hello there" in ui.get_toasts().get_texts())
+	host.world.request_ui("crafting", {"station": "fabricator", "entity_id": 5})
+	assert_eq(ui.get_current_screen().screen_id, "crafting")
+
+
+func test_build_menu_cards_explain_pieces() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	host.world.inventory.get_player_inventory(host.local_player_key()).clear()
+	host.world.request_ui("build_menu")
+	var tips: Array[String] = []
+	for n: Node in ui.get_current_screen().find_children("*", "PanelContainer", true, false):
+		tips.append((n as Control).tooltip_text)
+	assert_true(Content.get_build_piece("battery").description in tips, "hovering a card shows what it does")
+	var accent := 0
+	for n: Node in ui.get_current_screen().find_children("BuildButton", "Button", true, false):
+		if (n as Button).theme_type_variation == &"AccentButton":
+			accent += 1
+	assert_eq(accent, 0, "with an empty backpack nothing looks ready to build")
+
+
+func test_machine_panel_says_what_the_machine_does() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := host.local_player_key()
+	var pos := host.world.environment.get_spawn_point() + Vector3(6, 0, 6)
+	var id := host.world.building.server_place("battery", Transform3D(Basis(), pos), key)
+	assert_gt(id, 0)
+	host.world.request_ui("machine", {"entity_id": id})
+	var texts: Array[String] = []
+	for n: Node in ui.get_current_screen().find_children("*", "Label", true, false):
+		texts.append((n as Label).text)
+	assert_true(Content.get_build_piece("battery").description in texts)
+	assert_false(_visible_label(ui, "Input"), "a battery has no input buffer to show")
+	assert_false(_visible_label(ui, "Output"))
+
+
+func _visible_label(ui: GameUI, text: String) -> bool:
+	for n: Node in ui.get_current_screen().find_children("*", "Label", true, false):
+		if (n as Label).text == text and (n as Label).is_visible_in_tree():
+			return true
+	return false
+
+
+func test_teammate_death_toast() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	host.world.survival.anyone_died.emit("local:someone_else", "suffocation")
+	var found := false
+	for t: String in ui.get_toasts().get_texts():
+		found = found or ("died (out of oxygen)" in t and "backpack" in t)
+	assert_true(found, "teammate death is announced with the reason")
+	var before := ui.get_toasts().get_texts().size()
+	host.world.survival.anyone_died.emit(host.local_player_key(), "suffocation")
+	assert_eq(ui.get_toasts().get_texts().size(), before, "your own death uses the death screen, not a toast")
+
+
+func test_hotbar_shows_item_after_give() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := host.local_player_key()
+	var item_id: String = Content.items.keys()[0]
+	var left := host.world.inventory.server_give(key, item_id, 3)
+	assert_eq(left, 0)
+	await wait_physics_frames(2)
+	var found := false
+	for v: InventorySlotView in ui.get_hud().get_hotbar().get_views():
+		if v.current_stack().get("id", "") == item_id:
+			found = true
+	assert_true(found, "hotbar shows the given item")
+
+
+func test_inventory_grid_has_32_slots() -> void:
+	var r := await _make_ui()
+	var ui: GameUI = r[1]
+	ui.open_screen("inventory")
+	var screen := ui.get_screen("inventory") as InventoryScreen
+	assert_eq(screen._grid.get_slot_views().size(), InventoryService.PLAYER_SLOTS)
+	assert_eq(screen._equip_grid.get_slot_views().size(), InventoryService.EQUIP_SLOTS.size())
+
+
+func test_pause_screen_and_toast_on_missing_services() -> void:
+	var r := await _make_ui()
+	var ui: GameUI = r[1]
+	ui.open_screen("pause")
+	assert_true(ui.get_screen("pause").visible)
+	ui.get_screen("pause")._on_save()
+	assert_true("World saved" in ui.get_toasts().get_texts())
+
+
+func test_stats_hud_and_death_overlay() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := host.local_player_key()
+	var stats := {"health": 50.0, "max_health": 100.0, "oxygen": 10.0, "max_oxygen": 100.0, "hunger": 80.0, "thirst": 80.0, "dead": false}
+	host.world.survival.stats_changed.emit(key, stats)
+	assert_almost_eq(ui.get_hud().get_stat_bar("health").get_fraction(), 0.5, 0.001)
+	assert_true(ui.get_hud().get_stat_bar("oxygen").is_warning(), "oxygen below 25% warns")
+	host.world.survival.stats_changed.emit(key, stats.merged({"health": 20.0}, true))
+	assert_gt(ui.get_hud().get_vignette_alpha(), 0.0, "damage vignette")
+	host.world.survival.stats_changed.emit(key, stats.merged({"dead": true, "cause": "suffocation"}, true))
+	assert_true(ui._death.visible)
+	assert_string_contains(ui._death.get_cause_text(), "oxygen", "says what killed you")
+	assert_string_contains(ui._death.get_cause_text(), "Tip:")
+	assert_eq(ui._death.get_respawn_text(), DeathOverlay.RESPAWN_POD, "no cot set: the pod")
+	assert_true(host.world.get_local_player().input_locked)
+	host.world.survival.stats_changed.emit(key, stats)
+	assert_false(ui._death.visible)
+	assert_false(host.world.get_local_player().input_locked)
+
+
+func test_icon_generator() -> void:
+	ItemIcons.clear_cache()
+	var item_id: String = Content.items.keys()[0]
+	var tex := ItemIcons.get_icon(item_id)
+	assert_not_null(tex)
+	assert_eq(tex.get_width(), ItemIcons.ICON_SIZE)
+	assert_same(ItemIcons.get_icon(item_id), tex, "cached")
+	assert_not_null(ItemIcons.get_icon("totally_unknown_item"))
+	assert_eq(ItemIcons.initials_of("Copper Ingot"), "CI")
+	assert_eq(ItemIcons.initials_of("stone"), "St")
+	var img := ItemIcons.make_icon(Color.RED).get_image()
+	assert_eq(img.get_pixel(0, 0).a, 0.0, "corner transparent")
+	assert_gt(img.get_pixel(32, 32).a, 0.99, "centre opaque")
+
+
+func test_inventory_actions_find_target_slot() -> void:
+	var inv := Inventory.new("t", 4)
+	inv.set_slot(0, "stone", 3)
+	assert_eq(InventoryActions.find_target_slot(inv, "stone", Vector2i(0, 4), false, -1), 0, "stack onto same item")
+	assert_eq(InventoryActions.find_target_slot(inv, "resin", Vector2i(0, 4), false, -1), 1, "first empty")
+	assert_eq(InventoryActions.find_target_slot(inv, "resin", Vector2i(0, 1), false, -1), -1, "range full")
+
+
+func test_settings_panel_writes_settings() -> void:
+	var panel := SettingsPanel.new()
+	get_tree().root.add_child(panel)
+	await wait_physics_frames(1)
+	var old: Variant = Settings.get_value("fov")
+	panel.get_slider("fov").value = 95.0
+	assert_eq(float(Settings.get_value("fov")), 95.0)
+	Settings.set_value("fov", old)
+	panel.queue_free()
+
+
+func test_stamina_bar_shows_only_while_draining() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var p := host.world.get_local_player()
+	p.stamina = p.stamina_max
+	await wait_process_frames(2)
+	assert_false(ui.get_hud().get_stamina_bar().visible, "hidden when full")
+	p.set_physics_process(false)  # keep regen from refilling it during the check
+	p.stamina = p.stamina_max * 0.4
+	await wait_process_frames(2)
+	assert_true(ui.get_hud().get_stamina_bar().visible, "shown while not full")
+	assert_almost_eq(ui.get_hud().get_stamina_bar().get_fraction(), 0.4, 0.01)
+
+
+func test_compass_bearings() -> void:
+	# Facing north (-Z, yaw 0): a target to the east (+X) is 90 degrees to the right (negative).
+	assert_almost_eq(Compass.relative_bearing(0.0, Vector3.ZERO, Vector3(10, 0, 0)), -PI * 0.5, 0.001)
+	assert_almost_eq(Compass.relative_bearing(0.0, Vector3.ZERO, Vector3(0, 0, -10)), 0.0, 0.001)
+	# Turned left 90 degrees (facing west): the west target is straight ahead.
+	assert_almost_eq(Compass.relative_bearing(PI * 0.5, Vector3.ZERO, Vector3(-10, 0, 0)), 0.0, 0.001)
+	assert_almost_eq(Compass.bearing_to_x(0.0, 500.0), 250.0, 0.001)
+	assert_lt(Compass.bearing_to_x(0.5, 500.0), 250.0, "left of centre for targets on the left")
+	assert_true(is_nan(Compass.bearing_to_x(PI, 500.0)), "behind you is off the strip")
+	var r := await _make_ui()
+	var ui: GameUI = r[1]
+	assert_not_null(ui.get_hud().get_compass().player, "compass follows the local player")
+
+
+func test_objectives_data_is_valid() -> void:
+	var list := ObjectiveList.load_default()
+	assert_gt(list.objectives.size(), 5)
+	for o: ObjectiveDef in list.objectives:
+		assert_ne(o.text, "", "objective has text")
+		match o.kind:
+			"item":
+				assert_true(Content.has_item(o.target), "item %s" % o.target)
+			"blueprint":
+				assert_not_null(Content.get_blueprint(o.target), "blueprint %s" % o.target)
+			"piece":
+				assert_not_null(Content.get_build_piece(o.target), "piece %s" % o.target)
+			"log":
+				assert_true(Content.has_log(o.target), "log %s" % o.target)
+			_:
+				fail_test("unknown objective kind %s" % o.kind)
+		if o.poi != "":
+			assert_true(o.poi in ["crash_site", "pod", "grove", "ore_field", "cave", "artifact", "aft_section"], "poi %s exists" % o.poi)
+
+
+func test_objective_panel_follows_progress() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := "local:host"
+	var panel := ui.get_hud().get_objective_panel()
+	var list := panel.list
+	assert_eq(panel.refresh(host.world, key), 0, "fresh player starts at the first objective")
+	assert_eq(panel.get_text(), list.objectives[0].text)
+	host.world.inventory.server_give(key, "pickaxe", 1)
+	assert_eq(panel.refresh(host.world, key), 1, "pickaxe done")
+	# Skipping ahead counts everything before as done.
+	host.world.unlocks.server_unlock(key, "bp_power")
+	var power_idx := -1
+	for i in list.objectives.size():
+		if list.objectives[i].target == "bp_power":
+			power_idx = i
+	assert_eq(panel.refresh(host.world, key), power_idx + 1)
+	assert_true(panel.visible)
+
+
+func test_map_bakes_and_projects_north_up() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	ui.open_screen("map")
+	await wait_process_frames(2)
+	var screen := ui.get_screen("map") as MapScreen
+	var map := screen.get_map()
+	assert_true(map.is_baked(), "terrain baked on open")
+	var s := map.size
+	var half := map.max_span() * 0.5
+	assert_eq(map.world_to_map(Vector3.ZERO), s * 0.5, "origin in the middle")
+	assert_eq(map.world_to_map(Vector3(0, 0, -half)), Vector2(s.x * 0.5, 0), "north (-Z) at the top")
+	assert_eq(map.world_to_map(Vector3(half, 0, 0)), Vector2(s.x, s.y * 0.5), "east at the right")
+	var target := Vector3(60, 0, -40)
+	var at := map.world_to_map(target)
+	map.zoom(0.5, at)
+	assert_almost_eq(map.view_span, map.max_span() * 0.5, 0.01, "zoomed in")
+	assert_true(map.world_to_map(target).is_equal_approx(at), "point under cursor stays put")
+
+
+func test_compass_points_at_the_current_objective() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := "local:host"
+	var hud := ui.get_hud()
+	host.world.unlocks.server_unlock(key, "bp_automation")
+	hud._poll()
+	var obj := hud.get_objective_panel().get_current()
+	assert_eq(obj.target, "auto_extractor")
+	assert_eq(hud.get_compass().objective_poi, "ore_field")
+	assert_eq(hud.get_compass().objective_label, "Ore field")
+	assert_true(host.world.environment.get_poi_names().has("ore_field"))
+	ui.open_screen("map")
+	await wait_process_frames(2)
+	assert_eq((ui.get_screen("map") as MapScreen).get_map().objective_poi, "ore_field", "map rings it too")
+
+
+func test_bulk_craft_counts_what_you_can_afford() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var key := "local:host"
+	var inv := host.world.inventory.get_player_inventory(key)
+	inv.clear()
+	host.world.inventory.server_give(key, "plant_fiber", 7)
+	var panel := CraftingPanel.new()
+	add_child_autofree(panel)
+	panel.setup(host.world, "hand", 0)
+	var need := int(Content.get_recipe("rope").inputs["plant_fiber"])
+	assert_eq(panel.affordable_count("rope", CraftingPanel.BULK_COUNT), 7 / need)
+	assert_eq(panel.affordable_count("rope", 1), 1, "single click is always 1")
+	inv.clear()
+	assert_eq(panel.affordable_count("rope", CraftingPanel.BULK_COUNT), 1, "nothing affordable: 1, so the failure is reported")
+
+
+func test_station_panel_counts_nearby_crates() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var key := host.local_player_key()
+	host.world.inventory.get_player_inventory(key).clear()
+	var panel := CraftingPanel.new()
+	add_child_autofree(panel)
+	panel.setup(host.world, "fabricator", 0)
+	host.world.crafting.station_stock = {"entity_id": 77, "counts": {"metal_plate": 4}, "crates": 2}
+	panel.set_station("fabricator", 77)
+	assert_eq(panel.have_count("metal_plate"), 4, "crate stock counts as available")
+	assert_string_contains(panel._title.text, "2 nearby crates")
+	panel.set_station("hand", 0)
+	assert_eq(panel.have_count("metal_plate"), 0, "hand crafting uses only the backpack")
+
+
+func test_build_menu_sections_are_ordered() -> void:
+	var cats: Array = ["machine", "zzz", "power", "structure", "utility"]
+	cats.sort_custom(BuildMenuScreen.category_before)
+	assert_eq(cats, ["structure", "utility", "power", "machine", "zzz"])
+	for id: String in Content.build_pieces:
+		var c := (Content.build_pieces[id] as BuildPieceDef).build_category
+		assert_true(BuildMenuScreen.CATEGORY_ORDER.has(c), "%s has a known build category (%s)" % [id, c])
+
+
+func test_pause_controls_page_lists_real_bindings() -> void:
+	var r := await _make_ui()
+	var ui: GameUI = r[1]
+	ui.open_screen("pause")
+	var pause := ui.get_screen("pause") as PauseScreen
+	pause.show_page("controls")
+	assert_eq(pause.get_page(), "controls")
+	assert_eq(ControlsList.keys_for("ping"), "T")
+	assert_eq(ControlsList.keys_for("map"), "M")
+	assert_eq(ControlsList.keys_for("no_such_action"), "")
+	var texts: Array[String] = []
+	for n: Node in pause.find_children("*", "Label", true, false):
+		texts.append((n as Label).text)
+	assert_true("Ping where you're looking (co-op)" in texts)
+	assert_eq(ControlsList.row_keys("move_forward,move_left,move_back,move_right"), "W A S D")
+	for e: Array in ControlsList.ENTRIES:
+		for a: String in str(e[0]).split(","):
+			assert_true(InputMap.has_action(a), "controls list action %s exists" % a)
+	pause.show_page("main")
+	assert_eq(pause.get_page(), "main")
+
+
+func test_dusk_and_night_toasts() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	host.world.time_service.dusk_warning.emit()
+	host.world.time_service.phase_changed.emit(true)
+	var texts := " | ".join(ui.get_toasts().get_texts())
+	assert_string_contains(texts, "Dusk")
+	assert_string_contains(texts, "predators are hunting")
+
+
+func test_relaxed_world_shows_on_the_clock() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	await wait_process_frames(30)
+	assert_false("Relaxed" in ui.get_hud().get_clock_text())
+	host.world.info["difficulty"] = "relaxed"
+	assert_true(await eventually(func() -> bool: return "Relaxed" in ui.get_hud().get_clock_text(), 3.0))

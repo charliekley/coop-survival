@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_captain_final"
+display_name = "Captain's Log: Final Entry"
+author = "Capt. Ines Okafor"
+timestamp = "Day 0, 02:47 ship time"
+body = "Navigation says we are three light-years off the lane. That's not possible.\n\nSomething grabbed us out of the jump, like a hand closing around the hull. Engines at full reverse and we are still falling toward the planet.\n\nIf anyone finds this: we did not choose to come here."
+arc = "crash"
+order = 1
+spawn_poi = "crash_site"
+spawn_offset = Vector3(4, 0, -6)

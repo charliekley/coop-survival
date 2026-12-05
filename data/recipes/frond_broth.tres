@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "frond_broth"
+display_name = "Frond Broth"
+inputs = {"filtered_water": 1, "plant_fiber": 2}
+outputs = {"frond_broth": 1}
+station = "cooker"
+craft_time = 4.0
+requires_blueprint = ""

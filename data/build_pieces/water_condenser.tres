@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "water_condenser"
+display_name = "Water Condenser"
+description = "Pulls water from the air while powered."
+cost = {"iron_ingot": 3, "circuit_board": 1, "metal_plate": 2}
+snap = 3
+requires_blueprint = "bp_life_support"
+machine_id = "water_condenser"
+build_category = "machine"
+max_health = 200.0
+scene_path = "res://assets/models/power/water_condenser.tscn"

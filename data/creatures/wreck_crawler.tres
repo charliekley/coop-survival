@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/creature_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wreck_crawler"
+display_name = "Wreck Crawler"
+description = "A squat scavenger nesting in the aft section's warm engines. Attacks anyone near its nest, day or night, but won't follow you far."
+behaviour = "guardian"
+max_health = 45.0
+move_speed = 3.0
+run_speed = 6.0
+damage = 8.0
+attack_interval = 1.4
+aggro_range = 14.0
+drops = {"scrap_metal": 3, "copper_wire": 1}
+spawn = {"time": "any", "max_alive": 2, "min_dist_from_players": 25.0}
+params = {"hover": 0.4, "body_radius": 0.6, "poi": "aft_section", "poi_bias": 1.0, "poi_radius": 14.0, "leash": 24.0, "stalk_distance": 6.0, "stalk_margin": 1.5, "stalk_time": 1.2, "restalk_time": 0.8, "charge_timeout": 5.0, "bite_range": 1.8, "backoff_time": 1.2, "retreat_health_frac": 0.15, "retreat_time": 6.0, "spawn_max_dist": 60.0, "players_per_extra": 0, "spawn_batch": 1, "persist": 0, "max_slope": 0.8, "ray_height": 0.6, "ray_dist": 2.0, "lookahead": 1.2, "decision_interval": 0.1, "knockback": 0.5, "death_time": 1.2, "turn_rate": 7.0, "arrive_dist": 1.0, "prowl_radius": 8.0, "prowl_min": 1.5, "prowl_max": 4.0, "wander_max": 5.0, "avoid_shelter": 1, "bite_height_tolerance": 2.5}

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "biomass_generator"
+display_name = "Biomass Generator"
+description = "Burns plant fiber or resin for power."
+cost = {"metal_plate": 2, "stone": 4}
+snap = 3
+requires_blueprint = "bp_power"
+machine_id = "biomass_generator"
+build_category = "power"
+max_health = 200.0
+scene_path = "res://assets/models/power/biomass_generator.tscn"

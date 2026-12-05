@@ -98,7 +98,7 @@ Automated evidence: 275 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Feel: stamina bar, procedural held tools with swing, astronaut avatars with suit colours
 - [x] Navigation: HUD compass (pod, beacons, teammates, backpacks, distress signal), world map (M), beacons
 - [x] Night: glow lamps keep predators out; sleeping cots skip the night when everyone sleeps
-- [x] Onboarding: guided objective card (17 steps, derived from state) with gold compass/map waypoints
+- [x] Onboarding: guided objective card (18 steps, derived from state) with gold compass/map waypoints
 - [x] Content: aft section wreck (2nd POI) with logs, wreck crawlers, life support (condenser, hydro bed,
       field cooker + well-fed buff), mining drill, thruster pack
 - [x] Audio: creature growl/hit/chirp, thruster loop; distinct default names for two local instances

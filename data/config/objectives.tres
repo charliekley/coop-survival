@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ObjectiveList" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="ObjectiveList" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://game/story/objective_list.gd" id="1"]
 [ext_resource type="Script" path="res://game/story/objective_def.gd" id="2"]
@@ -54,6 +54,12 @@ script = ExtResource("2")
 kind = "piece"
 target = "roof"
 text = "Build a shelter: foundation, walls, a door wall and a roof. Sealed rooms have air"
+
+[sub_resource type="Resource" id="o7b"]
+script = ExtResource("2")
+kind = "piece"
+target = "sleeping_cot"
+text = "Build a Sleeping Cot in your base and press E on it: you respawn there, and sleeping skips the night"
 
 [sub_resource type="Resource" id="o8"]
 script = ExtResource("2")
@@ -121,4 +127,4 @@ text = "Build a Signal Array and keep it powered (60 W) until it transmits"
 
 [resource]
 script = ExtResource("1")
-objectives = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13"), SubResource("o14"), SubResource("o15"), SubResource("o16")])
+objectives = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o7b"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13"), SubResource("o14"), SubResource("o15"), SubResource("o16")])

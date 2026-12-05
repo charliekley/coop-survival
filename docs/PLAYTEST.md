@@ -33,7 +33,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] Compass at the top shows N/E/S/W, the Pod and your friend (with distance); a placed Beacon shows a light beam and appears on both compasses
 - [ ] Your friend looks like an astronaut in their own suit colour; legs/arms swing when they walk; their held tool is visible
 
-- [ ] Top-left "NEXT 1/15" objective card updates as you progress (pickaxe → builder → tether → fabricator scan → …); both players see their own progress
+- [ ] Top-left "NEXT 1/18" objective card updates as you progress (pickaxe → builder → tether → fabricator scan → …); both players see their own progress
 
 - [ ] Press M: map shows POIs, paths, both players (arrows in suit colours) and your base; wheel zooms, drag pans
 

@@ -8,6 +8,7 @@ Host = **H**, friend = **F**. Use the CI build or both run the same commit from 
 ## 0. Setup
 - [ ] Both have Steam running and logged in; both have `steam_appid.txt` (480) next to the exe/project
 - [ ] Main menu shows "Steam: connected" on both (needs two different Steam accounts)
+- [ ] Esc → Controls lists every key; check it matches what the keys really do
 - [ ] Graphics preset set (Settings → Graphics); FPS acceptable on both PCs (F3 shows debug)
 
 Shortcut for checking late-game content: the host can launch with `--cheats` (F6 kit + all blueprints,

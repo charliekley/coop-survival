@@ -379,3 +379,25 @@ func test_build_menu_sections_are_ordered() -> void:
 	for id: String in Content.build_pieces:
 		var c := (Content.build_pieces[id] as BuildPieceDef).build_category
 		assert_true(BuildMenuScreen.CATEGORY_ORDER.has(c), "%s has a known build category (%s)" % [id, c])
+
+
+func test_pause_controls_page_lists_real_bindings() -> void:
+	var r := await _make_ui()
+	var ui: GameUI = r[1]
+	ui.open_screen("pause")
+	var pause := ui.get_screen("pause") as PauseScreen
+	pause.show_page("controls")
+	assert_eq(pause.get_page(), "controls")
+	assert_eq(ControlsList.keys_for("ping"), "T")
+	assert_eq(ControlsList.keys_for("map"), "M")
+	assert_eq(ControlsList.keys_for("no_such_action"), "")
+	var texts: Array[String] = []
+	for n: Node in pause.find_children("*", "Label", true, false):
+		texts.append((n as Label).text)
+	assert_true("Ping where you're looking (co-op)" in texts)
+	assert_eq(ControlsList.row_keys("move_forward,move_left,move_back,move_right"), "W A S D")
+	for e: Array in ControlsList.ENTRIES:
+		for a: String in str(e[0]).split(","):
+			assert_true(InputMap.has_action(a), "controls list action %s exists" % a)
+	pause.show_page("main")
+	assert_eq(pause.get_page(), "main")

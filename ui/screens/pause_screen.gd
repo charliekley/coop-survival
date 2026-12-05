@@ -1,12 +1,14 @@
 class_name PauseScreen
 extends UiScreen
-## Pause menu (Esc). The game keeps running (multiplayer). Resume, settings, invite friends,
+## Pause menu (Esc). The game keeps running (multiplayer). Resume, settings, controls, invite friends,
 ## join info with Copy, save now (host), quit to menu, quit game.
 
 const SETTINGS_MIN_WIDTH := 560.0
+const CONTROLS_HEIGHT := 440.0
 
 var _main_box: VBoxContainer
 var _settings: SettingsPanel
+var _controls: ScrollContainer
 var _invite: Button
 var _join_row: HBoxContainer
 var _join_label: Label
@@ -29,6 +31,10 @@ func _build_body(body: VBoxContainer) -> void:
 	var settings_btn := UiStyle.button("Settings")
 	settings_btn.pressed.connect(func() -> void: _show_settings(true))
 	_main_box.add_child(settings_btn)
+	var controls_btn := UiStyle.button("Controls")
+	controls_btn.name = "ControlsButton"
+	controls_btn.pressed.connect(func() -> void: show_page("controls"))
+	_main_box.add_child(controls_btn)
 	_invite = UiStyle.button("Invite friends")
 	_invite.pressed.connect(_on_invite)
 	_main_box.add_child(_invite)
@@ -54,19 +60,36 @@ func _build_body(body: VBoxContainer) -> void:
 	_settings.custom_minimum_size.x = SETTINGS_MIN_WIDTH
 	_settings.visible = false
 	body.add_child(_settings)
+	_controls = make_scroll(CONTROLS_HEIGHT)
+	_controls.name = "Controls"
+	_controls.visible = false
+	_controls.add_child(ControlsList.new())
+	body.add_child(_controls)
 	var back := UiStyle.button("Back")
 	back.name = "BackButton"
 	back.visible = false
-	back.pressed.connect(func() -> void: _show_settings(false))
+	back.pressed.connect(func() -> void: show_page("main"))
 	body.add_child(back)
 
 
 func _show_settings(on: bool) -> void:
-	_main_box.visible = not on
-	_settings.visible = on
-	_body.get_node("BackButton").visible = on
-	if on:
+	show_page("settings" if on else "main")
+
+
+## "main", "settings" or "controls".
+func show_page(page: String) -> void:
+	_main_box.visible = page == "main"
+	_settings.visible = page == "settings"
+	_controls.visible = page == "controls"
+	_body.get_node("BackButton").visible = page != "main"
+	if page == "settings":
 		_settings.reload()
+
+
+func get_page() -> String:
+	if _settings.visible:
+		return "settings"
+	return "controls" if _controls.visible else "main"
 
 
 func _join_info() -> String:

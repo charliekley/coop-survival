@@ -13,6 +13,7 @@ const LABEL_WIDTH := 200.0
 var _preset: OptionButton
 var _fullscreen: CheckButton
 var _camera_motion: CheckButton
+var _invert_y: CheckButton
 var _name_edit: LineEdit
 var _sliders: Dictionary = {}  # key -> HSlider
 
@@ -30,6 +31,9 @@ func _ready() -> void:
 	_fullscreen.toggled.connect(func(on: bool) -> void: Settings.set_value("fullscreen", on))
 	add_child(_row("Fullscreen", _fullscreen))
 	_add_slider("mouse_sensitivity", "Mouse sensitivity", SENSITIVITY_RANGE)
+	_invert_y = CheckButton.new()
+	_invert_y.toggled.connect(func(on: bool) -> void: Settings.set_value("invert_y", on))
+	add_child(_row("Invert mouse Y", _invert_y))
 	_add_slider("fov", "Field of view", FOV_RANGE, 1.0)
 	_camera_motion = CheckButton.new()
 	_camera_motion.tooltip_text = "Head bob, sprint zoom and landing dip. Turn off if movement makes you queasy."
@@ -54,9 +58,14 @@ func reload() -> void:
 	_preset.select(maxi(idx, 0))
 	_fullscreen.set_pressed_no_signal(bool(Settings.get_value("fullscreen", false)))
 	_camera_motion.set_pressed_no_signal(bool(Settings.get_value("camera_motion", true)))
+	_invert_y.set_pressed_no_signal(bool(Settings.get_value("invert_y", false)))
 	for key: String in _sliders:
 		(_sliders[key] as HSlider).set_value_no_signal(float(Settings.get_value(key, 1.0)))
 	_name_edit.text = str(Settings.get_value("player_name", ""))
+
+
+func get_invert_y_toggle() -> CheckButton:
+	return _invert_y
 
 
 func get_camera_motion_toggle() -> CheckButton:

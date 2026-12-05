@@ -8,6 +8,7 @@ signal changed(key: String, value: Variant)
 const DEFAULTS: Dictionary = {
 	"player_name": "",
 	"mouse_sensitivity": 1.0,
+	"invert_y": false,
 	"fov": 80.0,
 	"camera_motion": true,  # head bob, sprint FOV kick, landing dip
 	"graphics_preset": "medium",  # "low" | "medium" | "high"

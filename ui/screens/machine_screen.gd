@@ -7,6 +7,8 @@ const GRID_COLUMNS := 4
 const PLAYER_COLUMNS := 8
 const REFRESH_INTERVAL := 0.25
 
+## Width of the "what this machine does" line (wraps).
+const DESC_WIDTH := 520.0
 var actions: InventoryActions
 
 var _entity_id: int = 0
@@ -14,6 +16,7 @@ var _node: Node
 var _in_id: String = ""
 var _out_id: String = ""
 var _status: Label
+var _desc: Label
 var _power: Label
 var _net: Label
 var _progress: ProgressBar
@@ -33,6 +36,10 @@ func _init() -> void:
 
 func _build_body(body: VBoxContainer) -> void:
 	actions = InventoryActions.new(world)
+	_desc = UiStyle.label("", UiStyle.VARIATION_DIM)
+	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desc.custom_minimum_size.x = DESC_WIDTH
+	body.add_child(_desc)
 	_status = UiStyle.label("")
 	body.add_child(_status)
 	_power = UiStyle.label("")
@@ -71,6 +78,9 @@ func _on_open(p_data: Dictionary) -> void:
 	_node = world.building.get_piece_node(_entity_id) if world != null and world.building != null else null
 	_in_id = ""
 	_out_id = ""
+	var piece := Content.get_build_piece(str(_node.get_meta("piece_id", ""))) if _node != null else null
+	_desc.text = piece.description if piece != null else ""
+	_desc.visible = _desc.text != ""
 	if _node != null:
 		if _node.has_method("get_input_inventory_id"):
 			_in_id = str(_node.call("get_input_inventory_id"))

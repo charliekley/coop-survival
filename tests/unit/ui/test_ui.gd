@@ -102,6 +102,21 @@ func test_build_menu_cards_explain_pieces() -> void:
 	assert_true(Content.get_build_piece("battery").description in tips, "hovering a card shows what it does")
 
 
+func test_machine_panel_says_what_the_machine_does() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := host.local_player_key()
+	var pos := host.world.environment.get_spawn_point() + Vector3(6, 0, 6)
+	var id := host.world.building.server_place("battery", Transform3D(Basis(), pos), key)
+	assert_gt(id, 0)
+	host.world.request_ui("machine", {"entity_id": id})
+	var texts: Array[String] = []
+	for n: Node in ui.get_current_screen().find_children("*", "Label", true, false):
+		texts.append((n as Label).text)
+	assert_true(Content.get_build_piece("battery").description in texts)
+
+
 func test_hotbar_shows_item_after_give() -> void:
 	var r := await _make_ui()
 	var host: Session = r[0]

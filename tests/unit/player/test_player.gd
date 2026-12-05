@@ -107,3 +107,16 @@ func test_camera_motion_off_keeps_the_head_still() -> void:
 	assert_almost_eq(player.head.position.x, 0.0, 0.0001)
 	assert_almost_eq(player.head.position.y, player._head_height, 0.0001)
 	Settings.set_value("camera_motion", old)
+
+
+func test_invert_y_flips_the_pitch() -> void:
+	var old: Variant = Settings.get_value("invert_y")
+	Settings.set_value("invert_y", false)
+	player.head_pitch = 0.0
+	player.apply_look(Vector2(0, 10))
+	assert_lt(player.head_pitch, 0.0, "mouse down looks down")
+	Settings.set_value("invert_y", true)
+	player.head_pitch = 0.0
+	player.apply_look(Vector2(0, 10))
+	assert_gt(player.head_pitch, 0.0, "inverted: mouse down looks up")
+	Settings.set_value("invert_y", old)

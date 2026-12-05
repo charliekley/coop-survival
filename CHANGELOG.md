@@ -6,6 +6,8 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Settings: **Invert mouse Y**.
+- Machine panel opens with a line on what the machine does.
 - Respawn at your sleeping cot: press E on a cot (day or night) to make it your respawn point. You wake up beside it after dying; if it has been removed you go back to the pod. Your cot shows as "Your cot" on the compass and map. Saved per player (`SurvivalService.request_set_respawn`, save key `spawn_cots`).
 - "Backpack full" warning toast when gathered or crafted items don't fit and drop at your feet (`InventoryService.items_overflowed`, sent to the owning client).
 - Death screen says what killed you (oxygen, thirst, hunger or a creature) with a tip on how to avoid it next time.

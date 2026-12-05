@@ -170,15 +170,20 @@ func is_input_blocked() -> bool:
 	return input_locked or (_world != null and _world.survival != null and _world.survival.is_dead(player_key))
 
 
+## Turns the body and tilts the head by a mouse motion (pixels), honouring sensitivity and Invert Y.
+func apply_look(relative: Vector2) -> void:
+	var sens := MOUSE_SENS_BASE * float(Settings.get_value("mouse_sensitivity", 1.0))
+	rotate_y(-relative.x * sens)
+	var pitch_sign := -1.0 if bool(Settings.get_value("invert_y", false)) else 1.0
+	head_pitch = clampf(head_pitch - relative.y * sens * pitch_sign, deg_to_rad(-89), deg_to_rad(89))
+	head.rotation.x = head_pitch
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_local() or is_input_blocked():
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var sens := MOUSE_SENS_BASE * float(Settings.get_value("mouse_sensitivity", 1.0))
-		var m := event as InputEventMouseMotion
-		rotate_y(-m.relative.x * sens)
-		head_pitch = clampf(head_pitch - m.relative.y * sens, deg_to_rad(-89), deg_to_rad(89))
-		head.rotation.x = head_pitch
+		apply_look((event as InputEventMouseMotion).relative)
 	elif event.is_action_pressed("interact") and _aim:
 		_aim.interact(self)
 	elif event.is_action_pressed("consume") and _world and _world.inventory:

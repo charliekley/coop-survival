@@ -75,8 +75,8 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] CI green + Windows build artifact (on `main`, or *Run workflow* on any branch)
 
 ## Vertical slice — definition of done
-- [ ] Open in Godot 4.7.2 on Windows, Play, new world, walk a good-looking alien biome with day/night
-      *(verified on Linux + Xvfb renders; needs a run on a Windows PC — PLAYTEST §0)*
+- [x] Open in Godot 4.7.2 on Windows, Play, new world, walk a good-looking alien biome with day/night
+      *(first Windows playtest: single player works; feedback "oxygen a bit annoying" led to tethers)*
 - [ ] Friend joins over **Steam** (invite or lobby code) from another network; Direct IP works with Steam off
       *(Direct IP verified with two processes; Steam code is tested against a fake only — PLAYTEST §1, ADR 0002)*
 - [x] Both players see each other (model + name tag), building, harvested nodes, machines, creatures in sync

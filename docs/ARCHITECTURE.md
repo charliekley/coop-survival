@@ -224,7 +224,7 @@ Creatures damage players with `world.survival.server_damage(key, amount, "creatu
 ### Survival — `world.survival: SurvivalService` (A)
 `get_stats(key) -> {health, max_health, oxygen, max_oxygen, hunger, thirst, dead, well_fed}`, `get_local_stats()`,
 `is_dead(key)`, server `server_damage(key, amount, cause)`, `server_apply_effects(key, effects)`,
-client `request_respawn()`; signals `stats_changed(key, stats)`, `player_died(key, cause)`, `player_respawned(key)`, `respawn_point_set(key, cot_id)` (owner + server). `anyone_died(key, cause)` fires on every peer.
+client `request_respawn()`; signals `stats_changed(key, stats)`, `player_died(key, cause)`, `player_respawned(key)`, `respawn_point_set(key, cot_id)` (owner + server). `anyone_died(key, cause)` fires on every peer. World difficulty: `world.info["difficulty"]` ("normal" | "relaxed", set at creation); `is_relaxed()`, server `creature_damage(amount)`, `oxygen_seconds(o2)` (HUD).
 Also `request_recover(backpack_entity_id)`, server `server_respawn(key)`, `server_tick(delta)`/`time_scale` (tests), `get_backpack_ids()`; `request_set_respawn(cot_id)` (must stand by the cot) and server `get_respawn_position(key)` (beside that cot while it stands, else the pod; saved as `spawn_cots`); tunables in `data/config/survival.tres`. Oxygen drains unless `world.is_breathable(pos)`; capacity = base + `inventory.get_equipment_stat(key, "o2_capacity")`.
 
 ### Players — `world.players: PlayerService` (A)

@@ -88,3 +88,35 @@ func test_unlocks_and_logs_survive_save_and_rejoin() -> void:
 		return client2.world.story.has_log(CLIENT_KEY, "log_captain_final")), "log restored on client")
 	assert_true(await eventually(func() -> bool:
 		return client2.world.crafting.get_queue(CLIENT_KEY).size() + client2.world.inventory.get_local_inventory().count_of("rope") >= 1), "queued craft kept")
+
+
+func test_fabricator_uses_nearby_storage_crates() -> void:
+	var host := await start_host()
+	var client := await join_client(host, CLIENT_KEY)
+	var w := host.world
+	host.world.unlocks.server_unlock(CLIENT_KEY, "bp_o2_tank")
+	var base := w.environment.get_spawn_point() + Vector3(12, 0, 12)
+	base.y = w.get_height(base.x, base.z)
+	var fab := w.building.server_place("fabricator", Transform3D(Basis(), base), CLIENT_KEY)
+	var near := w.building.server_place("storage_crate", Transform3D(Basis(), base + Vector3(3, 0, 0)), CLIENT_KEY)
+	var far := w.building.server_place("storage_crate", Transform3D(Basis(), base + Vector3(0, 0, 25)), CLIENT_KEY)
+	assert_true(fab > 0 and near > 0 and far > 0)
+	await wait_physics_frames(3)
+	var near_inv := w.inventory.get_inventory(InventoryService.container_inv_id(near))
+	var far_inv := w.inventory.get_inventory(InventoryService.container_inv_id(far))
+	near_inv.add("metal_plate", 1)
+	far_inv.add("metal_plate", 10)
+	w.inventory.server_give(CLIENT_KEY, "metal_plate", 1)
+	w.inventory.server_give(CLIENT_KEY, "resin", 1)
+	await _move_client(host, client, base + Vector3(0, 1, 2))
+	assert_eq(w.crafting.check_craft(CLIENT_KEY, "o2_tank", "fabricator", fab), "", "backpack + near crate is enough")
+	assert_ne(w.crafting.check_craft(CLIENT_KEY, "o2_tank", "fabricator"), "", "backpack alone is not")
+	# The client sees the crate totals for its crafting panel (far crate not included).
+	client.world.crafting.request_station_stock(fab)
+	assert_true(await eventually(func() -> bool: return client.world.crafting.get_station_stock(fab, "metal_plate") == 1), "stock reaches the client")
+	assert_eq(int(client.world.crafting.station_stock["crates"]), 1)
+	client.world.crafting.request_craft("o2_tank", fab)
+	assert_true(await eventually(func() -> bool: return w.crafting.get_queue(CLIENT_KEY).size() == 1), "queued")
+	assert_eq(w.inventory.get_player_inventory(CLIENT_KEY).count_of("metal_plate"), 0, "backpack used first")
+	assert_eq(near_inv.count_of("metal_plate"), 0, "then the near crate")
+	assert_eq(far_inv.count_of("metal_plate"), 10, "the far crate is out of range")

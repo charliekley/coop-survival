@@ -167,10 +167,13 @@ client `request_scan(scannable_id, instance_key)`; signals `unlocks_changed(key)
 `Scannable` node (core): `scannable_id`, `instance_key` (unique per placed instance).
 
 ### Crafting — `world.crafting: CraftingService` (C)
-`request_craft(recipe_id, station_entity_id=0, count=1)`, `check_craft(key, recipe, station) -> reason`,
-`get_available_recipes(key, station)`, `get_queue(key)`; server `server_enqueue(key, recipe, station) -> reason`
+`request_craft(recipe_id, station_entity_id=0, count=1)`, `check_craft(key, recipe, station, station_entity_id=0) -> reason`,
+`get_available_recipes(key, station)`, `get_queue(key)`; server `server_enqueue(key, recipe, station, station_entity_id=0) -> reason`
 (takes the inputs now, delivers after `craft_time`), `server_craft(key, recipe, station) -> reason` (instant);
 signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved. Tunables: `CraftingConfig`.
+Station crafts take inputs from the backpack first, then from storage crates within `station_storage_radius`
+of the station entity (`get_craft_sources`). The UI asks `request_station_stock(entity_id)` for the crate
+totals (`station_stock`, `station_stock_received`), re-asked every second while a station panel is open.
 
 ### Story — `world.story: StoryService` (C)
 `has_log(key, log)`, `get_collected_logs(key)`, `request_collect_log(log)`, `server_grant_log(key, log)`;

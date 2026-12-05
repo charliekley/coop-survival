@@ -354,3 +354,19 @@ func test_bulk_craft_counts_what_you_can_afford() -> void:
 	assert_eq(panel.affordable_count("rope", 1), 1, "single click is always 1")
 	inv.clear()
 	assert_eq(panel.affordable_count("rope", CraftingPanel.BULK_COUNT), 1, "nothing affordable: 1, so the failure is reported")
+
+
+func test_station_panel_counts_nearby_crates() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var key := host.local_player_key()
+	host.world.inventory.get_player_inventory(key).clear()
+	var panel := CraftingPanel.new()
+	add_child_autofree(panel)
+	panel.setup(host.world, "fabricator", 0)
+	host.world.crafting.station_stock = {"entity_id": 77, "counts": {"metal_plate": 4}, "crates": 2}
+	panel.set_station("fabricator", 77)
+	assert_eq(panel.have_count("metal_plate"), 4, "crate stock counts as available")
+	assert_string_contains(panel._title.text, "2 nearby crates")
+	panel.set_station("hand", 0)
+	assert_eq(panel.have_count("metal_plate"), 0, "hand crafting uses only the backpack")

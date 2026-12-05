@@ -26,7 +26,7 @@ Explore → gather → craft tools/consumables → scan to unlock → build base
 | Survival stats | Health 100, Oxygen (60 s base, + tank capacity), Hunger and Thirst (100, drain over ~20/15 min). O2 refills inside the escape pod, inside an enclosed base, or near a powered Oxygenator, or near an **oxygen tether** chained back to the pod or a base (Astroneer-style). 0 O2/hunger/thirst → health damage. Death drops a **backpack** with your inventory at the death spot; respawn at the pod, or beside the sleeping cot you last used (E on a cot sets it). |
 | Gathering | Resource nodes: flora (hands/knife), rocks/ore (pickaxe), crash debris (hands). Hits to break, drops, respawn timers. |
 | Inventory | 32 slots (8 hotbar), stacks, equipment (O2 tank slot), containers. |
-| Crafting | Hand crafting (basics) and the Fabricator (parts, tanks). Smelter (machine) refines ore. |
+| Crafting | Hand crafting (basics) and the Fabricator (parts, tanks), which also pulls materials from storage crates within 8 m. Smelter (machine) refines ore. |
 | Scanning | Scanner tool: hold on a Scannable to analyze. Fragments need N distinct scans. Unlocks blueprints and can grant story logs. |
 | Building | Snap grid (4 m) foundations, floors, walls, door walls, ramps, roofs; free-placed machines/crates. Ghost preview, rotate, deconstruct for full refund. An enclosed space (floor below + roof above) is a pressurized shelter. |
 | Power | Generators (solar by day, biomass burning fiber/resin) and consumers auto-link within range; power poles extend range. Network satisfied if production ≥ consumption. |

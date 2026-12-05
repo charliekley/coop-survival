@@ -50,6 +50,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] Deconstruct a wall → materials refunded
 - [ ] Both see all pieces; F builds too
 
+- [ ] Put metal plates in a crate next to the Fabricator, empty your backpack of them: the Fabricator panel says "also uses 1 nearby crate", counts the crate's plates and crafts with them
 - [ ] Storage crate: "Deposit matching" moves backpack stone/fiber into a crate that already has some; "Take all" empties it
 
 ## 5. Power and automation

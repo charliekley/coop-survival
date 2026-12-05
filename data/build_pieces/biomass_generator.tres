@@ -11,6 +11,6 @@ cost = {"metal_plate": 2, "stone": 4}
 snap = 3
 requires_blueprint = "bp_power"
 machine_id = "biomass_generator"
-build_category = "machine"
+build_category = "power"
 max_health = 200.0
 scene_path = "res://assets/models/power/biomass_generator.tscn"

@@ -3,7 +3,11 @@ extends UiScreen
 ## Build menu (B): pieces grouped by `build_category`, locked ones greyed with the blueprint hint.
 ## Picking an unlocked piece closes the menu and starts placement mode.
 
-const CARD_WIDTH := 260.0
+const CARD_WIDTH := 226.0
+const LIST_HEIGHT := 500.0
+## Build menu sections in this order (any other category follows, alphabetically) and their headings.
+const CATEGORY_ORDER: Array[String] = ["structure", "utility", "power", "machine"]
+const CATEGORY_TITLES: Dictionary = {"structure": "Structure", "utility": "Utility", "power": "Power", "machine": "Machines"}
 
 var _list: VBoxContainer
 
@@ -15,7 +19,7 @@ func _init() -> void:
 
 
 func _build_body(body: VBoxContainer) -> void:
-	var scroll := make_scroll(420)
+	var scroll := make_scroll(LIST_HEIGHT)
 	body.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -35,10 +39,10 @@ func refresh() -> void:
 			groups[def.build_category] = []
 		(groups[def.build_category] as Array).append(def)
 	var cats: Array = groups.keys()
-	cats.sort()
+	cats.sort_custom(category_before)
 	var inv := world.inventory.get_local_inventory() if world != null and world.inventory != null else null
 	for cat: String in cats:
-		_list.add_child(UiStyle.label(cat.capitalize(), UiStyle.VARIATION_HEADER))
+		_list.add_child(UiStyle.label(str(CATEGORY_TITLES.get(cat, cat.capitalize())), UiStyle.VARIATION_HEADER))
 		var flow := HFlowContainer.new()
 		_list.add_child(flow)
 		var defs: Array = groups[cat]
@@ -47,6 +51,17 @@ func refresh() -> void:
 			flow.add_child(_make_card(def, inv))
 	if cats.is_empty():
 		_list.add_child(UiStyle.label("No building pieces available.", UiStyle.VARIATION_DIM))
+
+
+## Sort order of build menu sections: CATEGORY_ORDER first, then unknown ones alphabetically.
+static func category_before(a: String, b: String) -> bool:
+	var ia := CATEGORY_ORDER.find(a)
+	var ib := CATEGORY_ORDER.find(b)
+	if ia < 0:
+		ia = CATEGORY_ORDER.size()
+	if ib < 0:
+		ib = CATEGORY_ORDER.size()
+	return ia < ib or (ia == ib and a < b)
 
 
 ## The blueprint hint explaining how to unlock a piece ("" if none known).

@@ -11,6 +11,6 @@ cost = {"scrap_metal": 1, "plant_fiber": 1}
 snap = 3
 requires_blueprint = "bp_survival_basics"
 machine_id = ""
-build_category = "structure"
+build_category = "utility"
 max_health = 50.0
 scene_path = "res://assets/models/building/o2_tether.tscn"

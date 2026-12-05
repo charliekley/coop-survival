@@ -14,7 +14,7 @@ enum Snap { NONE, GRID_FLOOR, GRID_WALL, FREE }
 @export_range(0.0, 1.0) var refund_ratio: float = 1.0
 ## If this piece is a machine, the MachineDef id ("" = plain structure).
 @export var machine_id: String = ""
-## UI grouping: "structure", "machine", "utility".
+## Build menu group: "structure" (walls, floors...), "utility" (crates, tethers, lamps...), "power", "machine".
 @export var build_category: String = "structure"
 @export var max_health: float = 200.0
 

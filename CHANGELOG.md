@@ -59,6 +59,9 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Docs: AGENTS, README, CONTRIBUTING, GDD, ARCHITECTURE, ROADMAP, STORY, PLAYTEST, ADRs 0001–0007.
 - UI/UX: shared dark-navy/teal theme, animated main menu (solo/host/join via Steam or direct IP, world select/new/delete, settings), HUD (stat bars, hotbar, prompts, clock, scan bar, toasts, damage vignette, death screen, F3 overlay) and modal screens (inventory + equipment + hand crafting, station crafting, build menu, research, logs, container, machine panel, pause) with generated item icons.
 
+### Changed
+- Build menu: sections Structure / Utility / Power / Machines in that order (beacon, lamp, tether and cot moved to Utility; solar, biomass, battery and pole to Power), 4 cards per row and a taller list.
+
 ### Fixed
 - Tests no longer leak ~320 objects at exit (the signal array test chained a property off a loaded temporary).
 - The Field of view slider in Settings now actually changes the camera (it was saved but never applied). New *Camera motion* toggle turns off head bob, the sprint FOV kick and the landing dip.

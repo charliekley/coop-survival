@@ -11,6 +11,6 @@ cost = {"scrap_metal": 3, "plant_fiber": 4}
 snap = 3
 requires_blueprint = "bp_survival_basics"
 machine_id = ""
-build_category = "structure"
+build_category = "utility"
 max_health = 80.0
 scene_path = "res://assets/models/building/sleeping_cot.tscn"

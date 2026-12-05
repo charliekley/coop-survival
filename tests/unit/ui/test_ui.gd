@@ -370,3 +370,12 @@ func test_station_panel_counts_nearby_crates() -> void:
 	assert_string_contains(panel._title.text, "2 nearby crates")
 	panel.set_station("hand", 0)
 	assert_eq(panel.have_count("metal_plate"), 0, "hand crafting uses only the backpack")
+
+
+func test_build_menu_sections_are_ordered() -> void:
+	var cats: Array = ["machine", "zzz", "power", "structure", "utility"]
+	cats.sort_custom(BuildMenuScreen.category_before)
+	assert_eq(cats, ["structure", "utility", "power", "machine", "zzz"])
+	for id: String in Content.build_pieces:
+		var c := (Content.build_pieces[id] as BuildPieceDef).build_category
+		assert_true(BuildMenuScreen.CATEGORY_ORDER.has(c), "%s has a known build category (%s)" % [id, c])

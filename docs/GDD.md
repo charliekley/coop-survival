@@ -31,7 +31,7 @@ Explore → gather → craft tools/consumables → scan to unlock → build base
 | Building | Snap grid (4 m) foundations, floors, walls, door walls, ramps, roofs; free-placed machines/crates. Ghost preview, rotate, deconstruct for full refund. An enclosed space (floor below + roof above) is a pressurized shelter. |
 | Power | Generators (solar by day, biomass burning fiber/resin) and consumers auto-link within range; power poles extend range. Network satisfied if production ≥ consumption. |
 | Automation | Auto-Extractor (near an ore vein) → Smelter → Storage Crate, auto-transfer to linked neighbours. Runs server-side while the world is running. |
-| Creatures | Passive grazer (day, flees, drops fiber/resin), night predator (hunts players at night, avoids lit/enclosed bases, can be fought off with knife/pickaxe). |
+| Creatures | Passive grazer (day, flees, drops fiber/resin and meat; roast 2 meat in a Field Cooker for a filling, healing Drifter Roast), night predator (hunts players at night, avoids lit/enclosed bases, can be fought off with knife/pickaxe). |
 | Day/night | 20 min day. Night: darker, fog, bioluminescence, predator spawns. |
 | Story | Data logs at the crash site; scan the artifact for the next hook. All story content is data. |
 
@@ -59,7 +59,7 @@ flowchart LR
   plan tethers/tanks) for life support (powered water + food) and the mining drill; future: second biome, vehicles, deeper logistics.
 
 ## Content (slice)
-31 items, 20 recipes, 10 blueprints, 9 scannables, 24 build pieces (13 machines), 10 resource node types,
+33 items, 21 recipes, 10 blueprints, 9 scannables, 24 build pieces (13 machines), 10 resource node types,
 3 creatures, 10 data logs. All in `data/`.
 
 ## Multiplayer

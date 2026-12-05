@@ -60,6 +60,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] Expedition: follow the path north (or follow the red distress beam) to the aft section wreck (~200 m; bring an O2 tank or chain tethers). Read the pilot's log, scan both condensers (Life Support) and the drill rig (Mining Drill)
 - [ ] Wreck Crawlers attack near the aft wreck (also by day); run ~25 m away and they give up; kill one for scrap + wire
 - [ ] Scan the thruster by the aft engines, craft a Thruster Pack, equip it (Tab): hold Space mid-jump to fly; the other player sees blue flames
+- [ ] Kill a drifter (knife): it drops Drifter Meat; 2 meat in the Field Cooker make a Drifter Roast
 - [ ] Build a Field Cooker, put 2 bio-paste + a water bulb in: Hearty Stew comes out; eating it shows "Well fed 5:00" on the HUD
 - [ ] Powered Water Condenser fills with filtered water and a Hydroponic Bed with bio-paste; the mining drill breaks rocks in half the hits
 

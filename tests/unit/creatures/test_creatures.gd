@@ -128,6 +128,7 @@ func test_client_kills_drifter_and_gets_drops() -> void:
 	var inv := host.world.inventory.get_player_inventory(key)
 	assert_eq(inv.count_of("plant_fiber") - before, 2)
 	assert_gte(inv.count_of("resin"), 1)
+	assert_eq(inv.count_of("drifter_meat"), 2, "drifters are worth hunting: meat")
 	# Dead creature is freed (death anim, then despawn).
 	_step(host.world.creatures.get_creature(id), 2.0)
 	assert_true(await eventually(func() -> bool: return client.world.creatures.get_creature(id) == null), "removed on client")

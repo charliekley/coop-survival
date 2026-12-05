@@ -132,3 +132,20 @@ func test_field_cooker_makes_stew_and_it_keeps_you_fed() -> void:
 	var saved := w.survival.serialize()
 	w.survival.deserialize(saved)
 	assert_gt(float(w.survival.get_stats(KEY).get("well_fed", 0.0)), 0.0, "buff survives save/load")
+
+
+func test_field_cooker_roasts_drifter_meat() -> void:
+	var host := await start_host({}, KEY, true)
+	var w := host.world
+	w.power.auto_tick = false
+	w.time_service.paused = true
+	w.time_service.set_time(0.5)
+	PowerTestHelper.spawn(w, "solar_panel", SOLAR_OFFSET)
+	var cooker := PowerTestHelper.spawn(w, "field_cooker", Vector3.ZERO) as Machine
+	w.inventory.get_inventory(cooker.get_input_inventory_id()).add("drifter_meat", 4)
+	PowerTestHelper.advance(w, CONDENSER_SECONDS * 2.0)
+	var out := w.inventory.get_inventory(cooker.get_output_inventory_id())
+	assert_eq(out.count_of("drifter_roast"), 2, "two roasts from four cuts")
+	var roast := Content.get_item("drifter_roast")
+	var raw := Content.get_item("drifter_meat")
+	assert_gt(float(roast.consume_effects["hunger"]), float(raw.consume_effects["hunger"]) * 2.0, "cooking is worth it")

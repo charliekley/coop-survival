@@ -90,7 +90,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
-Automated evidence: 262 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+Automated evidence: 263 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
 
 ## Post-slice improvements (lead, first playtest feedback)
 - [x] Oxygen: Astroneer-style O2 tethers from pod/base; base O2 45 s -> 60 s

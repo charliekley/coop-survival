@@ -102,15 +102,19 @@ func _make_card(def: BuildPieceDef, inv: Inventory) -> Control:
 	head.add_child(UiStyle.label(def.display_name if def.display_name != "" else def.id))
 	var cost_row := HFlowContainer.new()
 	v.add_child(cost_row)
+	var affordable := true
 	for k: Variant in def.cost:
 		var need := int(def.cost[k])
 		var have := inv.count_of(str(k)) if inv != null else 0
+		affordable = affordable and have >= need
 		cost_row.add_child(UiStyle.label("%s %d/%d" % [UiStyle.item_name(str(k)), have, need], UiStyle.VARIATION_GOOD if have >= need else UiStyle.VARIATION_BAD))
 	if not unlocked:
 		var hint := UiStyle.label("Locked: " + unlock_hint(def), UiStyle.VARIATION_WARN)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(hint)
-	var btn := UiStyle.button("Build" if unlocked else "Locked", &"AccentButton")
+	# Unaffordable pieces stay pickable (placing shows what's missing) but don't look ready.
+	var btn := UiStyle.button("Build" if unlocked else "Locked", &"AccentButton" if affordable else &"")
+	btn.name = "BuildButton"
 	btn.disabled = not unlocked
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.tooltip_text = def.description

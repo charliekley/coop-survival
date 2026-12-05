@@ -103,11 +103,17 @@ func test_build_menu_cards_explain_pieces() -> void:
 	var r := await _make_ui()
 	var host: Session = r[0]
 	var ui: GameUI = r[1]
+	host.world.inventory.get_player_inventory(host.local_player_key()).clear()
 	host.world.request_ui("build_menu")
 	var tips: Array[String] = []
 	for n: Node in ui.get_current_screen().find_children("*", "PanelContainer", true, false):
 		tips.append((n as Control).tooltip_text)
 	assert_true(Content.get_build_piece("battery").description in tips, "hovering a card shows what it does")
+	var accent := 0
+	for n: Node in ui.get_current_screen().find_children("BuildButton", "Button", true, false):
+		if (n as Button).theme_type_variation == &"AccentButton":
+			accent += 1
+	assert_eq(accent, 0, "with an empty backpack nothing looks ready to build")
 
 
 func test_machine_panel_says_what_the_machine_does() -> void:

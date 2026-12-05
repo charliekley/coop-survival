@@ -66,7 +66,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - UI/UX: shared dark-navy/teal theme, animated main menu (solo/host/join via Steam or direct IP, world select/new/delete, settings), HUD (stat bars, hotbar, prompts, clock, scan bar, toasts, damage vignette, death screen, F3 overlay) and modal screens (inventory + equipment + hand crafting, station crafting, build menu, research, logs, container, machine panel, pause) with generated item icons.
 
 ### Changed
-- Build menu: sections Structure / Utility / Power / Machines in that order (beacon, lamp, tether and cot moved to Utility; solar, biomass, battery and pole to Power), 4 cards per row and a taller list.
+- Build menu: sections Structure / Utility / Power / Machines in that order (beacon, lamp, tether and cot moved to Utility; solar, biomass, battery and pole to Power), 4 cards per row and a taller list; pieces you can't afford yet have a plain (not highlighted) Build button.
 
 ### Fixed
 - Deconstructing a storage crate or machine no longer destroys what is inside: the contents go to the player who took it down (overflow drops at their feet), or spill as pickups if no one did.

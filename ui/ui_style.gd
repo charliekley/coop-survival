@@ -30,6 +30,8 @@ const VARIATION_BAD := &"BadLabel"
 const VARIATION_GOOD := &"GoodLabel"
 const VARIATION_SMALL := &"SmallLabel"
 
+## Sound every UiStyle.button plays when pressed.
+const CLICK_SOUND := "ui_click"
 static var _theme: Theme
 
 
@@ -57,7 +59,14 @@ static func button(text: String, variation: StringName = &"") -> Button:
 	b.text = text
 	if variation != &"":
 		b.theme_type_variation = variation
+	b.pressed.connect(func() -> void: _click(b))
 	return b
+
+
+## UI click sound. Played from the window, not the button, so it survives the button closing its screen.
+static func _click(b: Button) -> void:
+	if b.is_inside_tree():
+		Sfx.play_ui(b.get_window(), CLICK_SOUND)
 
 
 static func spacer(expand: bool = true) -> Control:

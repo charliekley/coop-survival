@@ -46,3 +46,13 @@ func test_play_is_a_safe_noop_headless() -> void:
 	assert_null(Sfx.play_3d(n, "gather_rock", Vector3.ZERO))
 	assert_null(Sfx.play_ui(n, "ui_click"))
 	assert_null(Sfx.play_3d(n, "does_not_exist", Vector3.ZERO))
+
+
+func test_ui_buttons_click() -> void:
+	assert_not_null(Sfx.get_library().find(UiStyle.CLICK_SOUND), "click sound exists")
+	var b := UiStyle.button("Hi")
+	add_child_autofree(b)
+	var fired := [false]
+	b.pressed.connect(func() -> void: fired[0] = true)
+	b.pressed.emit()
+	assert_true(fired[0], "the click doesn't get in the way of the button's own handler")

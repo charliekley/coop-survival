@@ -30,8 +30,9 @@ extends Resource
 @export var respawn_min_hunger: float = 30.0
 @export var respawn_min_thirst: float = 30.0
 ## Respawning at your cot puts you this far beside it (m, along the cot's side) and this far up.
-@export var cot_respawn_side: float = 1.2
-@export var cot_respawn_lift: float = 0.5
+## Default: standing on the cot itself, which is always clear even when the cot is against a wall.
+@export var cot_respawn_side: float = 0.0
+@export var cot_respawn_lift: float = 0.8
 
 @export_group("Backpack")
 @export var recover_distance: float = 4.0

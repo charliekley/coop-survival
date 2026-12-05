@@ -19,6 +19,8 @@ const LAYER_STRUCTURE := 4
 const LAYER_INTERACTABLE := 8
 const SYNC_INTERVAL_S := 0.2
 
+const HUM_SOUND := "machine_hum"
+const HUM_GENERATOR_BEHAVIOUR := "generator_biomass"
 var world: World
 var entity_id: int = 0
 var machine_def: MachineDef
@@ -40,6 +42,8 @@ var _transfer_timer: float = 0.0
 var _interactable: Interactable
 var _light: MeshInstance3D
 var _light_state: int = -1
+## Looping hum while powered (visual peers only; see wants_hum).
+var _hum: AudioStreamPlayer3D
 var _mat_on: Material
 var _mat_off: Material
 
@@ -82,7 +86,21 @@ func _process(_delta: float) -> void:
 	if state != _light_state:
 		_light_state = state
 		_light.material_override = _mat_on if powered else _mat_off
+		_update_hum()
 
+
+## Machines that make a running noise: power consumers and fuel generators (not solar, poles,
+## batteries or crates).
+static func wants_hum(def: MachineDef) -> bool:
+	return def != null and (def.power < 0.0 or def.behaviour == HUM_GENERATOR_BEHAVIOUR)
+
+
+func _update_hum() -> void:
+	if powered and _hum == null and wants_hum(machine_def) and (world == null or world.wants_visuals()):
+		_hum = Sfx.play_3d(self, HUM_SOUND, global_position)
+	elif not powered and _hum != null:
+		Sfx.stop(_hum)
+		_hum = null
 
 func _exit_tree() -> void:
 	if world != null and is_instance_valid(world) and world.power != null:

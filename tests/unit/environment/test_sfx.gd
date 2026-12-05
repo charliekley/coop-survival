@@ -56,3 +56,10 @@ func test_ui_buttons_click() -> void:
 	b.pressed.connect(func() -> void: fired[0] = true)
 	b.pressed.emit()
 	assert_true(fired[0], "the click doesn't get in the way of the button's own handler")
+
+
+func test_which_machines_hum() -> void:
+	for id: String in ["smelter", "oxygenator", "auto_extractor", "biomass_generator"]:
+		assert_true(Machine.wants_hum(Content.get_machine(id)), "%s hums while powered" % id)
+	for id: String in ["solar_panel", "power_pole", "battery", "storage_crate"]:
+		assert_false(Machine.wants_hum(Content.get_machine(id)), "%s is silent" % id)

@@ -16,6 +16,7 @@ var _last_health: float = -1.0
 var _low_o2: bool = false
 var _beep_accum: float = 0.0
 var _piece_positions: Dictionary = {}  # entity_id -> Vector3, so removals know where to play
+var _scan_loop: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_world.building.piece_placed.connect(_on_piece_placed)
 	_world.building.piece_removed.connect(_on_piece_removed)
 	_world.unlocks.scan_completed.connect(_on_scan_completed)
+	_world.unlocks.scan_progress.connect(_on_scan_progress)
 	_world.survival.stats_changed.connect(_on_stats_changed)
 	_world.story.log_collected.connect(_on_log_collected)
 
@@ -101,6 +103,15 @@ func _on_piece_removed(entity_id: int) -> void:
 func _on_scan_completed(player_key: String, _scannable_id: String, _unlocked: PackedStringArray) -> void:
 	if _is_local(player_key):
 		Sfx.play_ui(self, "scan_done")
+
+
+## Local scanner beam: loop while a scan is in progress (fraction -1 = idle).
+func _on_scan_progress(_scannable_id: String, fraction: float) -> void:
+	if fraction >= 0.0 and _scan_loop == null:
+		_scan_loop = Sfx.play_ui(self, "scan_loop")
+	elif fraction < 0.0 and _scan_loop != null:
+		Sfx.stop(_scan_loop)
+		_scan_loop = null
 
 
 func _on_log_collected(player_key: String, _log_id: String) -> void:

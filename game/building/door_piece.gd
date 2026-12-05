@@ -3,6 +3,7 @@ extends StructurePiece
 ## Wall with a doorway and a sliding door panel. Open/close is requested through the BuildService
 ## (server flips the state and replicates it). A closed door blocks (structure layer); an open one doesn't.
 
+const DOOR_SOUND := "door"
 var is_open: bool = false
 
 var _door_body: StaticBody3D
@@ -65,6 +66,7 @@ func _apply(animate: bool) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	if animate and is_inside_tree():
+		Sfx.play_3d(self, DOOR_SOUND, global_position)
 		_tween = create_tween()
 		_tween.tween_property(_door_body, "position", target, config.door_slide_time)
 	else:

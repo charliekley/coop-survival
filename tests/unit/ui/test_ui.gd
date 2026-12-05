@@ -115,6 +115,15 @@ func test_machine_panel_says_what_the_machine_does() -> void:
 	for n: Node in ui.get_current_screen().find_children("*", "Label", true, false):
 		texts.append((n as Label).text)
 	assert_true(Content.get_build_piece("battery").description in texts)
+	assert_false(_visible_label(ui, "Input"), "a battery has no input buffer to show")
+	assert_false(_visible_label(ui, "Output"))
+
+
+func _visible_label(ui: GameUI, text: String) -> bool:
+	for n: Node in ui.get_current_screen().find_children("*", "Label", true, false):
+		if (n as Label).text == text and (n as Label).is_visible_in_tree():
+			return true
+	return false
 
 
 func test_hotbar_shows_item_after_give() -> void:
@@ -166,6 +175,7 @@ func test_stats_hud_and_death_overlay() -> void:
 	assert_true(ui._death.visible)
 	assert_string_contains(ui._death.get_cause_text(), "oxygen", "says what killed you")
 	assert_string_contains(ui._death.get_cause_text(), "Tip:")
+	assert_eq(ui._death.get_respawn_text(), DeathOverlay.RESPAWN_POD, "no cot set: the pod")
 	assert_true(host.world.get_local_player().input_locked)
 	host.world.survival.stats_changed.emit(key, stats)
 	assert_false(ui._death.visible)

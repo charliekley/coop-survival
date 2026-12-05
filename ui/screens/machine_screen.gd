@@ -86,6 +86,11 @@ func _on_open(p_data: Dictionary) -> void:
 			_in_id = str(_node.call("get_input_inventory_id"))
 		if _node.has_method("get_output_inventory_id"):
 			_out_id = str(_node.call("get_output_inventory_id"))
+		if _node.has_method("get_inventory_ids"):
+			# Machines without slots (battery, pole, solar) have no buffers to show.
+			var owned: PackedStringArray = _node.call("get_inventory_ids")
+			_in_id = _in_id if owned.has(_in_id) else ""
+			_out_id = _out_id if owned.has(_out_id) else ""
 	actions.clear_all()
 	var local := actions.local_inv_id()
 	actions.quick_targets = {local: _in_id if _in_id != "" else _out_id}

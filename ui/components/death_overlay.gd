@@ -4,6 +4,8 @@ extends Control
 
 signal respawn_pressed
 
+const RESPAWN_POD := "Respawn at the pod"
+const RESPAWN_COT := "Respawn at your cot"
 const BACKPACK_LINE := "Your backpack is waiting where you fell."
 ## SurvivalService death cause -> [what happened, how to avoid it].
 const CAUSES: Dictionary = {
@@ -14,6 +16,7 @@ const CAUSES: Dictionary = {
 }
 
 var _cause: Label
+var _respawn: Button
 
 
 func _init() -> void:
@@ -40,8 +43,9 @@ func _init() -> void:
 	_cause.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_cause.name = "CauseLabel"
 	box.add_child(_cause)
-	var btn := UiStyle.button("Respawn", &"AccentButton")
+	var btn := UiStyle.button(RESPAWN_POD, &"AccentButton")
 	btn.name = "RespawnButton"
+	_respawn = btn
 	btn.pressed.connect(func() -> void: respawn_pressed.emit())
 	box.add_child(btn)
 
@@ -54,3 +58,12 @@ func set_cause(cause: String) -> void:
 
 func get_cause_text() -> String:
 	return _cause.text
+
+
+## Labels the button with where you'll come back (your cot if you set one and it still stands).
+func set_respawn_at_cot(at_cot: bool) -> void:
+	_respawn.text = RESPAWN_COT if at_cot else RESPAWN_POD
+
+
+func get_respawn_text() -> String:
+	return _respawn.text

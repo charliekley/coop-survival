@@ -269,6 +269,8 @@ func _set_dead(dead: bool) -> void:
 		return
 	_dead = dead
 	_death.visible = dead
+	if dead and world != null and world.survival != null:
+		_death.set_respawn_at_cot(world.survival.get_local_respawn_cot_pos() != Vector3.INF)
 	if dead:
 		close_screen()
 	_apply_input_state()

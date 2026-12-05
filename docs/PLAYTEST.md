@@ -87,7 +87,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] F's inventory, position, stats and unlocks restored; base, machines (with contents), time of day restored
 
 ## 8. Feel and sound
-- [ ] Footsteps, gather hits, craft/build/scan sounds, hurt and low-O2 beep are audible; volume sliders work
+- [ ] Footsteps, gather hits, craft/build/scan sounds, hurt and low-O2 beep are audible; menu clicks, door slides, scanner hum and machine hum near a powered base; volume sliders work
 - [ ] F (flashlight) works at night and the other player sees your beam
 
 ## 9. Fallback

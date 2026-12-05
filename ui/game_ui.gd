@@ -19,6 +19,8 @@ const SCREEN_SCRIPTS: Array[GDScript] = [
 const TOAST_MARGIN := 16
 const TOP_RIGHT_OFFSET_Y := 56
 
+## Death cause id -> short reason in teammate toasts.
+const TEAMMATE_CAUSES: Dictionary = {"suffocation": "out of oxygen", "dehydration": "thirst", "starvation": "hunger", "creature": "creature attack"}
 var session: Session
 var world: World
 var player: Player
@@ -138,6 +140,7 @@ func _on_configured() -> void:
 	_connect_toasts()
 	if world.survival != null:
 		world.survival.stats_changed.connect(_on_stats_changed)
+		world.survival.anyone_died.connect(_on_anyone_died)
 		world.survival.respawn_point_set.connect(func(key: String, _id: int) -> void:
 			if _is_local(key):
 				_toasts.push("Respawn point set: you'll wake up at this cot", ToastHost.Kind.GOOD))
@@ -250,6 +253,15 @@ func _on_pinged(key: String, _pos: Vector3) -> void:
 	if not _is_local(key):
 		var p := world.players.get_player_by_key(key)
 		_toasts.push("%s marked a spot (see compass)" % (p.display_name if p != null else "Someone"))
+
+
+func _on_anyone_died(key: String, cause: String) -> void:
+	if _is_local(key):
+		return
+	var who := world.players.get_player_by_key(key) if world.players != null else null
+	var nm := who.display_name if who != null else "A teammate"
+	var why: String = TEAMMATE_CAUSES.get(cause, "")
+	_toasts.push("%s died%s. Their backpack is on your compass." % [nm, (" (" + why + ")") if why != "" else ""], ToastHost.Kind.BAD)
 
 
 func _on_player_left(info: PlayerInfo) -> void:

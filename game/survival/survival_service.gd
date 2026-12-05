@@ -13,6 +13,8 @@ extends WorldService
 signal stats_changed(player_key: String, stats: Dictionary)
 signal player_died(player_key: String, cause: String)
 signal player_respawned(player_key: String)
+## Every peer: someone died (teammate toasts). `cause` is a death cause id ("suffocation", "creature", ...).
+signal anyone_died(player_key: String, cause: String)
 ## Owning client + server: this player's respawn point is now a cot (entity id).
 signal respawn_point_set(player_key: String, entity_id: int)
 
@@ -243,6 +245,13 @@ func _kill(player_key: String, cause: String) -> void:
 		_apply_dead_lock(true)
 	_send_stats(player_key)
 	player_died.emit(player_key, cause)
+	_rpc_anyone_died.rpc(player_key, cause)
+	anyone_died.emit(player_key, cause)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_anyone_died(player_key: String, cause: String) -> void:
+	anyone_died.emit(player_key, cause)
 
 
 # --- Respawn --------------------------------------------------------------------------------------

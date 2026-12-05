@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Co-op: when a teammate dies everyone gets a toast with the reason and a pointer to their backpack on the compass (`SurvivalService.anyone_died`).
 - Hunting: drifters drop **Drifter Meat** (edible raw, but poor). Two cuts in a Field Cooker make a **Drifter Roast** (+70 hunger, +20 health, well fed 4 min).
 - Settings: **Invert mouse Y**.
 - Machine panel opens with a line on what the machine does; machines without buffers (battery, pole, solar) no longer show empty Input/Output headings.

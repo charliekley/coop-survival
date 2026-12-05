@@ -78,6 +78,10 @@ func test_death_backpack_recover_and_respawn() -> void:
 	host.world.inventory.server_give(CKEY, "copper_ore", 7)
 	var died: Array[String] = []
 	client.world.survival.player_died.connect(func(_k: String, cause: String) -> void: died.append(cause))
+	var host_heard: Array[String] = []
+	host.world.survival.anyone_died.connect(func(k: String, _c: String) -> void: host_heard.append(k))
+	var client_heard: Array[String] = []
+	client.world.survival.anyone_died.connect(func(k: String, _c: String) -> void: client_heard.append(k))
 	sv.server_damage(CKEY, 1000.0, "test")
 	assert_true(sv.is_dead(CKEY))
 	assert_true(inv.is_empty(), "inventory moved out")
@@ -87,6 +91,8 @@ func test_death_backpack_recover_and_respawn() -> void:
 	assert_eq(bp_inv.count_of("copper_ore"), 7)
 	assert_true(await eventually(func() -> bool: return client.world.survival.is_dead(CKEY)), "client sees death")
 	assert_eq(died, ["test"])
+	assert_eq(host_heard, [CKEY], "teammates hear about it")
+	assert_true(await eventually(func() -> bool: return client_heard == [CKEY]), "every peer hears it once")
 	assert_true(client.world.players.get_local_player().input_locked, "input locked")
 	assert_true(await eventually(func() -> bool:
 		return client.world.get_node_or_null("Entities/Backpacks/Backpack_%d" % id) != null), "client sees backpack")

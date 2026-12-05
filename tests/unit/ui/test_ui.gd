@@ -126,6 +126,20 @@ func _visible_label(ui: GameUI, text: String) -> bool:
 	return false
 
 
+func test_teammate_death_toast() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	host.world.survival.anyone_died.emit("local:someone_else", "suffocation")
+	var found := false
+	for t: String in ui.get_toasts().get_texts():
+		found = found or ("died (out of oxygen)" in t and "backpack" in t)
+	assert_true(found, "teammate death is announced with the reason")
+	var before := ui.get_toasts().get_texts().size()
+	host.world.survival.anyone_died.emit(host.local_player_key(), "suffocation")
+	assert_eq(ui.get_toasts().get_texts().size(), before, "your own death uses the death screen, not a toast")
+
+
 func test_hotbar_shows_item_after_give() -> void:
 	var r := await _make_ui()
 	var host: Session = r[0]

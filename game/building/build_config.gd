@@ -96,6 +96,8 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var beacon_beam_height: float = 40.0
 @export var beacon_beam_alpha: float = 0.35
 @export var tether_line_sag: float = 0.35
+## Contents of a removed crate/machine with no one to receive them spill this high above it (m).
+@export var rescue_drop_lift: float = 0.6
 
 
 static func load_default() -> BuildConfig:

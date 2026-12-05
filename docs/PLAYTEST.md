@@ -48,7 +48,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 ## 4. Build a base
 - [ ] Place foundations (snap), walls, a door wall (door opens), floor, ramp, roof
 - [ ] Inside the closed base: oxygen refills (HUD shows "Breathable air | Sheltered")
-- [ ] Deconstruct a wall → materials refunded
+- [ ] Deconstruct a wall → materials refunded; deconstruct a crate with items in it → the items land in your backpack
 - [ ] Both see all pieces; F builds too
 
 - [ ] Put metal plates in a crate next to the Fabricator, empty your backpack of them: the Fabricator panel says "also uses 1 nearby crate", counts the crate's plates and crafts with them

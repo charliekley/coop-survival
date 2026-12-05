@@ -121,6 +121,29 @@ func test_deconstruct_refunds() -> void:
 	assert_true(await eventually(func() -> bool: return client.world.building.get_piece_node(id) == null))
 
 
+func test_deconstructing_a_full_crate_keeps_its_contents() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	var b := host.world.building
+	_stock(host)
+	await _stand_near_origin(host)
+	var pos := Vector3(STAND_X + 2.0, host.world.get_height(STAND_X + 2.0, 0.0), 0.0)
+	var crate := b.server_place("storage_crate", Transform3D(Basis(), pos), CLIENT_KEY)
+	assert_gt(crate, 0)
+	await wait_physics_frames(2)
+	host.world.inventory.get_inventory(InventoryService.container_inv_id(crate)).add("copper_ingot", 7)
+	client.world.building.request_deconstruct(crate)
+	assert_true(await eventually(func() -> bool: return not b.get_pieces().has(crate)), "crate removed")
+	assert_eq(_count(host, "copper_ingot"), 7, "its contents went to the player who took it down")
+	# Removed with no player (e.g. by the server): contents spill as pickups instead.
+	var crate2 := b.server_place("storage_crate", Transform3D(Basis(), pos + Vector3(0, 0, 3)))
+	await wait_physics_frames(2)
+	host.world.inventory.get_inventory(InventoryService.container_inv_id(crate2)).add("resin", 4)
+	var before := host.world.inventory.get_pickup_ids().size()
+	b.server_remove(crate2)
+	assert_eq(host.world.inventory.get_pickup_ids().size(), before + 1, "dropped on the ground, not destroyed")
+
+
 func _build_hut(host: Session) -> Dictionary:
 	var b := host.world.building
 	var f := _foundation_xform(host)

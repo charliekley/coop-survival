@@ -66,6 +66,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Build menu: sections Structure / Utility / Power / Machines in that order (beacon, lamp, tether and cot moved to Utility; solar, biomass, battery and pole to Power), 4 cards per row and a taller list.
 
 ### Fixed
+- Deconstructing a storage crate or machine no longer destroys what is inside: the contents go to the player who took it down (overflow drops at their feet), or spill as pickups if no one did.
 - Tests no longer leak ~320 objects at exit (the signal array test chained a property off a loaded temporary).
 - The Field of view slider in Settings now actually changes the camera (it was saved but never applied). New *Camera motion* toggle turns off head bob, the sprint FOV kick and the landing dip.
 - Fullscreen is restored on the next launch (it was saved but the game always opened windowed).

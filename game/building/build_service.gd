@@ -530,6 +530,8 @@ func server_remove(entity_id: int, refund_to_key: String = "") -> void:
 		return
 	var node := get_piece_node(entity_id)
 	var piece_id: String = _pieces[entity_id]["piece"]
+	if node != null:
+		_rescue_contents(node, refund_to_key)
 	if node != null and node.has_method("on_removed"):
 		node.call("on_removed")
 	if refund_to_key != "":
@@ -542,6 +544,26 @@ func server_remove(entity_id: int, refund_to_key: String = "") -> void:
 	_unregister(entity_id)
 	if node != null:
 		node.queue_free()
+
+
+## Server: a crate or machine being removed hands its contents to `to_key` (overflow falls at their
+## feet) or, with no player, spills them as pickups where it stood. Nothing is destroyed.
+func _rescue_contents(node: Node3D, to_key: String) -> void:
+	if not node.has_method("get_inventory_ids"):
+		return
+	var ids: PackedStringArray = node.call("get_inventory_ids")
+	for inv_id: String in ids:
+		var inv := world.inventory.get_inventory(inv_id)
+		if inv == null:
+			continue
+		var counts := inv.to_counts()
+		inv.clear()
+		world.inventory.server_changed(inv_id)
+		for item: String in counts:
+			if to_key != "" and world.players.get_player_by_key(to_key) != null:
+				world.inventory.server_give(to_key, item, int(counts[item]))
+			else:
+				world.inventory.server_spawn_pickup(item, int(counts[item]), node.global_position + Vector3.UP * config.rescue_drop_lift)
 
 
 func _reject(key: String, reason: String) -> void:

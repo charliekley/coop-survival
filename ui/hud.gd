@@ -199,6 +199,10 @@ func get_stat_bar(key: String) -> StatBar:
 	return _bars.get(key)
 
 
+func get_clock_text() -> String:
+	return _clock.text
+
+
 func get_prompt_text() -> String:
 	return _prompt.text
 
@@ -250,6 +254,8 @@ func _poll() -> void:
 	_compass.objective_label = (obj.poi_label if obj.poi_label != "" else obj.poi.capitalize()) if obj != null else ""
 	if world.time_service != null:
 		_clock.text = "Day %d   %s" % [world.time_service.day, world.time_service.get_clock_string()]
+		if world.survival != null and world.survival.is_relaxed():
+			_clock.text += "   Relaxed"
 	if player != null and is_instance_valid(player):
 		var breathable := world.is_breathable(player.global_position)
 		var sheltered := world.is_sheltered(player.global_position)

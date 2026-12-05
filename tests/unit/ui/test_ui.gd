@@ -420,3 +420,13 @@ func test_dusk_and_night_toasts() -> void:
 	var texts := " | ".join(ui.get_toasts().get_texts())
 	assert_string_contains(texts, "Dusk")
 	assert_string_contains(texts, "predators are hunting")
+
+
+func test_relaxed_world_shows_on_the_clock() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	await wait_process_frames(30)
+	assert_false("Relaxed" in ui.get_hud().get_clock_text())
+	host.world.info["difficulty"] = "relaxed"
+	assert_true(await eventually(func() -> bool: return "Relaxed" in ui.get_hud().get_clock_text(), 3.0))

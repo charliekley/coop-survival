@@ -7,7 +7,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ### Added
 - Objective step after the shelter: build a Sleeping Cot and press E on it (respawn point, skip the night). 18 steps now.
-- **Relaxed** difficulty for new worlds (picker next to the seed): oxygen, hunger and thirst drain at half speed and creatures hit half as hard. Stored in the world info, shown in the world list; the HUD oxygen seconds account for it.
+- **Relaxed** difficulty for new worlds (picker next to the seed): oxygen, hunger and thirst drain at half speed and creatures hit half as hard. Stored in the world info, shown in the world list and next to the HUD clock; the HUD oxygen seconds account for it.
 - Dusk warning toast ~45 s before nightfall, and toasts at nightfall (what to do about predators) and dawn (`TimeService.dusk_warning`, `TimeConfig.dusk_warning_s`).
 - Test: three players in one world (building, pings, deaths and leaving reach everyone).
 - Sounds that existed but never played: menu buttons click, doors slide with a sound, the scanner hums while scanning, and powered machines (consumers and the biomass generator) hum nearby.

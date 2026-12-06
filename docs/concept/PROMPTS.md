@@ -205,3 +205,9 @@ Turnaround template:
 - **Aft section:** the separated aft section of the ship standing upright on its engines in a crater, a red distress beacon beam shooting into the sky, wreck crawler nests in the warm engines
 - **Alien monolith (Receiver):** an ancient black alien monolith covered in faint geometric grooves, pulsing with teal light, mist around its base, a tiny astronaut scanning it
 - **Dust storm:** a dust storm rolling over the plains, a wall of orange dust, the sun a pale disc, two astronauts running for their base
+
+---
+
+## Generated so far
+
+Images 1 to 16 of the big list are in this folder, named by their list number. Next up is 17 (Burrow Maw).

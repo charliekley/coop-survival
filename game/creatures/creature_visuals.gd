@@ -106,6 +106,7 @@ func _build_stalker_model() -> bool:
 				_glow_mats.append(m)
 				_glow_base.append(m.emission_energy_multiplier)
 			else:
+				m.vertex_color_use_as_albedo = true  # baked ambient occlusion from tools/blender
 				_body_mats.append(m)
 	for pair in STALKER_LEG_PAIRS:
 		for side: String in ["L", "R"]:

@@ -37,6 +37,9 @@
 *.zip filter=lfs diff=lfs merge=lfs -text
 # Exception: small test/doc screenshots are fine in LFS too.
 docs/screenshots/*.png filter=lfs diff=lfs merge=lfs -text
+# Concept art is uploaded through the GitHub website, which can't take LFS files.
+docs/concept/** -filter -diff -merge -text
+docs/concept/*.md text eol=lf
 # Third-party addon kept as plain text/binary as shipped.
 addons/gut/** -filter -diff -merge
 addons/gut/**/*.gd text eol=lf

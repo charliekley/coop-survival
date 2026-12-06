@@ -15,6 +15,7 @@ extends Node3D
 ##   is_in_pod_air(pos) -> bool        - the crashed escape pod is a breathable safe zone.
 ##   is_in_wreck_air(pos) -> bool      - pod air or the aft section air pocket (the air provider).
 ##   get_world_size() -> float         - playable square side length in meters.
+##   get_biome(x, z) -> int            - BiomeMap.Biome at x/z; get_biome_id() / get_biome_weights() too.
 ## Collision (terrain, wreck, pod, cave, standing stones, boulders) is on physics layer 1, also headless.
 ## Everything visual (meshes, flora, sky shader work, audio) is skipped when the display server is headless.
 
@@ -47,6 +48,7 @@ var _sky: SkyDirector
 var _dust: StormDust
 var _particle_density: float = 1.0
 var _audio: AudioDirector
+var _biomes: BiomeMap = BiomeMap.new()
 
 @onready var sun: DirectionalLight3D = $Sun
 @onready var moon: DirectionalLight3D = $Moon
@@ -81,6 +83,7 @@ func build(p_seed: int) -> void:
 	_clear_generated()
 	_setup_noise()
 	_place_pois()
+	_biomes.setup(world_seed, _pois, config)
 	_generated = Node3D.new()
 	_generated.name = "Generated"
 	add_child(_generated)
@@ -138,6 +141,21 @@ func get_poi_names() -> PackedStringArray:
 
 func get_world_size() -> float:
 	return config.world_size
+
+
+## Dominant biome at x/z (BiomeMap.Biome).
+func get_biome(x: float, z: float) -> int:
+	return _biomes.biome_at(x, z)
+
+
+## Biome id ("meadow", "grove", "badlands", "barrens") at x/z, as used by data.
+func get_biome_id(x: float, z: float) -> String:
+	return _biomes.id_at(x, z)
+
+
+## Blend weights (meadow, grove, badlands, barrens) at x/z.
+func get_biome_weights(x: float, z: float) -> Vector4:
+	return _biomes.weights(x, z)
 
 
 func is_in_pod_air(pos: Vector3) -> bool:

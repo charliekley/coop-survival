@@ -58,3 +58,24 @@ func test_ore_clusters_at_ore_field() -> void:
 				near += 1
 	assert_gt(iron, 0)
 	assert_eq(near, iron, "all iron at the ore field")
+
+
+func test_biome_rules_place_only_in_their_biome() -> void:
+	# Fake biomes: badlands east of x = 0, meadow west.
+	var biome_fn := func(x: float, _z: float) -> String: return "badlands" if x > 0.0 else "meadow"
+	var with_biomes := NodePlacer.generate(42, _pois, 640.0, func(_x: float, _z: float) -> float: return 0.0, _cfg, biome_fn)
+	var without := NodePlacer.generate(42, _pois, 640.0, func(_x: float, _z: float) -> float: return 0.0, _cfg)
+	assert_gt(with_biomes.size(), without.size(), "biome rules add nodes")
+	for i in without.size():
+		assert_eq(with_biomes[i]["pos"], without[i]["pos"], "older rules keep their nodes (save-stable ids)")
+	var biome_rules := 0
+	for rule: NodeSpawnRule in _cfg.rules:
+		if rule.biome == "badlands":
+			biome_rules += rule.count
+	var east := 0
+	for i in range(without.size(), with_biomes.size()):
+		var p: Vector3 = with_biomes[i]["pos"]
+		if str(with_biomes[i]["def"]) in ["iron_vein", "copper_vein", "rock"]:
+			assert_gt(p.x, 0.0, "badlands nodes are in the badlands")
+			east += 1
+	assert_gt(east, biome_rules / 2, "most badlands nodes found a spot")

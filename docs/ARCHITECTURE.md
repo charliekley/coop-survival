@@ -255,6 +255,11 @@ joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by Surviv
 `ore_field`, `cave`, `artifact`, `aft_section`), `get_poi_names()`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
 `apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
 Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.
+**Biomes** (`BiomeMap`): `get_biome(x, z)` / `get_biome_id(x, z)` (`meadow`, `grove`, `badlands`, `barrens`) /
+`get_biome_weights(x, z)`. Each biome is anchored at a home POI (crash site, grove, ore field, cave) and also
+appears in noise-driven patches. Biome weights feed the terrain colours (vertex colour G/B/A), flora density
+(`FloraSpec.biome_density`) and resource placement (`NodeSpawnRule.biome`; such rules are appended at the end of
+`gathering.tres` so older worlds keep their node ids). The UI toasts "Entering the …" via `BiomeWatch`.
 
 ### Audio (F + lead)
 `Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in

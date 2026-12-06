@@ -121,3 +121,23 @@ func test_decor_keeps_build_area_clear() -> void:
 	assert_false(env.is_clear_for_decor(BUILD_AREA_RADIUS, 0.0), "build area excluded")
 	var art := env.get_poi("artifact")
 	assert_false(env.is_clear_for_decor(art.x, art.z), "artifact center excluded")
+
+
+func test_biomes_anchor_at_home_pois_and_are_deterministic() -> void:
+	var env := _make_env(1234)
+	assert_eq(env.get_biome_id(0.0, 0.0), "meadow", "crash site is always meadow")
+	for pair: Array in [["grove", "grove"], ["ore_field", "badlands"], ["cave", "barrens"]]:
+		var p := env.get_poi(str(pair[0]))
+		assert_eq(env.get_biome_id(p.x, p.z), str(pair[1]), "%s sits in its biome" % pair[0])
+	var w := env.get_biome_weights(37.0, -91.0)
+	assert_almost_eq(w.x + w.y + w.z + w.w, 1.0, 0.001, "weights sum to 1")
+	var other := _make_env(1234)
+	for i in 20:
+		var x := -250.0 + i * 25.0
+		assert_eq(env.get_biome(x, x * 0.7), other.get_biome(x, x * 0.7), "same seed, same biomes")
+	var counts := [0, 0, 0, 0]
+	for j in 24:
+		for i in 24:
+			counts[env.get_biome(-280.0 + i * 24.0, -280.0 + j * 24.0)] += 1
+	for c: int in counts:
+		assert_gt(c, 40, "every biome covers a real share of the map")

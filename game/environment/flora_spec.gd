@@ -15,6 +15,11 @@ enum Kind { BULB_TREE, RIBBON_GRASS, MUSHROOM, CORAL_FAN, GLOW_STALK, PEBBLE }
 @export var height_range: Vector2 = Vector2(-100.0, 100.0)
 ## 0 = ignores the biome noise, 1 = only grows where the biome noise is high (inverted if negative).
 @export_range(-1.0, 1.0, 0.05) var biome_bias: float = 0.0
+## Density multiplier in each biome (meadow, grove, badlands, barrens), blended by BiomeMap weights.
+@export var biome_density: Vector4 = Vector4.ONE
+## Optional Blender model (tools/blender): a .glb whose meshes are the variants, in name order.
+## Overrides `kind`. Vertex colour = albedo with glow in alpha, UV.x = sway weight (flora shader).
+@export_file("*.glb") var mesh_path: String = ""
 ## Density multiplier inside the grove area (falls off with distance).
 @export var grove_boost: float = 1.0
 ## Fully visible out to this distance (meters) at flora_visibility 1.0.

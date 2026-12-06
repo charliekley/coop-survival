@@ -81,7 +81,8 @@ func _chunk_mesh(env: GameEnvironment, heights: PackedFloat32Array, n: int, i0: 
 			var hd := heights[maxi(gj - step, 0) * n + gi]
 			var hu := heights[mini(gj + step, n - 1) * n + gi]
 			normals.append(Vector3(hl - hr, 2.0 * _cfg.cell_size * step, hd - hu).normalized())
-			colors.append(Color(env.get_path_mask(wx, wz), 0.0, 0.0, 1.0))
+			var bw := env.get_biome_weights(wx, wz)
+			colors.append(Color(env.get_path_mask(wx, wz), bw.y, bw.z, bw.w))
 			uvs.append(Vector2(wx, wz))
 	var indices := PackedInt32Array()
 	for zq in quads:

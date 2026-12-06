@@ -20,6 +20,8 @@ extends Resource
 @export var world_margin: float = 40.0
 ## Attempts to find a valid position per node before giving up on it.
 @export var placement_attempts: int = 24
+## Biome-limited rules get this many times more attempts (their biome covers only part of the map).
+@export var biome_attempts_mult: int = 4
 ## Seed salt so node placement differs from other seeded systems.
 @export var seed_salt: int = 7919
 ## Prompt shown for each tool kind (and "" = hands); `placement_prompts` overrides by placement.

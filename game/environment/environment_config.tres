@@ -6,6 +6,7 @@
 [sub_resource type="Resource" id="f0"]
 script = ExtResource("spec")
 id = "ribbon_grass"
+biome_density = Vector4(1.5, 0.6, 0.3, 0.2)
 kind = 1
 density_per_1000m2 = 55
 scale_range = Vector2(0.8, 1.4)
@@ -21,6 +22,7 @@ cast_shadow = false
 [sub_resource type="Resource" id="f1"]
 script = ExtResource("spec")
 id = "bulb_tree"
+biome_density = Vector4(1, 2.5, 0.15, 0.3)
 kind = 0
 density_per_1000m2 = 1.5
 scale_range = Vector2(0.8, 1.4)
@@ -36,6 +38,7 @@ cast_shadow = true
 [sub_resource type="Resource" id="f2"]
 script = ExtResource("spec")
 id = "mushroom"
+biome_density = Vector4(0.6, 2.5, 0.2, 0.4)
 kind = 2
 density_per_1000m2 = 4
 scale_range = Vector2(0.8, 1.6)
@@ -51,6 +54,7 @@ cast_shadow = false
 [sub_resource type="Resource" id="f3"]
 script = ExtResource("spec")
 id = "coral_fan"
+biome_density = Vector4(1.4, 0.8, 0.5, 0.6)
 kind = 3
 density_per_1000m2 = 2.5
 scale_range = Vector2(0.8, 1.6)
@@ -66,6 +70,7 @@ cast_shadow = false
 [sub_resource type="Resource" id="f4"]
 script = ExtResource("spec")
 id = "glow_stalk"
+biome_density = Vector4(0.5, 2, 0.1, 1.2)
 kind = 4
 density_per_1000m2 = 7
 scale_range = Vector2(0.8, 1.5)
@@ -81,6 +86,7 @@ cast_shadow = false
 [sub_resource type="Resource" id="f5"]
 script = ExtResource("spec")
 id = "pebble"
+biome_density = Vector4(1, 0.6, 2.5, 2)
 kind = 5
 density_per_1000m2 = 8
 scale_range = Vector2(0.6, 1.6)

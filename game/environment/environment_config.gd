@@ -57,5 +57,17 @@ extends Resource
 @export var big_rock_count: int = 40
 @export var big_rock_scale: Vector2 = Vector2(1.5, 4.5)
 @export var biome_frequency: float = 0.006
+@export_group("Biomes")
+## Score bonus a biome gets near its home POI (grove, ore field, cave; meadow = crash site).
+@export var biome_home_bonus: float = 0.45
+@export var biome_home_radius: float = 110.0
+## Within this distance of its home POI a biome always wins (the crash site stays meadow: >= 70).
+@export var biome_core_radius: float = 70.0
+## How far (meters) noise pushes the home-region borders in and out.
+@export var biome_border_warp: float = 30.0
+## Extra score for meadow everywhere (the default ground).
+@export var biome_meadow_bias: float = 0.05
+## Higher = crisper borders between biomes.
+@export var biome_sharpness: float = 8.0
 ## Margin kept free of flora/rocks around POIs (added to their radii).
 @export var clear_margin: float = 4.0

@@ -89,7 +89,7 @@ func on_world_configured() -> void:
 	for n: String in world.environment.get_poi_names():
 		pois[n] = world.environment.get_poi(n)
 	var placements := NodePlacer.generate(int(world.info.get("seed", 0)), pois, world.environment.get_world_size(),
-			world.get_height, config)
+			world.get_height, config, world.environment.get_biome_id)
 	var def_ids: Array[String] = []
 	for p: Dictionary in placements:
 		def_ids.append(str(p["def"]))

@@ -16,9 +16,10 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
 	_biome.frequency = cfg.biome_frequency
 	var meshes: Dictionary = {}
 	for spec: FloraSpec in cfg.flora:
-		var list: Array[ArrayMesh] = []
-		for v in spec.variants:
-			list.append(_make_mesh(spec, env.world_seed * 31 + v))
+		var list: Array[Mesh] = load_model_meshes(spec.mesh_path)
+		if list.is_empty():
+			for v in spec.variants:
+				list.append(_make_mesh(spec, env.world_seed * 31 + v))
 		meshes[spec.id] = list
 	var holder := Node3D.new()
 	holder.name = "Flora"
@@ -42,15 +43,16 @@ func set_quality(density: float, visibility: float) -> void:
 		mmi.visible = density > 0.0
 
 
-func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec: FloraSpec, variant_meshes: Array[ArrayMesh], cx: int, cz: int, x0: float, z0: float, grove: Vector3) -> void:
+func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec: FloraSpec, variant_meshes: Array[Mesh], cx: int, cz: int, x0: float, z0: float, grove: Vector3) -> void:
 	var cfg := env.config
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([env.world_seed, cx, cz, spec.id])
 	var area := cfg.flora_cell_size * cfg.flora_cell_size
-	var max_mod := 2.0 * maxf(1.0, spec.grove_boost)
+	var bd := spec.biome_density
+	var max_mod := 2.0 * maxf(1.0, spec.grove_boost) * maxf(maxf(1.0, maxf(bd.x, bd.y)), maxf(bd.z, bd.w))
 	var candidates := int(spec.density_per_1000m2 * area / 1000.0 * max_mod)
 	var per_variant: Array[Array] = []
-	for v in spec.variants:
+	for v in variant_meshes.size():
 		per_variant.append([])
 	for i in candidates:
 		var x := x0 + rng.randf() * cfg.flora_cell_size
@@ -58,7 +60,7 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 		var roll := rng.randf()
 		var yaw := rng.randf() * TAU
 		var s := rng.randf_range(spec.scale_range.x, spec.scale_range.y)
-		var v := rng.randi() % spec.variants
+		var v := rng.randi() % variant_meshes.size()
 		var w := 1.0
 		var b := (_biome.get_noise_2d(x, z) + 1.0) * 0.5
 		if spec.biome_bias > 0.0:
@@ -68,6 +70,8 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 		if spec.grove_boost != 1.0:
 			var gd := Vector2(x - grove.x, z - grove.z).length()
 			w *= lerpf(spec.grove_boost, 1.0, clampf(gd / cfg.grove_radius, 0.0, 1.0))
+		if bd != Vector4.ONE:
+			w *= bd.dot(env.get_biome_weights(x, z))
 		if roll > w / max_mod:
 			continue
 		if not env.is_clear_for_decor(x, z, cfg.clear_margin * 0.25):
@@ -79,7 +83,7 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 		if ny < spec.min_normal_y:
 			continue
 		per_variant[v].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), Vector3(x, h - 0.03 * s, z)))
-	for v in spec.variants:
+	for v in variant_meshes.size():
 		var list: Array = per_variant[v]
 		if list.is_empty():
 			continue
@@ -101,7 +105,24 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 		_ranges.append(spec.visibility_range)
 
 
-func _make_mesh(spec: FloraSpec, seed_value: int) -> ArrayMesh:
+## Meshes of a Blender flora model, sorted by node name (one per variant).
+static func load_model_meshes(path: String) -> Array[Mesh]:
+	var out: Array[Mesh] = []
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return out
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return out
+	var root := scene.instantiate()
+	var found: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+	found.sort_custom(func(a: Node, b: Node) -> bool: return str(a.name) < str(b.name))
+	for n: Node in found:
+		out.append((n as MeshInstance3D).mesh)
+	root.free()
+	return out
+
+
+func _make_mesh(spec: FloraSpec, seed_value: int) -> Mesh:
 	var pm: ProcMesh
 	match spec.kind:
 		FloraSpec.Kind.BULB_TREE:

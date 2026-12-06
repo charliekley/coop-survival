@@ -4,8 +4,10 @@ extends RefCounted
 ## identical list (so ids 1..N stay valid in saves). No nodes, no networking.
 
 ## Returns Array of {"def": String, "pos": Vector3, "yaw": float, "scale": float}; the index + 1 is the node id.
-## `pois`: {name: Vector3}; `height_fn(x, z) -> float`.
-static func generate(world_seed: int, pois: Dictionary, world_size: float, height_fn: Callable, cfg: GatherConfig) -> Array[Dictionary]:
+## `pois`: {name: Vector3}; `height_fn(x, z) -> float`; `biome_fn(x, z) -> String` (biome id) is needed
+## for rules with a `biome`; without it those rules place nothing.
+static func generate(world_seed: int, pois: Dictionary, world_size: float, height_fn: Callable, cfg: GatherConfig,
+		biome_fn: Callable = Callable()) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([world_seed, cfg.seed_salt])
 	var half := world_size * 0.5 - cfg.world_margin
@@ -14,8 +16,11 @@ static func generate(world_seed: int, pois: Dictionary, world_size: float, heigh
 	var out: Array[Dictionary] = []
 	for rule: NodeSpawnRule in cfg.rules:
 		var center: Vector3 = pois.get(rule.poi, Vector3.ZERO)
+		if not rule.biome.is_empty() and not biome_fn.is_valid():
+			continue
+		var attempts := cfg.placement_attempts * (cfg.biome_attempts_mult if not rule.biome.is_empty() else 1)
 		for i in rule.count:
-			for attempt in cfg.placement_attempts:
+			for attempt in attempts:
 				var x: float
 				var z: float
 				if rule.poi.is_empty():
@@ -31,6 +36,8 @@ static func generate(world_seed: int, pois: Dictionary, world_size: float, heigh
 				if Vector2(x - pod.x, z - pod.z).length() < cfg.pod_exclusion_radius:
 					continue
 				if _too_close(grid, x, z, cfg.min_node_spacing):
+					continue
+				if not rule.biome.is_empty() and str(biome_fn.call(x, z)) != rule.biome:
 					continue
 				var key := _cell(x, z, cfg.min_node_spacing)
 				var cell_list: Array = grid.get(key, [])

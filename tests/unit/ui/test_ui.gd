@@ -457,3 +457,18 @@ func test_relaxed_world_shows_on_the_clock() -> void:
 	assert_false("Relaxed" in ui.get_hud().get_clock_text())
 	host.world.info["difficulty"] = "relaxed"
 	assert_true(await eventually(func() -> bool: return "Relaxed" in ui.get_hud().get_clock_text(), 3.0))
+
+
+func test_biome_watch_confirms_changes() -> void:
+	var watch := BiomeWatch.new()
+	add_child_autofree(watch)
+	watch_signals(watch)
+	watch.observe(BiomeMap.Biome.MEADOW)
+	assert_signal_not_emitted(watch, "biome_entered", "first reading is silent")
+	watch.observe(BiomeMap.Biome.BADLANDS)
+	watch.observe(BiomeMap.Biome.MEADOW)
+	assert_signal_not_emitted(watch, "biome_entered", "a one-check blip is ignored")
+	watch.observe(BiomeMap.Biome.BADLANDS)
+	watch.observe(BiomeMap.Biome.BADLANDS)
+	assert_signal_emitted_with_parameters(watch, "biome_entered", [BiomeMap.Biome.BADLANDS])
+	assert_eq(BiomeMap.display_name(BiomeMap.Biome.BADLANDS), "Rust Badlands")

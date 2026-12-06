@@ -36,6 +36,7 @@ var _current: UiScreen
 var _dead: bool = false
 var _connecting: Label
 var _player_hooked: bool = false
+var _biome_watch: BiomeWatch
 
 
 func _ready() -> void:
@@ -168,6 +169,13 @@ func _hook_player(p: Player) -> void:
 	_player_hooked = true
 	player = p
 	_hud.bind_player(p)
+	_biome_watch = BiomeWatch.new()
+	_biome_watch.name = "BiomeWatch"
+	_biome_watch.world = world
+	_biome_watch.player = p
+	_biome_watch.biome_entered.connect(func(b: int) -> void:
+		_toasts.push("Entering the %s" % BiomeMap.display_name(b), ToastHost.Kind.INFO))
+	add_child(_biome_watch)
 	_apply_input_state()
 
 

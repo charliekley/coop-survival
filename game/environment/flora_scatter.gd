@@ -100,9 +100,29 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if spec.cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = spec.visibility_range
 		holder.add_child(mmi)
+		if spec.collision_radius > 0.0:
+			_add_colliders(mmi, spec, list)
 		_instances.append(mmi)
 		_counts.append(list.size())
 		_ranges.append(spec.visibility_range)
+
+
+## Solid cylinders for big flora (trunks, spires), one static body per patch.
+func _add_colliders(parent: Node3D, spec: FloraSpec, transforms: Array) -> void:
+	var body := StaticBody3D.new()
+	body.name = "Colliders"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	parent.add_child(body)
+	for t: Transform3D in transforms:
+		var s := t.basis.get_scale().x
+		var shape := CylinderShape3D.new()
+		shape.radius = spec.collision_radius * s
+		shape.height = spec.collision_height * s
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		cs.position = t.origin + Vector3.UP * shape.height * 0.5
+		body.add_child(cs)
 
 
 ## Meshes of a Blender flora model, sorted by node name (one per variant).

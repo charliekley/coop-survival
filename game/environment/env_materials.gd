@@ -40,6 +40,7 @@ func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
 		m.shader = _flora_shader
 		m.set_shader_parameter("sway", s.sway)
 		m.set_shader_parameter("glow_energy", 2.2 if s.glows else 0.0)
+		m.set_shader_parameter("hue_variation", s.hue_variation)
 		flora[s.id] = m
 	stone = ShaderMaterial.new()
 	stone.shader = _flora_shader

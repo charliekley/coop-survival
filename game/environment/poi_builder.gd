@@ -17,6 +17,10 @@ const POD_HEIGHT: float = 3.6
 const SMOKE_AMOUNT: int = 20
 const SMOKE_LIFETIME: float = 6.0
 const ROCK_VARIANTS: int = 4
+const BOULDER_MODEL := "res://assets/models/flora/boulder.glb"
+## How far boulders sink into the ground, as a fraction of their scale (procedural / Blender model).
+const BOULDER_SINK: float = 0.2
+const BOULDER_MODEL_SINK: float = 0.15
 ## Aft section (second wreck): hull lies along local +X behind the scannables (which sit at z >= 0).
 const AFT_HULL_LENGTH: float = 16.0
 const AFT_HULL_RADIUS: float = 4.6
@@ -438,13 +442,22 @@ func _distress_beam(base: Vector3) -> void:
 func _build_boulders() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _env.world_seed + 51
+	# Blender boulders (tools/blender/flora.py), origin on the ground; procedural rocks as a fallback.
+	var models := FloraScatter.load_model_meshes(BOULDER_MODEL)
+	var sink := BOULDER_SINK if models.is_empty() else BOULDER_MODEL_SINK
 	for v in ROCK_VARIANTS:
-		var pm := ProcMeshes.rock(_env.world_seed + 60 + v, 1.0, 0.32)
-		var shape := ConvexPolygonShape3D.new()
-		shape.points = pm.points()
-		_rock_shapes.append(shape)
-		if _visual:
-			_rock_meshes.append(pm.to_mesh())
+		if models.is_empty():
+			var pm := ProcMeshes.rock(_env.world_seed + 60 + v, 1.0, 0.32)
+			var shape := ConvexPolygonShape3D.new()
+			shape.points = pm.points()
+			_rock_shapes.append(shape)
+			if _visual:
+				_rock_meshes.append(pm.to_mesh())
+		else:
+			var mesh := models[v % models.size()]
+			_rock_shapes.append(mesh.create_convex_shape(true, true))
+			if _visual:
+				_rock_meshes.append(mesh)
 	var holder := Node3D.new()
 	holder.name = "Boulders"
 	_parent.add_child(holder)
@@ -465,7 +478,7 @@ func _build_boulders() -> void:
 		body.name = "Boulder_%d" % placed
 		body.collision_layer = 1
 		body.collision_mask = 0
-		body.position = Vector3(x, _env.get_height(x, z) - s * 0.2, z)
+		body.position = Vector3(x, _env.get_height(x, z) - s * sink, z)
 		body.rotation.y = yaw
 		var cs := CollisionShape3D.new()
 		cs.shape = _rock_shapes[v]
@@ -474,7 +487,7 @@ func _build_boulders() -> void:
 		if _visual:
 			var mi := MeshInstance3D.new()
 			mi.mesh = _rock_meshes[v]
-			mi.material_override = _mats.rock
+			mi.material_override = _mats.rock if models.is_empty() else _mats.stone
 			mi.scale = Vector3.ONE * s
 			mi.visibility_range_end = 400.0
 			body.add_child(mi)

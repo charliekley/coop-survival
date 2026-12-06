@@ -161,7 +161,8 @@ def blob(center, scale, mat, pitch=0.0, roll=0.0, yaw=0.0, segments=16, rings=8,
         for key, strength in detail:
             displace(obj, key, strength)
         obj = _bake_modifiers(obj)
-    obj.data.materials.append(MATS[mat])
+    if mat:
+        obj.data.materials.append(MATS[mat])
     return obj
 
 
@@ -214,28 +215,62 @@ def color_layer(obj, name="Col"):
     return layer
 
 
-def bake_ao(objs, distance=0.25, samples=48, floor=0.3):
-    """Bakes ambient occlusion (with every object in the scene occluding) into each object's "Col"
-    attribute, remapped to floor..1 so crevices darken without going black."""
-    sc = bpy.context.scene
-    sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
-    sc.cycles.samples = samples
-    if sc.world is None:
-        sc.world = bpy.data.worlds.new("World")
-    sc.world.light_settings.distance = distance
+def _hemisphere(n):
+    """n fixed, evenly spread unit directions on the +Z hemisphere (cosine weighted)."""
+    out = []
+    golden = math.pi * (3.0 - math.sqrt(5.0))
+    for i in range(n):
+        r = math.sqrt((i + 0.5) / n)
+        a = i * golden
+        out.append(Vector((r * math.cos(a), r * math.sin(a), math.sqrt(max(0.0, 1.0 - r * r)))))
+    return out
+
+
+def compute_ao(objs, distance=0.3, samples=32):
+    """Ambient occlusion per vertex (1 = open sky, 0 = buried), by ray casting against every object in
+    `objs` in world space. (Blender's own AO bake to vertex colours returns zeros in the apt build.)
+    Returns {object name: [ao per vertex]}."""
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new()
     for obj in objs:
-        color_layer(obj)
-        bpy.ops.object.select_all(action="DESELECT")
-        obj.select_set(True)
-        bpy.context.view_layer.objects.active = obj
-        bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
-        layer = obj.data.color_attributes["Col"]
-        for d in layer.data:
-            a = d.color[0]
-            v = floor + (1.0 - floor) * a
-            d.color = (v, v, v, 1.0)
-        obj.select_set(False)
+        tmp = obj.data.copy()
+        tmp.transform(obj.matrix_world)
+        bm.from_mesh(tmp)
+        bpy.data.meshes.remove(tmp)
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+    dirs = _hemisphere(samples)
+    result = {}
+    for obj in objs:
+        mw = obj.matrix_world
+        nm = mw.to_3x3()
+        values = []
+        for v in obj.data.vertices:
+            n = (nm @ v.normal).normalized()
+            rot = n.to_track_quat("Z", "Y")
+            origin = mw @ v.co + n * 0.002
+            hits = 0
+            for d in dirs:
+                loc, _, _, _ = tree.ray_cast(origin, rot @ d, distance)
+                if loc is not None:
+                    hits += 1
+            values.append(1.0 - hits / samples)
+        result[obj.name] = values
+    return result
+
+
+def bake_ao(objs, distance=0.25, samples=32, floor=0.3):
+    """Writes ambient occlusion (every object in `objs` occluding) into each object's "Col"
+    attribute, remapped to floor..1 so crevices darken without going black."""
+    ao = compute_ao(objs, distance, samples)
+    for obj in objs:
+        me = obj.data
+        layer = me.color_attributes.get("Col") or me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+        me.color_attributes.active_color = layer
+        values = ao[obj.name]
+        for loop in me.loops:
+            v = floor + (1.0 - floor) * values[loop.vertex_index]
+            layer.data[loop.index].color = (v, v, v, 1.0)
 
 
 def export_glb(path):

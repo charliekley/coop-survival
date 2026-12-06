@@ -6,6 +6,8 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- Main menu key art: the crash-site painting (night version in the player's evening, 7 pm to 6 am) with a slow pan and zoom, drifting glowing spores and a dark fade behind the buttons. Falls back to the old starfield if the art is missing (`MenuBackground`, `assets/textures/menu/`).
+- Concept art in `docs/concept/` (Gemini prompt pack + first 16 images).
 - Objective step after the shelter: build a Sleeping Cot and press E on it (respawn point, skip the night). 18 steps now.
 - **Relaxed** difficulty for new worlds (picker next to the seed): oxygen, hunger and thirst drain at half speed and creatures hit half as hard. Stored in the world info, shown in the world list and next to the HUD clock; the HUD oxygen seconds account for it.
 - Dusk warning toast ~45 s before nightfall, and toasts at nightfall (what to do about predators) and dawn (`TimeService.dusk_warning`, `TimeConfig.dusk_warning_s`).

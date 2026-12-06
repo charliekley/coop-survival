@@ -37,6 +37,27 @@ func test_main_menu_builds_and_shows_message() -> void:
 	menu.queue_free()
 
 
+func test_menu_background_art_day_and_night() -> void:
+	assert_true(MenuBackground.is_night_hour(22))
+	assert_true(MenuBackground.is_night_hour(3))
+	assert_false(MenuBackground.is_night_hour(12))
+	var holder := Control.new()
+	holder.size = Vector2(1280, 720)
+	add_child_autofree(holder)
+	var bg := MenuBackground.new()
+	holder.add_child(bg)
+	await wait_process_frames(1)
+	assert_eq(bg.size, holder.size, "fills its parent")
+	bg.set_night(false)
+	assert_true(bg.has_art(), "day key art loads")
+	assert_false(bg.is_night())
+	var rect := bg.get_art_rect()
+	assert_true(rect.encloses(Rect2(Vector2.ZERO, bg.size)), "art always covers the screen")
+	bg.set_night(true)
+	assert_true(bg.has_art(), "night key art loads")
+	assert_true(bg.is_night())
+
+
 func test_world_select_lists_and_creates() -> void:
 	var panel := WorldSelectPanel.new()
 	panel.save_root = save_root

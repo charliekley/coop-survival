@@ -32,3 +32,28 @@ extends Resource
 @export var exposure_night: float = 1.4
 ## Bioluminescence 0..1 target at full night.
 @export var night_glow_strength: float = 1.0
+@export_group("Atmosphere")
+## How much the distant fog takes the sky's colour (atmospheric perspective) instead of fog_color.
+@export_range(0.0, 1.0, 0.05) var fog_aerial_perspective: float = 0.55
+## Fog brightening toward the sun (a glowing haze around a low sun).
+@export var fog_sun_scatter: float = 0.25
+## How much depth fog tints the sky itself (0 keeps the sky gradient crisp).
+@export_range(0.0, 1.0, 0.01) var fog_sky_affect: float = 0.08
+## Same for volumetric fog (Medium/High presets).
+@export_range(0.0, 1.0, 0.01) var volumetric_sky_affect: float = 0.0
+## Forward scattering of volumetric fog (sun shafts when looking toward the sun).
+@export_range(-1.0, 1.0, 0.05) var volumetric_anisotropy: float = 0.55
+## Low-lying ground mist: fog gets denser below this height (meters) ...
+@export var fog_height: float = -2.0
+## ... by this much per meter (day / night: night mist settles in the valleys).
+@export var fog_height_density_day: float = 0.004
+@export var fog_height_density_night: float = 0.03
+@export_group("Grading")
+## AgX tonemapper contrast (day / night).
+@export var contrast_day: float = 1.45
+@export var contrast_night: float = 1.3
+## Colour saturation applied after tonemapping (1 = unchanged).
+@export var saturation_day: float = 1.12
+@export var saturation_night: float = 1.2
+## Ambient light comes from this blend of the flat ambient gradient (0) and the sky (1).
+@export_range(0.0, 1.0, 0.05) var ambient_sky_contribution: float = 0.35

@@ -28,10 +28,10 @@ Later, to get new work: open GitHub Desktop → **Fetch origin** → **Pull**.
 1. Run `Godot_v4.7.2-stable_win64.exe` → **Import** → select `coop-survival\project.godot` →
    **Import & Edit**. The first import takes a few minutes (models, textures). Some yellow warnings
    in the Output panel during the first import are normal.
-2. Turn on the playtest cheats: **Project → Project Settings** → tick **Advanced Settings** (top
-   right) → **Editor → Run → Main Run Args** → type `--solo --cheats` → close. (`--solo` skips the
-   menu and drops you straight into a world. If that field isn't there, use **Debug → Customize Run
-   Instances…** → Launch Arguments `-- --solo --cheats`.)
+2. Nothing else to set up: the project already starts with `--solo --cheats` when you press F5
+   (it's saved in the project as **Project Settings → Editor → Run → Main Run Args**, visible with
+   **Advanced Settings** ticked). `--solo` skips the menu and drops you straight into a world.
+   Want the main menu instead? Clear that field. Pulling new versions keeps it.
 
 ## 4. Play
 

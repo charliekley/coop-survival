@@ -213,19 +213,59 @@ Logs with `DataLogDef.auto_open` open the reader on the receiving client.
 
 ### Creatures — `world.creatures: CreatureService` (G)
 `request_attack(entity_id, item_id)`, server `server_damage(entity_id, amount, source_key)`,
-`server_spawn(creature_id, pos) -> entity_id`, `server_remove(id)`, `get_creature(id)`, `get_creature_nodes()`,
-`ai_enabled` (tests/bots); signals `creature_died(id, creature)`, `creature_attacked(id, key, amount)` (server).
-Drifters (passive grazers) persist; stalkers spawn at night and in dust storms (`is_hunting_time()`) from the
-director and are not saved.
-Wreck crawlers (`guardian`) spawn around a POI (`params.poi/poi_bias/poi_radius`) at any hour and only
-target players within `params.leash` of their spawn point (`CreatureAI.within_leash`); not saved.
-Creatures damage players with `world.survival.server_damage(key, amount, "creature")`.
-Looks: `CreatureVisuals` (client-side only). Stalkers load `assets/models/creatures/stalker.glb`: a mesh
-generated with TRELLIS (source in `assets/models/creatures/source/`, ignored by Godot) and rigged by
-`tools/blender/stalker_rig.py`, which finds the legs from the mesh and writes a skeleton (Spine0..2, Neck, Head,
-Tail0..N, Leg<i>_Upper/Lower) plus an emission map for the cyan spines. `CreatureVisuals` animates the bones
-procedurally (tripod gait with knee lift, tail wave, head lunge on ATTACK, breathing); other creatures (and a
-stalker without its model) use procedural placeholder shapes.
+`server_spawn(creature_id, pos) -> entity_id`, `server_spawn_group(def, pos, size)`, `server_remove(id)`,
+`get_creature(id)`, `get_creature_nodes()`, `ai_enabled` (tests/bots); signals `creature_died(id, creature)`,
+`creature_attacked(id, key, amount)`, `player_drained(id, key, amount)` (server).
+Creatures damage players with `world.survival.server_damage(key, amount, "creature")` (after
+`creature_damage()`); glimmer swarms drain oxygen with `server_apply_effects(key, {"oxygen": -x})`.
+Creature-vs-creature bites use `server_damage(id, amount, "")` (no loot).
+
+**AI layout.** `Creature` (node: sync, collider, movement `set_move/steer/can_stand`, `bite()`) runs a
+server-only `CreatureBrain` picked by `CreatureDef.behaviour`; brains read `get_player_snapshots()`
+(key, pos, sheltered, dead, speed, yaw, head pitch, flashlight — yaw/pitch/flashlight replicate from the owning
+client's Player) and `get_creature_snapshots()` (entity, pos, `prey`/`predator`/`glow` flags from params),
+both cached for `snapshot_interval`, and decide with the **pure** static functions in `CreatureAI`
+(unit-tested). Tunables are `CreatureDef.params`; features switch on by the presence of a param.
+
+| behaviour | brain | creatures | states |
+|---|---|---|---|
+| `passive_grazer` | `GrazerBrain` | drifter, lantern grazer | GRAZE/WANDER/FLEE; flees sprinters, hits and predators (`predator_flee_range`); herd members wander round `leader_id` |
+| `night_predator`, `guardian` | `StalkerBrain` | stalker, wreck crawler | PROWL → STALK → CHARGE → POUNCE → BITE → BACKOFF; FLINCH (flashlight), WITHDRAW (hurt, heals, returns), RETREAT (dawn) |
+| `ambusher` | `AmbusherBrain` | spire mantis, burrow maw | HIDDEN → UNFOLD (the tell) → strike → CHARGE (chase) → RETURN → HIDDEN |
+| `swarm` | `SwarmBrain` | glimmer swarm | WANDER / SWARM (orbit a light, drain O2) / FLEE (swatted) / RETREAT (window over) |
+| `titan` | `TitanBrain` | moss leviathan | GRAZE / ROAM between far waypoints in its biome; stomps anyone `underfoot_radius` under it |
+
+Stalker tactics: it holds a ring at `stalk_distance` round its target and slides round it toward a goal
+bearing relative to the target's facing (`ring_dir`, `stalk_goal_angle`); it charges once it is
+`attack_angle` off the target's front (or after `stalk_patience`). Stalkers on the same target
+(`hunters_of`) split roles with `pack_role`: the lowest id feints from the front (charges, breaks off at
+`feint_break_dist`), the rest flank. In a flashlight cone (`in_flashlight`: range/half-angle params, yaw +
+head pitch) it flinches (cooldown `flinch_cooldown`) and backs out, circling the other way; a committed
+charge inside `pounce_range` doesn't stop. With no player in range it hunts `prey` creatures. Lamps and
+shelter still keep it out (`avoid_shelter`).
+
+**Spawning.** The director (every `director_interval`) despawns creatures beyond `despawn_distance`, then
+for each def whose time rule is open (`spawn.time` day|night|any — storms count as night — plus optional
+`spawn.window` [from, to] time of day, may wrap) spawns up to `max_alive` (scaled by `players_per_extra`)
+under the global `max_creatures`, at a point `min_dist_from_players`..`params.spawn_max_dist` from a player
+(or round `params.poi`) whose biome is in `spawn.biomes` (empty = anywhere; `spawn.attempts` tries).
+`params.group_min/max/group_radius` spawn a family led by the first one. Only `params.persist` creatures are
+saved (drifters, lantern grazers; optional `leader` field, old saves load leaderless); predators respawn.
+Wreck crawlers (`guardian`) spawn round a POI and only target players within `params.leash` of home.
+
+**Presentation (client side).** `CreatureVisuals` animates from the replicated `anim` (`CreatureAI.Anim`:
+IDLE, WALK, RUN, ATTACK, DEAD, STALK, POUNCE, FLINCH, HIDDEN, EMERGE — append only). Stalkers load
+`assets/models/creatures/stalker.glb`: a mesh generated with TRELLIS (source in
+`assets/models/creatures/source/`, ignored by Godot) and rigged by `tools/blender/stalker_rig.py`, which finds
+the legs from the mesh and writes a skeleton (Spine0..2, Neck, Head, Tail0..N, Leg<i>_Upper/Lower) plus an
+emission map for the cyan spines. Bones are posed procedurally: tripod gait with knee lift, tail wave,
+breathing, idle head turns and sniffing, a low crouch while stalking, the pounce leap, a flinch (lit or hit)
+and a death collapse. The other kinds are procedural `CreatureShape`s (`game/creatures/shapes/`), drifters,
+wreck crawlers and a model-less stalker keep the built-in placeholders. Disguised ambushers show
+`params.hidden_prompt` instead of "Attack". `CreatureSounds` gives each creature a voice (`params.voice` or by
+behaviour): synthesized one-shots (cached, no asset files) for distant stalker calls, stalking clicks, the
+charge shriek, the flinch hiss, mantis clacks, the maw's rumble and roar, the swarm's shimmer loop and the
+leviathan's moan and footfalls, plus the library's hit/growl/chirp.
 
 ### Survival — `world.survival: SurvivalService` (A)
 `get_stats(key) -> {health, max_health, oxygen, max_oxygen, hunger, thirst, dead, well_fed}`, `get_local_stats()`,

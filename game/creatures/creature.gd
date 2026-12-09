@@ -1,8 +1,9 @@
 class_name Creature
 extends Node3D
-## One creature (replicated). The server runs the AI (`server_step`) and owns health; the
-## MultiplayerSynchronizer (authority 1) pushes `net_pos`/`net_yaw`/`anim`/`health`/`hit_seq` and
-## clients interpolate. Layer 5 collider + Interactable("Attack") let players hit it.
+## One creature (replicated). The server runs the AI (`server_step`, decisions in a `CreatureBrain` picked
+## by `def.behaviour`) and owns health; the MultiplayerSynchronizer (authority 1) pushes
+## `net_pos`/`net_yaw`/`anim`/`health`/`hit_seq` and clients interpolate. Layer 5 collider +
+## Interactable("Attack") let players hit it. Sounds and animation are client-side presentation.
 
 const COLLISION_LAYER_CREATURE: int = 16
 ## World (1) + structure (4).
@@ -16,15 +17,17 @@ const FLASH_TIME: float = 0.25
 const BOUNDS_MARGIN: float = 20.0
 const BASE_COLLIDER_RADIUS: float = 0.6
 const STALKER_BOX := Vector3(0.9, 0.9, 1.9)
-## Behaviour id of territorial creatures (stalker logic, any hour, leashed to `home`).
+## How fast an idle creature settles onto its hover height (per second).
+const SETTLE_RATE: float = 4.0
+## Behaviour ids (CreatureDef.behaviour).
+const GRAZER := "passive_grazer"
+const PREDATOR := "night_predator"
+## Territorial creatures (stalker logic, any hour, leashed to `home`).
 const GUARDIAN := "guardian"
-## Client sounds: hostile creatures growl when they start a charge; grazers chirp now and then.
-const SOUND_HIT := "creature_hit"
-const SOUND_GROWL := "creature_predator_growl"
-const SOUND_GRAZER := "creature_grazer"
-const GROWL_COOLDOWN: float = 4.0
-const GRAZER_CALL_MIN: float = 8.0
-const GRAZER_CALL_MAX: float = 20.0
+const AMBUSHER := "ambusher"
+const SWARM := "swarm"
+const TITAN := "titan"
+const ATTACK_PROMPT := "Attack"
 
 var def: CreatureDef
 var entity_id: int = 0
@@ -38,39 +41,34 @@ var anim: int = CreatureAI.Anim.IDLE
 var health: float = 1.0
 var hit_seq: int = 0
 
-# Server-only state.
+# Server-only state (brains read and write these).
 var state: int = CreatureAI.State.GRAZE
 var state_time: float = 0.0
 var dead: bool = false
 var last_attacker: String = ""
 var home: Vector3 = Vector3.ZERO
 var rng := RandomNumberGenerator.new()
+## Herd leader entity id (lantern grazer families); 0 = none. Saved with persistent creatures.
+var leader_id: int = 0
+## Key of the player (or "c<id>" of the creature) this creature is hunting; "" = none. Pack tactics use it.
+var target_key: String = ""
+var attack_cd: float = 0.0
+var brain: CreatureBrain
 var _decide_t: float = 0.0
 var _move_dir: Vector3 = Vector3.ZERO
 var _move_speed: float = 0.0
-var _attack_cd: float = 0.0
-var _flee_t: float = 0.0
-var _flee_from: Vector3 = Vector3.ZERO
-var _wander_target: Vector3 = Vector3.ZERO
-var _idle_t: float = 0.0
-var _circle_sign: float = 1.0
 var _death_t: float = 0.0
-var _retreat_dir: Vector3 = Vector3.ZERO
 var _attack_anim_t: float = 0.0
 
 # Client visuals.
 var _visuals: CreatureVisuals
+var _sounds: CreatureSounds
 var _body: StaticBody3D
 var _interactable: Interactable
 var _anim_clock: float = 0.0
 var _flash: float = 0.0
 var _seen_hit_seq: int = 0
 var _death_progress: float = 0.0
-var _last_anim: int = CreatureAI.Anim.IDLE
-var _sound_cd: float = 0.0
-var _sound_started: bool = false
-## Separate from `rng` so client-side sound timing never shifts the server AI's random draws.
-var _sound_rng := RandomNumberGenerator.new()
 
 
 func p(key: String, fallback: float = 0.0) -> float:
@@ -85,13 +83,13 @@ func _ready() -> void:
 	_build_collider()
 	_build_sync()
 	_visuals = CreatureVisuals.new()
-	add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7))
+	add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id))
+	_sounds = CreatureSounds.new(self)
 	rng.seed = entity_id * 7919 + 13
 	if world.is_server():
 		home = position
-		_circle_sign = 1.0 if rng.randf() < 0.5 else -1.0
-		_enter_state(CreatureAI.State.GRAZE if def.behaviour == "passive_grazer" else CreatureAI.State.PROWL)
-		_idle_t = rng.randf_range(p("graze_min", 1.0), maxf(p("graze_max", 2.0), 1.1))
+		brain = CreatureBrain.for_behaviour(def.behaviour)
+		brain.start(self)
 
 
 func _build_collider() -> void:
@@ -100,19 +98,20 @@ func _build_collider() -> void:
 	_body.collision_layer = COLLISION_LAYER_CREATURE
 	_body.collision_mask = 0
 	var cs := CollisionShape3D.new()
-	if def.behaviour == "passive_grazer":
+	if def.params.has("collider_radius") or (def.behaviour == GRAZER and not def.params.has("collider_h")):
 		var sph := SphereShape3D.new()
-		sph.radius = BASE_COLLIDER_RADIUS
+		sph.radius = p("collider_radius", BASE_COLLIDER_RADIUS)
 		cs.shape = sph
 	else:
 		var box := BoxShape3D.new()
-		box.size = STALKER_BOX
+		box.size = Vector3(p("collider_w", STALKER_BOX.x), p("collider_h", STALKER_BOX.y), p("collider_d", STALKER_BOX.z))
 		cs.shape = box
+		cs.position.y = p("collider_y", 0.0)
 	_body.add_child(cs)
 	add_child(_body)
 	_interactable = Interactable.new()
 	_interactable.name = "Interactable"
-	_interactable.use_prompt = "Attack"
+	_interactable.use_prompt = ATTACK_PROMPT
 	_interactable.target_id = entity_id
 	_interactable.used.connect(_on_used)
 	add_child(_interactable)
@@ -145,6 +144,10 @@ func get_health_frac() -> float:
 	return clampf(health / maxf(def.max_health, 0.001), 0.0, 1.0)
 
 
+func get_visuals() -> CreatureVisuals:
+	return _visuals
+
+
 # --- Client: interpolation + visuals ----------------------------------------------------------------
 
 func _process(delta: float) -> void:
@@ -157,33 +160,19 @@ func _process(delta: float) -> void:
 	if hit_seq != _seen_hit_seq:
 		_seen_hit_seq = hit_seq
 		_flash = FLASH_TIME
-		Sfx.play_3d(self, SOUND_HIT, global_position)
-	_update_sounds(delta)
+		_sounds.on_hit()
+	_sounds.update(delta, anim)
 	_flash = maxf(0.0, _flash - delta)
 	if anim == CreatureAI.Anim.DEAD:
 		_death_progress = minf(1.0, _death_progress + delta / maxf(p("death_time", 1.5), 0.1))
+	# A disguised ambusher shows the prompt of what it pretends to be.
+	_interactable.use_prompt = str(def.params.get("hidden_prompt", ATTACK_PROMPT)) \
+		if anim == CreatureAI.Anim.HIDDEN else ATTACK_PROMPT
 	_anim_clock += delta
 	var night := 0.0
 	if world.time_service and world.time_service.is_night():
 		night = 1.0
-	_visuals.animate(_anim_clock, anim, night, _flash / FLASH_TIME, _death_progress)
-
-
-func _update_sounds(delta: float) -> void:
-	_sound_cd -= delta
-	if anim == CreatureAI.Anim.DEAD:
-		return
-	if def.behaviour == "passive_grazer":
-		if _sound_cd <= 0.0:
-			if _sound_started:
-				Sfx.play_3d(self, SOUND_GRAZER, global_position)
-			_sound_started = true
-			_sound_cd = _sound_rng.randf_range(GRAZER_CALL_MIN, GRAZER_CALL_MAX)
-		return
-	if anim == CreatureAI.Anim.RUN and _last_anim != CreatureAI.Anim.RUN and _sound_cd <= 0.0:
-		Sfx.play_3d(self, SOUND_GROWL, global_position)
-		_sound_cd = GROWL_COOLDOWN
-	_last_anim = anim
+	_visuals.animate(_anim_clock, anim, night, _flash / FLASH_TIME, _death_progress, delta)
 
 
 # --- Server: AI -------------------------------------------------------------------------------------
@@ -196,15 +185,15 @@ func server_step(delta: float) -> void:
 			service.server_remove(entity_id)
 		return
 	state_time += delta
-	_attack_cd = maxf(0.0, _attack_cd - delta)
-	_flee_t = maxf(0.0, _flee_t - delta)
+	attack_cd = maxf(0.0, attack_cd - delta)
+	brain.tick(self, delta)
 	_decide_t += delta
 	if _decide_t >= p("decision_interval", 0.1):
+		var dt := _decide_t
 		_decide_t = 0.0
-		if def.behaviour == "passive_grazer":
-			_decide_drifter()
-		else:
-			_decide_stalker()
+		brain.decide(self, dt)
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 	_apply_move(delta)
 	_attack_anim_t = maxf(0.0, _attack_anim_t - delta)
 	if _attack_anim_t > 0.0:
@@ -213,144 +202,34 @@ func server_step(delta: float) -> void:
 	net_yaw = rotation.y
 
 
-func _enter_state(s: int) -> void:
+func enter_state(s: int) -> void:
 	state = s
 	state_time = 0.0
 
 
-# Drifter ----------------------------------------------------------------------------------------------
-
-func _decide_drifter() -> void:
-	var threat := CreatureAI.drifter_threat(position, service.get_player_snapshots(), def.params)
-	if not threat.is_empty():
-		_flee_from = threat["pos"]
-		_flee_t = maxf(_flee_t, p("flee_time", 4.0))
-	if _flee_t > 0.0:
-		if state != CreatureAI.State.FLEE:
-			_enter_state(CreatureAI.State.FLEE)
-		var away := -CreatureAI.dir_xz(position, _flee_from)
-		if away == Vector3.ZERO:
-			away = Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
-		_set_move(_steer(away), def.run_speed, CreatureAI.Anim.RUN)
-		return
-	if state == CreatureAI.State.FLEE:
-		_enter_state(CreatureAI.State.GRAZE)
-		_idle_t = rng.randf_range(p("graze_min", 1.0), maxf(p("graze_max", 2.0), 1.1))
-	if state == CreatureAI.State.GRAZE:
-		_set_move(Vector3.ZERO, 0.0, CreatureAI.Anim.IDLE)
-		if state_time >= _idle_t:
-			_wander_target = _pick_wander_point(p("wander_radius", 10.0))
-			_enter_state(CreatureAI.State.WANDER)
-	else:
-		var to := CreatureAI.dir_xz(position, _wander_target)
-		if CreatureAI.flat_dist(position, _wander_target) <= p("arrive_dist", 1.0) or state_time >= p("wander_max", 8.0):
-			_enter_state(CreatureAI.State.GRAZE)
-			_idle_t = rng.randf_range(p("graze_min", 1.0), maxf(p("graze_max", 2.0), 1.1))
-		else:
-			_set_move(_steer(to), def.move_speed, CreatureAI.Anim.WALK)
-
-
-func _pick_wander_point(radius: float) -> Vector3:
-	var a := rng.randf() * TAU
-	var r := rng.randf_range(radius * 0.3, radius)
-	return home + Vector3(cos(a) * r, 0, sin(a) * r)
-
-
-# Stalker ----------------------------------------------------------------------------------------------
-
-func _decide_stalker() -> void:
-	var snaps := service.get_player_snapshots()
-	var leash := p("leash", 0.0)
-	if leash > 0.0:
-		snaps = CreatureAI.within_leash(snaps, home, leash)
-	var target := CreatureAI.pick_target(position, snaps, def.aggro_range, last_attacker)
-	var has_target := not target.is_empty()
-	var dist: float = CreatureAI.flat_dist(position, target["pos"]) if has_target else INF
-	# Guardians defend their home at any hour; stalkers hunt at night and in dust storms.
-	var night := service.is_hunting_time() or def.behaviour == GUARDIAN
-	var prev := state
-	var nxt := CreatureAI.next_stalker_state(state, state_time, dist, has_target, night,
-			get_health_frac(), _attack_cd <= 0.0, def.params)
-	if nxt == CreatureAI.State.BITE:
-		_bite(target)
-		nxt = CreatureAI.State.BACKOFF
-		prev = -1
-	if nxt != prev:
-		_enter_state(nxt)
-		if nxt == CreatureAI.State.STALK and prev == CreatureAI.State.BACKOFF:
-			state_time = maxf(0.0, p("stalk_time", 3.0) - p("restalk_time", 1.5))
-		if nxt == CreatureAI.State.RETREAT:
-			state_time = 0.0
-			_retreat_dir = -CreatureAI.dir_xz(position, target["pos"]) if has_target else Vector3.ZERO
-			if _retreat_dir == Vector3.ZERO:
-				var np := service.nearest_player_pos(position)
-				_retreat_dir = -CreatureAI.dir_xz(position, np)
-			if _retreat_dir == Vector3.ZERO:
-				_retreat_dir = Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU)
-		if nxt == CreatureAI.State.PROWL:
-			_idle_t = rng.randf_range(p("prowl_min", 1.0), maxf(p("prowl_max", 2.0), 1.1))
-	match state:
-		CreatureAI.State.RETREAT:
-			_set_move(_steer(_retreat_dir), def.run_speed, CreatureAI.Anim.RUN)
-			if state_time >= p("retreat_time", 8.0):
-				service.server_remove(entity_id)
-		CreatureAI.State.PROWL:
-			_prowl()
-		CreatureAI.State.STALK:
-			var tp: Vector3 = target["pos"]
-			var to := CreatureAI.dir_xz(position, tp)
-			var want := p("stalk_distance", 10.0)
-			var margin := p("stalk_margin", 2.0)
-			var d: Vector3
-			if dist > want + margin:
-				d = to
-			elif dist < want - margin:
-				d = -to
-			else:
-				d = to.rotated(Vector3.UP, PI * 0.5 * _circle_sign)
-			_set_move(_steer(d), def.move_speed, CreatureAI.Anim.WALK)
-		CreatureAI.State.CHARGE:
-			_set_move(_steer(CreatureAI.dir_xz(position, target["pos"])), def.run_speed, CreatureAI.Anim.RUN)
-		CreatureAI.State.BACKOFF:
-			if has_target:
-				_set_move(_steer(-CreatureAI.dir_xz(position, target["pos"])), def.move_speed, CreatureAI.Anim.WALK)
-			else:
-				_set_move(Vector3.ZERO, 0.0, CreatureAI.Anim.IDLE)
-
-
-func _prowl() -> void:
-	if _move_speed > 0.0 and (CreatureAI.flat_dist(position, _wander_target) <= p("arrive_dist", 1.0) or state_time >= p("wander_max", 6.0)):
-		_set_move(Vector3.ZERO, 0.0, CreatureAI.Anim.IDLE)
-		_idle_t = rng.randf_range(p("prowl_min", 1.0), maxf(p("prowl_max", 2.0), 1.1))
-		state_time = 0.0
-	elif _move_speed <= 0.0 and state_time >= _idle_t:
-		_wander_target = _pick_wander_point(p("prowl_radius", 10.0))
-		state_time = 0.0
-		_set_move(_steer(CreatureAI.dir_xz(position, _wander_target)), def.move_speed * 0.6, CreatureAI.Anim.WALK)
-	elif _move_speed > 0.0:
-		_set_move(_steer(CreatureAI.dir_xz(position, _wander_target)), def.move_speed * 0.6, CreatureAI.Anim.WALK)
-
-
-func _bite(target: Dictionary) -> void:
-	_attack_cd = def.attack_interval
+## Server: bite a player or creature snapshot (melee). Damage defaults to `def.damage`.
+func bite(target: Dictionary, amount: float = -1.0) -> void:
+	attack_cd = def.attack_interval
 	_attack_anim_t = ATTACK_ANIM_TIME
 	anim = CreatureAI.Anim.ATTACK
-	service.server_creature_bite(self, str(target["key"]), def.damage)
+	var dmg := def.damage if amount < 0.0 else amount
+	if target.has("entity"):
+		service.server_damage(int(target["entity"]), dmg, "")
+	elif str(target.get("key", "")) != "":
+		service.server_creature_bite(self, str(target["key"]), dmg)
 
 
 ## Called by the service when hurt.
 func server_on_hurt(attacker_key: String, attacker_pos: Vector3) -> void:
 	if attacker_key != "":
 		last_attacker = attacker_key
+	brain.on_hurt(self, attacker_key, attacker_pos)
 	var away := -CreatureAI.dir_xz(position, attacker_pos)
-	if def.behaviour == "passive_grazer":
-		_flee_from = attacker_pos
-		_flee_t = p("flee_time", 4.0)
 	if away != Vector3.ZERO:
 		var kb := p("knockback", 0.0)
 		var np := position + away * kb
-		if _can_stand(np):
-			position = Vector3(np.x, _ground_y(np), np.z)
+		if kb > 0.0 and can_stand(np):
+			position = Vector3(np.x, ground_y(np), np.z)
 			net_pos = position
 
 
@@ -364,31 +243,47 @@ func server_die() -> void:
 
 # Movement ---------------------------------------------------------------------------------------------
 
-func _set_move(dir: Vector3, speed: float, a: int) -> void:
+func set_move(dir: Vector3, speed: float, a: int) -> void:
 	_move_dir = dir
 	if dir == Vector3.ZERO or speed <= 0.0:
 		_move_speed = 0.0
-		anim = CreatureAI.Anim.IDLE
+		# Standing still never shows a gait; poses (crouch, hidden, flinch...) stay.
+		anim = CreatureAI.Anim.IDLE if a == CreatureAI.Anim.WALK or a == CreatureAI.Anim.RUN else a
 		return
 	_move_speed = speed
 	anim = a
 
 
-func _ground_y(pos: Vector3) -> float:
+## Stand still facing `toward` (flat), with anim `a`.
+func hold(toward: Vector3, a: int) -> void:
+	set_move(Vector3.ZERO, 0.0, a)
+	var d := CreatureAI.dir_xz(position, toward)
+	if d != Vector3.ZERO:
+		rotation.y = atan2(-d.x, -d.z)
+
+
+func is_moving() -> bool:
+	return _move_speed > 0.0
+
+
+func ground_y(pos: Vector3) -> float:
 	return world.get_height(pos.x, pos.z) + p("hover", 0.5)
 
 
-func _can_stand(pos: Vector3) -> bool:
+func can_stand(pos: Vector3) -> bool:
 	var half := world.environment.get_world_size() * 0.5 - BOUNDS_MARGIN
 	if absf(pos.x) > half or absf(pos.z) > half:
 		return false
-	if def.params.has("avoid_shelter") and world.is_safe_from_creatures(pos):
-		return false
+	if def.params.has("avoid_shelter"):
+		# Light-lovers (glimmer swarms) only keep out of bases; everyone else also shuns lamp light.
+		var blocked := world.is_sheltered(pos) if def.params.has("light_ok") else world.is_safe_from_creatures(pos)
+		if blocked:
+			return false
 	return true
 
 
 ## Pick the first direction near `desired` that is free (slope, shelter, obstacle ray).
-func _steer(desired: Vector3) -> Vector3:
+func steer(desired: Vector3) -> Vector3:
 	if desired == Vector3.ZERO:
 		return Vector3.ZERO
 	for a in STEER_ANGLES:
@@ -398,14 +293,21 @@ func _steer(desired: Vector3) -> Vector3:
 	return Vector3.ZERO
 
 
+func pick_wander_point(radius: float, center: Vector3 = Vector3.INF) -> Vector3:
+	var c := home if center == Vector3.INF else center
+	var a := rng.randf() * TAU
+	var r := rng.randf_range(radius * 0.3, radius)
+	return c + Vector3(cos(a) * r, 0, sin(a) * r)
+
+
 func _dir_ok(d: Vector3) -> bool:
 	var look := position + d * p("lookahead", 1.5)
-	if not _can_stand(look):
+	if not can_stand(look):
 		return false
 	var slope := absf(world.get_height(look.x, look.z) - world.get_height(position.x, position.z)) / p("lookahead", 1.5)
 	if slope > p("max_slope", 0.8):
 		return false
-	if is_inside_tree():
+	if is_inside_tree() and p("ray_dist", 2.5) > 0.0:
 		var space := get_world_3d().direct_space_state
 		var from := position + Vector3.UP * p("ray_height", 0.0)
 		var q := PhysicsRayQueryParameters3D.create(from, from + d * p("ray_dist", 2.5), OBSTACLE_MASK)
@@ -417,9 +319,9 @@ func _dir_ok(d: Vector3) -> bool:
 func _apply_move(delta: float) -> void:
 	if _move_speed > 0.0 and _move_dir != Vector3.ZERO:
 		var np := position + _move_dir * _move_speed * delta
-		if _can_stand(np):
-			position = Vector3(np.x, _ground_y(np), np.z)
+		if can_stand(np):
+			position = Vector3(np.x, ground_y(np), np.z)
 		var target_yaw := atan2(-_move_dir.x, -_move_dir.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(p("turn_rate", 5.0) * delta, 0.0, 1.0))
 	else:
-		position.y = lerpf(position.y, _ground_y(position), clampf(delta * 4.0, 0.0, 1.0))
+		position.y = lerpf(position.y, ground_y(position), clampf(delta * SETTLE_RATE, 0.0, 1.0))

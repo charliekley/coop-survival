@@ -34,6 +34,19 @@ func _step(c: Creature, seconds: float, dt: float = 0.1) -> void:
 		t += dt
 
 
+## Steps like _step and records {"states": {state: true}, "anims": {anim: true}, "closest": flat distance to `to`}.
+func _step_watch(c: Creature, seconds: float, to: Vector3, dt: float = 0.1) -> Dictionary:
+	var out := {"states": {}, "anims": {}, "closest": INF}
+	var t := 0.0
+	while t < seconds and is_instance_valid(c) and not c.is_queued_for_deletion():
+		c.server_step(dt)
+		t += dt
+		out["states"][c.state] = true
+		out["anims"][c.anim] = true
+		out["closest"] = minf(float(out["closest"]), CreatureAI.flat_dist(c.position, to))
+	return out
+
+
 func test_creature_replicates_to_client() -> void:
 	var pair := await _setup_pair()
 	var host: Session = pair[0]
@@ -61,11 +74,13 @@ func test_stalker_bites_player_at_night() -> void:
 	host.world.creatures.creature_attacked.connect(func(_id: int, k: String, amount: float) -> void: hits.append([k, amount]))
 	var id := host.world.creatures.server_spawn("stalker", player.global_position + Vector3(8, 0, 0))
 	var c := host.world.creatures.get_creature(id)
-	_step(c, 15.0)
+	var seen := _step_watch(c, 15.0, player.global_position)
 	assert_gt(hits.size(), 0, "stalker bit")
 	assert_eq(hits[0][0], key)
 	assert_eq(hits[0][1], 15.0)
-	assert_lt(CreatureAI.flat_dist(c.position, player.global_position), 8.0, "closed in")
+	assert_true(seen["states"].has(CreatureAI.State.POUNCE), "the bite comes with a pounce")
+	assert_true(seen["anims"].has(CreatureAI.Anim.STALK), "it crept up crouched")
+	assert_lt(float(seen["closest"]), 2.5, "closed in")
 
 
 func test_stalker_ignores_sheltered_player() -> void:

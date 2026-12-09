@@ -18,6 +18,7 @@ signal session_ended(reason: String)
 
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const GAME_UI_SCENE := "res://ui/game_ui.tscn"
+const DEV_WORLD_NAME := "dev"
 const STATIC_CACHE_SCRIPTS: Array[String] = ["res://ui/item_icons.gd", "res://ui/ui_style.gd",
 	"res://game/environment/audio/sfx.gd"]
 
@@ -26,6 +27,8 @@ var main_root: Node
 var _menu: Node
 var _game_ui: Node
 var _args: Dictionary = {}
+## Set by the menu's Dev Mode button: cheats on for this game, cleared on return to the menu.
+var _dev_mode: bool = false
 
 
 func _ready() -> void:
@@ -55,6 +58,16 @@ func has_arg(arg_name: String) -> bool:
 	return _args.has(arg_name)
 
 
+## Playtest cheats are on: launched with `--cheats`, or started from the menu's Dev Mode button.
+func cheats_enabled() -> bool:
+	return _dev_mode or has_arg("cheats")
+
+
+## Dev Mode is offered only in the editor and debug exports, never in release builds.
+static func dev_mode_available() -> bool:
+	return OS.is_debug_build()
+
+
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var out: Dictionary = {}
 	for a: String in args:
@@ -75,7 +88,7 @@ func boot(root: Node) -> void:
 	if _args.has("selftest"):
 		_selftest()
 		return
-	var world_name := str(_args.get("world", "dev"))
+	var world_name := str(_args.get("world", DEV_WORLD_NAME))
 	var opts := {"world_name": world_name, "new": _args.has("new")}
 	if _args.has("seed"):
 		opts["seed"] = int(_args["seed"])
@@ -106,12 +119,19 @@ func _selftest() -> void:
 
 func show_main_menu(message: String = "") -> void:
 	_clear_game()
+	_dev_mode = false
 	if ResourceLoader.exists(MAIN_MENU_SCENE):
 		_menu = (load(MAIN_MENU_SCENE) as PackedScene).instantiate()
 		main_root.add_child(_menu)
 		if message != "" and _menu.has_method("show_message"):
 			_menu.call("show_message", message)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Menu Dev Mode: solo on the "dev" world with the playtest cheats on.
+func start_dev() -> Error:
+	_dev_mode = true
+	return start_solo({"world_name": DEV_WORLD_NAME, "new": false})
 
 
 func start_solo(options: Dictionary) -> Error:

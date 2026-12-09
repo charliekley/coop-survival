@@ -7,12 +7,35 @@ place list in `docs/concept/PROMPTS.md`.
 ## Premise / hook
 
 The *Meridian* did not crash. It was caught. Something reached into the jump, tore the ship apart over an
-uncharted world and set two escape pods down a little too gently. The planet has a heartbeat, one
+uncharted world and set the escape pods down a little too gently. The planet has a heartbeat, one
 gravimetric pulse every 41 seconds, and everything here keeps time with it: the moss, the mushrooms,
 the predators, and the black monoliths with teal seams that switch on when you scan them. You are not
 the first catch. Wrecks from other ships, some of them older than humanity, lie half-swallowed in
 the moss. Their crews are gone too. Survive long enough and the question changes from *how do we
 get off this world* to *what does it want with us, and should we give it?*
+
+## Ground rules: one story for 1-4 players, a silent protagonist
+
+**Player count (Grounded-style).** The story is identical whether you play alone or with three
+friends. Every player is an unnamed *Meridian* crew member who reached a pod; the game never says how
+many pods made it, and nothing in the plot counts heads.
+- Solo: the other pods you find are empty or missing. That *is* the mystery ("empty crew pods"), not
+  a hole in it.
+- Co-op: friends are simply more survivors from the same ship. Nobody is "player 2" in the fiction.
+- **No beat, gate or ending needs a specific number of players.** Co-op may make something easier,
+  faster or more spectacular (more scanners on the beat, more hands at the Heart), never possible
+  only in a group. Every set piece is designed solo-first.
+- Log and scan text addresses "whoever reads this" or "you" (any reader), never "you two" or "both of
+  you". The existing logs already do ("If anyone from the pods reads this").
+
+**Silent protagonist.** Players never speak: no lines, no inner monologue, no radio banter, no
+reactions. The story is carried by:
+- **The world:** places, layouts, objects, creature behaviour, the heartbeat.
+- **Scanner readouts:** short and factual, in the scanner's voice ("Your scanner"), never the
+  player's.
+- **Logs left by others:** the Meridian crew (Okafor, Reyes, Halloran, Sun Wei) and NAV. Older catches
+  leave no readable text at all.
+- **Things that copy voices:** the Hollow Choir repeats crew voices it absorbed, never the player's.
 
 ## Central mysteries (the questions the player carries)
 
@@ -32,8 +55,10 @@ get off this world* to *what does it want with us, and should we give it?*
   **ark-organism**, and dissolved themselves into it. The teal seams are its nervous system. The ore
   lines are its veins. The crystals hold its memory. The **Heart** at grid 7-Kappa, 2.1 km down, beats
   every 41 s.
-- The Tenders always worked in **bonded pairs**. The Heart was built to be tended by a pair of minds,
-  and every system on the planet expects two (this is the in-fiction reason for co-op).
+- The Tenders worked as a **chorus**: any number of minds keeping one rhythm, the 41-s beat. The
+  Heart was built to be tended by minds that **choose** to keep time with it, one or many. A chorus
+  is the in-fiction flavour of co-op, but a single voice can sing it.
+
 - Over ages the Tenders' minds faded into instinct. The world still runs but no one is steering it, and
   the Heart is slowly failing. Its oldest reflex is to **reach into passing jump-space and pull down
   minds** that might become new keepers. It breaks ships because it does not care about ships. It sets
@@ -43,9 +68,11 @@ get off this world* to *what does it want with us, and should we give it?*
   alloys, burrow maw = conduit borer, Warden = keeper of the Receivers. A few carry traces of earlier
   catches: the Hollow Choir sings with absorbed voices.
 - Earlier catches failed in one of three ways. They fought it and were "cleaned" by the immune system.
-  They tried to leave, and their debris is in the moon's ring. Or they **went down alone**. A single
-  mind cannot hold the Heart. The planet takes it in anyway, and it becomes part of the choir, or a
-  Warden. **The Warden is a failed keeper.**
+  They tried to leave, and their debris is in the moon's ring. Or they **were taken without
+  choosing**: they reached the Heart lost, hurt or afraid, and the planet took them in anyway. A mind
+  that did not choose cannot hold the Heart; it becomes part of the choir, or a Warden. **The Warden is
+  a failed keeper.** Reyes went down to understand it, not to stay, so he did not choose either.
+
 - It is not evil. It has no concept of individuals. It is a lonely, half-dead machine-god doing the
   one thing it remembers.
 
@@ -82,7 +109,7 @@ Format: **what**, *where*, (how) → question raised / answered.
 
 - **We were pulled.** *Crash site.* (Existing logs: Okafor, Reyes's anomaly note, NAV fragment) → *Why
   are we here?* Already in game.
-- **The pods landed too softly.** *Escape pod.* (Scan the pod's flight recorder: a deceleration curve
+- **The pods landed too softly.** *Your escape pod.* (Scan the pod's flight recorder: a deceleration curve
   the pod's thrusters could not produce, plus a 41-s ripple in the data) → *It broke the ship but
   caught us?* New: a pod scannable.
 - **The moss is eating the wreck.** *Crash site, and later every wreck.* (Environmental: moss creeps
@@ -113,8 +140,9 @@ Format: **what**, *where*, (how) → question raised / answered.
   sunken monolith; their roots wrap the teal seams like cables) → *The flora is wired into the
   monoliths.* Pays off Reyes's "something taught them".
 - **Lantern grazers copy your lamp.** *Grove edges, dusk.* (Behaviour: flash your helmet lamp and a
-  family flashes the same pattern back; later they repeat patterns *the other player* made, out of
-  sight) → *The planet is learning from us.* Cute and unsettling.
+  family flashes the same pattern back; later a family far away repeats a pattern you flashed days
+  ago, or one a friend flashed out of sight) → *The planet is learning from us.* Cute and unsettling.
+  Works the same solo and in co-op.
 - **Glimmer swarms form shapes.** *Dusk murmurations.* (Event: the swarm briefly forms the outline of
   a non-human body, then the star map from the artifact) → *Other visitors were here.*
 - **The first older wreck: the Hive Hull.** *Rust Badlands.* (Environmental: an insectoid ship ringed
@@ -127,19 +155,21 @@ Format: **what**, *where*, (how) → question raised / answered.
 - **Burrow maw tunnels are lined.** *Badlands.* (Scan a collapsed tunnel: perfectly circular, its walls
   coated in teal-seam material, following the ore lines) → *The ore lines are veins and these things
   maintain them.* The planet is a body.
-- **The paired monolith.** *Badlands or Grove.* (Co-op set piece: two Receivers 30 m apart open only when
-  both are scanned within the same heartbeat window) → *The builders worked in twos.* It unlocks a
-  better blueprint tier (heartbeat-tuned tech).
+- **The rhythm monolith.** *Badlands or Grove.* (Set piece: a ring of Receivers that open only when
+  scanned *on the beat*, one after another, a beat each. Solo, you run the ring against the
+  heartbeat; in co-op, friends can each take a stone and open it in one beat, with a bigger flare)
+  → *The builders kept time together.* It unlocks a better blueprint tier (heartbeat-tuned tech).
 - **The Warden appears.** *A ring of monoliths.* (Event: approach the third Receiver and the Warden
-  unfolds from the stone. It does not attack at first: it *checks* you, scanning you back with a
-  teal light. It attacks only if you damage a monolith) → *A guardian. A jailer?* This is where the
+  unfolds from the stone. It does not attack at first: it *checks* each survivor in turn, scanning
+  them back with a teal light. It attacks only if you damage a monolith) → *A guardian. A jailer?* This is where the
   Prison theory peaks.
 - **The breathable pocket.** *Near active Receivers.* (Mechanic: O2 drains slower near monoliths you
   have scanned, and the effect grows over the game) → *Is the planet adjusting its air for us?* A
   mechanic that is itself a clue.
 - **Empty crew pods.** *Scattered.* (Environmental: Meridian pods opened from the outside, moss inside,
-  no bodies, suits folded neatly; one has two sets of boot prints walking toward a monolith) → *Where
-  did the crew go? Who folded the suits?*
+  no bodies, suits folded neatly; one has boot prints walking toward a monolith and none coming back)
+  → *Where did the crew go? Who folded the suits?* The number of empty pods is fixed by the world,
+  not by how many people are playing.
 
 ### Late: the archive (Crystal Barrens and the cave descent; the "seed" theory forms)
 
@@ -150,8 +180,8 @@ Format: **what**, *where*, (how) → question raised / answered.
   whole biome is necrotic tissue, the part of the planet that already died) → *The planet is alive,
   and it is dying.* Answers mystery 2, partly.
 - **Crystals hold memory.** *Crystal cave.* (Scan crystals during the heartbeat: brief audio-visual
-  echoes of pairs of tall figures working at a monolith, faces never shown) → *The builders: what they
-  looked like and that they came in twos.* The first and only glimpse of the Tenders.
+  echoes of tall figures working at a monolith, moving in unison, faces never shown) → *The builders:
+  what they looked like, and that they moved as one.* The first and only glimpse of the Tenders.
 - **The Hollow Choir sings the Meridian.** *Deeper in the cave.* (Creature: the choir hums the heartbeat
   and then, horribly, a few notes of the Meridian distress call, and one choir hums in Reyes's voice
   saying "get a signal out first") → *The planet absorbs what it catches.* Answers where the Act 1
@@ -170,20 +200,22 @@ Format: **what**, *where*, (how) → question raised / answered.
 ### Endgame: 7-Kappa, the Heart (the truth)
 
 - **The descent.** *Shaft from the crystal cave to 2.1 km.* (Traversal: O2 tethers, heat, the
-  heartbeat louder and slower as you descend, and the Warden following at a distance, not attacking)
+  heartbeat louder and slower as you descend, and the Warden following at a distance, not attacking.
+  Solo-tuned; tethers between friends are a bonus, not a requirement)
   → *Is it escorting us?*
 - **The Warden's chest.** *The Cradle, before the Heart.* (Defeat or calm the Warden; its opened core
   holds a fused, non-human suit of the Hive Hull's species) → **The Warden was a catch.** A keeper
-  who came alone. Recontextualises the whole "guardian".
-- **The Heart.** *7-Kappa.* (A vast chamber, a slow organ-machine with two empty cradles facing each
-  other and countless failed occupants fossilised around it) → **It needs a pair.** Answers *what does
-  it want?* and *why us?*: it catches anyone, but we are the first pair to arrive.
+  who came without choosing. Recontextualises the whole "guardian".
+- **The Heart.** *7-Kappa.* (A vast chamber: a slow organ-machine ringed by empty cradles, more than any crew
+  could fill, and countless failed occupants fossilised around it) → **It needs a keeper who
+  chooses.** Answers *what does it want?* and *why us?*: it catches anyone, but every catch before
+  arrived broken, fighting or fleeing. We are the first who might walk in on purpose.
 
 ## Key places and landmarks
 
 - **Meridian hull / crash site** (Teal Meadows): the start, slowly swallowed by moss across a save.
 - **Aft section crater**: wreck crawler nests, the first "built for wrecks" clue.
-- **The Receivers**: black monoliths with teal seams, still working; some single, some paired.
+- **The Receivers**: black monoliths with teal seams, still working; some single, some in rings.
 - **Grove Ring**: a sunken monolith wrapped by giant mushroom roots.
 - **Converging Lines** (Rust Badlands): ore veins in straight lines pointing to 7-Kappa.
 - **The Hive Hull**: an older insectoid wreck behind a wall built to keep the planet out.
@@ -192,7 +224,7 @@ Format: **what**, *where*, (how) → question raised / answered.
 - **Crystal cave and Reyes's camp**: the archive; the shaft starts here.
 - **The Ring**: the moon's ring of failed escapes; visible from day one, explained late.
 - **The Warden's Cradle**: the guardian's resting place, and its tomb.
-- **The Heart at 7-Kappa**: two empty cradles.
+- **The Heart at 7-Kappa**: a ring of empty cradles.
 
 ## Recurring motifs
 
@@ -201,8 +233,9 @@ Format: **what**, *where*, (how) → question raised / answered.
   questions).
 - **Teal seams:** the planet's nerves. On monoliths first, then mushroom roots, tunnel linings, the
   Warden, and finally growing through Reyes's suit.
-- **Pairs:** mirrored glyphs, twin monoliths, two-figure crystal echoes, two cradles. Seed it early and
-  quietly.
+- **In time:** things here act together on the beat: herds turning, stalkers freezing, glyph rings,
+  figures moving in unison, the ring of cradles. Seed it early and quietly; it works for one player
+  or four.
 - **Mimicry:** the call played back, lantern grazers copying lamps, mantises copying pylons, the choir
   copying voices. The planet learns by imitation.
 - **Swallowing:** moss over hulls, suits grown through, the ring of debris. Nothing that arrives leaves
@@ -222,10 +255,10 @@ Format: **what**, *where*, (how) → question raised / answered.
 - **Dust storms:** already push stalkers into daytime; add storm-revealed ruins and brighter monoliths.
 - **Night predators:** reframed as the immune system; the "avoid sealed bases" behaviour becomes a clue.
 - **O2:** the breathable pockets near scanned monoliths, growing over time, are the planet adapting to you.
-- **Co-op:** paired monoliths, the two Heart cradles, lantern grazers repeating the *other* player's
-  signal, the Warden scanning both players. **Solo fallback (keep the GDD pillar "nothing requires a
-  second player"):** a buildable **Echo Relay** that holds a scan open for one heartbeat. Solo at the
-  Heart, the relay *pretends* to be a second mind, and that has consequences (see endings).
+- **Player count:** nothing is gated on it. Co-op extras are flourishes: rhythm monoliths opened in
+  one beat instead of a run, lantern grazers repeating a friend's signal, the Warden scanning each
+  survivor in turn, bigger flares when several people scan on the beat. Solo players get the whole
+  story with no workaround item.
 - **Death and backpack:** optional creepy touch: a backpack left long enough near a Receiver gets
   moss-wrapped but is kept intact, preserved.
 
@@ -235,15 +268,16 @@ Format: **what**, *where*, (how) → question raised / answered.
    (the planet lets it through). Escape. Final shot: in the rescue ship's cabin, one survivor's lamp
    blinks in a 41-s rhythm they are not causing; or moss on a suit sleeve. *Were we carried out as
    a seed?* (keeps C alive).
-2. **Keep.** Both players take the cradles. The heartbeat settles to exactly 41; the planet blooms;
-   the Barrens start to heal. Epilogue: years later, a new ship streaks across the sky and two new
-   pods are set down gently. *Do we call them in?* You are the Tenders now. Solo with the Echo Relay:
-   it holds for a while, and the last shot shows a Warden standing over the cradle (you).
+2. **Keep.** You step into a cradle (in co-op, whoever chooses to). The heartbeat settles to
+   exactly 41; the planet blooms; the Barrens start to heal. Epilogue: years later, a new ship streaks
+   across the sky and its pods are set down gently. *Do we call them in?* You are the Tenders now.
+   Same ending for one keeper or four; only the number of filled cradles in the last shot changes.
 3. **Silence.** Stop the Heart. The glow fades, the creatures go still, no ship will ever be caught
    again, and a rescue can now reach you without being pulled down. Last beat: on the final night, far
    off in the starfield, another 41-s pulse starts up. *There are more of these.*
-- **Co-op split:** each player holds half the decision at the Heart. If they disagree, the planet takes
-  the one who stayed and the other is sent up. Strong, but test it with real friends first.
+- **Co-op split (optional):** in co-op, each survivor chooses for themselves at the Heart. Those who
+  take a cradle stay; the rest are sent up and get the Leave ending, watching the planet bloom below.
+  Solo is simply the one choice. Strong, but test it with real friends first.
 
 ## Reframings of `docs/STORY.md` and existing logs
 
@@ -257,8 +291,8 @@ Format: **what**, *where*, (how) → question raised / answered.
   the Hollow Choir. No text change needed.
 - **"The missing crew went to it":** softened. Reyes went alone and was absorbed. The others' fate is
   traces only (empty pods), not confirmed. Avoids a character-driven reunion.
-- **Pillar "nothing requires a second player":** respected by the Echo Relay; pairs are thematic, not a
-  hard gate.
+- **Pillar "nothing requires a second player":** respected everywhere; the truth is about choosing,
+  not about numbers, so there is no solo workaround item to explain.
 
 ## Open questions for the owner
 
@@ -272,6 +306,6 @@ Format: **what**, *where*, (how) → question raised / answered.
    cave?
 6. **Crew:** keep the other Meridian crew as traces forever, or allow one late, ambiguous encounter
    (for example a figure at a monolith at night that walks away)?
-7. **Co-op split ending:** worth the risk of a sour moment between friends?
-8. **Names:** "Tenders", "the Heart", "Echo Relay" are placeholders. Should players ever learn a name
+7. **Co-op split ending:** worth the risk of a sour moment between friends? (Solo is unaffected.)
+8. **Names:** "Tenders" and "the Heart" are placeholders. Should players ever learn a name
    for the builders?

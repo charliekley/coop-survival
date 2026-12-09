@@ -109,7 +109,7 @@ func _start_binding() -> void:
 		_cheats.name = "DevCheats"
 		add_child(_cheats)
 	_cheats.session = session
-	_cheats.enabled = App.has_arg("cheats")
+	_cheats.enabled = App.cheats_enabled()
 	session.player_joined.connect(_on_player_joined)
 	session.player_left.connect(_on_player_left)
 	if session.world != null:

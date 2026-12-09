@@ -124,6 +124,11 @@ func _build_main_column() -> Control:
 	col.add_child(_steam_buttons[-1])
 	col.add_child(_menu_button("Host (Direct IP)", func() -> void: _open_worlds(HostMode.DIRECT)))
 	col.add_child(_menu_button("Join (Direct IP)", func() -> void: _show_page(Page.JOIN_IP)))
+	if App.dev_mode_available():
+		var dev := _menu_button("Dev Mode", func() -> void: App.start_dev())
+		dev.name = "DevModeButton"
+		dev.tooltip_text = "Solo on the dev world with playtest cheats (F6-F12). Not in release builds."
+		col.add_child(dev)
 	col.add_child(_menu_button("Settings", func() -> void: _show_page(Page.SETTINGS)))
 	col.add_child(_menu_button("Controls", func() -> void: _show_page(Page.CONTROLS)))
 	col.add_child(_menu_button("Quit", func() -> void: get_tree().quit(), &"DangerButton"))

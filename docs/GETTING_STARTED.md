@@ -28,10 +28,9 @@ Later, to get new work: open GitHub Desktop → **Fetch origin** → **Pull**.
 1. Run `Godot_v4.7.2-stable_win64.exe` → **Import** → select `coop-survival\project.godot` →
    **Import & Edit**. The first import takes a few minutes (models, textures). Some yellow warnings
    in the Output panel during the first import are normal.
-2. Nothing else to set up: the project already starts with `--solo --cheats` when you press F5
-   (it's saved in the project as **Project Settings → Editor → Run → Main Run Args**, visible with
-   **Advanced Settings** ticked). `--solo` skips the menu and drops you straight into a world.
-   Want the main menu instead? Clear that field. Pulling new versions keeps it.
+2. Nothing else to set up. The main menu has a **Dev Mode** button (only in the editor and test
+   builds, never in a released game): it drops you straight into the `dev` world with the playtest
+   cheats on. **Play Solo** is the normal game without cheats.
 
 ## 4. Play
 
@@ -44,7 +43,7 @@ seconds you'll hear and see the planet's heartbeat: a deep thump and a wave of g
 Controls: **WASD** move · **Shift** sprint · **Space** jump · **mouse** look · **E** interact ·
 **left click** use tool (hold on things to scan) · **1–8** hotbar · **F** flashlight · **Tab** inventory/crafting · **B** build · **M** map · **L** logs · **Esc** pause.
 
-Cheats (host only, with `--cheats`):
+Cheats (in **Dev Mode**, or when launched with `--cheats`; host only):
 
 | Key | Does |
 |---|---|

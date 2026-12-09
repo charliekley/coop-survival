@@ -37,6 +37,16 @@ func test_main_menu_builds_and_shows_message() -> void:
 	menu.queue_free()
 
 
+func test_menu_offers_dev_mode_in_debug_builds() -> void:
+	var menu := MAIN_MENU.instantiate() as MainMenu
+	get_tree().root.add_child(menu)
+	await wait_physics_frames(1)
+	var found := menu.find_child("DevModeButton", true, false) != null
+	assert_eq(found, App.dev_mode_available(), "Dev Mode button only where dev mode is allowed")
+	assert_eq(App.cheats_enabled(), App.has_arg("cheats"), "cheats stay off outside dev mode")
+	menu.queue_free()
+
+
 func test_menu_background_art_day_and_night() -> void:
 	assert_true(MenuBackground.is_night_hour(22))
 	assert_true(MenuBackground.is_night_hour(3))

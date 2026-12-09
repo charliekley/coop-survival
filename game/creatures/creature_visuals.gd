@@ -2,8 +2,8 @@ class_name CreatureVisuals
 extends RefCounted
 ## Creature visuals + animation. Pure presentation (clients and host).
 ## Forward is -Z. The node origin is the creature's body center.
-## Stalkers use the Blender model (tools/blender/stalker.py) when it exists; everything else, and the
-## stalker without its model, uses procedural placeholder shapes.
+## Stalkers use the skinned model (generated mesh, rigged by tools/blender/stalker_rig.py) when it
+## exists; everything else, and the stalker without its model, uses procedural placeholder shapes.
 
 const DRIFTER_BODY := Color(0.25, 0.85, 0.8, 0.55)
 const DRIFTER_GLOW := Color(0.3, 1.0, 0.9)
@@ -35,16 +35,21 @@ const STALKER_RUN_MULT: float = 1.8
 const STALKER_LEG_AMP: float = 0.7
 const STALKER_EYE_ENERGY: float = 3.0
 
-## Modelled stalker: nodes Body, Jaw, Tail, Leg_<pair>_<L|R> (origins at their pivots).
+## Modelled stalker: a Skeleton3D with bones Spine0..2, Neck, Head, Tail0..N and per leg
+## Leg<i>_Upper / Leg<i>_Lower, animated procedurally. Its material's emission texture is the spine glow.
 const STALKER_MODEL := "res://assets/models/creatures/stalker.glb"
-const STALKER_GLOW_MATERIAL := "StalkerGlow"
-const STALKER_TAIL_SWAY: float = 0.18
+const STALKER_LEG_SWING: float = 0.32
+const STALKER_KNEE_LIFT: float = 0.45
+const STALKER_TAIL_SWAY: float = 0.12
 const STALKER_TAIL_SPEED: float = 1.7
-const STALKER_JAW_OPEN: float = 0.45
-const STALKER_JAW_SPEED: float = 12.0
-const STALKER_MODEL_LEG_AMP: float = 0.45
-const STALKER_GLOW_DAY: float = 0.5
-const STALKER_GLOW_NIGHT: float = 1.4
+const STALKER_TAIL_LAG: float = 0.7
+const STALKER_HEAD_LUNGE: float = 0.35
+const STALKER_HEAD_SPEED: float = 10.0
+const STALKER_HEAD_SWAY: float = 0.08
+const STALKER_BREATH: float = 0.025
+const STALKER_BREATH_SPEED: float = 1.4
+const STALKER_GLOW_DAY: float = 0.6
+const STALKER_GLOW_NIGHT: float = 4.0
 
 const FLASH_ENERGY: float = 2.0
 const DEATH_TILT: float = 1.4
@@ -58,11 +63,14 @@ var _is_drifter: bool = false
 var _base_y: float = 0.0
 var _phase_seed: float = 0.0
 var _scale: Vector3 = Vector3.ONE
-var _tail: Node3D
-var _jaw: Node3D
+var _skel: Skeleton3D
+## Per animated bone: {bone, rest (Quaternion), axis (Vector3, bone-local), phase, ...}
+var _leg_bones: Array[Dictionary] = []
+var _tail_bones: Array[Dictionary] = []
+var _head_bone: Dictionary = {}
+var _breath_bone: Dictionary = {}
+var _head_angle: float = 0.0
 var _glow_mats: Array[StandardMaterial3D] = []
-var _glow_base: Array[float] = []
-var _leg_amp: float = STALKER_LEG_AMP
 
 
 func build(behaviour: String, phase_seed: float) -> Node3D:
@@ -82,10 +90,10 @@ func build(behaviour: String, phase_seed: float) -> Node3D:
 
 
 func has_model() -> bool:
-	return _tail != null
+	return _skel != null
 
 
-## Loads the Blender stalker. Materials are duplicated per creature so hit flashes stay local.
+## Loads the rigged stalker. Materials are duplicated per creature so hit flashes stay local.
 func _build_stalker_model() -> bool:
 	if not ResourceLoader.exists(STALKER_MODEL):
 		return false
@@ -95,6 +103,10 @@ func _build_stalker_model() -> bool:
 	var model := scene.instantiate() as Node3D
 	model.name = "Model"
 	root.add_child(model)
+	_skel = model.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
+	if _skel == null:
+		model.free()
+		return false
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
@@ -102,24 +114,94 @@ func _build_stalker_model() -> bool:
 				continue
 			var m := src.duplicate() as StandardMaterial3D
 			mi.set_surface_override_material(i, m)
-			if src.resource_name == STALKER_GLOW_MATERIAL:
-				_glow_mats.append(m)
-				_glow_base.append(m.emission_energy_multiplier)
-			else:
-				m.vertex_color_use_as_albedo = true  # baked ambient occlusion from tools/blender
-				_body_mats.append(m)
-	for pair in STALKER_LEG_PAIRS:
-		for side: String in ["L", "R"]:
-			var leg := model.find_child("Leg_%d_%s" % [pair, side], true, false) as Node3D
-			if leg == null:
-				continue
-			leg.set_meta("phase", PI * float((pair + (1 if side == "R" else 0)) % 2))
-			leg.set_meta("rest", leg.rotation.x)
-			_legs.append(leg)
-	_tail = model.find_child("Tail", true, false) as Node3D
-	_jaw = model.find_child("Jaw", true, false) as Node3D
-	_leg_amp = STALKER_MODEL_LEG_AMP
-	return _tail != null
+			m.emission_enabled = true
+			m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
+			m.emission = Color.BLACK
+			_glow_mats.append(m)
+	_setup_bones()
+	return true
+
+
+func _bone_entry(name: String, model_axis: Vector3, phase: float = 0.0) -> Dictionary:
+	var b := _skel.find_bone(name)
+	if b < 0:
+		return {}
+	var global_rest := _skel.get_bone_global_rest(b)
+	return {
+		"bone": b,
+		"rest": _skel.get_bone_rest(b).basis.get_rotation_quaternion(),
+		"axis": (global_rest.basis.inverse() * model_axis).normalized(),
+		"phase": phase,
+	}
+
+
+## Finds the legs (tripod gait: alternate legs on each side, opposite on the other), tail and head.
+func _setup_bones() -> void:
+	var legs: Array[Dictionary] = []
+	var i := 0
+	while _skel.find_bone("Leg%d_Upper" % i) >= 0:
+		var lower := _skel.find_bone("Leg%d_Lower" % i)
+		var foot := _skel.get_bone_global_rest(lower).origin
+		legs.append({"i": i, "side": 1 if foot.x > 0.0 else 0, "z": foot.z})
+		i += 1
+	for side in [0, 1]:
+		var on_side := legs.filter(func(l: Dictionary) -> bool: return l["side"] == side)
+		on_side.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["z"] < b["z"])
+		for rank in on_side.size():
+			var n: int = on_side[rank]["i"]
+			var phase := PI * float((rank + side) % 2)
+			var entry := _bone_entry("Leg%d_Upper" % n, Vector3.RIGHT, phase)
+			entry["lower"] = _bone_entry("Leg%d_Lower" % n, Vector3.RIGHT, phase)
+			_leg_bones.append(entry)
+	var k := 0
+	while _skel.find_bone("Tail%d" % k) >= 0:
+		_tail_bones.append(_bone_entry("Tail%d" % k, Vector3.UP, -float(k) * STALKER_TAIL_LAG))
+		k += 1
+	_head_bone = _bone_entry("Head", Vector3.RIGHT)
+	_breath_bone = _bone_entry("Spine1", Vector3.RIGHT)
+
+
+func _pose(entry: Dictionary, angle: float) -> void:
+	if entry.is_empty():
+		return
+	var rest: Quaternion = entry["rest"]
+	_skel.set_bone_pose_rotation(entry["bone"], rest * Quaternion(entry["axis"], angle))
+
+
+func _animate_model(t: float, anim: int, night: float, flash: float, moving: bool) -> void:
+	var speed := STALKER_LEG_SPEED * (STALKER_RUN_MULT if anim == CreatureAI.Anim.RUN else 1.0)
+	var gait := 1.0 if moving else 0.0
+	for leg in _leg_bones:
+		var ph := t * speed + float(leg["phase"])
+		_pose(leg, sin(ph) * STALKER_LEG_SWING * gait)
+		# The knee bends while the foot swings forward, so it lifts instead of dragging.
+		_pose(leg["lower"], -maxf(0.0, cos(ph)) * STALKER_KNEE_LIFT * gait)
+	var sway := STALKER_TAIL_SWAY * (1.6 if moving else 1.0)
+	for tb in _tail_bones:
+		_pose(tb, sin(t * STALKER_TAIL_SPEED + _phase_seed + float(tb["phase"])) * sway)
+	var lunge := STALKER_HEAD_LUNGE if anim == CreatureAI.Anim.ATTACK else 0.0
+	_head_angle = move_toward(_head_angle, lunge, STALKER_HEAD_SPEED * 0.016)
+	_pose(_head_bone, _head_angle + sin(t * 0.9 + _phase_seed) * STALKER_HEAD_SWAY)
+	_pose(_breath_bone, sin(t * STALKER_BREATH_SPEED + _phase_seed) * STALKER_BREATH)
+	var glow := lerpf(STALKER_GLOW_DAY, STALKER_GLOW_NIGHT, night)
+	for m in _glow_mats:
+		m.emission_energy_multiplier = glow
+		# Emission (ADD) = (colour + glow texture) x energy: the hit flash rides on the colour.
+		m.emission = FLASH_COLOR * (flash * FLASH_ENERGY / glow)
+
+
+## Current animated angle of the head bone (tests).
+func get_head_angle() -> float:
+	return _head_angle
+
+
+## Rotation of a skeleton bone away from its rest pose, in radians (tests).
+func get_bone_offset(bone_name: String) -> float:
+	if _skel == null:
+		return 0.0
+	var b := _skel.find_bone(bone_name)
+	var rest := _skel.get_bone_rest(b).basis.get_rotation_quaternion()
+	return rest.angle_to(_skel.get_bone_pose_rotation(b))
 
 
 func _mat(color: Color, emissive: bool = false, energy: float = 1.0, alpha: bool = false) -> StandardMaterial3D:
@@ -225,20 +307,13 @@ func animate(t: float, anim: int, night: float, flash: float, death: float) -> v
 		var glow := lerpf(DRIFTER_DAY_GLOW, DRIFTER_NIGHT_GLOW, night)
 		for m in _body_mats:
 			m.emission_energy_multiplier = glow + flash * FLASH_ENERGY
+	elif _skel != null:
+		_animate_model(t, anim, night, flash, moving)
 	else:
 		var speed := STALKER_LEG_SPEED * (STALKER_RUN_MULT if anim == CreatureAI.Anim.RUN else 1.0)
 		for lp in _legs:
 			var ph: float = lp.get_meta("phase")
-			var rest: float = lp.get_meta("rest", 0.0)
-			lp.rotation.x = rest + sin(t * speed + ph) * _leg_amp if moving else lerpf(lp.rotation.x, rest, 0.2)
-		if _tail != null:
-			_tail.rotation.y = sin(t * STALKER_TAIL_SPEED + _phase_seed) * STALKER_TAIL_SWAY * (1.6 if moving else 1.0)
-		if _jaw != null:
-			var target := -STALKER_JAW_OPEN if anim == CreatureAI.Anim.ATTACK else 0.0
-			_jaw.rotation.x = move_toward(_jaw.rotation.x, target, STALKER_JAW_SPEED * 0.016)
-		var glow := lerpf(STALKER_GLOW_DAY, STALKER_GLOW_NIGHT, night)
-		for i in _glow_mats.size():
-			_glow_mats[i].emission_energy_multiplier = _glow_base[i] * glow
+			lp.rotation.x = sin(t * speed + ph) * STALKER_LEG_AMP if moving else lerpf(lp.rotation.x, 0.0, 0.2)
 		for m in _body_mats:
 			m.emission_enabled = flash > 0.01
 			m.emission = FLASH_COLOR

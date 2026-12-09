@@ -328,21 +328,26 @@ func test_dust_storm_brings_out_stalkers_by_day() -> void:
 	host.world.time_service.server_set_storm(StormCycle.Phase.CLEAR)
 
 
-func test_stalker_uses_blender_model() -> void:
+func test_stalker_uses_rigged_model() -> void:
 	var vis := CreatureVisuals.new()
 	var node := vis.build("night_predator", 0.0)
 	add_child_autofree(node)
 	assert_true(vis.has_model(), "stalker loads assets/models/creatures/stalker.glb")
-	assert_not_null(node.find_child("Leg_2_R", true, false), "six separate legs")
-	assert_not_null(node.find_child("Jaw", true, false))
-	var jaw := node.find_child("Jaw", true, false) as Node3D
-	var leg := node.find_child("Leg_0_L", true, false) as Node3D
-	var rest := leg.rotation.x
-	for i in 20:
+	var skel := node.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
+	assert_not_null(skel, "the model is skinned")
+	for bone: String in ["Head", "Tail0", "Leg0_Upper", "Leg0_Lower"]:
+		assert_gt(skel.find_bone(bone), -1, "bone %s" % bone)
+	var legs := 0
+	while skel.find_bone("Leg%d_Upper" % legs) >= 0:
+		legs += 1
+	assert_gte(legs, 4, "legs found from the mesh")
+	for i in 40:
 		vis.animate(0.1 * i, CreatureAI.Anim.ATTACK, 1.0, 0.0, 0.0)
-	assert_lt(jaw.rotation.x, -0.1, "jaw opens to bite")
+	assert_gt(vis.get_head_angle(), 0.2, "head lunges to bite")
 	vis.animate(0.4, CreatureAI.Anim.RUN, 1.0, 0.0, 0.0)
-	assert_ne(leg.rotation.x, rest, "legs move when running")
-	var guardian := CreatureVisuals.new()
-	add_child_autofree(guardian.build("guardian", 0.0))
-	assert_false(guardian.has_model(), "wreck crawlers keep the placeholder for now")
+	assert_gt(vis.get_bone_offset("Leg0_Upper") + vis.get_bone_offset("Leg1_Upper"), 0.05, "legs move when running")
+	var mi := node.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
+	var mat := mi.get_surface_override_material(0) as StandardMaterial3D
+	assert_not_null(mat.emission_texture, "spines glow from the emission map")
+	vis.animate(0.5, CreatureAI.Anim.IDLE, 1.0, 1.0, 0.0)
+	assert_gt(mat.emission.r, 0.1, "hit flash tints the emission")

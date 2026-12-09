@@ -21,7 +21,7 @@ godot --path . -- --solo --world=dev                 # play solo, skipping the m
 godot --path . -- --host --world=dev --profile=p1 &  # host on ENet
 godot --path . -- --join=127.0.0.1 --profile=p2      # second instance joins (separate identity)
 godot --headless --path . --export-release "Windows Desktop" build/windows/Landfall.exe
-blender -b -P tools/blender/stalker.py -- --out assets/models/creatures/stalker.glb  # rebuild a model (apt: blender python3-numpy)
+blender -b -P tools/blender/stalker_rig.py -- --src assets/models/creatures/source/stalker_trellis.glb --out assets/models/creatures/stalker.glb  # re-rig (apt: blender python3-numpy)
 ```
 
 Windows: `tools\run_two_instances.bat` launches a host and a client on one PC. In the editor use

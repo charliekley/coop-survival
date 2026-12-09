@@ -220,10 +220,12 @@ director and are not saved.
 Wreck crawlers (`guardian`) spawn around a POI (`params.poi/poi_bias/poi_radius`) at any hour and only
 target players within `params.leash` of their spawn point (`CreatureAI.within_leash`); not saved.
 Creatures damage players with `world.survival.server_damage(key, amount, "creature")`.
-Looks: `CreatureVisuals` (client-side only). Stalkers load `assets/models/creatures/stalker.glb`, built by
-`tools/blender/stalker.py` (`blender -b -P tools/blender/stalker.py -- --out <glb> --renders <dir>`); the
-model's `Leg_<pair>_<L|R>`, `Tail` and `Jaw` nodes are animated in code, so no skeleton is needed. Other
-creatures (and a stalker without its model) use procedural placeholder shapes.
+Looks: `CreatureVisuals` (client-side only). Stalkers load `assets/models/creatures/stalker.glb`: a mesh
+generated with TRELLIS (source in `assets/models/creatures/source/`, ignored by Godot) and rigged by
+`tools/blender/stalker_rig.py`, which finds the legs from the mesh and writes a skeleton (Spine0..2, Neck, Head,
+Tail0..N, Leg<i>_Upper/Lower) plus an emission map for the cyan spines. `CreatureVisuals` animates the bones
+procedurally (tripod gait with knee lift, tail wave, head lunge on ATTACK, breathing); other creatures (and a
+stalker without its model) use procedural placeholder shapes.
 
 ### Survival — `world.survival: SurvivalService` (A)
 `get_stats(key) -> {health, max_health, oxygen, max_oxygen, hunger, thirst, dead, well_fed}`, `get_local_stats()`,

@@ -194,6 +194,8 @@ func test_glimmer_swarm_drains_oxygen_and_leaves_at_dawn() -> void:
 	host.world.time_service.set_time(MIDNIGHT)
 	var key := client_key(client)
 	var player := await _place_client(host, client, FAR_POS, 0.0, true)
+	var warnings: Array = []
+	client.world.creatures.drain_warned.connect(func(text: String) -> void: warnings.append(text))
 	var drained: Array = []
 	host.world.creatures.player_drained.connect(func(_id: int, k: String, amount: float) -> void: drained.append([k, amount]))
 	var w := _spawn(host, "glimmer_swarm", player.global_position + Vector3(20, 0, 0))
@@ -202,6 +204,8 @@ func test_glimmer_swarm_drains_oxygen_and_leaves_at_dawn() -> void:
 	assert_lt(CreatureAI.flat_dist(w.position, player.global_position), 3.0, "swirling around you")
 	assert_gt(drained.size(), 0, "draining your suit")
 	assert_eq(drained[0][0], key)
+	assert_true(await eventually(func() -> bool: return warnings.size() > 0), "the drained player is warned")
+	assert_lt(warnings.size(), drained.size(), "warnings are throttled")
 	host.world.creatures.server_damage(w.entity_id, 1.0, key)
 	_step_all([w], 0.5)
 	assert_eq(w.state, CreatureAI.State.FLEE, "swatting scatters it")

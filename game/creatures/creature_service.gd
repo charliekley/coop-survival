@@ -12,8 +12,11 @@ signal creature_died(entity_id: int, creature_id: String)
 signal creature_attacked(entity_id: int, player_key: String, amount: float)
 ## Server: a creature (glimmer swarm) drained `amount` of a player's suit oxygen.
 signal player_drained(entity_id: int, player_key: String, amount: float)
+## Client (the drained player's own machine): show this warning.
+signal drain_warned(text: String)
 
 const CREATURE_CAUSE: String = "creature"
+const DRAIN_WARNING: String = "A %s is draining your suit's oxygen! Swat it away."
 
 ## Server AI + director on/off (tests turn it off and step creatures by hand).
 @export var ai_enabled: bool = true
@@ -25,6 +28,8 @@ const CREATURE_CAUSE: String = "creature"
 @export var pod_safe_radius: float = 30.0
 ## Hard cap on live creatures.
 @export var max_creatures: int = 24
+## Seconds between "draining your oxygen" warnings to the same player.
+@export var drain_warning_cooldown: float = 6.0
 @export var spawn_attempts: int = 8
 @export var spawn_margin: float = 20.0
 ## Melee reach (player chest to creature center, plus the creature's body radius).
@@ -48,6 +53,8 @@ var _speeds: Dictionary = {}      # player_key -> float
 var _last_attack: Dictionary = {} # player_key -> msec
 var _rng := RandomNumberGenerator.new()
 
+
+var _drain_warned_at: Dictionary = {}  # player_key -> seconds of the last drain warning (server)
 
 func _ready() -> void:
 	container = world.make_entity_container("Creatures", _spawn_creature)
@@ -221,6 +228,26 @@ func server_drain(c: Creature, player_key: String, amount: float) -> void:
 		return
 	player_drained.emit(c.entity_id, player_key, amount)
 	world.survival.server_apply_effects(player_key, {"oxygen": -amount})
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_drain_warned_at.get(player_key, -INF)) < drain_warning_cooldown:
+		return
+	_drain_warned_at[player_key] = now
+	var text := DRAIN_WARNING % c.def.display_name.to_lower()
+	var peer := peer_for_key(player_key)
+	if peer == multiplayer.get_unique_id():
+		_warn_drain(text)
+	elif peer > 0:
+		_cl_warn_drain.rpc_id(peer, text)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cl_warn_drain(text: String) -> void:
+	_warn_drain(text)
+
+
+func _warn_drain(text: String) -> void:
+	drain_warned.emit(text)
+	world.request_ui("message", {"text": text})
 
 
 ## Called by a creature when it bites (or stomps) a player.

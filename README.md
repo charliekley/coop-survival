@@ -7,6 +7,8 @@ blueprints, build a base, power it, automate production, and survive the night, 
 
 ---
 
+> **New here / testing the latest work?** Follow [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
+
 ## Just want to play? (no Godot needed)
 
 1. Go to the repo's **Actions** tab on GitHub → the latest green **CI** run on `main` →

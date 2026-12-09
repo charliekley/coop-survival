@@ -36,6 +36,9 @@ func setup(p_id: int, p_def: ResourceNodeDef, pos: Vector3, yaw: float, node_sca
 
 	_visual = visuals.build(p_def, rng)
 	add_child(_visual)
+	var shadows := config.shadow_placements.has(p_def.placement)
+	for g: Node in _visual.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var size := visuals.collision_size(p_def)
 	var shape := CylinderShape3D.new()
@@ -66,6 +69,14 @@ static func _prompt_for(p_def: ResourceNodeDef, config: GatherConfig) -> String:
 	if p_def.tool_kind.is_empty():
 		verb = str(config.placement_prompts.get(p_def.placement, verb))
 	return "%s %s" % [verb, p_def.display_name]
+
+
+## Visuals stop drawing beyond `distance` meters (0 = always drawn).
+func set_draw_distance(distance: float) -> void:
+	if _visual == null:
+		return
+	for g: Node in _visual.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).visibility_range_end = distance
 
 
 func set_alive(value: bool) -> void:

@@ -9,6 +9,8 @@ const SUNSET_WIDTH: float = 0.25
 const STORM_STEP: float = 0.01
 ## How far the fog colour moves toward the dust tint at full storm.
 const STORM_TINT: float = 0.85
+const SKY_SHADER: String = "res://game/environment/shaders/sky.gdshader"
+const SKY_STATIC_SHADER: String = "res://game/environment/shaders/sky_static.gdshader"
 
 var night_amount: float = 0.0
 var sun_vector: Vector3 = Vector3.UP
@@ -23,6 +25,9 @@ var _last_t: float = -1.0
 var _storm: float = 0.0
 var _storm_color: Color = Color.WHITE
 var _storm_density: float = 0.0
+var _sky: Sky
+var _sky_step: float = MIN_STEP
+var _last_sky_t: float = -1.0
 
 
 func setup(config: SkyConfig, sun: DirectionalLight3D, moon: DirectionalLight3D, world_env: WorldEnvironment) -> void:
@@ -32,12 +37,41 @@ func setup(config: SkyConfig, sun: DirectionalLight3D, moon: DirectionalLight3D,
 	_world_env = world_env
 	var env := world_env.environment
 	if env != null and env.sky != null:
+		_sky = env.sky
 		_sky_mat = env.sky.sky_material as ShaderMaterial
+
+
+## Graphics preset: twinkling stars (TIME => per-frame radiance re-filtering) or a static sky whose
+## radiance map (`radiance_size`, a Sky.RadianceSize) is only rebuilt every `update_step` of the day.
+func set_sky_quality(twinkle: bool, radiance_size: int, update_step: float) -> void:
+	_sky_step = maxf(MIN_STEP, update_step)
+	if _sky == null or _sky_mat == null:
+		return
+	var path := SKY_SHADER if twinkle else SKY_STATIC_SHADER
+	if _sky_mat.shader == null or _sky_mat.shader.resource_path != path:
+		_sky_mat.shader = load(path) as Shader
+	_sky.radiance_size = radiance_size as Sky.RadianceSize
+	_sky.process_mode = Sky.PROCESS_MODE_AUTOMATIC if twinkle else Sky.PROCESS_MODE_INCREMENTAL
+	_last_sky_t = -1.0
+	if _last_t >= 0.0:
+		apply(_last_t, true)
 
 
 func set_moon_shadows(enabled: bool) -> void:
 	if _moon != null:
 		_moon.shadow_enabled = enabled
+
+
+## 1 = orthogonal, 2 or 4 = PSSM splits (each split re-draws the shadow casters).
+func set_shadow_splits(splits: int) -> void:
+	var mode := DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	if splits <= 1:
+		mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	elif splits == 2:
+		mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	for light: DirectionalLight3D in [_sun, _moon]:
+		if light != null:
+			light.directional_shadow_mode = mode
 
 
 func set_shadow_distance(distance: float) -> void:
@@ -113,7 +147,9 @@ func apply(t: float, force: bool = false) -> void:
 		env.tonemap_agx_contrast = lerpf(_cfg.contrast_night, _cfg.contrast_day, day)
 		env.adjustment_enabled = true
 		env.adjustment_saturation = lerpf(_cfg.saturation_night, _cfg.saturation_day, day)
-	if _sky_mat != null:
+	# Every sky uniform change re-filters the radiance cubemap, so the sky follows the clock in steps.
+	if _sky_mat != null and (force or absf(t - _last_sky_t) >= _sky_step or _last_sky_t < 0.0):
+		_last_sky_t = t
 		_sky_mat.set_shader_parameter("sun_dir", sun_vector)
 		_sky_mat.set_shader_parameter("moon_dir", moon_vector)
 		_sky_mat.set_shader_parameter("moon2_dir", moon2)

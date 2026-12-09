@@ -24,6 +24,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Blender flora and rocks (`tools/blender/flora.py` → `assets/models/flora/`): giant glowing mushrooms, coral trees, tube clusters, glow shrubs, rock spires, crystal clusters and boulders, each with 2–3 variants, ray-cast ambient occlusion baked into vertex colours and per-kind face budgets. They scatter by biome; mushrooms and spires have collision, and POI boulders use the new models.
 - A glimmer swarm draining your oxygen now warns you on screen (at most every 6 s).
 - The map labels the new landmarks, and the compass points to the lost pod's beacon.
+- Laptops and other integrated GPUs start on the **Low** graphics preset until you pick one in Settings.
 - Playtest cheats (with `--cheats`, host only): **F10** spawns each creature kind in turn in front of you, **F11** jumps to night, **F12** freezes/unfreezes creature AI.
 - Concept art in `docs/concept/` (Gemini prompt pack + first 16 images).
 - Objective step after the shelter: build a Sleeping Cot and press E on it (respawn point, skip the night). 18 steps now.

@@ -37,8 +37,9 @@ Later, to get new work: open GitHub Desktop → **Fetch origin** → **Pull**.
 
 Press **F5** (or the ▶ button top right).
 
-**First thing on your laptop:** press **Esc** → **Settings** → **Graphics preset: Low**. Your Intel
-graphics will struggle on Medium/High. Lower the window size too if it's choppy.
+**Graphics:** on your laptop the game starts on **Low** by itself (integrated graphics detected). If
+it runs smoothly, try **Esc → Settings → Graphics preset: Medium**, which looks much nicer. Every 41
+seconds you'll hear and see the planet's heartbeat: a deep thump and a wave of glow.
 
 Controls: **WASD** move · **Shift** sprint · **Space** jump · **mouse** look · **E** interact ·
 **left click** use tool (hold on things to scan) · **1–8** hotbar · **F** flashlight · **Tab** inventory/crafting · **B** build · **M** map · **L** logs · **Esc** pause.

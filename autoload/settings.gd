@@ -11,7 +11,7 @@ const DEFAULTS: Dictionary = {
 	"invert_y": false,
 	"fov": 80.0,
 	"camera_motion": true,  # head bob, sprint FOV kick, landing dip
-	"graphics_preset": "medium",  # "low" | "medium" | "high"
+	"graphics_preset": "medium",  # "low" | "medium" | "high" (Low on integrated GPUs until chosen)
 	"fullscreen": false,
 	"vol_master": 1.0,
 	"vol_music": 0.8,
@@ -51,7 +51,16 @@ func profile_name() -> String:
 func get_value(key: String, default_value: Variant = null) -> Variant:
 	if _values.has(key):
 		return _values[key]
+	if key == "graphics_preset":
+		return default_graphics_preset(RenderingServer.get_video_adapter_type())
 	return DEFAULTS.get(key, default_value)
+
+
+## Until the player picks one, laptops and other integrated GPUs start on Low.
+static func default_graphics_preset(adapter_type: int) -> String:
+	if adapter_type == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		return "low"
+	return str(DEFAULTS["graphics_preset"])
 
 
 func set_value(key: String, value: Variant) -> void:

@@ -7,6 +7,8 @@ const FLORA_SHADER: String = "res://game/environment/shaders/flora.gdshader"
 const SCORCH_SHADER: String = "res://game/environment/shaders/scorch.gdshader"
 const NOISE_SIZE: int = 256
 const NOISE_FREQUENCY: float = 0.045
+## Black stone of the ancient structures: a dull sheen.
+const LANDMARK_ROUGHNESS: float = 0.55
 
 var noise_texture: ImageTexture
 var terrain: ShaderMaterial
@@ -22,6 +24,11 @@ var warning_glow: StandardMaterial3D
 var crystal: StandardMaterial3D
 
 var _flora_shader: Shader
+## glow floor -> landmark ShaderMaterial (flora shader, rigid).
+var _landmark: Dictionary = {}
+## [ShaderMaterial, parameter name] pairs that follow the night glow (pool water, ...).
+var _glow_followers: Array[Array] = []
+var _night_glow: float = 0.0
 
 
 func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
@@ -57,12 +64,38 @@ func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
 	crystal = _emissive(Color(0.7, 0.35, 1.0), 2.2)
 
 
-## Night-time bioluminescence 0..1 (flora + moss speckles).
+## Night-time bioluminescence 0..1 (flora + moss speckles + landmarks).
 func set_night_glow(amount: float) -> void:
+	_night_glow = amount
 	for m: ShaderMaterial in flora.values():
 		m.set_shader_parameter("glow", amount)
+	for m: ShaderMaterial in _landmark.values():
+		m.set_shader_parameter("glow", amount)
+	for pair: Array in _glow_followers:
+		(pair[0] as ShaderMaterial).set_shader_parameter(str(pair[1]), amount)
 	stone.set_shader_parameter("glow", amount)
 	terrain.set_shader_parameter("night_glow", amount)
+
+
+## Shared material of the landmark models (Blender vertex colours, flora shader without sway).
+func landmark_material(glow_floor: float) -> ShaderMaterial:
+	if _landmark.has(glow_floor):
+		return _landmark[glow_floor]
+	var m := ShaderMaterial.new()
+	m.shader = _flora_shader
+	m.set_shader_parameter("sway", 0.0)
+	m.set_shader_parameter("hue_variation", 0.0)
+	m.set_shader_parameter("glow_floor", glow_floor)
+	m.set_shader_parameter("roughness", LANDMARK_ROUGHNESS)
+	m.set_shader_parameter("glow", _night_glow)
+	_landmark[glow_floor] = m
+	return m
+
+
+## Makes `material`'s `param` follow the night glow from now on.
+func follow_night_glow(material: ShaderMaterial, param: String) -> void:
+	_glow_followers.append([material, param])
+	material.set_shader_parameter(param, _night_glow)
 
 
 func _solid(albedo: Color, rough: float, metal: float) -> StandardMaterial3D:

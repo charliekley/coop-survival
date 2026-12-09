@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/environment/environment_config.gd" id="cfg"]
 [ext_resource type="Script" path="res://game/environment/flora_spec.gd" id="spec"]
+[ext_resource type="Script" path="res://game/environment/landmark_spec.gd" id="lm"]
 
 [sub_resource type="Resource" id="f0"]
 script = ExtResource("spec")
@@ -201,6 +202,111 @@ hue_variation = 0.2
 collision_radius = 0.0
 collision_height = 0.0
 
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("lm")
+id = "monolith"
+kind = 0
+biome = "meadow"
+crash_distance = Vector2(110, 200)
+min_poi_distance = 70.0
+flat_radius = 8.0
+flat_blend = 10.0
+clear_radius = 14.0
+model_path = "res://assets/models/landmarks/monolith.glb"
+model_scale = 1.35
+glow_floor = 0.6
+light_color = Color(0.3, 1, 0.9, 1)
+light_energy = 1.2
+light_range = 14.0
+light_height = 3.0
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("lm")
+id = "ruin_ring"
+kind = 0
+biome = "barrens"
+crash_distance = Vector2(170, 270)
+min_poi_distance = 70.0
+flat_radius = 20.0
+flat_blend = 12.0
+clear_radius = 24.0
+model_path = "res://assets/models/landmarks/ruin_ring.glb"
+model_scale = 1.25
+glow_floor = 0.6
+light_color = Color(0.3, 1, 0.9, 1)
+light_energy = 1.0
+light_range = 16.0
+light_height = 2.6
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("lm")
+id = "fossil"
+kind = 0
+biome = "badlands"
+crash_distance = Vector2(130, 260)
+min_poi_distance = 70.0
+flat_radius = 22.0
+flat_blend = 14.0
+clear_radius = 30.0
+model_path = "res://assets/models/landmarks/fossil.glb"
+model_scale = 1.4
+glow_floor = 0.0
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("lm")
+id = "geyser_field"
+kind = 1
+biome = "barrens"
+crash_distance = Vector2(120, 260)
+min_poi_distance = 60.0
+clear_radius = 18.0
+model_path = "res://assets/models/landmarks/crystal_geyser.glb"
+model_scale = 1.5
+model_sink = 0.3
+glow_floor = 0.6
+light_color = Color(0.5, 0.9, 1, 1)
+light_energy = 1.2
+light_range = 18.0
+light_height = 3.0
+instances = 4
+spread = 14.0
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("lm")
+id = "glow_pool"
+kind = 2
+biome = "grove"
+crash_distance = Vector2(90, 260)
+min_poi_distance = 50.0
+flat_radius = 5.0
+flat_blend = 6.0
+pad_depth = 1.2
+clear_radius = 12.0
+model_path = "res://assets/models/landmarks/pool_rim.glb"
+model_sink = 0.2
+glow_floor = 0.5
+light_color = Color(0.6, 0.4, 1, 1)
+light_energy = 1.5
+light_range = 16.0
+light_height = 2.0
+water_radius = 10.0
+water_level = 0.85
+water_color = Color(0.14, 0.06, 0.32, 1)
+water_glow = Color(0.45, 1, 0.9, 1)
+
+[sub_resource type="Resource" id="l5"]
+script = ExtResource("lm")
+id = "lost_pod"
+kind = 3
+biome = ""
+crash_distance = Vector2(180, 270)
+min_poi_distance = 70.0
+flat_radius = 12.0
+flat_blend = 10.0
+clear_radius = 10.0
+solid = true
+
 [resource]
 script = ExtResource("cfg")
 flora = Array[ExtResource("spec")]([SubResource("f0"), SubResource("f1"), SubResource("f2"), SubResource("f3"), SubResource("f4"), SubResource("f5"), SubResource("m0"), SubResource("m1"), SubResource("m2"), SubResource("m3"), SubResource("m4"), SubResource("m5")])
+landmarks = Array[ExtResource("lm")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5")])

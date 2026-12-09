@@ -22,6 +22,8 @@ extends Resource
 @export var placement_attempts: int = 24
 ## Biome-limited rules get this many times more attempts (their biome covers only part of the map).
 @export var biome_attempts_mult: int = 4
+## Nodes inside a landmark are moved out to this fraction of its clear radius (NodePlacer.push_out_of).
+@export var landmark_keepout: float = 0.8
 ## Seed salt so node placement differs from other seeded systems.
 @export var seed_salt: int = 7919
 ## Prompt shown for each tool kind (and "" = hands); `placement_prompts` overrides by placement.

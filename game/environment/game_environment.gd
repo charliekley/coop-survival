@@ -9,14 +9,19 @@ extends Node3D
 ##   get_height(x, z) -> float         - terrain height (meters) at world x/z. Pure function of the seed.
 ##   get_spawn_point() -> Vector3      - default player spawn (just outside the escape pod hatch).
 ##   get_poi(name) -> Vector3          - named points of interest: "crash_site", "pod", "cave",
-##                                       "artifact", "ore_field", "grove", "aft_section". Unknown -> crash site.
+##                                       "artifact", "ore_field", "grove", "aft_section", plus the landmarks
+##                                       below. Unknown -> crash site.
 ##   get_poi_names() -> PackedStringArray
+##   get_landmarks() -> PackedStringArray - exploration landmark POI ids placed in this world (subset of
+##                                       config.landmarks: "monolith", "ruin_ring", "fossil", "geyser_field",
+##                                       "glow_pool", "lost_pod"), e.g. for scan targets, logs and map markers.
+##   get_landmark_spec(id) -> LandmarkSpec
 ##   set_time_of_day(t: float)         - 0..1 (0 = midnight, 0.5 = noon), driven by TimeService.
 ##   is_in_pod_air(pos) -> bool        - the crashed escape pod is a breathable safe zone.
 ##   is_in_wreck_air(pos) -> bool      - pod air or the aft section air pocket (the air provider).
 ##   get_world_size() -> float         - playable square side length in meters.
 ##   get_biome(x, z) -> int            - BiomeMap.Biome at x/z; get_biome_id() / get_biome_weights() too.
-## Collision (terrain, wreck, pod, cave, standing stones, boulders) is on physics layer 1, also headless.
+## Collision (terrain, wreck, pod, cave, standing stones, boulders, landmarks) is on physics layer 1, also headless.
 ## Everything visual (meshes, flora, sky shader work, audio) is skipped when the display server is headless.
 
 signal built
@@ -25,6 +30,8 @@ signal night_glow_changed(amount: float)
 
 ## night_glow_changed fires when the glow moved at least this much (or reached 0 / 1).
 const GLOW_SIGNAL_STEP: float = 0.01
+## Ambient particle systems (smoke, geyser plumes) join this group; their amount follows the preset.
+const PARTICLE_GROUP: StringName = &"env_particles"
 
 @export var config: EnvironmentConfig
 @export var sky_config: SkyConfig
@@ -56,6 +63,7 @@ var _particle_density: float = 1.0
 var _audio: AudioDirector
 var _biomes: BiomeMap = BiomeMap.new()
 var _last_glow: float = -1.0
+var _landmarks: PackedStringArray = PackedStringArray()
 
 @onready var sun: DirectionalLight3D = $Sun
 @onready var moon: DirectionalLight3D = $Moon
@@ -91,6 +99,9 @@ func build(p_seed: int) -> void:
 	_setup_noise()
 	_place_pois()
 	_biomes.setup(world_seed, _pois, config)
+	# After the biome map (landmarks seek their biome) and from their own RNG, so the original POIs,
+	# biomes and resource nodes of older worlds stay where they were.
+	_place_landmarks()
 	_generated = Node3D.new()
 	_generated.name = "Generated"
 	add_child(_generated)
@@ -99,6 +110,7 @@ func build(p_seed: int) -> void:
 	_terrain = TerrainBuilder.new()
 	_terrain.build(self, _generated, _mats.terrain if visual else null)
 	PoiBuilder.new().build(self, _generated, _mats)
+	LandmarkBuilder.new().build(self, _generated, _mats)
 	if visual:
 		_flora = FloraScatter.new()
 		_flora.build(self, _generated, _mats)
@@ -145,6 +157,18 @@ func get_poi(poi_name: String) -> Vector3:
 
 func get_poi_names() -> PackedStringArray:
 	return PackedStringArray(_pois.keys())
+
+
+## Landmark POI ids placed in this world, in config order.
+func get_landmarks() -> PackedStringArray:
+	return _landmarks.duplicate()
+
+
+func get_landmark_spec(id: String) -> LandmarkSpec:
+	for spec: LandmarkSpec in config.landmarks:
+		if spec.id == id:
+			return spec
+	return null
 
 
 func get_world_size() -> float:
@@ -276,6 +300,9 @@ func apply_graphics_preset(preset: String) -> void:
 	if _mats != null:
 		_mats.terrain.set_shader_parameter("high_detail", data.terrain_detail)
 	_particle_density = data.particle_density
+	for p: Node in get_tree().get_nodes_in_group(PARTICLE_GROUP):
+		if is_ancestor_of(p):
+			(p as GPUParticles3D).amount_ratio = _particle_density
 	if _dust != null:
 		_dust.set_amount_fraction(storm_amount * _particle_density)
 
@@ -363,3 +390,46 @@ func _place_pois() -> void:
 	_exclusions.append(Vector3(art.x, art.z, config.artifact_ring_radius + config.artifact_clear_radius))
 	_exclusions.append(Vector3(cave.x, cave.z, config.cave_ring_radius + 6.0))
 	_exclusions.append(Vector3(aft_p.x, aft_p.z, config.aft_clear_radius))
+
+
+## Exploration landmarks: each spec gets the spot (in its distance band from the crash site, clear of
+## other POIs and footpaths) that lies deepest in its biome. Adds a terrain pad, a POI and a decor
+## exclusion per landmark.
+func _place_landmarks() -> void:
+	_landmarks.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, config.landmark_seed_salt])
+	var limit := config.world_size * 0.5 - config.rim_margin
+	for spec: LandmarkSpec in config.landmarks:
+		var best := Vector2.ZERO
+		var best_score := -1.0
+		var biome := BiomeMap.IDS.find(spec.biome)
+		for attempt in config.landmark_attempts:
+			var a := rng.randf() * TAU
+			var c := Vector2(cos(a), sin(a)) * rng.randf_range(spec.crash_distance.x, spec.crash_distance.y)
+			if absf(c.x) > limit - spec.clear_radius or absf(c.y) > limit - spec.clear_radius:
+				continue
+			if not _is_free_for_landmark(c, spec):
+				continue
+			var score := 1.0 if biome < 0 else _biomes.weights(c.x, c.y)[biome]
+			if score > best_score:
+				best = c
+				best_score = score
+			if score >= config.landmark_biome_accept:
+				break
+		if best_score < 0.0:
+			continue
+		if spec.flat_radius > 0.0:
+			_pads.append(Vector4(best.x, best.y, spec.flat_radius, spec.flat_blend))
+			_pad_heights.append(_raw_height(best.x, best.y) - spec.pad_depth)
+		_pois[spec.id] = Vector3(best.x, get_height(best.x, best.y), best.y)
+		_exclusions.append(Vector3(best.x, best.y, spec.clear_radius))
+		_landmarks.append(spec.id)
+
+
+func _is_free_for_landmark(c: Vector2, spec: LandmarkSpec) -> bool:
+	for k: String in _pois:
+		var p: Vector3 = _pois[k]
+		if c.distance_to(Vector2(p.x, p.z)) < spec.min_poi_distance:
+			return false
+	return _path_distance(c.x, c.y) > spec.clear_radius + config.path_width

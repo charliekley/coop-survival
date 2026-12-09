@@ -78,3 +78,11 @@ extends Resource
 @export var biome_sharpness: float = 8.0
 ## Margin kept free of flora/rocks around POIs (added to their radii).
 @export var clear_margin: float = 4.0
+@export_group("Landmarks")
+## Exploration landmarks, placed in this order (append new ones at the END so older worlds keep theirs).
+@export var landmarks: Array[LandmarkSpec] = []
+@export var landmark_seed_salt: int = 4243
+## Candidate spots tried per landmark; the one deepest in its biome wins ...
+@export var landmark_attempts: int = 160
+## ... or the first that is at least this deep (biome weight 0..1).
+@export var landmark_biome_accept: float = 0.95

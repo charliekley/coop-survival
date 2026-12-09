@@ -153,6 +153,20 @@ func _build_visuals() -> void:
 		_visual_nodes.append(n)
 		if _alive[i] == 0:
 			n.set_alive(false)
+	if env != null:
+		for m: ShaderMaterial in _visuals.get_model_materials():
+			env.follow_heartbeat(m, env.heartbeat_config.node_gain)
+		if not env.graphics_applied.is_connected(_apply_draw_distance):
+			env.graphics_applied.connect(_apply_draw_distance)
+		if env.graphics != null:
+			_apply_draw_distance(env.graphics)
+
+
+## Scales node draw distances with the graphics preset (client look only).
+func _apply_draw_distance(data: GraphicsPresetData) -> void:
+	for n: ResourceNode in _visual_nodes:
+		if is_instance_valid(n) and n.def != null:
+			n.set_draw_distance(float(config.draw_distance.get(n.def.placement, config.draw_distance_default)) * data.flora_visibility)
 
 
 func _on_node_used(node_id: int, item_id: String) -> void:

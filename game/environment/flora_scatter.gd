@@ -3,10 +3,17 @@ extends RefCounted
 ## Deterministic MultiMesh scatter of decorative flora and pebbles, one MultiMesh per
 ## (grid cell, kind, variant) so visibility ranges cull whole patches. Clients only.
 
+## Procedural pebble size (m) and how lumpy it is.
+const PEBBLE_RADIUS: float = 0.35
+const PEBBLE_LUMPINESS: float = 0.3
+
 var _instances: Array[MultiMeshInstance3D] = []
 var _counts: Array[int] = []
 var _ranges: Array[float] = []
+var _shadows: Array[bool] = []
 var _biome: FastNoiseLite
+var _pebble_bottom: Color = ProcMeshes.ROCK_BOTTOM
+var _pebble_top: Color = ProcMeshes.ROCK_TOP
 
 
 func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
@@ -14,6 +21,8 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
 	_biome = FastNoiseLite.new()
 	_biome.seed = env.world_seed + 3
 	_biome.frequency = cfg.biome_frequency
+	_pebble_bottom = cfg.pebble_color_bottom
+	_pebble_top = cfg.pebble_color_top
 	var meshes: Dictionary = {}
 	for spec: FloraSpec in cfg.flora:
 		var list: Array[Mesh] = load_model_meshes(spec.mesh_path)
@@ -35,11 +44,17 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
 				_build_cell(env, holder, mats, spec, meshes[spec.id], cx, cz, x0, z0, grove)
 
 
-func set_quality(density: float, visibility: float) -> void:
+## Graphics preset: share of instances drawn, visibility range multiplier, whether large flora casts
+## shadows, and the fraction of the range over which patches dither out (0 = hard cut, cheapest).
+func set_quality(density: float, visibility: float, shadows: bool = true, fade: float = 0.0) -> void:
 	for i in _instances.size():
 		var mmi := _instances[i]
 		mmi.multimesh.visible_instance_count = int(ceil(float(_counts[i]) * density))
-		mmi.visibility_range_end = _ranges[i] * visibility
+		var end := _ranges[i] * visibility
+		mmi.visibility_range_end = end
+		mmi.visibility_range_end_margin = end * fade
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if fade > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and _shadows[i] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visible = density > 0.0
 
 
@@ -89,10 +104,15 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var tinted := spec.kind == FloraSpec.Kind.PEBBLE and spec.mesh_path.is_empty() and cfg.pebble_biome_tints.size() >= 4
+		mm.use_colors = tinted
 		mm.mesh = variant_meshes[v]
 		mm.instance_count = list.size()
 		for k in list.size():
-			mm.set_instance_transform(k, list[k])
+			var t: Transform3D = list[k]
+			mm.set_instance_transform(k, t)
+			if tinted:
+				mm.set_instance_color(k, pebble_tint(env.get_biome_weights(t.origin.x, t.origin.z), cfg.pebble_biome_tints))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "%s_%d_%d_%d" % [spec.id, cx, cz, v]
 		mmi.multimesh = mm
@@ -105,6 +125,14 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 		_instances.append(mmi)
 		_counts.append(list.size())
 		_ranges.append(spec.visibility_range)
+		_shadows.append(spec.cast_shadow)
+
+
+## Biome-weighted pebble tint (instance colour, multiplied into the vertex colours by the rock material).
+static func pebble_tint(weights: Vector4, tints: PackedColorArray) -> Color:
+	var c := tints[0] * weights.x + tints[1] * weights.y + tints[2] * weights.z + tints[3] * weights.w
+	var total := maxf(weights.x + weights.y + weights.z + weights.w, 0.0001)
+	return Color(c.r / total, c.g / total, c.b / total, 1.0)
 
 
 ## Solid cylinders for big flora (trunks, spires), one static body per patch.
@@ -156,5 +184,5 @@ func _make_mesh(spec: FloraSpec, seed_value: int) -> Mesh:
 		FloraSpec.Kind.GLOW_STALK:
 			pm = ProcMeshes.glow_stalk(seed_value)
 		_:
-			pm = ProcMeshes.rock(seed_value, 0.35, 0.3)
+			pm = ProcMeshes.rock(seed_value, PEBBLE_RADIUS, PEBBLE_LUMPINESS, _pebble_bottom, _pebble_top)
 	return pm.to_mesh()

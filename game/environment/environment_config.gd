@@ -61,6 +61,11 @@ extends Resource
 @export var big_rock_count: int = 40
 @export var big_rock_scale: Vector2 = Vector2(1.5, 4.5)
 @export var biome_frequency: float = 0.006
+## Small scatter pebbles: neutral stone (underside -> top) ...
+@export var pebble_color_bottom: Color = Color(0.2, 0.2, 0.23)
+@export var pebble_color_top: Color = Color(0.5, 0.5, 0.54)
+## ... tinted per instance by the biome they lie in (meadow, grove, badlands, barrens).
+@export var pebble_biome_tints: PackedColorArray = PackedColorArray([Color(0.8, 0.9, 0.95), Color(0.7, 0.6, 0.85), Color(1.0, 0.72, 0.5), Color(0.92, 0.9, 1.0)])
 @export_group("Biomes")
 ## Score bonus a biome gets near its home POI (grove, ore field, cave; meadow = crash site).
 @export var biome_home_bonus: float = 0.45

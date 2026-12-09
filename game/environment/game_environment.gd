@@ -21,12 +21,21 @@ extends Node3D
 ##   is_in_wreck_air(pos) -> bool      - pod air or the aft section air pocket (the air provider).
 ##   get_world_size() -> float         - playable square side length in meters.
 ##   get_biome(x, z) -> int            - BiomeMap.Biome at x/z; get_biome_id() / get_biome_weights() too.
+##   pulse_phase() -> float            - 0..1 position in the planet's heartbeat cycle at its origin
+##                                       (0 = the beat). Signal `heartbeat(beat)` fires on every peer.
+##   pulse_strength_at(pos) -> float   - 0..1 heartbeat wave strength passing `pos` right now.
+##   get_world_clock() -> float        - world seconds (TimeService.get_world_seconds()) driving the beat.
 ## Collision (terrain, wreck, pod, cave, standing stones, boulders, landmarks) is on physics layer 1, also headless.
 ## Everything visual (meshes, flora, sky shader work, audio) is skipped when the display server is headless.
 
 signal built
 ## Night-time bioluminescence 0..1 changed (other systems' glowing models follow it).
 signal night_glow_changed(amount: float)
+## The planet's heartbeat: beat number `beat` just left the origin (every peer, also headless; derived
+## from the replicated world clock, so host and clients beat together).
+signal heartbeat(beat: int)
+## A graphics preset was applied (clients only); other systems scale their own detail with it.
+signal graphics_applied(data: GraphicsPresetData)
 
 ## night_glow_changed fires when the glow moved at least this much (or reached 0 / 1).
 const GLOW_SIGNAL_STEP: float = 0.01
@@ -35,6 +44,7 @@ const PARTICLE_GROUP: StringName = &"env_particles"
 
 @export var config: EnvironmentConfig
 @export var sky_config: SkyConfig
+@export var heartbeat_config: HeartbeatConfig
 
 var world_seed: int = 0
 var time_of_day: float = 0.3
@@ -61,9 +71,20 @@ var _sky: SkyDirector
 var _dust: StormDust
 var _particle_density: float = 1.0
 var _audio: AudioDirector
+var _heartbeat_fx: HeartbeatFx
 var _biomes: BiomeMap = BiomeMap.new()
 var _last_glow: float = -1.0
 var _landmarks: PackedStringArray = PackedStringArray()
+## Current graphics preset (null until one is applied; never on headless runs).
+var graphics: GraphicsPresetData
+var _clock: float = 0.0
+var _clock_set: bool = false
+var _last_beat: int = 0
+var _pulse_origin: Vector3 = Vector3.ZERO
+var _pulse_window: float = 0.0
+var _pulse_idle: bool = true
+## Landmark lights that swell with the heartbeat: [OmniLight3D, base energy].
+var _pulse_lights: Array[Array] = []
 
 @onready var sun: DirectionalLight3D = $Sun
 @onready var moon: DirectionalLight3D = $Moon
@@ -90,6 +111,8 @@ func _ensure_config() -> void:
 		config = load("res://game/environment/environment_config.tres") as EnvironmentConfig
 	if sky_config == null:
 		sky_config = load("res://game/environment/sky_config.tres") as SkyConfig
+	if heartbeat_config == null:
+		heartbeat_config = load("res://game/environment/heartbeat_config.tres") as HeartbeatConfig
 
 
 func build(p_seed: int) -> void:
@@ -102,15 +125,22 @@ func build(p_seed: int) -> void:
 	# After the biome map (landmarks seek their biome) and from their own RNG, so the original POIs,
 	# biomes and resource nodes of older worlds stay where they were.
 	_place_landmarks()
+	_setup_heartbeat()
 	_generated = Node3D.new()
 	_generated.name = "Generated"
 	add_child(_generated)
 	var visual := not _is_headless()
 	_mats = EnvMaterials.new(p_seed, config.flora) if visual else null
+	if visual:
+		_mats.setup_heartbeat(heartbeat_config, _pulse_origin)
 	_terrain = TerrainBuilder.new()
 	_terrain.build(self, _generated, _mats.terrain if visual else null)
 	PoiBuilder.new().build(self, _generated, _mats)
-	LandmarkBuilder.new().build(self, _generated, _mats)
+	var landmarks := LandmarkBuilder.new()
+	landmarks.build(self, _generated, _mats)
+	_pulse_lights.clear()
+	for l: OmniLight3D in landmarks.lights:
+		_pulse_lights.append([l, l.light_energy])
 	if visual:
 		_flora = FloraScatter.new()
 		_flora.build(self, _generated, _mats)
@@ -118,6 +148,12 @@ func build(p_seed: int) -> void:
 			_audio = AudioDirector.new()
 			_audio.name = "AudioDirector"
 			add_child(_audio)
+		_audio.setup_world(self)
+		if _heartbeat_fx == null:
+			_heartbeat_fx = HeartbeatFx.new()
+			_heartbeat_fx.name = "HeartbeatFx"
+			add_child(_heartbeat_fx)
+		_heartbeat_fx.setup(self, heartbeat_config)
 		apply_graphics_preset(str(Settings.get_value("graphics_preset", GraphicsPresets.DEFAULT_PRESET)))
 	_built = true
 	set_time_of_day(time_of_day)
@@ -254,6 +290,89 @@ func get_night_glow() -> float:
 	return _sky.night_amount * sky_config.night_glow_strength if _sky != null and sky_config != null else 0.0
 
 
+# --- Heartbeat ------------------------------------------------------------------------------------
+
+## World seconds driving the heartbeat (set every frame by TimeService from the replicated clock).
+func get_world_clock() -> float:
+	return _clock
+
+
+## 0..1 position in the heartbeat cycle at its origin (0 = the beat leaves the origin).
+func pulse_phase() -> float:
+	return Heartbeat.phase(_clock, heartbeat_config.period_s) if heartbeat_config != null else 0.0
+
+
+## Seconds between beats.
+func pulse_period() -> float:
+	return heartbeat_config.period_s if heartbeat_config != null else 0.0
+
+
+## Where every beat starts (the monolith, else the crash site).
+func get_heartbeat_origin() -> Vector3:
+	return _pulse_origin
+
+
+## 0..1 strength of the heartbeat wave passing `pos` now (it reaches far places later).
+func pulse_strength_at(pos: Vector3) -> float:
+	if heartbeat_config == null:
+		return 0.0
+	var d := Vector2(pos.x - _pulse_origin.x, pos.z - _pulse_origin.z).length()
+	return Heartbeat.strength(_clock, d, heartbeat_config)
+
+
+## Advances the world clock (TimeService does this every frame on every peer). Emits `heartbeat` when
+## a beat boundary is crossed (once, even after a long jump such as sleeping through the night).
+func set_world_clock(seconds: float) -> void:
+	_ensure_config()
+	var period := heartbeat_config.period_s
+	var beat := Heartbeat.beat_index(seconds, period)
+	var first := not _clock_set
+	_clock = seconds
+	_clock_set = true
+	if first or beat < _last_beat - 1:
+		# First clock, or a real rewind (debug time jump): resynchronise silently.
+		_last_beat = beat
+	elif beat > _last_beat:
+		# A client's clock may jitter back a little on a sync; it never re-fires the same beat.
+		_last_beat = beat
+		heartbeat.emit(beat)
+	_update_pulse_visuals()
+
+
+func _setup_heartbeat() -> void:
+	_pulse_origin = _pois.get(heartbeat_config.origin_poi, _pois.get("crash_site", Vector3.ZERO))
+	# The wave must be able to reach the far corner of the map before it is declared idle.
+	var corner := Vector2(absf(_pulse_origin.x), absf(_pulse_origin.z)) + Vector2.ONE * config.world_size * 0.5
+	_pulse_window = heartbeat_config.active_window(corner.length())
+	_pulse_idle = true
+
+
+func _update_pulse_visuals() -> void:
+	if _mats == null:
+		return
+	var since := Heartbeat.since_beat(_clock, heartbeat_config.period_s)
+	if since < _pulse_window:
+		_pulse_idle = false
+		_mats.set_pulse_time(since)
+		for pair: Array in _pulse_lights:
+			var l := pair[0] as OmniLight3D
+			if is_instance_valid(l):
+				l.light_energy = float(pair[1]) * (1.0 + heartbeat_config.light_gain * pulse_strength_at(l.global_position))
+	elif not _pulse_idle:
+		_pulse_idle = true
+		_mats.set_pulse_time(EnvMaterials.IDLE_PULSE_TIME)
+		for pair: Array in _pulse_lights:
+			if is_instance_valid(pair[0]):
+				(pair[0] as OmniLight3D).light_energy = float(pair[1])
+
+
+## Makes a material with the heartbeat uniforms (heartbeat.gdshaderinc) pulse too, e.g. resource node
+## models. No-op on headless runs.
+func follow_heartbeat(material: ShaderMaterial, gain: float) -> void:
+	if _mats != null and material != null:
+		_mats.follow_heartbeat(material, gain)
+
+
 # --- Time of day / settings -----------------------------------------------------------------------
 
 func set_time_of_day(t: float) -> void:
@@ -269,6 +388,7 @@ func set_time_of_day(t: float) -> void:
 		night_glow_changed.emit(glow)
 	if _audio != null:
 		_audio.set_night(_sky.night_amount > 0.5)
+		_audio.set_night_amount(_sky.night_amount)
 
 
 ## Dust storm look: 0 = clear .. 1 = full storm (thicker, dust-tinted fog). Cheap when unchanged.
@@ -290,11 +410,14 @@ func apply_graphics_preset(preset: String) -> void:
 	if world_env == null or _is_headless():
 		return
 	var data := GraphicsPresets.apply(get_viewport(), world_env.environment, preset)
+	graphics = data
 	if _sky != null:
 		_sky.set_moon_shadows(data.moon_shadows)
 		_sky.set_shadow_distance(data.shadow_max_distance)
+		_sky.set_shadow_splits(data.shadow_splits)
+		_sky.set_sky_quality(data.sky_twinkle, data.sky_radiance_size, data.sky_update_step)
 	if _flora != null:
-		_flora.set_quality(data.flora_density, data.flora_visibility)
+		_flora.set_quality(data.flora_density, data.flora_visibility, data.flora_shadows, data.flora_fade)
 	if _terrain != null:
 		_terrain.set_lod_distance(data.terrain_lod_distance)
 	if _mats != null:
@@ -305,6 +428,9 @@ func apply_graphics_preset(preset: String) -> void:
 			(p as GPUParticles3D).amount_ratio = _particle_density
 	if _dust != null:
 		_dust.set_amount_fraction(storm_amount * _particle_density)
+	if _heartbeat_fx != null:
+		_heartbeat_fx.set_particle_density(_particle_density)
+	graphics_applied.emit(data)
 
 
 func _on_setting_changed(key: String, value: Variant) -> void:

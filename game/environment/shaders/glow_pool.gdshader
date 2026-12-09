@@ -11,6 +11,8 @@ uniform float ripple_speed = 0.6;
 uniform float glow_energy = 1.6;
 uniform float night_glow : hint_range(0.0, 1.0) = 0.0;
 
+#include "res://game/environment/shaders/heartbeat.gdshaderinc"
+
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
@@ -38,6 +40,6 @@ void fragment() {
 	ROUGHNESS = 0.08;
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
-	float glow = (0.35 + 0.65 * night_glow) * glow_energy;
+	float glow = (0.35 + 0.65 * night_glow + heartbeat_pulse(w)) * glow_energy;
 	EMISSION = glow_color * (centre * centre * 0.5 + max(ripple, 0.0) * 0.15 * centre + mote * 1.5) * glow;
 }

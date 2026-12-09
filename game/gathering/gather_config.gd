@@ -45,3 +45,10 @@ extends Resource
 @export var model_roughness: Dictionary = {"glow_crystal_node": 0.2, "water_bulb_plant": 0.15, "resin_pod": 0.25,
 		"copper_vein": 0.55, "crash_debris": 0.45}
 @export var model_roughness_default: float = 0.8
+@export_group("Draw distance")
+## Node visuals stop drawing beyond this distance (m) per placement, times the graphics preset's
+## flora_visibility (GameEnvironment.graphics_applied). Collision and interaction are unaffected.
+@export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0}
+@export var draw_distance_default: float = 160.0
+## Placements whose visuals cast shadows (small plants do not: shadows double their draw cost).
+@export var shadow_placements: PackedStringArray = PackedStringArray(["debris", "ore", "cave", "rock"])

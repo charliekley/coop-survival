@@ -9,6 +9,8 @@ const NOISE_SIZE: int = 256
 const NOISE_FREQUENCY: float = 0.045
 ## Black stone of the ancient structures: a dull sheen.
 const LANDMARK_ROUGHNESS: float = 0.55
+## pulse_time while no heartbeat wave is travelling (far past every envelope).
+const IDLE_PULSE_TIME: float = 1000.0
 
 var noise_texture: ImageTexture
 var terrain: ShaderMaterial
@@ -29,6 +31,11 @@ var _landmark: Dictionary = {}
 ## [ShaderMaterial, parameter name] pairs that follow the night glow (pool water, ...).
 var _glow_followers: Array[Array] = []
 var _night_glow: float = 0.0
+## Materials with the heartbeat uniforms (heartbeat.gdshaderinc), all fed one pulse_time.
+var _pulse_mats: Array[ShaderMaterial] = []
+var _heartbeat: HeartbeatConfig
+var _pulse_origin: Vector3 = Vector3.ZERO
+var _pulse_time: float = IDLE_PULSE_TIME
 
 
 func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
@@ -89,7 +96,41 @@ func landmark_material(glow_floor: float) -> ShaderMaterial:
 	m.set_shader_parameter("roughness", LANDMARK_ROUGHNESS)
 	m.set_shader_parameter("glow", _night_glow)
 	_landmark[glow_floor] = m
+	if _heartbeat != null:
+		follow_heartbeat(m, _heartbeat.landmark_gain)
 	return m
+
+
+## Wires the heartbeat into the shared materials (flora glow, terrain speckles, stones, landmarks).
+func setup_heartbeat(cfg: HeartbeatConfig, origin: Vector3) -> void:
+	_heartbeat = cfg
+	_pulse_origin = origin
+	for id: String in flora:
+		follow_heartbeat(flora[id], cfg.flora_gain)
+	follow_heartbeat(stone, cfg.landmark_gain)
+	follow_heartbeat(terrain, cfg.terrain_gain)
+	for m: ShaderMaterial in _landmark.values():
+		follow_heartbeat(m, cfg.landmark_gain)
+
+
+## Makes `material` (a shader with heartbeat.gdshaderinc) follow the heartbeat with this glow gain.
+func follow_heartbeat(material: ShaderMaterial, gain: float) -> void:
+	if _heartbeat == null or _pulse_mats.has(material):
+		return
+	material.set_shader_parameter("pulse_gain", gain)
+	material.set_shader_parameter("pulse_origin", _pulse_origin)
+	material.set_shader_parameter("pulse_speed", _heartbeat.wave_speed)
+	material.set_shader_parameter("pulse_attack", _heartbeat.attack_s)
+	material.set_shader_parameter("pulse_decay", _heartbeat.decay_s)
+	material.set_shader_parameter("pulse_time", _pulse_time)
+	_pulse_mats.append(material)
+
+
+## Seconds since the current beat left the origin (IDLE_PULSE_TIME when no wave is out).
+func set_pulse_time(t: float) -> void:
+	_pulse_time = t
+	for m: ShaderMaterial in _pulse_mats:
+		m.set_shader_parameter("pulse_time", t)
 
 
 ## Makes `material`'s `param` follow the night glow from now on.

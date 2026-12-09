@@ -5,6 +5,9 @@ extends RefCounted
 
 const SEGMENTS_ROUND: int = 10
 const BLADE_SEGMENTS: int = 3
+## Default rock colours (underside -> top), e.g. the cave walls.
+const ROCK_BOTTOM: Color = Color(0.4, 0.33, 0.48)
+const ROCK_TOP: Color = Color(0.68, 0.55, 0.52)
 
 
 ## Surface of revolution around +Y. `profile` = (radius, y) per ring, bottom to top; ring_colors
@@ -175,7 +178,8 @@ static func glow_stalk(seed_value: int) -> ProcMesh:
 
 
 ## Lumpy boulder (flattened bottom). Use a few seeds as variants.
-static func rock(seed_value: int, radius: float = 1.0, lumpiness: float = 0.35) -> ProcMesh:
+static func rock(seed_value: int, radius: float = 1.0, lumpiness: float = 0.35,
+		bottom: Color = ROCK_BOTTOM, top: Color = ROCK_TOP) -> ProcMesh:
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
 	noise.frequency = 0.9 / maxf(radius, 0.01)
@@ -187,7 +191,7 @@ static func rock(seed_value: int, radius: float = 1.0, lumpiness: float = 0.35) 
 		var a := -PI * 0.28 + float(i) / float(rings - 1) * (PI * 0.5 + PI * 0.28)
 		prof.append(Vector2(cos(a) * radius, sin(a) * radius * 0.8))
 		var t := float(i) / float(rings - 1)
-		cols.append(Color(0.4, 0.33, 0.48).lerp(Color(0.68, 0.55, 0.52), t))
+		cols.append(bottom.lerp(top, t))
 	var pm := lathe(prof, cols, 8, Vector2(0.0, TAU), false, noise, lumpiness)
 	return pm
 

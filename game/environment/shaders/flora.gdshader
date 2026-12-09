@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 // Flora / stones: vertex color = albedo, alpha = bioluminescence mask, UV.x = sway weight.
+// The glow mask also flares as the heartbeat wave passes (heartbeat.gdshaderinc).
 
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
 uniform float glow_floor : hint_range(0.0, 1.0) = 0.0;
@@ -10,7 +11,10 @@ uniform float sway_speed = 1.4;
 uniform float hue_variation = 0.55;
 uniform float roughness = 0.65;
 
+#include "res://game/environment/shaders/heartbeat.gdshaderinc"
+
 varying float v_var;
+varying float v_pulse;
 
 void vertex() {
 	vec4 origin = MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
@@ -20,6 +24,7 @@ void vertex() {
 	VERTEX.x += sin(ph + w.y * 0.6) * sway * k;
 	VERTEX.z += cos(ph * 0.8 + w.y * 0.5) * sway * 0.7 * k;
 	v_var = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	v_pulse = heartbeat_pulse(origin.xyz);
 }
 
 void fragment() {
@@ -28,6 +33,6 @@ void fragment() {
 	ROUGHNESS = roughness;
 	RIM = 0.25;
 	RIM_TINT = 0.5;
-	float g = max(glow, glow_floor);
+	float g = max(glow, glow_floor) + v_pulse;
 	EMISSION = c * COLOR.a * g * glow_energy;
 }

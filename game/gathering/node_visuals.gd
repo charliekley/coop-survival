@@ -32,6 +32,14 @@ func set_night_glow(amount: float) -> void:
 		m.set_shader_parameter("glow", amount)
 
 
+## Shader materials of the node models built so far (they share the flora shader's heartbeat uniforms).
+func get_model_materials() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for m: ShaderMaterial in _model_mats.values():
+		out.append(m)
+	return out
+
+
 ## Build the visual for `def`. `rng` supplies deterministic per-node variation.
 func build(def: ResourceNodeDef, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()

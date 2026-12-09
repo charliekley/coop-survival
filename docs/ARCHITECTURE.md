@@ -328,6 +328,23 @@ original POIs and the biome map, at the spot deepest in its biome within its dis
 site, away from other POIs and footpaths; it adds a terrain pad, a POI and a decor exclusion, and collision
 (layer 1, also headless). Append new specs at the end so older worlds keep theirs. The ancient structures
 share a look: black stone with teal light seams that glow brighter at night.
+**Heartbeat** (`Heartbeat`, `heartbeat_config.tres`, story motif): every `period_s` (41) seconds of world time a
+glow wave leaves `origin_poi` (the monolith, else the crash site) at `wave_speed`. Timing is a pure function of
+`TimeService.get_world_seconds()` (= (day - 1 + time_of_day) * day_length, replicated with the clock), which
+TimeService pushes every frame via `environment.set_world_clock(s)`, so every peer pulses together without an
+RPC. API: `pulse_phase()` (0..1 at the origin, 0 = beat), `pulse_period()`, `pulse_strength_at(pos)` (0..1 wave
+strength passing there now), `get_heartbeat_origin()`, `get_world_clock()`, signal `heartbeat(beat)` (every peer,
+also headless; once per beat, never repeated by a client clock correction). Visuals: shaders that
+`#include "heartbeat.gdshaderinc"` get one `pulse_time` uniform per frame while a wave is out
+(`EnvMaterials.set_pulse_time`); other systems register their own such materials with
+`environment.follow_heartbeat(material, gain)` (GatherService does for node models). `HeartbeatFx` (clients)
+plays the thump and lifts dust when the wave reaches the camera, and runs the landmark hums.
+**Graphics presets** (`presets/*.tres`, `GraphicsPresetData`) also set shadow cascades (`shadow_splits`), flora
+shadows/fade, `mesh_lod_threshold` (imported models have auto LODs), SSAO quality, the volumetric fog grid, and
+the sky (`sky_twinkle`: the High-only `sky.gdshader` uses TIME and re-filters the radiance map every frame; Low and
+Medium use `sky_static.gdshader`, updated every `sky_update_step` of the day). `environment.graphics` holds the
+active preset and `graphics_applied(data)` fires on every change: systems with their own visuals scale with it
+(resource nodes: `GatherConfig.draw_distance` x `flora_visibility`).
 **Look**: `SkyDirector` drives sun/moons, sky-tinted ambient, exponential fog with aerial perspective and
 sun scatter, volumetric fog (Medium/High), AgX contrast and saturation from `sky_config.tres`. Graphics
 presets also switch the terrain shader's bump/glint detail (`terrain_detail`, off on Low) and scale the
@@ -335,7 +352,9 @@ ambient particle systems in `GameEnvironment.PARTICLE_GROUP` (smoke, geyser plum
 
 ### Audio (F + lead)
 `Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in
-`assets/audio/sound_library.tres` (no-op headless). `AudioDirector` (in the environment) runs day/night ambience.
+`assets/audio/sound_library.tres` (no-op headless). `AudioDirector` (in the environment) runs the day/night bed and
+one loop per biome (`ambience_config.tres`), crossfaded by `get_biome_weights()` at the camera and scaled by day/night.
+All sounds are synthesized by `tools/audio/generate_sounds.py` (deterministic; it also writes the library).
 `WorldAudio` (child of every World) turns service signals into local sounds: footsteps, gather hits, pickups,
 crafting, building, scans, hurt and the low-oxygen beep. New sounds: add a `SoundDef` to the library, then
 either call `Sfx` from presentation code or add a handler in `WorldAudio`. Never play sounds from server logic.

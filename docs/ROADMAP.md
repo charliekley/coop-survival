@@ -49,6 +49,8 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Sky/day-night polish (alien sun + moon), fog, glow, GI choice (ADR 0008), graphics presets Low/Med/High
 - [x] Audio: ambient loops day/night, footsteps, gather/craft/build SFX, creature sounds (CC0), bus volumes
 - [x] Screenshot tool (day/night) for docs/screenshots
+- [x] Integrated-GPU presets (Claude, environment agent): FSR 1 + LODs + fewer cascades on Low/Medium, static sky
+- [x] The 41 s planet heartbeat (glow wave, thump, dust, landmark hum) from the world clock; biome ambience loops
 
 ### G — Creatures
 - [x] Passive grazer (day): wander, flee, drops
@@ -96,7 +98,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
-Automated evidence: 333 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+Automated evidence: 348 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
 
 ## Post-slice improvements (lead, first playtest feedback)
 - [x] Oxygen: Astroneer-style O2 tethers from pod/base; base O2 45 s -> 60 s

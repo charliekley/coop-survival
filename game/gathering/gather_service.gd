@@ -40,6 +40,7 @@ func _ready() -> void:
 	if config == null:
 		config = GatherConfig.new()
 		push_warning("GatherService: %s missing, using defaults (no spawn rules)" % CONFIG_PATH)
+	_visuals.set_config(config)
 
 
 func _physics_process(delta: float) -> void:
@@ -128,6 +129,10 @@ func _clear_nodes() -> void:
 
 
 func _build_visuals() -> void:
+	var env := world.environment
+	if env != null and not env.night_glow_changed.is_connected(_visuals.set_night_glow):
+		env.night_glow_changed.connect(_visuals.set_night_glow)
+		_visuals.set_night_glow(env.get_night_glow())
 	container = Node3D.new()
 	container.name = "ResourceNodes"
 	world.entities.add_child(container)

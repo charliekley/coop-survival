@@ -20,6 +20,11 @@ extends Node3D
 ## Everything visual (meshes, flora, sky shader work, audio) is skipped when the display server is headless.
 
 signal built
+## Night-time bioluminescence 0..1 changed (other systems' glowing models follow it).
+signal night_glow_changed(amount: float)
+
+## night_glow_changed fires when the glow moved at least this much (or reached 0 / 1).
+const GLOW_SIGNAL_STEP: float = 0.01
 
 @export var config: EnvironmentConfig
 @export var sky_config: SkyConfig
@@ -50,6 +55,7 @@ var _dust: StormDust
 var _particle_density: float = 1.0
 var _audio: AudioDirector
 var _biomes: BiomeMap = BiomeMap.new()
+var _last_glow: float = -1.0
 
 @onready var sun: DirectionalLight3D = $Sun
 @onready var moon: DirectionalLight3D = $Moon
@@ -219,6 +225,11 @@ func get_moon_direction() -> Vector3:
 	return _sky.moon_vector if _sky != null else Vector3.DOWN
 
 
+## Current night-time bioluminescence 0..1 (0 by day).
+func get_night_glow() -> float:
+	return _sky.night_amount * sky_config.night_glow_strength if _sky != null and sky_config != null else 0.0
+
+
 # --- Time of day / settings -----------------------------------------------------------------------
 
 func set_time_of_day(t: float) -> void:
@@ -226,8 +237,12 @@ func set_time_of_day(t: float) -> void:
 	if _sky == null:
 		return
 	_sky.apply(time_of_day, not _built)
+	var glow := get_night_glow()
 	if _mats != null:
-		_mats.set_night_glow(_sky.night_amount * sky_config.night_glow_strength)
+		_mats.set_night_glow(glow)
+	if absf(glow - _last_glow) >= GLOW_SIGNAL_STEP or (glow != _last_glow and (glow == 0.0 or glow == 1.0)):
+		_last_glow = glow
+		night_glow_changed.emit(glow)
 	if _audio != null:
 		_audio.set_night(_sky.night_amount > 0.5)
 

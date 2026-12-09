@@ -1,17 +1,49 @@
 class_name NodeVisuals
 extends RefCounted
-## Procedural placeholder visuals for resource nodes, built from primitive meshes in a palette
-## derived from ResourceNodeDef.color. One instance per GatherService caches meshes and materials.
+## Visuals for resource nodes: the Blender model `<GatherConfig.model_dir><id>.glb` when there is one
+## (variants picked per node, drawn with the flora shader so they share the world's bioluminescence),
+## else procedural placeholders built from primitive meshes in a palette derived from
+## ResourceNodeDef.color. One instance per GatherService caches meshes and materials.
 ## Models are authored at roughly 1 m scale; the ResourceNode applies the per-node scale.
 
 var _meshes: Dictionary = {}
 var _materials: Dictionary = {}
+## node id -> Array[Mesh] (empty = no model, use the procedural look).
+var _models: Dictionary = {}
+## node id -> ShaderMaterial of its model.
+var _model_mats: Dictionary = {}
+var _config: GatherConfig
+var _night_glow: float = 0.0
+
+
+func set_config(config: GatherConfig) -> void:
+	_config = config
+
+
+## True when `id` has a Blender model.
+func has_model(id: String) -> bool:
+	return not _model_meshes(id).is_empty()
+
+
+## Night-time bioluminescence 0..1 of every node model (GameEnvironment.night_glow_changed).
+func set_night_glow(amount: float) -> void:
+	_night_glow = amount
+	for m: ShaderMaterial in _model_mats.values():
+		m.set_shader_parameter("glow", amount)
 
 
 ## Build the visual for `def`. `rng` supplies deterministic per-node variation.
 func build(def: ResourceNodeDef, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Visual"
+	var models := _model_meshes(def.id)
+	if not models.is_empty():
+		var mi := MeshInstance3D.new()
+		mi.name = "Model"
+		mi.mesh = models[rng.randi() % models.size()]
+		mi.material_override = _model_material(def.id)
+		root.add_child(mi)
+		return root
 	match def.id:
 		"fiber_plant": _fiber(root, def, rng)
 		"resin_pod": _resin(root, def, rng)
@@ -39,6 +71,32 @@ func collision_size(def: ResourceNodeDef) -> Vector2:
 ## Large solid nodes also collide with players (physics layer 1).
 func is_solid(def: ResourceNodeDef) -> bool:
 	return def.placement != "flora"
+
+
+# --- Models ---------------------------------------------------------------------------------------
+
+func _model_meshes(id: String) -> Array[Mesh]:
+	if _models.has(id):
+		return _models[id]
+	var list: Array[Mesh] = []
+	if _config != null and not _config.model_dir.is_empty():
+		list = FloraScatter.load_model_meshes(_config.model_dir.path_join(id + ".glb"))
+	_models[id] = list
+	return list
+
+
+func _model_material(id: String) -> ShaderMaterial:
+	if _model_mats.has(id):
+		return _model_mats[id]
+	var m := ShaderMaterial.new()
+	m.shader = load(EnvMaterials.FLORA_SHADER) as Shader
+	m.set_shader_parameter("sway", 0.0)
+	m.set_shader_parameter("hue_variation", 0.0)
+	m.set_shader_parameter("glow", _night_glow)
+	m.set_shader_parameter("glow_floor", float(_config.model_glow_floor.get(id, _config.model_glow_floor_default)))
+	m.set_shader_parameter("roughness", float(_config.model_roughness.get(id, _config.model_roughness_default)))
+	_model_mats[id] = m
+	return m
 
 
 # --- Primitive helpers ----------------------------------------------------------------------------

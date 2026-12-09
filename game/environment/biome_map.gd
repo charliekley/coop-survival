@@ -40,15 +40,28 @@ func setup(world_seed: int, pois: Dictionary, cfg: EnvironmentConfig) -> void:
 func weights(x: float, z: float) -> Vector4:
 	var scores := PackedFloat32Array()
 	scores.resize(IDS.size())
+	var noise := PackedFloat32Array()
+	noise.resize(IDS.size())
+	var dist := PackedFloat32Array()
+	dist.resize(IDS.size())
+	for i in IDS.size():
+		noise[i] = _noise[i].get_noise_2d(x, z)
+		# Noise-warped distance so the borders around home regions wander instead of running straight.
+		dist[i] = Vector2(x, z).distance_to(_homes[i]) + noise[i] * _cfg.biome_border_warp
 	var total := 0.0
 	for i in IDS.size():
-		var n := _noise[i].get_noise_2d(x, z)
-		var s := 0.5 + 0.5 * n
-		# Noise-warped distance so the borders around home regions wander instead of running straight.
-		var d := Vector2(x, z).distance_to(_homes[i]) + n * _cfg.biome_border_warp
+		var s := 0.5 + 0.5 * noise[i]
+		var d := dist[i]
 		s += _cfg.biome_home_bonus * (1.0 - smoothstep(_cfg.biome_home_radius * 0.5, _cfg.biome_home_radius, d))
-		# The home POI itself always belongs to its biome.
-		s += CORE_BONUS * (1.0 - smoothstep(_cfg.biome_core_radius, _cfg.biome_core_radius * 1.8, d))
+		# The home POI itself always belongs to its biome. Where two cores overlap (the ore field can lie
+		# under 100 m from the crash site) the nearer home owns the core, else the meadow core swallowed
+		# half the badlands around the ore field.
+		var nearest_other := INF
+		for j in IDS.size():
+			if j != i:
+				nearest_other = minf(nearest_other, dist[j])
+		var owns := smoothstep(-_cfg.biome_core_margin, _cfg.biome_core_margin, nearest_other - d)
+		s += CORE_BONUS * owns * (1.0 - smoothstep(_cfg.biome_core_radius, _cfg.biome_core_radius * 1.8, d))
 		if i == Biome.MEADOW:
 			s += _cfg.biome_meadow_bias
 		var w := pow(maxf(s, 0.0), _cfg.biome_sharpness)

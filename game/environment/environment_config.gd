@@ -65,6 +65,9 @@ extends Resource
 @export var biome_core_radius: float = 70.0
 ## How far (meters) noise pushes the home-region borders in and out.
 @export var biome_border_warp: float = 30.0
+## Where the cores of two home POIs overlap, the nearer home owns the core; this is the blend width
+## (meters) of that hand-over along the line halfway between them.
+@export var biome_core_margin: float = 12.0
 ## Extra score for meadow everywhere (the default ground).
 @export var biome_meadow_bias: float = 0.05
 ## Higher = crisper borders between biomes.

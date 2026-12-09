@@ -90,7 +90,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
-Automated evidence: 281 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+Automated evidence: 290 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
 
 ## Post-slice improvements (lead, first playtest feedback)
 - [x] Oxygen: Astroneer-style O2 tethers from pod/base; base O2 45 s -> 60 s
@@ -110,6 +110,7 @@ Automated evidence: 281 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Feel: hit chips, sprint FOV kick, landing dip (Camera motion toggle); FOV/fullscreen settings fixed
 - [x] Playtest tools: `--cheats` (F6-F9); shift-click bulk crafting
 - [x] Respawn at your sleeping cot; death screen explains the cause; build-menu tooltips; backpack-full toast
+- [x] World polish: badlands colour fix, clearer sky/fog, per-biome terrain detail, resource node models, six seeded landmarks (monolith, ruin ring, fossil, crystal geysers, glow pool, lost pod) (agent world-polish)
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 
 ## Later (proposed)

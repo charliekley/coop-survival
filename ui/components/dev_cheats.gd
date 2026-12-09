@@ -3,6 +3,8 @@ extends Node
 ## Playtest shortcuts, only with the `--cheats` launch flag and only on the host (server-side calls):
 ##   F6 unlock every blueprint and give a late-game kit   F7 next storm phase
 ##   F8 skip 6 hours                                       F9 refill health / O2 / food / water
+##   F10 spawn the next creature kind in front of you      F11 jump to night
+##   F12 freeze / unfreeze creature AI (to look at them up close)
 ## Keys are fixed (dev tool, not in the input map).
 
 const KIT: Dictionary = {
@@ -11,7 +13,11 @@ const KIT: Dictionary = {
 }
 const TIME_SKIP := 0.25
 const REFILL: Dictionary = {"health": 1000.0, "oxygen": 1000.0, "hunger": 1000.0, "thirst": 1000.0}
-const KEYS: Dictionary = {KEY_F6: "kit", KEY_F7: "storm", KEY_F8: "time", KEY_F9: "refill"}
+const KEYS: Dictionary = {KEY_F6: "kit", KEY_F7: "storm", KEY_F8: "time", KEY_F9: "refill",
+	KEY_F10: "spawn", KEY_F11: "night", KEY_F12: "freeze"}
+const SPAWN_DISTANCE := 9.0
+const NIGHT_TIME := 0.9
+const SPAWN_INDEX_META := "cheat_spawn_index"
 
 var session: Session
 var enabled: bool = false
@@ -50,4 +56,29 @@ static func run(world: World, key: String, cmd: String) -> String:
 		"refill":
 			world.survival.server_apply_effects(key, REFILL)
 			return "stats refilled"
+		"spawn":
+			return _spawn_next(world)
+		"night":
+			world.time_service.set_time(NIGHT_TIME)
+			return "time: %s" % world.time_service.get_clock_string()
+		"freeze":
+			world.creatures.ai_enabled = not world.creatures.ai_enabled
+			return "creature AI %s" % ("on" if world.creatures.ai_enabled else "frozen")
 	return ""
+
+
+## Spawns creature kinds in turn (alphabetical), SPAWN_DISTANCE in front of the local player.
+static func _spawn_next(world: World) -> String:
+	var player := world.get_local_player()
+	var ids: Array = Content.creatures.keys()
+	if player == null or ids.is_empty():
+		return ""
+	ids.sort()
+	var index := int(world.get_meta(SPAWN_INDEX_META, 0)) % ids.size()
+	world.set_meta(SPAWN_INDEX_META, index + 1)
+	var id := str(ids[index])
+	var def := Content.get_creature(id)
+	var pos := player.global_position - player.global_transform.basis.z * SPAWN_DISTANCE
+	pos.y = world.get_height(pos.x, pos.z) + float(def.params.get("hover", 0.5))
+	world.creatures.server_spawn(id, pos)
+	return "spawned %s" % def.display_name

@@ -22,6 +22,14 @@ func test_cheats_on_host() -> void:
 	var s := w.survival.get_stats(KEY)
 	assert_eq(float(s["health"]), float(s["max_health"]))
 	assert_eq(DevCheats.run(w, KEY, "nope"), "")
+	DevCheats.run(w, KEY, "night")
+	assert_true(w.creatures.is_night(), "F11 jumps to night")
+	var before := w.creatures.get_creature_nodes().size()
+	assert_ne(DevCheats.run(w, KEY, "spawn"), "")
+	assert_eq(w.creatures.get_creature_nodes().size(), before + 1, "F10 spawns a creature")
+	var ai := w.creatures.ai_enabled
+	DevCheats.run(w, KEY, "freeze")
+	assert_ne(w.creatures.ai_enabled, ai, "F12 toggles creature AI")
 
 
 func test_cheats_refused_on_client() -> void:

@@ -10,7 +10,7 @@ extends Node
 ##   --profile=NAME         separate settings/identity (run two instances on one PC)
 ##   --name=NAME            display name                    --player-key=KEY  override identity
 ##   --port=N               ENet port
-##   --cheats               host-only playtest keys F6-F9 (see ui/components/dev_cheats.gd)
+##   --cheats               host-only playtest keys F6-F12 (see ui/components/dev_cheats.gd)
 ##   --selftest             load all content, print a summary and exit (CI check of exported builds)
 
 signal session_started(session: Session)

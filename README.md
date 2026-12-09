@@ -45,7 +45,8 @@ blueprints, build a base, power it, automate production, and survive the night, 
   **L** logs, **M** map, **T** ping a spot for your friend, **Q** eat/drink selected item, **Esc** pause.
 - **Playtest cheats:** launch with `-- --solo --cheats` (editor: *Debug > Customize Run Instances*, or
   *Project Settings > Editor > Run > Main Run Args*). On the host: **F6** unlock everything + late-game kit,
-  **F7** next dust-storm phase, **F8** skip 6 hours, **F9** refill stats. Handy for trying storms and the
+  **F7** next dust-storm phase, **F8** skip 6 hours, **F9** refill stats, **F10** spawn the next creature kind in front of you,
+  **F11** jump to night, **F12** freeze/unfreeze creature AI. Handy for trying storms and the
   Signal Array ending without hours of progression.
 
 ## Play together

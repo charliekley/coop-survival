@@ -22,3 +22,6 @@ Thumbs.db
 data_*/
 mono_crash.*.json
 __pycache__/
+
+# Agent worktrees (local only)
+.claude/worktrees/

@@ -1,8 +1,11 @@
 class_name CreatureShape
 extends RefCounted
-## A procedural placeholder body for one creature kind (presentation only). `CreatureVisuals` builds one
-## under its root and calls `animate` every frame with the replicated anim. Forward is -Z; the root origin
-## is the creature's position (body centre at its hover height, ground level for hover 0).
+## The body of one creature kind (presentation only). `CreatureVisuals` builds one under its root and
+## calls `animate` every frame with the replicated anim. Forward is -Z; the root origin is the creature's
+## position (body centre at its hover height, ground level for hover 0).
+## With a model (`CreatureModel`, see its contract) the shape binds the model's named parts in
+## `_bind_model()`; without one it builds its procedural placeholder in `_build()`. Both fill the same
+## pivots, so one `animate()` drives either. Each subclass lists its part names at the top.
 
 const FLASH_COLOR := Color(1.0, 0.25, 0.2)
 const FLASH_ENERGY: float = 2.0
@@ -12,16 +15,52 @@ var root: Node3D
 var phase: float = 0.0
 ## Non-emissive body materials: the hit flash tints them.
 var body_mats: Array[StandardMaterial3D] = []
+## The loaded model, or null for the procedural placeholder.
+var model: CreatureModel
 
 
-func build(parent: Node3D, phase_seed: float) -> void:
+## model_path: a .glb following the CreatureModel contract ("" or missing = procedural placeholder).
+func build(parent: Node3D, phase_seed: float, model_path: String = "") -> void:
 	root = parent
 	phase = phase_seed
-	_build()
+	model = CreatureModel.load_model(model_path)
+	if model != null:
+		root.add_child(model.root)
+		_bind_model()
+	else:
+		_build()
 
 
+func has_model() -> bool:
+	return model != null
+
+
+## Procedural placeholder.
 func _build() -> void:
 	pass
+
+
+## Looks up the model's parts (override; called instead of `_build()` when there is a model).
+func _bind_model() -> void:
+	pass
+
+
+## The model part `part_name`, or an empty stand-in pivot under `fallback_parent` (or the model root)
+## when the model doesn't have it, so animation code never needs null checks.
+func need(part_name: String, fallback_parent: Node3D = null) -> Node3D:
+	var n := model.part(part_name)
+	if n != null:
+		return n
+	var stand_in := Node3D.new()
+	stand_in.name = part_name
+	(fallback_parent if fallback_parent != null else model.root).add_child(stand_in)
+	return stand_in
+
+
+## Model glow: night 0..1 lerps the glowing vertices' energy from `day` to `night_energy`.
+func model_glow(night: float, day: float, night_energy: float) -> void:
+	if model != null:
+		model.set_glow(night, night_energy, day / maxf(night_energy, 0.001))
 
 
 ## t: seconds; anim: CreatureAI.Anim; night 0..1; flash 0..1; death 0..1; delta: frame time.
@@ -92,6 +131,8 @@ static func smooth(current: float, target: float, rate: float, delta: float) -> 
 
 
 func flash_bodies(flash: float) -> void:
+	if model != null:
+		model.set_flash(flash)
 	for m in body_mats:
 		m.emission_enabled = flash > 0.01
 		m.emission = FLASH_COLOR

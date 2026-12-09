@@ -253,7 +253,8 @@ for each def whose time rule is open (`spawn.time` day|night|any — storms coun
 `spawn.window` [from, to] time of day, may wrap) spawns up to `max_alive` (scaled by `players_per_extra`)
 under the global `max_creatures`, at a point `min_dist_from_players`..`params.spawn_max_dist` from a player
 (or round `params.poi`) whose biome is in `spawn.biomes` (empty = anywhere; `spawn.attempts` tries).
-`params.group_min/max/group_radius` spawn a family led by the first one. Only `params.persist` creatures are
+`params.group_min/max/group_radius` spawn a family led by the first one (followers also obey
+`spawn.biomes` and keep out of shelters, `follower_attempts` tries each). Only `params.persist` creatures are
 saved (drifters, lantern grazers; optional `leader` field, old saves load leaderless); predators respawn.
 Wreck crawlers (`guardian`) spawn round a POI and only target players within `params.leash` of home.
 
@@ -264,8 +265,18 @@ IDLE, WALK, RUN, ATTACK, DEAD, STALK, POUNCE, FLINCH, HIDDEN, EMERGE — append 
 the legs from the mesh and writes a skeleton (Spine0..2, Neck, Head, Tail0..N, Leg<i>_Upper/Lower) plus an
 emission map for the cyan spines. Bones are posed procedurally: tripod gait with knee lift, tail wave,
 breathing, idle head turns and sniffing, a low crouch while stalking, the pounce leap, a flinch (lit or hit)
-and a death collapse. The other kinds are procedural `CreatureShape`s (`game/creatures/shapes/`), drifters,
-wreck crawlers and a model-less stalker keep the built-in placeholders. Disguised ambushers show
+and a death collapse. Every other kind has a `CreatureShape` (`game/creatures/shapes/`, picked by id, else
+by behaviour) that drives a **part-animated model**: `CreatureModel` loads `assets/models/creatures/<id>.glb`
+(or `params.model`), built by `tools/blender/creatures_models.py` (vertex colour = albedo x baked AO, alpha =
+glow mask; triangle budgets 6k, leviathan 15k). Model contract: metres, -Z forward, origin = the creature's
+origin (ground at y = -hover), animated parts are nodes named as listed at the top of each shape (Leg0..,
+Head, Tail, Claw0_Pincer...) with their origin on the joint; nodes ending in `_Clear` draw translucent;
+textured meshes (an image-to-3D replacement) keep their material. Missing parts get empty stand-ins, and a
+missing model falls back to the shape's procedural placeholder, so any .glb can be dropped in. One material
+per creature (`creature.gdshader`) carries the night glow and the hit flash. The spire mantis's folded body
+is the badlands rock spire mesh. Glimmer swarm motes are one MultiMesh of additive camera-facing quads whose
+on-screen size is clamped (`swarm_mote.gdshader`: readable far away at dusk, bounded overdraw up close).
+`night` passed to the visuals ramps through twilight (sun elevation), not just day/night. Disguised ambushers show
 `params.hidden_prompt` instead of "Attack". `CreatureSounds` gives each creature a voice (`params.voice` or by
 behaviour): synthesized one-shots (cached, no asset files) for distant stalker calls, stalking clicks, the
 charge shriek, the flinch hiss, mantis clacks, the maw's rumble and roar, the swarm's shimmer loop and the

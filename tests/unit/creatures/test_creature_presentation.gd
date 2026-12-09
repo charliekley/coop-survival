@@ -38,7 +38,9 @@ func test_every_kind_builds_and_animates_every_anim() -> void:
 	assert_true(_build("burrow_maw").get_shape() is MawShape)
 	assert_true(_build("moss_leviathan").get_shape() is LeviathanShape)
 	assert_true(_build("lantern_grazer").get_shape() is GrazerShape)
-	assert_null(_build("drifter").get_shape(), "drifters keep their own shape")
+	assert_true(_build("drifter").get_shape() is DrifterShape)
+	assert_true(_build("wreck_crawler").get_shape() is CrawlerShape)
+	assert_null(_build("stalker").get_shape(), "the stalker drives its rigged model directly")
 
 
 func test_stalker_crouches_pounces_flinches_and_collapses() -> void:

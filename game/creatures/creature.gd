@@ -28,6 +28,10 @@ const AMBUSHER := "ambusher"
 const SWARM := "swarm"
 const TITAN := "titan"
 const ATTACK_PROMPT := "Attack"
+## Glow ramp at dusk / dawn: night-time glow is full with the sun this far below the horizon and gone with
+## it this high (sine of its elevation), so swarms and glowing creatures brighten through twilight.
+const TWILIGHT_SUN_LOW: float = -0.05
+const TWILIGHT_SUN_HIGH: float = 0.2
 
 var def: CreatureDef
 var entity_id: int = 0
@@ -83,7 +87,7 @@ func _ready() -> void:
 	_build_collider()
 	_build_sync()
 	_visuals = CreatureVisuals.new()
-	add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id))
+	add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id, CreatureModel.path_for(def.id, def.params)))
 	_sounds = CreatureSounds.new(self)
 	rng.seed = entity_id * 7919 + 13
 	if world.is_server():
@@ -169,10 +173,18 @@ func _process(delta: float) -> void:
 	_interactable.use_prompt = str(def.params.get("hidden_prompt", ATTACK_PROMPT)) \
 		if anim == CreatureAI.Anim.HIDDEN else ATTACK_PROMPT
 	_anim_clock += delta
+	_visuals.animate(_anim_clock, anim, _night_amount(), _flash / FLASH_TIME, _death_progress, delta)
+
+
+## 0 by day .. 1 at night, ramping through twilight (presentation only).
+func _night_amount() -> float:
 	var night := 0.0
 	if world.time_service and world.time_service.is_night():
 		night = 1.0
-	_visuals.animate(_anim_clock, anim, night, _flash / FLASH_TIME, _death_progress, delta)
+	if world.environment != null and world.environment.has_method("get_sun_direction"):
+		var sun: Vector3 = world.environment.get_sun_direction()
+		night = maxf(night, 1.0 - smoothstep(TWILIGHT_SUN_LOW, TWILIGHT_SUN_HIGH, sun.y))
+	return night
 
 
 # --- Server: AI -------------------------------------------------------------------------------------

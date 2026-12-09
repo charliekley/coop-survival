@@ -59,7 +59,8 @@ Agent letters refer to the ownership table in `AGENTS.md`.
       withdraw-and-return, hunt prey; crouch/pounce/flinch/death/idle poses; synthesized calls, clicks, shriek
 - [x] Placeholder mobs: lantern grazer (families), spire mantis, glimmer swarm, burrow maw, moss leviathan
 - [x] Spawning by biome + time window + caps; creature interactions (predator/prey/lure/territory)
-- [ ] Real models for the new mobs (they are procedural placeholders)
+- [x] Real models for the new mobs (Claude, creature agent): Blender-scripted, part-animated, procedural fallback;
+      replaceable by any .glb following the part-name contract (e.g. image-to-3D meshes)
 
 ### H — UI/UX (agent H)
 - [x] Main menu: Solo / Host (Steam) / Join (invite/code) / Direct IP / Load-New world / Settings / Quit
@@ -95,7 +96,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
-Automated evidence: 321 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+Automated evidence: 333 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
 
 ## Post-slice improvements (lead, first playtest feedback)
 - [x] Oxygen: Astroneer-style O2 tethers from pod/base; base O2 45 s -> 60 s

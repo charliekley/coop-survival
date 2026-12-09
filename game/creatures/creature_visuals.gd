@@ -3,38 +3,24 @@ extends RefCounted
 ## Creature visuals + animation. Pure presentation (clients and host), driven by the replicated `anim`.
 ## Forward is -Z. The node origin is the creature's body center.
 ## Stalkers use the skinned model (generated mesh, rigged by tools/blender/stalker_rig.py) when it
-## exists; drifters, wreck crawlers and the stalker without its model use the built-in procedural shapes;
-## the other kinds have a `CreatureShape` each (picked by creature id, else by behaviour).
+## exists, else a procedural placeholder. Every other kind has a `CreatureShape` (picked by creature id,
+## else by behaviour) that drives its model (`CreatureModel`: assets/models/creatures/<id>.glb from
+## tools/blender/creatures_models.py, or `params.model`) or, without one, its procedural placeholder.
 
-const DRIFTER_BODY := Color(0.25, 0.85, 0.8, 0.55)
-const DRIFTER_GLOW := Color(0.3, 1.0, 0.9)
-const DRIFTER_RIBBON := Color(0.35, 0.95, 0.85, 0.5)
 const STALKER_BODY := Color(0.17, 0.08, 0.27)
 const STALKER_EYE := Color(1.0, 0.65, 0.1)
-const GUARDIAN_BODY := Color(0.45, 0.22, 0.12)
-const GUARDIAN_EYE := Color(0.3, 1.0, 0.5)
-## Guardians (wreck crawlers) are squat, smaller stalker-likes.
-const GUARDIAN_SCALE := Vector3(1.0, 0.65, 0.75)
 const FLASH_COLOR := Color(1.0, 0.25, 0.2)
 
-## Placeholder shapes by creature id, then by behaviour.
+## Shapes by creature id, then by behaviour.
 const SHAPES_BY_ID := {
+	"drifter": "DrifterShape", "wreck_crawler": "CrawlerShape",
 	"lantern_grazer": "GrazerShape", "spire_mantis": "MantisShape", "glimmer_swarm": "SwarmShape",
 	"burrow_maw": "MawShape", "moss_leviathan": "LeviathanShape",
 }
-const SHAPES_BY_BEHAVIOUR := {"ambusher": "MantisShape", "swarm": "SwarmShape", "titan": "LeviathanShape"}
-
-const DRIFTER_BODY_RADIUS: float = 0.5
-const DRIFTER_BODY_SQUASH: float = 0.85
-const DRIFTER_TENTACLES: int = 6
-const DRIFTER_TENTACLE_RING: float = 0.28
-const DRIFTER_RIBBON_LEN: float = 0.9
-const DRIFTER_BOB_AMP: float = 0.08
-const DRIFTER_BOB_SPEED: float = 1.6
-const DRIFTER_SWAY_SPEED: float = 2.2
-const DRIFTER_SWAY_AMP: float = 0.35
-const DRIFTER_NIGHT_GLOW: float = 1.6
-const DRIFTER_DAY_GLOW: float = 0.25
+const SHAPES_BY_BEHAVIOUR := {
+	"passive_grazer": "DrifterShape", "guardian": "CrawlerShape",
+	"ambusher": "MantisShape", "swarm": "SwarmShape", "titan": "LeviathanShape",
+}
 
 const STALKER_LEG_PAIRS: int = 3
 const STALKER_LEG_SPACING: float = 0.55
@@ -113,11 +99,7 @@ const DEFAULT_DELTA: float = 1.0 / 60.0
 
 var root: Node3D
 var _legs: Array[Node3D] = []
-var _tentacles: Array[Node3D] = []
 var _body_mats: Array[StandardMaterial3D] = []
-var _glow_mat: StandardMaterial3D
-var _is_drifter: bool = false
-var _base_y: float = 0.0
 var _phase_seed: float = 0.0
 var _scale: Vector3 = Vector3.ONE
 var _shape: CreatureShape
@@ -140,22 +122,16 @@ var _pounce_t: float = 0.0
 var _last_anim: int = -1
 
 
-## behaviour: CreatureDef.behaviour; visual_id: creature id (picks a placeholder shape when there is one).
-func build(behaviour: String, phase_seed: float, visual_id: String = "") -> Node3D:
+## behaviour: CreatureDef.behaviour; visual_id: creature id (picks the shape and its default model);
+## model_path: overrides the model ("" = `CreatureModel.path_for(visual_id)`; a missing file = procedural).
+func build(behaviour: String, phase_seed: float, visual_id: String = "", model_path: String = "") -> Node3D:
 	_phase_seed = phase_seed
 	root = Node3D.new()
 	root.name = "Visual"
 	var shape_class := str(SHAPES_BY_ID.get(visual_id, SHAPES_BY_BEHAVIOUR.get(behaviour, "")))
-	_is_drifter = behaviour == "passive_grazer" and shape_class == ""
 	if shape_class != "":
 		_shape = _new_shape(shape_class)
-		_shape.build(root, phase_seed)
-	elif _is_drifter:
-		_build_drifter()
-	elif behaviour == "guardian":
-		_build_stalker(GUARDIAN_BODY, GUARDIAN_EYE)
-		_scale = GUARDIAN_SCALE
-		root.scale = _scale
+		_shape.build(root, phase_seed, model_path if model_path != "" else CreatureModel.path_for(visual_id))
 	elif not _build_stalker_model():
 		_build_stalker(STALKER_BODY, STALKER_EYE)
 	return root
@@ -163,6 +139,10 @@ func build(behaviour: String, phase_seed: float, visual_id: String = "") -> Node
 
 static func _new_shape(class_id: String) -> CreatureShape:
 	match class_id:
+		"DrifterShape":
+			return DrifterShape.new()
+		"CrawlerShape":
+			return CrawlerShape.new()
 		"GrazerShape":
 			return GrazerShape.new()
 		"MantisShape":
@@ -175,8 +155,9 @@ static func _new_shape(class_id: String) -> CreatureShape:
 			return LeviathanShape.new()
 
 
+## True when an imported model (the rigged stalker or a shape's model) is drawn, not a placeholder.
 func has_model() -> bool:
-	return _skel != null
+	return _skel != null or (_shape != null and _shape.has_model())
 
 
 ## The placeholder shape (new kinds), or null.
@@ -389,36 +370,6 @@ func _mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3 = Vector3.ZER
 	return mi
 
 
-func _build_drifter() -> void:
-	var body_mat := _mat(DRIFTER_BODY, true, DRIFTER_DAY_GLOW, true)
-	body_mat.emission = DRIFTER_GLOW
-	_glow_mat = body_mat
-	_body_mats.append(body_mat)
-	var sphere := SphereMesh.new()
-	sphere.radius = DRIFTER_BODY_RADIUS
-	sphere.height = DRIFTER_BODY_RADIUS * 2.0
-	var body := _mesh(root, sphere, body_mat)
-	body.scale = Vector3(1.0, DRIFTER_BODY_SQUASH, 1.0)
-	for i in DRIFTER_TENTACLES:
-		var a := TAU * float(i) / float(DRIFTER_TENTACLES)
-		var pivot := Node3D.new()
-		pivot.position = Vector3(cos(a) * DRIFTER_TENTACLE_RING, -DRIFTER_BODY_RADIUS * 0.6, sin(a) * DRIFTER_TENTACLE_RING)
-		root.add_child(pivot)
-		var ribbon_mat := _mat(DRIFTER_RIBBON, true, DRIFTER_DAY_GLOW, true)
-		_body_mats.append(ribbon_mat)
-		var box := BoxMesh.new()
-		box.size = Vector3(0.08, DRIFTER_RIBBON_LEN, 0.015)
-		_mesh(pivot, box, ribbon_mat, Vector3(0, -DRIFTER_RIBBON_LEN * 0.5, 0))
-		var tip := Node3D.new()
-		tip.position = Vector3(0, -DRIFTER_RIBBON_LEN, 0)
-		pivot.add_child(tip)
-		var tip_box := BoxMesh.new()
-		tip_box.size = Vector3(0.06, DRIFTER_RIBBON_LEN * 0.6, 0.012)
-		_mesh(tip, tip_box, ribbon_mat, Vector3(0, -DRIFTER_RIBBON_LEN * 0.3, 0))
-		pivot.set_meta("phase", a + _phase_seed)
-		_tentacles.append(pivot)
-
-
 func _build_stalker(body_color: Color, eye_color: Color) -> void:
 	var body_mat := _mat(body_color)
 	_body_mats.append(body_mat)
@@ -465,32 +416,19 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 	if _skel != null:
 		_animate_model(t, anim, night, flash, death, moving, delta)
 		return
-	if _is_drifter:
-		var bob := sin(t * DRIFTER_BOB_SPEED + _phase_seed) * DRIFTER_BOB_AMP
-		root.position.y = _base_y + bob
-		var sway := DRIFTER_SWAY_AMP * (1.5 if moving else 1.0)
-		for tp in _tentacles:
-			var ph: float = tp.get_meta("phase")
-			tp.rotation.z = sin(t * DRIFTER_SWAY_SPEED + ph) * sway
-			tp.rotation.x = cos(t * DRIFTER_SWAY_SPEED * 0.8 + ph) * sway
-			(tp.get_child(1) as Node3D).rotation.z = sin(t * DRIFTER_SWAY_SPEED * 1.3 + ph) * sway
-		var glow := lerpf(DRIFTER_DAY_GLOW, DRIFTER_NIGHT_GLOW, night)
-		for m in _body_mats:
-			m.emission_energy_multiplier = glow + flash * FLASH_ENERGY
-	else:
-		# Placeholder stalker / wreck crawler: gait, plus the crouch and the pounce hop from the poses.
-		_blend_poses(anim, flash, delta)
-		var speed := STALKER_LEG_SPEED * (STALKER_RUN_MULT if anim == CreatureAI.Anim.RUN else 1.0)
-		for lp in _legs:
-			var ph: float = lp.get_meta("phase")
-			lp.rotation.x = sin(t * speed + ph) * STALKER_LEG_AMP if moving else lerpf(lp.rotation.x, 0.0, 0.2)
-		for m in _body_mats:
-			m.emission_enabled = flash > 0.01
-			m.emission = FLASH_COLOR
-			m.emission_energy_multiplier = flash * FLASH_ENERGY
-		var arc := sin(PI * clampf(_pounce_t / POUNCE_ARC_TIME, 0.0, 1.0)) * POUNCE_ARC_HEIGHT * _pounce
-		root.position.y = -CROUCH_DROP * _crouch * _scale.y + arc
-		root.rotation.x = POUNCE_SPINE * _pounce + FLINCH_SPINE * _flinch
+	# Placeholder stalker: gait, plus the crouch and the pounce hop from the poses.
+	_blend_poses(anim, flash, delta)
+	var speed := STALKER_LEG_SPEED * (STALKER_RUN_MULT if anim == CreatureAI.Anim.RUN else 1.0)
+	for lp in _legs:
+		var ph: float = lp.get_meta("phase")
+		lp.rotation.x = sin(t * speed + ph) * STALKER_LEG_AMP if moving else lerpf(lp.rotation.x, 0.0, 0.2)
+	for m in _body_mats:
+		m.emission_enabled = flash > 0.01
+		m.emission = FLASH_COLOR
+		m.emission_energy_multiplier = flash * FLASH_ENERGY
+	var arc := sin(PI * clampf(_pounce_t / POUNCE_ARC_TIME, 0.0, 1.0)) * POUNCE_ARC_HEIGHT * _pounce
+	root.position.y = -CROUCH_DROP * _crouch * _scale.y + arc
+	root.rotation.x = POUNCE_SPINE * _pounce + FLINCH_SPINE * _flinch
 	if death > 0.0:
 		root.rotation.z = death * DEATH_TILT
 		root.scale = _scale * maxf(0.05, 1.0 - death)

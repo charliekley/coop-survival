@@ -3,6 +3,8 @@ extends CreatureShape
 ## Moss leviathan: an enormous body on four pillar legs with a mossy back sprouting a small forest of violet
 ## glowing fungus, a low drooping head with hanging tendrils. Walks with a slow heavy sway. Root origin is
 ## the body centre (hover = its height).
+## Model parts (assets/models/creatures/moss_leviathan.glb): Body (hide, mossy back, fungus forest) with a
+## child Head (neck pivot) whose children are Tendril0..5 (top pivots); Leg0..3 (hip pivots; side from x).
 
 const HIDE := Color(0.27, 0.3, 0.27)
 const MOSS := Color(0.24, 0.42, 0.22)
@@ -32,8 +34,9 @@ const BODY_ROLL: float = 0.035
 const BODY_BOB: float = 0.12
 const HEAD_BOB: float = 0.08
 const GLOW_DAY: float = 0.4
-const GLOW_NIGHT: float = 3.5
+const GLOW_NIGHT: float = 5.0
 const COLLAPSE_DROP: float = 5.0
+const TENDRIL_PHASE_STEP: float = 0.9
 
 var _body: Node3D
 var _head: Node3D
@@ -41,6 +44,19 @@ var _legs: Array[Node3D] = []
 var _tendrils: Array[Node3D] = []
 var _glow_mat: StandardMaterial3D
 var _walk: float = 0.0
+
+
+func _bind_model() -> void:
+	_body = need("Body")
+	_head = need("Head", _body)
+	_tendrils = model.parts("Tendril")
+	for i in _tendrils.size():
+		_tendrils[i].set_meta("phase", float(i) * TENDRIL_PHASE_STEP)
+	_legs = model.parts("Leg")
+	for lp in _legs:
+		# Diagonal pairs move together (a slow trot).
+		var diagonal := signf(lp.position.x) * signf(lp.position.z)
+		lp.set_meta("phase", 0.0 if diagonal < 0.0 else PI)
 
 
 func _build() -> void:
@@ -75,7 +91,7 @@ func _build() -> void:
 		var a := (float(i) / float(TENDRILS - 1) - 0.5) * 1.6
 		var tp := pivot(_head, Vector3(sin(a) * 0.9, -0.6, -0.9 - cos(a) * 0.3))
 		mesh(tp, cylinder(0.02, 0.08, 1.6, 4), tendril_mat, Vector3(0, -0.8, 0))
-		tp.set_meta("phase", float(i) * 0.9)
+		tp.set_meta("phase", float(i) * TENDRIL_PHASE_STEP)
 		_tendrils.append(tp)
 	var leg_mat := mat(HIDE.darkened(0.15))
 	for i in HIPS.size():
@@ -102,7 +118,11 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 		var ph: float = tp.get_meta("phase")
 		tp.rotation.x = sin(t * 1.1 + ph) * 0.2
 		tp.rotation.z = cos(t * 0.9 + ph) * 0.15
-	_glow_mat.emission_energy_multiplier = lerpf(GLOW_DAY, GLOW_NIGHT, night) * (0.9 + 0.1 * sin(t * 0.7 + phase))
+	var glow := lerpf(GLOW_DAY, GLOW_NIGHT, night) * (0.9 + 0.1 * sin(t * 0.7 + phase))
+	if model != null:
+		model.set_glow(1.0, glow)
+	else:
+		_glow_mat.emission_energy_multiplier = glow
 	flash_bodies(flash)
 	if death > 0.0:
 		# Legs buckle and the body settles to the ground, rolling onto its side.

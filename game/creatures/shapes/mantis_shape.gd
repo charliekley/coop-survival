@@ -3,6 +3,11 @@ extends CreatureShape
 ## Spire mantis: hidden, it is a pale tapering rock spire with its scythe arms and legs folded flat against
 ## it. On EMERGE it leans forward, splays its legs, raises the scythes and its eyes light up; ATTACK is a
 ## fast downward slash. Root origin is the body centre (hover = half its height).
+## Model parts (assets/models/creatures/spire_mantis.glb): Body (the folded body, pivot on the ground; the
+## Blender script reuses the badlands rock spire mesh so a hidden mantis is the same rock as the spires
+## around it) with children Head, Arm0/Arm1 (shoulders, side from x; the upper arm hangs down at rest)
+## each with a child Arm<i>_Blade (elbow; the scythe points up at rest), Leg0..3 (hips; side from x,
+## front when z < 0); Rubble (static).
 
 const STONE := Color(0.76, 0.71, 0.63)
 const STONE_DARK := Color(0.6, 0.55, 0.48)
@@ -34,7 +39,7 @@ const LEG_SPEED: float = 7.0
 const UNFOLD_RATE: float = 7.0
 const STRIKE_RATE: float = 22.0
 const SWAY: float = 0.04
-const EYE_ENERGY: float = 3.5
+const EYE_ENERGY: float = 6.0
 
 var _body: Node3D
 var _head: Node3D
@@ -44,6 +49,19 @@ var _legs: Array[Node3D] = []
 var _eye_mat: StandardMaterial3D
 var _unfold: float = 0.0
 var _strike: float = 0.0
+
+
+func _bind_model() -> void:
+	_body = need("Body")
+	_head = need("Head", _body)
+	_arms = model.parts("Arm")
+	for i in _arms.size():
+		_arms[i].set_meta("side", signf(_arms[i].position.x))
+		_elbows.append(need("Arm%d_Blade" % i, _arms[i]))
+	_legs = model.parts("Leg")
+	for lp in _legs:
+		lp.set_meta("side", signf(lp.position.x))
+		lp.set_meta("front", lp.position.z < 0.0)
 
 
 func _build() -> void:
@@ -101,7 +119,11 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 		var stride := sin(t * LEG_SPEED + (0.0 if front == (side > 0.0) else PI)) * LEG_STRIDE if running else 0.0
 		lp.rotation.z = side * LEG_SPLAY * _unfold
 		lp.rotation.x = stride + (0.25 if front else -0.25) * _unfold
-	_eye_mat.emission_energy_multiplier = EYE_ENERGY * _unfold * (1.0 + night)
+	var eyes := EYE_ENERGY * _unfold * (1.0 + night)
+	if model != null:
+		model.set_glow(1.0, eyes)
+	else:
+		_eye_mat.emission_energy_multiplier = eyes
 	flash_bodies(flash)
 	tip_over(death)
 

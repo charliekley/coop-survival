@@ -3,6 +3,9 @@ extends CreatureShape
 ## Burrow maw: buried, only a low sand mound and a ring of twitching feelers show. EMERGE shakes the ground
 ## and splays the feelers; ATTACK erupts a huge round toothed mouth straight up; afterwards it stays half
 ## out (exposed, hittable) until it sinks back. Root origin is at ground level (hover 0).
+## Model parts (assets/models/creatures/burrow_maw.glb): Mound (sand ring over the burrow), Feeler0..8
+## (base pivots; each keeps the yaw that points its local +X away from the centre), Tube (the body, pivot
+## at the mouth's rim centre, hanging below) with a child Teeth (pivot at the rim centre).
 
 const SAND := Color(0.62, 0.5, 0.36)
 const HIDE := Color(0.4, 0.3, 0.26)
@@ -22,7 +25,7 @@ const BAND := Color(0.3, 0.2, 0.18)
 ## Forward tilt of the erupted mouth (toward the victim in front).
 const ERUPT_TILT: float = 0.45
 ## Tube top height when buried / erupted / lingering exposed.
-const RISE_HIDDEN: float = -0.3
+const RISE_HIDDEN: float = -0.6
 const RISE_ERUPT: float = 2.2
 const RISE_EXPOSED: float = 1.1
 const RISE_TELL: float = 0.05
@@ -31,13 +34,25 @@ const SINK_RATE: float = 2.5
 const TELL_SHAKE: float = 0.06
 const FEELER_SWAY: float = 0.25
 const FEELER_SPLAY: float = 0.9
+const FEELER_PHASE_STEP: float = 1.2
+const GLOW_DAY: float = 0.0
+const GLOW_NIGHT: float = 1.6
 
 var _tube: Node3D
 var _feelers: Array[Node3D] = []
 var _teeth: Node3D
-var _mound: MeshInstance3D
+var _mound: Node3D
 var _rise: float = RISE_HIDDEN
 var _splay: float = 0.0
+
+
+func _bind_model() -> void:
+	_mound = need("Mound")
+	_tube = need("Tube")
+	_teeth = need("Teeth", _tube)
+	_feelers = model.parts("Feeler")
+	for i in _feelers.size():
+		_feelers[i].set_meta("phase", float(i) * FEELER_PHASE_STEP + phase)
 
 
 func _build() -> void:
@@ -71,7 +86,7 @@ func _build() -> void:
 		tooth.rotation.z = 0.6
 
 
-func animate(t: float, anim: int, _night: float, flash: float, death: float, delta: float) -> void:
+func animate(t: float, anim: int, night: float, flash: float, death: float, delta: float) -> void:
 	var target := RISE_EXPOSED
 	var rate := SINK_RATE
 	match anim:
@@ -97,6 +112,7 @@ func animate(t: float, anim: int, _night: float, flash: float, death: float, del
 		var ph: float = fp.get_meta("phase")
 		fp.rotation.z = sin(t * 2.4 + ph) * FEELER_SWAY + _splay
 		fp.rotation.x = cos(t * 1.9 + ph) * FEELER_SWAY
+	model_glow(night, GLOW_DAY, GLOW_NIGHT)
 	flash_bodies(flash)
 	if death > 0.0:
 		root.scale = Vector3.ONE * maxf(0.05, 1.0 - death)

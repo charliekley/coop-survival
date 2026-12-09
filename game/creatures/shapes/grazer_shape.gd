@@ -2,6 +2,8 @@ class_name GrazerShape
 extends CreatureShape
 ## Lantern grazer: a small round six-legged herbivore with a glowing lure-like bulb on a stalk over its
 ## head. Hops along when it walks, dips its head to graze when idle, scurries when it flees.
+## Model parts (assets/models/creatures/lantern_grazer.glb): Body, Head (neck pivot) with a child Stalk
+## (lure stalk + bulb, pivot at its base), Leg0..5 (hip pivots).
 
 const BODY := Color(0.62, 0.78, 0.7)
 const BELLY := Color(0.86, 0.9, 0.78)
@@ -27,12 +29,30 @@ const BULB_SWAY: float = 0.25
 const BULB_DAY: float = 0.8
 const BULB_NIGHT: float = 4.5
 const POSE_RATE: float = 6.0
+const BULB_FLICKER: float = 0.15
+const BULB_FLICKER_SPEED: float = 3.0
 
 var _legs: Array[Node3D] = []
 var _head: Node3D
 var _stalk: Node3D
 var _bulb_mat: StandardMaterial3D
 var _dip: float = 0.0
+
+
+func _bind_model() -> void:
+	_head = need("Head")
+	_stalk = need("Stalk", _head)
+	_legs = model.parts("Leg")
+	_setup_leg_phases()
+
+
+func _setup_leg_phases() -> void:
+	# Tripod gait: alternate legs on a side together, opposite to the other side.
+	for side in [-1.0, 1.0]:
+		var on_side := _legs.filter(func(l: Node3D) -> bool: return signf(l.position.x) == side)
+		on_side.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.z < b.position.z)
+		for rank in on_side.size():
+			(on_side[rank] as Node3D).set_meta("phase", PI * float((rank + (1 if side > 0.0 else 0)) % 2))
 
 
 func _build() -> void:
@@ -57,8 +77,8 @@ func _build() -> void:
 			var lp := pivot(root, Vector3(side * 0.2, -0.08, (float(pair) - 1.0) * LEG_SPACING))
 			var leg := mesh(lp, cylinder(0.015, 0.025, LEG_LEN, 5), leg_mat, Vector3(side * 0.06, -LEG_LEN * 0.45, 0))
 			leg.rotation.z = side * 0.4
-			lp.set_meta("phase", PI * float((pair + (1 if side > 0.0 else 0)) % 2))
 			_legs.append(lp)
+	_setup_leg_phases()
 
 
 func animate(t: float, anim: int, night: float, flash: float, death: float, delta: float) -> void:
@@ -74,6 +94,10 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 	_head.rotation.x = -_dip
 	_stalk.rotation.x = sin(t * 2.3 + phase) * BULB_SWAY * (1.6 if moving else 1.0)
 	_stalk.rotation.z = cos(t * 1.7 + phase) * BULB_SWAY * 0.6
-	_bulb_mat.emission_energy_multiplier = lerpf(BULB_DAY, BULB_NIGHT, night) * (1.0 + 0.15 * sin(t * 3.0 + phase))
+	var bulb := lerpf(BULB_DAY, BULB_NIGHT, night) * (1.0 + BULB_FLICKER * sin(t * BULB_FLICKER_SPEED + phase))
+	if model != null:
+		model.set_glow(1.0, bulb)
+	else:
+		_bulb_mat.emission_energy_multiplier = bulb
 	flash_bodies(flash)
 	tip_over(death)

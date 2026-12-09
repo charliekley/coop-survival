@@ -31,6 +31,8 @@ const DRAIN_WARNING: String = "A %s is draining your suit's oxygen! Swat it away
 ## Seconds between "draining your oxygen" warnings to the same player.
 @export var drain_warning_cooldown: float = 6.0
 @export var spawn_attempts: int = 8
+## Tries per herd follower to find a spot in the def's biomes near its leader.
+@export var follower_attempts: int = 6
 @export var spawn_margin: float = 20.0
 ## Melee reach (player chest to creature center, plus the creature's body radius).
 @export var melee_range: float = 3.0
@@ -401,22 +403,35 @@ func server_director_tick() -> void:
 
 
 ## Server: spawns `size` creatures, the first at `pos`, the rest scattered within `params.group_radius`
-## and led by it (`Creature.leader_id`). Returns how many spawned.
+## and led by it (`Creature.leader_id`). Followers obey the def's spawn biomes and keep out of shelters and
+## lamp light like the leader's spot does (a few tries each; a follower with no good spot is skipped).
+## Returns how many spawned.
 func server_spawn_group(def: CreatureDef, pos: Vector3, size: int) -> int:
 	var leader := server_spawn(def.id, pos)
 	if leader == 0:
 		return 0
 	var n := 1
-	var radius := float(def.params.get("group_radius", 3.0))
 	for i in size - 1:
-		var a := _rng.randf() * TAU
-		var r := _rng.randf_range(radius * 0.3, radius)
-		var id := server_spawn(def.id, pos + Vector3(cos(a) * r, 0.0, sin(a) * r))
+		var spot := _find_follower_pos(def, pos)
+		if spot == Vector3.INF:
+			continue
+		var id := server_spawn(def.id, spot)
 		if id == 0:
 			continue
 		n += 1
 		get_creature(id).leader_id = leader
 	return n
+
+
+func _find_follower_pos(def: CreatureDef, leader_pos: Vector3) -> Vector3:
+	var radius := float(def.params.get("group_radius", 3.0))
+	for attempt in follower_attempts:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(radius * 0.3, radius)
+		var spot := leader_pos + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		if CreatureAI.biome_ok(biome_at(spot), def.spawn) and not world.is_safe_from_creatures(spot):
+			return spot
+	return Vector3.INF
 
 
 func _find_spawn_pos(def: CreatureDef, positions: Array) -> Vector3:

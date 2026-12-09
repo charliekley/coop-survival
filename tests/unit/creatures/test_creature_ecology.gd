@@ -248,9 +248,9 @@ func test_director_spawns_by_biome_and_time() -> void:
 			for n in cs.get_creature_nodes():
 				var c := n as Creature
 				seen[c.def.id] = true
-				if c.leader_id == 0:
-					assert_true(CreatureAI.biome_ok(cs.biome_at(c.position), c.def.spawn),
-						"%s spawned in %s" % [c.def.id, cs.biome_at(c.position)])
+				# Leaders and herd followers alike.
+				assert_true(CreatureAI.biome_ok(cs.biome_at(c.position), c.def.spawn),
+					"%s spawned in %s" % [c.def.id, cs.biome_at(c.position)])
 				assert_true(cs.in_time_window(c.def) or c.def.id == "glimmer_swarm", "%s in its window" % c.def.id)
 			for n in cs.get_creature_nodes():
 				cs.server_remove((n as Creature).entity_id)
@@ -265,7 +265,7 @@ func test_lantern_grazers_spawn_as_families_that_persist() -> void:
 	host.world.time_service.set_time(NOON)
 	var cs := host.world.creatures
 	var def := Content.get_creature("lantern_grazer")
-	var base := FAR_POS
+	var base := _meadow_spot(host, float(def.params["group_radius"]))
 	var n := cs.server_spawn_group(def, base, 3)
 	assert_eq(n, 3)
 	var leader_id := 0
@@ -298,3 +298,38 @@ func test_lantern_grazers_spawn_as_families_that_persist() -> void:
 	var old := host2.world.creatures.get_creature(9999)
 	assert_not_null(old)
 	assert_eq(old.leader_id, 0)
+
+
+func test_herd_followers_stay_in_their_biome() -> void:
+	var host := await start_host()
+	host.world.creatures.ai_enabled = false
+	var cs := host.world.creatures
+	var def := Content.get_creature("lantern_grazer")
+	# A family called in the badlands: the leader is placed by hand, but no follower may leave the meadow.
+	var badlands := host.world.environment.get_poi(str(BIOME_POIS["badlands"]))
+	assert_eq(cs.biome_at(badlands), "badlands")
+	assert_eq(cs.server_spawn_group(def, badlands, 4), 1, "no followers outside the meadow")
+	for n in cs.get_creature_nodes():
+		cs.server_remove((n as Creature).entity_id)
+	var meadow := _meadow_spot(host, float(def.params["group_radius"]))
+	assert_eq(cs.server_spawn_group(def, meadow, 4), 4, "a whole family in the meadow")
+	for n in cs.get_creature_nodes():
+		assert_eq(cs.biome_at((n as Creature).position), "meadow")
+
+
+## A point whose whole herd circle is meadow, away from shelters and lamps.
+func _meadow_spot(host: Session, radius: float) -> Vector3:
+	var cs := host.world.creatures
+	var center := host.world.environment.get_poi(str(BIOME_POIS["meadow"]))
+	for ring in range(1, 12):
+		for k in 12:
+			var a := TAU * float(k) / 12.0
+			var p := center + Vector3(cos(a), 0.0, sin(a)) * float(ring) * 10.0
+			var ok := not host.world.is_safe_from_creatures(p)
+			for j in 8:
+				var b := TAU * float(j) / 8.0
+				ok = ok and cs.biome_at(p + Vector3(cos(b), 0.0, sin(b)) * radius) == "meadow"
+			if ok and cs.biome_at(p) == "meadow":
+				return p
+	fail_test("no meadow spot found")
+	return center

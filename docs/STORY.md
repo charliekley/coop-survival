@@ -1,5 +1,7 @@
 # Story bible
 
+> Story direction (mysteries, hidden truth, layered beats, endings): see [story/STORY_BEATS.md](story/STORY_BEATS.md).
+
 ## Premise
 The colony ship **Meridian** was jumping between stars when something reached into the jump and pulled
 it off course, three light-years from any lane, into orbit around an uncharted world. The ship broke up

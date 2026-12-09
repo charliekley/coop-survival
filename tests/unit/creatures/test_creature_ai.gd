@@ -57,21 +57,41 @@ func test_stalker_state_machine() -> void:
 	var p := stalker.params
 	assert_eq(CreatureAI.next_stalker_state(S.PROWL, 0.0, 20.0, true, true, 1.0, true, p), S.STALK)
 	assert_eq(CreatureAI.next_stalker_state(S.STALK, 1.0, 10.0, true, true, 1.0, true, p), S.STALK)
+	# Behind the target (default angle PI): charges after stalk_time.
 	assert_eq(CreatureAI.next_stalker_state(S.STALK, 3.5, 10.0, true, true, 1.0, true, p), S.CHARGE)
-	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 1.0, 5.0, true, true, 1.0, true, p), S.CHARGE)
-	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 1.0, 1.5, true, true, 1.0, true, p), S.BITE)
-	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 1.0, 1.5, true, true, 1.0, false, p), S.CHARGE)
-	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 7.0, 5.0, true, true, 1.0, true, p), S.STALK)
+	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 1.0, 8.0, true, true, 1.0, true, p), S.CHARGE)
+	# The charge ends in a pounce from pounce_range; the bite lands when the leap ends.
+	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 1.0, 4.5, true, true, 1.0, true, p), S.POUNCE)
+	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 1.0, 4.5, true, true, 1.0, false, p), S.CHARGE, "bite cooldown")
+	assert_eq(CreatureAI.next_stalker_state(S.POUNCE, 0.1, 2.0, true, true, 1.0, true, p), S.POUNCE)
+	assert_eq(CreatureAI.next_stalker_state(S.POUNCE, 0.5, 1.0, true, true, 1.0, true, p), S.BITE)
+	assert_eq(CreatureAI.next_stalker_state(S.POUNCE, 0.5, INF, false, true, 1.0, true, p), S.BITE, "a leap always lands")
+	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 7.0, 8.0, true, true, 1.0, true, p), S.STALK)
 	assert_eq(CreatureAI.next_stalker_state(S.BACKOFF, 2.0, 5.0, true, true, 1.0, true, p), S.STALK)
 	assert_eq(CreatureAI.next_stalker_state(S.STALK, 0.0, INF, false, true, 1.0, true, p), S.PROWL)
 
 
-func test_stalker_retreats_at_dawn_or_low_health() -> void:
+func test_guardian_bites_straight_from_the_charge() -> void:
+	var S := CreatureAI.State
+	var p := Content.get_creature("wreck_crawler").params
+	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 1.0, 1.5, true, true, 1.0, true, p), S.BITE, "no pounce_range: bites")
+	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 1.0, 1.5, true, true, 1.0, false, p), S.CHARGE)
+	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 0.0, 5.0, true, true, 0.1, true, p), S.RETREAT, "no withdraw: leaves")
+	assert_eq(CreatureAI.next_stalker_state(S.STALK, 2.0, 6.0, true, true, 1.0, true, p, {"lit": true}), S.CHARGE,
+		"no flinch_time: a flashlight does not scare it")
+
+
+func test_stalker_retreats_at_dawn_and_withdraws_when_hurt() -> void:
 	var S := CreatureAI.State
 	var p := stalker.params
 	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 0.0, 5.0, true, false, 1.0, true, p), S.RETREAT)
-	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 0.0, 5.0, true, true, 0.2, true, p), S.RETREAT)
+	assert_eq(CreatureAI.next_stalker_state(S.CHARGE, 0.0, 5.0, true, true, 0.2, true, p), S.WITHDRAW)
 	assert_eq(CreatureAI.next_stalker_state(S.RETREAT, 0.0, 5.0, true, true, 1.0, true, p), S.RETREAT)
+	# Withdrawn: stays away until healed (and at least retreat_time), then hunts again.
+	assert_eq(CreatureAI.next_stalker_state(S.WITHDRAW, 20.0, 5.0, true, true, 0.5, true, p), S.WITHDRAW, "not healed")
+	assert_eq(CreatureAI.next_stalker_state(S.WITHDRAW, 1.0, 5.0, true, true, 0.9, true, p), S.WITHDRAW, "too soon")
+	assert_eq(CreatureAI.next_stalker_state(S.WITHDRAW, 20.0, 5.0, true, true, 0.9, true, p), S.PROWL)
+	assert_eq(CreatureAI.next_stalker_state(S.WITHDRAW, 20.0, 5.0, true, false, 0.9, true, p), S.RETREAT, "dawn wins")
 
 
 func test_spawn_time_and_caps() -> void:

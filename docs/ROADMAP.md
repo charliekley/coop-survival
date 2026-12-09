@@ -55,6 +55,11 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Night predator: spawns at night, hunts nearest player, avoids shelter, attacks, can be killed
 - [x] Server AI, synced movement, save/restore
 - [x] Tests: predator spawns at night and damages a player; killing drops loot
+- [x] Scary stalkers (Claude, creature agent): flank from behind, pair feints, pounce, flashlight flinch,
+      withdraw-and-return, hunt prey; crouch/pounce/flinch/death/idle poses; synthesized calls, clicks, shriek
+- [x] Placeholder mobs: lantern grazer (families), spire mantis, glimmer swarm, burrow maw, moss leviathan
+- [x] Spawning by biome + time window + caps; creature interactions (predator/prey/lure/territory)
+- [ ] Real models for the new mobs (they are procedural placeholders)
 
 ### H — UI/UX (agent H)
 - [x] Main menu: Solo / Host (Steam) / Join (invite/code) / Direct IP / Load-New world / Settings / Quit
@@ -90,7 +95,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] Tests + headless multiplayer smoke test pass in CI; CI produces a downloadable Windows build
 - [x] All docs exist and are accurate
 
-Automated evidence: 281 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
+Automated evidence: 312 GUT tests incl. the host+client bot playthrough; `docs/screenshots/`.
 
 ## Post-slice improvements (lead, first playtest feedback)
 - [x] Oxygen: Astroneer-style O2 tethers from pod/base; base O2 45 s -> 60 s

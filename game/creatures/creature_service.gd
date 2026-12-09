@@ -1,6 +1,6 @@
 class_name CreatureService
 extends WorldService
-## Creature spawning (by time of day), server-side AI, damage and loot.
+## Creature spawning (by biome, time of day and caps), server-side AI, damage and loot.
 ## OWNER: agent G (creatures).
 ##
 ## Creatures are replicated with a spawner (world.make_entity_container) and a
@@ -10,6 +10,8 @@ extends WorldService
 signal creature_died(entity_id: int, creature_id: String)
 ## Server: a creature bit a player (emitted right before SurvivalService damage; also useful for HUD/audio).
 signal creature_attacked(entity_id: int, player_key: String, amount: float)
+## Server: a creature (glimmer swarm) drained `amount` of a player's suit oxygen.
+signal player_drained(entity_id: int, player_key: String, amount: float)
 
 const CREATURE_CAUSE: String = "creature"
 
@@ -39,6 +41,8 @@ var _creatures: Dictionary = {}   # entity_id -> Creature
 var _director_t: float = 0.0
 var _snapshots: Array = []
 var _snap_msec: int = -100000
+var _creature_snaps: Array = []
+var _creature_snap_msec: int = -100000
 var _last_pos: Dictionary = {}    # player_key -> Vector3
 var _speeds: Dictionary = {}      # player_key -> float
 var _last_attack: Dictionary = {} # player_key -> msec
@@ -56,13 +60,17 @@ func get_save_key() -> String:
 	return "creatures"
 
 
-## Only creatures whose def sets params.persist (drifters); stalkers simply respawn at night.
+## Only creatures whose def sets params.persist (drifters, lantern grazers); predators respawn.
+## "leader" (herd leader id) is optional: saves without it load as leaderless.
 func serialize() -> Dictionary:
 	var list: Array = []
 	for c: Creature in _live():
 		if int(c.def.params.get("persist", 0)) == 0:
 			continue
-		list.append({"id": c.entity_id, "def": c.def.id, "pos": Codec.v3(c.position), "yaw": c.rotation.y, "hp": c.health})
+		var e := {"id": c.entity_id, "def": c.def.id, "pos": Codec.v3(c.position), "yaw": c.rotation.y, "hp": c.health}
+		if c.leader_id != 0:
+			e["leader"] = c.leader_id
+		list.append(e)
 	return {"creatures": list}
 
 
@@ -73,7 +81,9 @@ func deserialize(data: Dictionary) -> void:
 		if def == null:
 			continue
 		var pos := Codec.to_v3(e.get("pos"))
-		_spawn(def, int(e.get("id", 0)), pos, float(e.get("yaw", 0.0)), float(e.get("hp", def.max_health)))
+		var c := _spawn(def, int(e.get("id", 0)), pos, float(e.get("yaw", 0.0)), float(e.get("hp", def.max_health)))
+		if c:
+			c.leader_id = int(e.get("leader", 0))
 
 
 # --- Spawn / replication ----------------------------------------------------------------------------
@@ -205,7 +215,15 @@ func _kill(c: Creature, killer_key: String) -> void:
 	# The dead node stays registered for its death animation; it frees itself via server_remove.
 
 
-## Called by a stalker when it bites a player.
+## Server: a swarm drains a player's suit oxygen (mild harm: never touches health directly).
+func server_drain(c: Creature, player_key: String, amount: float) -> void:
+	if not is_server() or amount <= 0.0 or world.survival.is_dead(player_key):
+		return
+	player_drained.emit(c.entity_id, player_key, amount)
+	world.survival.server_apply_effects(player_key, {"oxygen": -amount})
+
+
+## Called by a creature when it bites (or stomps) a player.
 func server_creature_bite(c: Creature, player_key: String, amount: float) -> void:
 	var dmg := world.survival.creature_damage(amount)
 	creature_attacked.emit(c.entity_id, player_key, dmg)
@@ -223,7 +241,58 @@ func is_hunting_time() -> bool:
 	return is_night() or (world.time_service != null and world.time_service.is_storm())
 
 
-## [{key, pos, sheltered, dead, speed}] for every player; cached for `snapshot_interval` while AI runs.
+## Is the creature's spawn time window ("time" + optional "window") open right now?
+func in_time_window(def: CreatureDef) -> bool:
+	var t := world.time_service.get_time_of_day() if world.time_service else 0.5
+	return CreatureAI.spawn_window_ok(def.spawn, is_hunting_time(), t)
+
+
+## Biome id at a position ("" without an environment).
+func biome_at(pos: Vector3) -> String:
+	if world.environment == null or not world.environment.has_method("get_biome_id"):
+		return ""
+	return world.environment.get_biome_id(pos.x, pos.z)
+
+
+## The key a creature hunts a snapshot by: the player key, or "c<entity>" for a creature; "" for {}.
+static func snapshot_key(snap: Dictionary) -> String:
+	if snap.is_empty():
+		return ""
+	if snap.has("entity"):
+		return "c%d" % int(snap["entity"])
+	return str(snap.get("key", ""))
+
+
+## Entity ids of the live pack hunters (`params.pack_tactics`) currently after `target_key`.
+func hunters_of(target_key: String) -> Array:
+	var out: Array = []
+	if target_key == "":
+		return out
+	for c: Creature in _live():
+		if c.target_key == target_key and c.def.params.has("pack_tactics"):
+			out.append(c.entity_id)
+	return out
+
+
+## [{entity, def, pos, prey, predator, glow}] for every live creature (the AI's view of the others);
+## cached like the player snapshots. Flags come from params `prey` / `predator` / `glow`.
+func get_creature_snapshots() -> Array:
+	var now := Time.get_ticks_msec()
+	if ai_enabled and float(now - _creature_snap_msec) / 1000.0 < snapshot_interval:
+		return _creature_snaps
+	var out: Array = []
+	for c: Creature in _live():
+		out.append({
+			"entity": c.entity_id, "def": c.def.id, "pos": c.position, "key": "",
+			"prey": c.def.params.has("prey"), "predator": c.def.params.has("predator"), "glow": c.def.params.has("glow"),
+		})
+	_creature_snaps = out
+	_creature_snap_msec = now
+	return out
+
+
+## [{key, pos, sheltered, dead, speed, yaw, pitch, flashlight}] for every player; cached for
+## `snapshot_interval` while AI runs. Yaw, head pitch and the flashlight replicate from the owning client.
 func get_player_snapshots() -> Array:
 	var now := Time.get_ticks_msec()
 	var dt := float(now - _snap_msec) / 1000.0
@@ -238,6 +307,7 @@ func get_player_snapshots() -> Array:
 		out.append({
 			"key": p.player_key, "pos": pos, "sheltered": world.is_safe_from_creatures(pos),
 			"dead": world.survival.is_dead(p.player_key), "speed": float(_speeds.get(p.player_key, 0.0)),
+			"yaw": p.rotation.y, "pitch": p.head_pitch, "flashlight": p.flashlight_on,
 		})
 	_snapshots = out
 	_snap_msec = now
@@ -268,7 +338,8 @@ func _physics_process(delta: float) -> void:
 		server_director_tick()
 
 
-## One population pass: despawn far creatures, dawn retreat, spawn up to each def's quota.
+## One population pass: despawn far creatures, then spawn up to each def's quota where its spawn rule
+## allows (time window, biome); herd animals (`params.group_min/max`) spawn as a family around a leader.
 func server_director_tick() -> void:
 	if not is_server():
 		return
@@ -276,7 +347,6 @@ func server_director_tick() -> void:
 	var positions: Array = []
 	for p: Player in players:
 		positions.append(p.global_position)
-	var night := is_hunting_time()
 	var counts: Dictionary = {}
 	for c: Creature in _live():
 		if CreatureAI.should_despawn_far(c.position, positions, despawn_distance):
@@ -287,7 +357,7 @@ func server_director_tick() -> void:
 		return
 	var total := _live().size()
 	for def: CreatureDef in Content.creatures.values():
-		if not CreatureAI.spawn_time_ok(str(def.spawn.get("time", "any")), night):
+		if not in_time_window(def):
 			continue
 		var cap := CreatureAI.max_alive_for(def.spawn, def.params, positions.size())
 		var batch := int(def.params.get("spawn_batch", 1))
@@ -296,10 +366,30 @@ func server_director_tick() -> void:
 			var pos := _find_spawn_pos(def, positions)
 			if pos == Vector3.INF:
 				continue
-			var id := server_spawn(def.id, pos)
-			if id != 0:
-				counts[def.id] = int(counts.get(def.id, 0)) + 1
-				total += 1
+			var size := CreatureAI.group_size(def.params, _rng.randf())
+			size = mini(size, mini(cap - int(counts.get(def.id, 0)), max_creatures - total))
+			var spawned := server_spawn_group(def, pos, size)
+			counts[def.id] = int(counts.get(def.id, 0)) + spawned
+			total += spawned
+
+
+## Server: spawns `size` creatures, the first at `pos`, the rest scattered within `params.group_radius`
+## and led by it (`Creature.leader_id`). Returns how many spawned.
+func server_spawn_group(def: CreatureDef, pos: Vector3, size: int) -> int:
+	var leader := server_spawn(def.id, pos)
+	if leader == 0:
+		return 0
+	var n := 1
+	var radius := float(def.params.get("group_radius", 3.0))
+	for i in size - 1:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(radius * 0.3, radius)
+		var id := server_spawn(def.id, pos + Vector3(cos(a) * r, 0.0, sin(a) * r))
+		if id == 0:
+			continue
+		n += 1
+		get_creature(id).leader_id = leader
+	return n
 
 
 func _find_spawn_pos(def: CreatureDef, positions: Array) -> Vector3:
@@ -308,7 +398,7 @@ func _find_spawn_pos(def: CreatureDef, positions: Array) -> Vector3:
 	var half := world.environment.get_world_size() * 0.5 - spawn_margin
 	var pod := world.environment.get_poi("pod")
 	var poi_name := str(def.params.get("poi", ""))
-	for i in spawn_attempts:
+	for i in int(def.spawn.get("attempts", spawn_attempts)):
 		var center: Vector3 = positions[_rng.randi() % positions.size()]
 		var lo := min_d
 		var hi := max_d
@@ -320,6 +410,8 @@ func _find_spawn_pos(def: CreatureDef, positions: Array) -> Vector3:
 		var r := _rng.randf_range(lo, hi)
 		var pos := Vector3(center.x + cos(a) * r, 0.0, center.z + sin(a) * r)
 		pos.y = world.get_height(pos.x, pos.z)
+		if not CreatureAI.biome_ok(biome_at(pos), def.spawn):
+			continue
 		if CreatureAI.is_valid_spawn_pos(pos, positions, pod, min_d, despawn_distance * 0.9, pod_safe_radius,
 				world.is_safe_from_creatures(pos), half):
 			return pos

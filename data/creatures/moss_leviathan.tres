@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/creature_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "moss_leviathan"
+display_name = "Moss Leviathan"
+description = "An enormous, slow-walking titan of the glow grove with a forest of moss and violet fungus on its back. Completely peaceful, even when you hit it. Just don't stand under its feet."
+behaviour = "titan"
+max_health = 1500.0
+move_speed = 1.1
+run_speed = 1.1
+damage = 0.0
+attack_interval = 1.2
+aggro_range = 0.0
+drops = {"plant_fiber": 10, "resin": 6, "drifter_meat": 6}
+spawn = {"time": "any", "max_alive": 1, "min_dist_from_players": 45.0, "biomes": ["grove"], "attempts": 16}
+params = {"hover": 7.0, "body_radius": 5.0, "collider_w": 6.5, "collider_h": 4.6, "collider_d": 11.0, "collider_y": 0.5, "underfoot_radius": 4.0, "stomp_interval": 1.2, "stomp_damage": 20.0, "roam_radius": 60.0, "waypoint_tries": 4, "graze_min": 6.0, "graze_max": 15.0, "wander_max": 60.0, "arrive_dist": 3.0, "glow": 1, "spawn_max_dist": 90.0, "spawn_batch": 1, "persist": 0, "max_slope": 0.6, "ray_height": 0.0, "ray_dist": 0.0, "lookahead": 4.0, "decision_interval": 0.25, "knockback": 0.0, "death_time": 4.0, "turn_rate": 0.6}

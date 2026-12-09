@@ -23,6 +23,7 @@ const COT_COLOR := Color(0.55, 0.75, 1.0)
 const POI_MARKERS: Dictionary = {
 	"pod": ["Pod", POD_COLOR],
 	"aft_section": ["Distress signal", PoiBuilder.DISTRESS_COLOR],
+	"lost_pod": ["Beacon", PoiBuilder.DISTRESS_COLOR],
 }
 
 var world: World

@@ -17,6 +17,8 @@ const LIGHT_DIR := Vector2(-0.6, -0.8)
 const POI_LABELS: Dictionary = {
 	"crash_site": "Meridian wreck", "pod": "Escape pod", "grove": "Glow grove", "ore_field": "Ore field",
 	"cave": "Crystal cave", "artifact": "Standing stones", "aft_section": "Aft section",
+	"monolith": "Black monolith", "ruin_ring": "Stone ring", "fossil": "Giant bones",
+	"geyser_field": "Crystal geysers", "glow_pool": "Glowing pool", "lost_pod": "Lost pod",
 }
 const FONT_SIZE := 13
 const OBJECTIVE_RING := 9.0

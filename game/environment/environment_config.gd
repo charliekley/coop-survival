@@ -21,6 +21,10 @@ extends Resource
 ## The world edge is raised to keep players inside.
 @export var rim_margin: float = 40.0
 @export var rim_strength: float = 0.05
+## The raised edge is broken into ridges: rise multiplied by 1 +- this (ridged noise) ...
+@export var rim_crag: float = 0.6
+## ... at this noise frequency (1/m).
+@export var rim_crag_frequency: float = 0.012
 @export_group("Terrain mesh")
 @export var chunks_per_side: int = 8
 ## Cells between sampled vertices of the distant LOD (relative to cell_size).

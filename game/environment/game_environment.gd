@@ -32,6 +32,7 @@ var world_size: float:
 
 var _noise: FastNoiseLite
 var _detail: FastNoiseLite
+var _rim: FastNoiseLite
 var _pois: Dictionary = {}
 ## Current dust storm amount (0..1), for effects and tests.
 var storm_amount: float = 0.0
@@ -119,7 +120,8 @@ func get_height(x: float, z: float) -> float:
 			h = lerpf(h, _pad_heights[i], w)
 	var edge := maxf(absf(x), absf(z)) - (config.world_size * 0.5 - config.rim_margin)
 	if edge > 0.0:
-		h += edge * edge * config.rim_strength
+		# Craggy ridges instead of a smooth bowl wall (ridged noise scales the rise).
+		h += edge * edge * config.rim_strength * (1.0 + _rim.get_noise_2d(x, z) * config.rim_crag)
 	return h
 
 
@@ -256,6 +258,8 @@ func apply_graphics_preset(preset: String) -> void:
 		_flora.set_quality(data.flora_density, data.flora_visibility)
 	if _terrain != null:
 		_terrain.set_lod_distance(data.terrain_lod_distance)
+	if _mats != null:
+		_mats.terrain.set_shader_parameter("high_detail", data.terrain_detail)
 	_particle_density = data.particle_density
 	if _dust != null:
 		_dust.set_amount_fraction(storm_amount * _particle_density)
@@ -292,6 +296,12 @@ func _setup_noise() -> void:
 	_detail = FastNoiseLite.new()
 	_detail.seed = world_seed + 7
 	_detail.frequency = config.detail_frequency
+	_rim = FastNoiseLite.new()
+	_rim.seed = world_seed + 13
+	_rim.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_rim.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	_rim.fractal_octaves = 3
+	_rim.frequency = config.rim_crag_frequency
 
 
 func _raw_height(x: float, z: float) -> float:

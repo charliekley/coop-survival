@@ -23,7 +23,7 @@ const POD_BEACON_ENERGY: float = 1.5
 const POD_BEACON_RANGE: float = 6.0
 ## Blink: fade out, flash back, pause (seconds).
 const POD_BLINK: Vector3 = Vector3(0.6, 0.15, 0.5)
-const POD_FURROW_SIZE: Vector2 = Vector2(5.0, 16.0)
+const POD_FURROW_SIZE: Vector2 = Vector2(3.5, 8.0)  # stays inside the flat pad (flat_radius 12)
 
 var _env: GameEnvironment
 var _parent: Node3D

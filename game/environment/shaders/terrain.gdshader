@@ -129,7 +129,7 @@ void fragment() {
 	// Badlands: banded sediment that shows most on slopes, dark cracks and pale dust in the flats.
 	float bstrata = 0.5 + 0.5 * sin(w_pos.y * badlands_strata + coarse * 6.0);
 	vec3 bad = mix(badlands_ground, badlands_dark, patch * 0.55 + bstrata * 0.2);
-	bad = mix(bad, badlands_pale, smoothstep(0.55, 0.95, patch2) * 0.3);
+	bad = mix(bad, badlands_pale, smoothstep(0.55, 0.95, patch2) * 0.2);
 	float crack = smoothstep(0.035, 0.0, abs(fine - 0.5)) * (1.0 - rock_t);
 	bad = mix(bad, badlands_dark * 0.55, crack * 0.75);
 	vec3 bad_rock = mix(badlands_rock, badlands_band, smoothstep(0.35, 0.65, strata));

@@ -70,7 +70,9 @@ func _instance(parent: Node3D, mesh: ArrayMesh, material: Material, node_name: S
 	mi.name = node_name
 	mi.mesh = mesh
 	mi.material_override = material
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Double-sided: slopes facing away from a low sun must still block it, otherwise only the
+	# chunk skirts cast and draw thin winding shadow lines across the valleys.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 

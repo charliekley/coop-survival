@@ -30,4 +30,4 @@ volumetric_density_night = 0.016
 glow_intensity_day = 0.45
 glow_intensity_night = 1.35
 exposure_day = 1.0
-exposure_night = 1.55
+exposure_night = 1.4

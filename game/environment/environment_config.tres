@@ -302,7 +302,7 @@ biome = ""
 crash_distance = Vector2(180, 270)
 min_poi_distance = 70.0
 flat_radius = 12.0
-flat_blend = 10.0
+flat_blend = 26.0
 clear_radius = 10.0
 solid = true
 

@@ -15,20 +15,60 @@ const PLUME_COLOR: Color = Color(0.75, 0.9, 1.0, 0.35)
 ## Lost pod: lathe profile radii / heights (same shape as the survivors' pod, see PoiBuilder).
 const POD_RADII: Array[float] = [0.0, 1.0, 1.3, 1.38, 1.38, 1.25, 0.9, 0.0]
 const POD_YS: Array[float] = [0.0, 0.08, 0.7, 1.4, 2.0, 2.7, 3.3, 3.6]
-const POD_TILT_DEG: float = 28.0
+const POD_TILT_DEG: float = 36.0
 const POD_SINK: float = 0.5
 const POD_GAP_DEG: float = 95.0
 const POD_BEACON_COLOR: Color = Color(1.0, 0.3, 0.15)
-const POD_BEACON_ENERGY: float = 1.5
-const POD_BEACON_RANGE: float = 6.0
+const POD_BEACON_ENERGY: float = 2.5
+const POD_BEACON_RANGE: float = 9.0
+const POD_BEACON_RADIUS: float = 0.24
+## Bulb emission at the flash, relative to the shared warning glow.
+const POD_BEACON_FLASH: float = 2.5
 ## Blink: fade out, flash back, pause (seconds).
 const POD_BLINK: Vector3 = Vector3(0.6, 0.15, 0.5)
-const POD_FURROW_SIZE: Vector2 = Vector2(3.5, 8.0)  # stays inside the flat pad (flat_radius 12)
+const POD_MAST_HEIGHT: float = 2.6
+const POD_MAST_RADIUS: float = 0.035
+const POD_MAST_SEGMENTS: int = 6
+## Scorched furrow behind the pod: from START to LENGTH meters back, width near -> far end (m),
+## sideways wander, quad overlap factor, height above the ground and per-quad layering (no z-fight).
+const POD_TRAIL_START: float = 1.0
+const POD_TRAIL_LENGTH: float = 30.0
+const POD_TRAIL_SEGMENTS: int = 8
+const POD_TRAIL_WIDTH: Vector2 = Vector2(6.0, 2.4)
+const POD_TRAIL_WANDER: float = 0.5
+const POD_TRAIL_OVERLAP: float = 1.6
+const POD_TRAIL_LIFT: float = 0.05
+const POD_TRAIL_LAYER: float = 0.003
+const POD_FRAGMENTS: int = 7
+const POD_FRAGMENT_SIZE: Vector2 = Vector2(0.4, 1.3)
+const POD_FRAGMENT_THICKNESS: float = 0.06
+const POD_FRAGMENT_TILT: float = 0.3
+const POD_FRAGMENT_SEED: int = 700
+## A thin smoke thread from the torn hatch, visible from far away.
+const POD_SMOKE_SCALE: float = 1.1
+const POD_SMOKE_LIFT: float = 0.3
+const POD_SMOKE_COLOR: Color = Color(0.24, 0.22, 0.26, 0.6)
+## The furrow is darker than the crash site's scorch patches (scorch.gdshader strength).
+const POD_TRAIL_STRENGTH: float = 1.0
+## Ploughed-up dirt along both edges of the furrow's first stretch: count, reach (m), lump radius (m),
+## squash (height / width) and soil colours (underside -> top).
+const POD_BERMS: int = 14
+const POD_BERM_REACH: float = 16.0
+const POD_BERM_RADIUS: Vector2 = Vector2(0.45, 0.95)
+const POD_BERM_SQUASH: float = 0.45
+const POD_BERM_BOTTOM: Color = Color(0.12, 0.1, 0.1)
+const POD_BERM_TOP: Color = Color(0.3, 0.24, 0.22)
+const POD_BERM_SEED: int = 760
+const POD_BERM_LUMPINESS: float = 0.3
+## Lumps sit between these fractions of the furrow's half width from its centre line.
+const POD_BERM_JITTER: Vector2 = Vector2(0.8, 1.15)
 
 var _env: GameEnvironment
 var _parent: Node3D
 var _mats: EnvMaterials
 var _visual: bool = false
+## The landmarks' glow lights (GameEnvironment swells them with the heartbeat).
+var lights: Array[OmniLight3D] = []
 
 
 func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
@@ -68,6 +108,7 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
 			l.shadow_enabled = false
 			l.position = Vector3.UP * spec.light_height
 			holder.add_child(l)
+			lights.append(l)
 
 
 ## Places the spec's model at `offset` (local to holder, y snapped to the terrain) with collision.
@@ -115,10 +156,10 @@ func _geysers(holder: Node3D, spec: LandmarkSpec, rng: RandomNumberGenerator) ->
 			holder.add_child(_plume(top, s, "Plume_%d" % i))
 
 
-## Rising, glittering vapour column over a vent (cheap billboards; trimmed by the particle preset).
-func _plume(pos: Vector3, s: float, node_name: String) -> GPUParticles3D:
+## Rising vapour (or smoke) column over a vent (cheap billboards; trimmed by the particle preset).
+func _plume(pos: Vector3, s: float, node_name: String, color: Color = PLUME_COLOR) -> GPUParticles3D:
 	var ramp := Gradient.new()
-	ramp.colors = PackedColorArray([Color(PLUME_COLOR, 0.0), PLUME_COLOR, Color(PLUME_COLOR, 0.0)])
+	ramp.colors = PackedColorArray([Color(color, 0.0), color, Color(color, 0.0)])
 	ramp.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
 	var ramp_tex := GradientTexture1D.new()
 	ramp_tex.gradient = ramp
@@ -167,18 +208,14 @@ func _pool(holder: Node3D, spec: LandmarkSpec, _rng: RandomNumberGenerator) -> v
 	_model(holder, spec, Vector3.ZERO, 0.0)
 	if not _visual:
 		return
-	var disc := ProcMesh.new()
-	var c := Color.WHITE
-	for i in WATER_SEGMENTS:
-		var a0 := TAU * float(i) / float(WATER_SEGMENTS)
-		var a1 := TAU * float(i + 1) / float(WATER_SEGMENTS)
-		disc.add_triangle(Vector3.ZERO, Vector3(cos(a1), 0.0, sin(a1)) * spec.water_radius,
-			Vector3(cos(a0), 0.0, sin(a0)) * spec.water_radius, c, c, c)
+	var disc := water_disc(spec.water_radius, WATER_SEGMENTS)
 	var mat := ShaderMaterial.new()
 	mat.shader = load(WATER_SHADER) as Shader
 	mat.set_shader_parameter("deep_color", spec.water_color)
 	mat.set_shader_parameter("glow_color", spec.water_glow)
 	mat.set_shader_parameter("radius", spec.water_radius)
+	_mats.follow_night_glow(mat, "night_glow")
+	_mats.follow_heartbeat(mat, _env.heartbeat_config.pool_gain)
 	var mi := MeshInstance3D.new()
 	mi.name = "Water"
 	mi.mesh = disc.to_mesh()
@@ -187,6 +224,17 @@ func _pool(holder: Node3D, spec: LandmarkSpec, _rng: RandomNumberGenerator) -> v
 	var floor_y := _env.get_height(holder.position.x, holder.position.z)
 	mi.position = Vector3(0.0, floor_y - holder.position.y + spec.water_level, 0.0)
 	holder.add_child(mi)
+
+
+## Flat water disc facing up (+Y normals, clockwise from above), centred on the origin.
+static func water_disc(radius: float, segments: int) -> ProcMesh:
+	var disc := ProcMesh.new()
+	var c := Color.WHITE
+	for i in segments:
+		var a0 := TAU * float(i) / float(segments)
+		var a1 := TAU * float(i + 1) / float(segments)
+		disc.add_triangle(Vector3.ZERO, Vector3(cos(a0), 0.0, sin(a0)) * radius, Vector3(cos(a1), 0.0, sin(a1)) * radius, c, c, c)
+	return disc
 
 
 ## A second escape pod from the Meridian: nose-down in the dirt, hatch torn open, beacon still blinking.
@@ -225,34 +273,136 @@ func _lost_pod(holder: Node3D, spec: LandmarkSpec, rng: RandomNumberGenerator) -
 	mi.mesh = world_pm.to_mesh()
 	mi.material_override = _mats.hull
 	holder.add_child(mi)
-	# Gouge: a dark furrow of scorched earth the pod ploughed on landing.
-	var scorch := MeshInstance3D.new()
-	scorch.name = "Furrow"
-	var quad := PlaneMesh.new()
-	quad.size = POD_FURROW_SIZE
-	scorch.mesh = quad
-	scorch.material_override = _mats.scorch
-	scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	scorch.rotation.y = yaw + PI * 0.5
-	scorch.position = Vector3(0.0, ground + 0.04, 0.0) + Basis(Vector3.UP, yaw) * Vector3(-POD_FURROW_SIZE.y * 0.4, 0.0, 0.0)
-	holder.add_child(scorch)
+	# The way it came in: a long scorched furrow behind it, hull fragments along it, smoke, a beacon mast.
+	var back := Basis(Vector3.UP, yaw) * Vector3.LEFT
+	holder.add_child(_pod_trail(holder.position, back, rng))
+	_pod_fragments(holder, back, rng)
+	_pod_berms(holder, back, rng)
+	var top := xf * Vector3(0.0, POD_YS[POD_YS.size() - 1], 0.0)
+	holder.add_child(_plume(top + Vector3.UP * POD_SMOKE_LIFT, POD_SMOKE_SCALE, "Smoke", POD_SMOKE_COLOR))
+	# Antenna mast with the blinking beacon: a thin vertical line that reads from far away.
+	var mast := MeshInstance3D.new()
+	mast.name = "Mast"
+	var rod := CylinderMesh.new()
+	rod.top_radius = POD_MAST_RADIUS
+	rod.bottom_radius = POD_MAST_RADIUS
+	rod.height = POD_MAST_HEIGHT
+	rod.radial_segments = POD_MAST_SEGMENTS
+	rod.rings = 1
+	mast.mesh = rod
+	mast.material_override = _mats.dark_metal
+	mast.position = top + Vector3.UP * POD_MAST_HEIGHT * 0.5
+	holder.add_child(mast)
+	var glow := _mats.warning_glow.duplicate() as StandardMaterial3D
 	var beacon := MeshInstance3D.new()
 	beacon.name = "Beacon"
 	var bulb := SphereMesh.new()
-	bulb.radius = 0.12
-	bulb.height = 0.24
+	bulb.radius = POD_BEACON_RADIUS
+	bulb.height = POD_BEACON_RADIUS * 2.0
+	bulb.radial_segments = POD_MAST_SEGMENTS * 2
+	bulb.rings = POD_MAST_SEGMENTS
 	beacon.mesh = bulb
-	beacon.material_override = _mats.warning_glow
-	beacon.position = xf * Vector3(0.0, POD_YS[POD_YS.size() - 1], 0.0)
+	beacon.material_override = glow
+	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon.position = top + Vector3.UP * POD_MAST_HEIGHT
 	holder.add_child(beacon)
 	var l := OmniLight3D.new()
 	l.name = "BeaconLight"
 	l.light_color = POD_BEACON_COLOR
 	l.light_energy = POD_BEACON_ENERGY
 	l.omni_range = POD_BEACON_RANGE
-	l.position = beacon.position + Vector3.UP * 0.4
+	l.shadow_enabled = false
+	l.position = beacon.position + Vector3.UP * POD_BEACON_RADIUS * 2.0
 	holder.add_child(l)
+	# Blink: light and bulb together (the bulb's glow is what you see from a distance).
+	var on := glow.emission_energy_multiplier * POD_BEACON_FLASH
+	glow.emission_energy_multiplier = on
 	var blink := l.create_tween().set_loops()
 	blink.tween_property(l, "light_energy", 0.0, POD_BLINK.x)
+	blink.parallel().tween_property(glow, "emission_energy_multiplier", 0.0, POD_BLINK.x)
 	blink.tween_property(l, "light_energy", POD_BEACON_ENERGY, POD_BLINK.y)
+	blink.parallel().tween_property(glow, "emission_energy_multiplier", on, POD_BLINK.y)
 	blink.tween_interval(POD_BLINK.z)
+
+
+## One mesh of scorch quads (UV 0..1 each, for scorch.gdshader) laid on the terrain from the pod back
+## along `back`: wide where the pod came to rest, narrowing toward where it first touched down.
+func _pod_trail(origin: Vector3, back: Vector3, rng: RandomNumberGenerator) -> MeshInstance3D:
+	var side := back.cross(Vector3.UP).normalized()
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var step := POD_TRAIL_LENGTH / float(POD_TRAIL_SEGMENTS)
+	# Each quad is longer than its step so the soft-edged patches overlap into one furrow.
+	var half_l := step * POD_TRAIL_OVERLAP * 0.5
+	for i in POD_TRAIL_SEGMENTS:
+		var f := float(i) / float(POD_TRAIL_SEGMENTS - 1)
+		var center := back * (POD_TRAIL_START + step * float(i)) + side * rng.randf_range(-1.0, 1.0) * POD_TRAIL_WANDER
+		var half_w := lerpf(POD_TRAIL_WIDTH.x, POD_TRAIL_WIDTH.y, f) * 0.5
+		var base := verts.size()
+		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var p := center + back * c.x * half_l + side * c.y * half_w
+			var w := origin + p
+			verts.append(Vector3(p.x, _env.get_height(w.x, w.z) - origin.y + POD_TRAIL_LIFT + float(i) * POD_TRAIL_LAYER, p.z))
+			uvs.append(Vector2(c.x * 0.5 + 0.5, c.y * 0.5 + 0.5))
+			normals.append(Vector3.UP)
+		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.name = "Trail"
+	mi.mesh = mesh
+	var mat := _mats.scorch.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("strength", POD_TRAIL_STRENGTH)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## Dark soil lumps thrown up along both edges of the furrow (one mesh, visual only).
+func _pod_berms(holder: Node3D, back: Vector3, rng: RandomNumberGenerator) -> void:
+	var side := back.cross(Vector3.UP).normalized()
+	var pm := ProcMesh.new()
+	for i in POD_BERMS:
+		var d := rng.randf_range(POD_TRAIL_START, POD_BERM_REACH)
+		var f := d / POD_TRAIL_LENGTH
+		var edge := lerpf(POD_TRAIL_WIDTH.x, POD_TRAIL_WIDTH.y, f) * 0.5 * (1.0 if i % 2 == 0 else -1.0)
+		var p := back * d + side * edge * rng.randf_range(POD_BERM_JITTER.x, POD_BERM_JITTER.y)
+		var w := holder.position + p
+		p.y = _env.get_height(w.x, w.z) - holder.position.y
+		var r := rng.randf_range(POD_BERM_RADIUS.x, POD_BERM_RADIUS.y)
+		var lump := ProcMeshes.rock(_env.world_seed + POD_BERM_SEED + i, r, POD_BERM_LUMPINESS, POD_BERM_BOTTOM, POD_BERM_TOP)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, POD_BERM_SQUASH, 1.0))
+		pm.append(lump, Transform3D(basis, p))
+	var mi := MeshInstance3D.new()
+	mi.name = "Berms"
+	mi.mesh = pm.to_mesh()
+	mi.material_override = _mats.rock
+	holder.add_child(mi)
+
+
+## Torn hull plates strewn along the furrow (visual only; too small to block anyone).
+func _pod_fragments(holder: Node3D, back: Vector3, rng: RandomNumberGenerator) -> void:
+	var side := back.cross(Vector3.UP).normalized()
+	var pm := ProcMesh.new()
+	for i in POD_FRAGMENTS:
+		var d := rng.randf_range(POD_TRAIL_START, POD_TRAIL_LENGTH)
+		var p := back * d + side * rng.randf_range(-1.0, 1.0) * POD_TRAIL_WIDTH.x
+		var w := holder.position + p
+		p.y = _env.get_height(w.x, w.z) - holder.position.y
+		var size := Vector2(rng.randf_range(POD_FRAGMENT_SIZE.x, POD_FRAGMENT_SIZE.y), rng.randf_range(POD_FRAGMENT_SIZE.x, POD_FRAGMENT_SIZE.y))
+		var plate := ProcMeshes.panel(size, POD_FRAGMENT_THICKNESS, _env.world_seed + POD_FRAGMENT_SEED + i)
+		var tilt := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-POD_FRAGMENT_TILT, POD_FRAGMENT_TILT))
+		pm.append(plate, Transform3D(tilt, p))
+	var mi := MeshInstance3D.new()
+	mi.name = "Fragments"
+	mi.mesh = pm.to_mesh()
+	mi.material_override = _mats.hull
+	holder.add_child(mi)

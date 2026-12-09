@@ -35,6 +35,8 @@ uniform vec3 glint_color : source_color = vec3(0.7, 0.9, 1.0);
 uniform float badlands_strata = 1.3;
 // Banding frequency (per meter of height) of the slope rock in every biome.
 uniform float rock_strata = 0.9;
+// Phase change per pixel (radians) over which strata bands fade out (anti-aliasing).
+uniform vec2 band_aa_range = vec2(0.6, 2.2);
 uniform vec2 height_blend = vec2(2.0, 12.0);
 uniform vec2 slope_blend = vec2(0.22, 0.48);
 uniform sampler2D detail_noise : filter_linear_mipmap, repeat_enable;
@@ -50,6 +52,8 @@ uniform float rim_strength = 0.18;
 uniform float rim_power = 3.0;
 uniform float night_glow = 0.0;
 uniform float glow_strength = 0.7;
+// Ground sheen of the passing heartbeat wave (times its gain; keep it faint).
+uniform float pulse_sheen = 0.2;
 // Crystal glints in the barrens: cells per meter, share of cells that sparkle, brightness.
 uniform float glint_density = 6.0;
 uniform float glint_threshold = 0.985;
@@ -57,12 +61,16 @@ uniform float glint_strength = 2.5;
 // Off on the Low preset: no bump mapping or glints (GameEnvironment.apply_graphics_preset).
 uniform bool high_detail = true;
 
+#include "res://game/environment/shaders/heartbeat.gdshaderinc"
+
 varying vec3 w_pos;
 varying vec3 w_normal;
+varying float v_pulse;
 
 void vertex() {
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_pulse = heartbeat_pulse(w_pos);
 }
 
 float triplanar(vec3 p, vec3 n, float s) {
@@ -78,6 +86,11 @@ float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
 	return fract((p3.x + p3.y) * p3.z);
+}
+
+// 1 while a sine band of phase `ph` spans several pixels, fading to 0 as it nears the pixel size.
+float band_aa(float ph) {
+	return 1.0 - smoothstep(band_aa_range.x, band_aa_range.y, fwidth(ph));
 }
 
 // Bump mapping from a scalar height via screen-space derivatives (Mikkelsen's surface gradient).
@@ -112,8 +125,12 @@ void fragment() {
 	float patch = smoothstep(0.3, 0.9, coarse);
 	float patch2 = smoothstep(0.35, 0.75, fine * 0.5 + macro * 0.5);
 	// Sedimentary banding on slopes, wobbled by the noise so the bands are not ruler-straight.
-	float strata = 0.5 + 0.5 * sin(w_pos.y * rock_strata * 6.2832 + coarse * 5.0 + macro * 3.0);
-	float strata_fine = 0.5 + 0.5 * sin(w_pos.y * rock_strata * 23.0 + fine * 4.0);
+	// Bands fade to their mean where they get thinner than a couple of pixels (no moire on far slopes,
+	// which shows most without TAA, e.g. on the Low preset).
+	float ph = w_pos.y * rock_strata * 6.2832;
+	float ph_fine = w_pos.y * rock_strata * 23.0;
+	float strata = 0.5 + 0.5 * sin(ph + coarse * 5.0 + macro * 3.0) * band_aa(ph);
+	float strata_fine = 0.5 + 0.5 * sin(ph_fine + fine * 4.0) * band_aa(ph_fine);
 
 	// Meadow: teal moss with darker and yellow-green patches; violet soil only on the uplands.
 	vec3 meadow = mix(moss_color, moss_dark, patch * 0.8);
@@ -127,7 +144,8 @@ void fragment() {
 	grove = mix(grove, mix(grove_rock, grove_rock * 1.6, strata * 0.5), rock_t);
 
 	// Badlands: banded sediment that shows most on slopes, dark cracks and pale dust in the flats.
-	float bstrata = 0.5 + 0.5 * sin(w_pos.y * badlands_strata + coarse * 6.0);
+	float bph = w_pos.y * badlands_strata;
+	float bstrata = 0.5 + 0.5 * sin(bph + coarse * 6.0) * band_aa(bph);
 	vec3 bad = mix(badlands_ground, badlands_dark, patch * 0.55 + bstrata * 0.2);
 	bad = mix(bad, badlands_pale, smoothstep(0.55, 0.95, patch2) * 0.2);
 	float crack = smoothstep(0.035, 0.0, abs(fine - 0.5)) * (1.0 - rock_t);
@@ -179,5 +197,8 @@ void fragment() {
 	vec3 glow_col = night_glow_color * moss_mask * w_meadow
 		+ mix(night_glow_color, grove_glow, step(0.5, fine)) * flat_mask * w_grove * 1.8
 		+ barrens_glow * flat_mask * w_bar * 0.6;
-	EMISSION += glow_col * speck * night_glow * glow_strength;
+	// The heartbeat wave lights the speckles briefly (by day too) and sweeps a faint sheen over the ground.
+	EMISSION += glow_col * speck * (night_glow + v_pulse) * glow_strength;
+	vec3 sheen = night_glow_color * w_meadow + grove_glow * w_grove + barrens_glow * w_bar + badlands_pale * w_bad;
+	EMISSION += sheen * flat_mask * v_pulse * pulse_sheen;
 }

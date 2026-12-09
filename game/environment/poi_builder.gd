@@ -249,6 +249,7 @@ func _smoke(pos: Vector3, node_name: String) -> void:
 	p.position = pos
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_aabb = AABB(Vector3(-10, -2, -10), Vector3(20, 20, 20))
+	p.add_to_group(GameEnvironment.PARTICLE_GROUP)
 	_parent.add_child(p)
 
 

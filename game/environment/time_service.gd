@@ -96,7 +96,12 @@ func _process(delta: float) -> void:
 				_sync_accum = 0.0
 				_rpc_sync.rpc(time_of_day, day)
 	else:
-		time_of_day = fposmod(time_of_day + delta / maxf(1.0, config.day_length_s), 1.0)
+		# Predict the day rollover too (the next sync confirms it), so the world clock never jumps back.
+		var t := time_of_day + delta / maxf(1.0, config.day_length_s)
+		if t >= 1.0:
+			t -= 1.0
+			day += 1
+		time_of_day = t
 	_apply()
 
 
@@ -157,7 +162,15 @@ func advance(delta: float) -> void:
 func _apply() -> void:
 	if world != null and world.environment != null:
 		world.environment.set_time_of_day(time_of_day)
+		world.environment.set_world_clock(get_world_seconds())
 	_update_phase()
+
+
+## Continuous world clock in seconds (day 1 midnight = 0), derived from the replicated day + time of day,
+## so every peer agrees on it without an extra RPC. Drives the planet's heartbeat.
+func get_world_seconds() -> float:
+	_ensure_config()
+	return (float(day - 1) + time_of_day) * config.day_length_s
 
 
 func _update_phase() -> void:

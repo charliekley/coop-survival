@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SoundLibrary" load_steps=47 format=3]
+[gd_resource type="Resource" script_class="SoundLibrary" load_steps=59 format=3]
 
 [ext_resource type="Script" path="res://game/environment/audio/sound_library.gd" id="lib"]
 [ext_resource type="Script" path="res://game/environment/audio/sound_def.gd" id="def"]
@@ -24,6 +24,12 @@
 [ext_resource type="AudioStream" path="res://assets/audio/ambient_night.wav" id="w19"]
 [ext_resource type="AudioStream" path="res://assets/audio/thruster_loop.wav" id="w20"]
 [ext_resource type="AudioStream" path="res://assets/audio/storm_wind.wav" id="w21"]
+[ext_resource type="AudioStream" path="res://assets/audio/heartbeat_thump.wav" id="w22"]
+[ext_resource type="AudioStream" path="res://assets/audio/landmark_hum.wav" id="w23"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambient_meadow.wav" id="w24"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambient_grove.wav" id="w25"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambient_badlands.wav" id="w26"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambient_barrens.wav" id="w27"]
 
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("def")
@@ -245,6 +251,66 @@ pitch_variation = 0.0
 loop = true
 max_distance = 40.0
 
+[sub_resource type="Resource" id="s22"]
+script = ExtResource("def")
+id = "heartbeat_thump"
+stream = ExtResource("w22")
+bus = &"Ambient"
+volume_db = -6.0
+pitch_variation = 0.0
+loop = false
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s23"]
+script = ExtResource("def")
+id = "landmark_hum"
+stream = ExtResource("w23")
+bus = &"Ambient"
+volume_db = -8.0
+pitch_variation = 0.0
+loop = true
+max_distance = 32.0
+
+[sub_resource type="Resource" id="s24"]
+script = ExtResource("def")
+id = "ambient_meadow"
+stream = ExtResource("w24")
+bus = &"Ambient"
+volume_db = -12.0
+pitch_variation = 0.0
+loop = true
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s25"]
+script = ExtResource("def")
+id = "ambient_grove"
+stream = ExtResource("w25")
+bus = &"Ambient"
+volume_db = -12.0
+pitch_variation = 0.0
+loop = true
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s26"]
+script = ExtResource("def")
+id = "ambient_badlands"
+stream = ExtResource("w26")
+bus = &"Ambient"
+volume_db = -10.0
+pitch_variation = 0.0
+loop = true
+max_distance = 40.0
+
+[sub_resource type="Resource" id="s27"]
+script = ExtResource("def")
+id = "ambient_barrens"
+stream = ExtResource("w27")
+bus = &"Ambient"
+volume_db = -12.0
+pitch_variation = 0.0
+loop = true
+max_distance = 40.0
+
 [resource]
 script = ExtResource("lib")
-sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21")])
+sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21"), SubResource("s22"), SubResource("s23"), SubResource("s24"), SubResource("s25"), SubResource("s26"), SubResource("s27")])

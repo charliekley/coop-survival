@@ -313,6 +313,110 @@ def storm_wind():
     return norm(buf, 0.6)
 
 
+def place_wrap(buf, snd, at):
+    """Adds snd at `at` seconds, wrapping the tail to the start (for seamless loops)."""
+    i = int(at * SR) % len(buf)
+    for k in range(0, len(snd), len(buf)):
+        part = snd[k:k + len(buf)]
+        idx = (np.arange(len(part)) + i) % len(buf)
+        np.add.at(buf, idx, part)
+
+
+def chime(f, dur, rng):
+    """Bell-like crystal tone: inharmonic partials with long decays."""
+    t = t_axis(dur)
+    tone = sum(sine(f * r, t, rng.uniform(0, 6.28)) * a * np.exp(-t / (d * dur))
+               for r, a, d in ((1.0, 1.0, 0.45), (2.76, 0.45, 0.25), (5.4, 0.2, 0.12), (8.93, 0.08, 0.06)))
+    return tone * np.minimum(1, t / 0.004)
+
+
+# ---- the planet's heartbeat and the landmarks -------------------------------------------------------
+
+def heartbeat_thump():
+    """A deep 'lub-dub' gravimetric pulse. Harmonics up to ~150 Hz so laptop speakers still carry it."""
+    rng = np.random.default_rng(41)
+    dur = 3.6
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    buf = np.zeros(n)
+    for at, amp, f0 in ((0.0, 1.0, 58.0), (0.38, 0.6, 50.0)):
+        tt = np.clip(t - at, 0, None)
+        f = 30.0 + (f0 - 30.0) * np.exp(-tt * 5.0)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        body = (np.sin(ph) + 0.9 * np.sin(2 * ph) + 0.7 * np.sin(3 * ph) + 0.45 * np.sin(4 * ph)) * np.exp(-tt / 0.45)
+        buf += body * amp * (t >= at) * np.minimum(1, tt / 0.012)
+    rumble = filt(noise(n, rng), 25, 260) * np.exp(-t / 1.1) * np.minimum(1, t / 0.08)
+    buf += rumble * 0.5
+    return norm(fade_edges(buf, 20), 0.85)
+
+
+def landmark_hum():
+    """Faint resonant hum of the black-stone monoliths (integer cycles in 6 s: seamless)."""
+    dur = 6.0
+    t = t_axis(dur)
+    drone = sine(73.5, t) + 0.7 * sine(110.0, t, 0.4) + 0.5 * sine(110.5, t, 1.1) + 0.35 * sine(147.0, t, 2.0)
+    drone *= 0.8 + 0.2 * sine(1.0 / dur, t)
+    shimmer = (sine(880.0, t) + 0.6 * sine(1320.5, t, 0.7)) * (0.5 + 0.5 * sine(2.0 / dur, t, 1.3)) ** 3 * 0.06
+    return norm(drone + shimmer, 0.5)
+
+
+# ---- biome ambience loops (seamless: circular filters, integer-cycle modulation, wrapped events) ---------
+
+def ambient_meadow():
+    """Gentle breeze over the moss, a soft high rustle."""
+    dur = 12.0
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(50)
+    buf = wind(n, rng, 180, 1400, dur, 2) * 0.8
+    buf += wind(n, rng, 2000, 6000, dur, 3) * 0.08
+    for at in (2.1, 6.7, 9.9):
+        place_wrap(buf, filt(noise(int(SR * 0.9), rng), 1500, 5000) * np.hanning(int(SR * 0.9)) * 0.1, at)
+    return norm(buf, 0.4)
+
+
+def ambient_grove():
+    """Soft spore/insect hum: a pulsing low drone, fizzing spores and wet little pops."""
+    dur = 12.0
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(51)
+    hum = (sine(176.0, t) + 0.6 * sine(176.5, t, 0.5) + 0.3 * sine(264.0, t, 1.0)) * (0.6 + 0.4 * sine(1.5, t)) * 0.12
+    fizz = filt(noise(n, rng), 3500, 7000) * (0.5 + 0.5 * sine(3.0 / dur, t, 0.8)) ** 2 * 0.15
+    buf = hum + fizz + wind(n, rng, 100, 600, dur, 2) * 0.25
+    for k in range(14):
+        f = rng.uniform(500, 950)
+        tt = t_axis(0.08)
+        place_wrap(buf, sine(f * (1 + 0.6 * tt / 0.08), tt) * np.exp(-tt / 0.02) * np.minimum(1, tt / 0.003) * 0.12, rng.uniform(0, dur))
+    return norm(buf, 0.4)
+
+
+def ambient_badlands():
+    """Dry wind through the rust canyons: gusts, a hollow whistle and blown grit."""
+    dur = 12.0
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(52)
+    buf = wind(n, rng, 70, 1100, dur, 3) * 1.0
+    whistle = filt(noise(n, rng), 650, 820) * (0.5 + 0.5 * sine(2.0 / dur, t, 0.3)) ** 3 * 1.6
+    grit = filt(noise(n, rng), 2500, 8000) * (0.5 + 0.5 * sine(3.0 / dur, t, 1.9)) ** 2 * 0.12
+    return norm(buf + whistle + grit, 0.5)
+
+
+def ambient_barrens():
+    """Crystal resonance: sparse chimes over a glassy, slowly beating drone."""
+    dur = 14.0
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(53)
+    buf = wind(n, rng, 300, 2500, dur, 2) * 0.18
+    buf += (sine(587.0, t) + sine(587.5, t, 1.0) + 0.5 * sine(880.0, t, 2.0)) * 0.025 * (0.6 + 0.4 * sine(1.0 / dur, t))
+    notes = (523.25, 587.33, 698.46, 783.99, 880.0, 1046.5)
+    for k in range(9):
+        place_wrap(buf, chime(rng.choice(notes), 3.5, rng) * rng.uniform(0.08, 0.16), rng.uniform(0, dur))
+    return norm(buf, 0.4)
+
+
 # id -> (generator, bus, volume_db, pitch_variation, loop, max_distance)
 SOUNDS = {
     "footstep_ground": (footstep_ground, "SFX", -6.0, 0.12, False, 25.0),
@@ -337,6 +441,12 @@ SOUNDS = {
     "ambient_night": (ambient_night, "Ambient", -6.0, 0.0, True, 0.0),
     "thruster_loop": (thruster_loop, "SFX", -8.0, 0.0, True, 35.0),
     "storm_wind": (storm_wind, "Ambient", -4.0, 0.0, True, 0.0),
+    "heartbeat_thump": (heartbeat_thump, "Ambient", -6.0, 0.0, False, 0.0),
+    "landmark_hum": (landmark_hum, "Ambient", -8.0, 0.0, True, 32.0),
+    "ambient_meadow": (ambient_meadow, "Ambient", -12.0, 0.0, True, 0.0),
+    "ambient_grove": (ambient_grove, "Ambient", -12.0, 0.0, True, 0.0),
+    "ambient_badlands": (ambient_badlands, "Ambient", -10.0, 0.0, True, 0.0),
+    "ambient_barrens": (ambient_barrens, "Ambient", -12.0, 0.0, True, 0.0),
 }
 
 

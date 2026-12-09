@@ -21,6 +21,10 @@ extends Resource
 ## The world edge is raised to keep players inside.
 @export var rim_margin: float = 40.0
 @export var rim_strength: float = 0.05
+## The raised edge is broken into ridges: rise multiplied by 1 +- this (ridged noise) ...
+@export var rim_crag: float = 0.6
+## ... at this noise frequency (1/m).
+@export var rim_crag_frequency: float = 0.012
 @export_group("Terrain mesh")
 @export var chunks_per_side: int = 8
 ## Cells between sampled vertices of the distant LOD (relative to cell_size).
@@ -65,9 +69,20 @@ extends Resource
 @export var biome_core_radius: float = 70.0
 ## How far (meters) noise pushes the home-region borders in and out.
 @export var biome_border_warp: float = 30.0
+## Where the cores of two home POIs overlap, the nearer home owns the core; this is the blend width
+## (meters) of that hand-over along the line halfway between them.
+@export var biome_core_margin: float = 12.0
 ## Extra score for meadow everywhere (the default ground).
 @export var biome_meadow_bias: float = 0.05
 ## Higher = crisper borders between biomes.
 @export var biome_sharpness: float = 8.0
 ## Margin kept free of flora/rocks around POIs (added to their radii).
 @export var clear_margin: float = 4.0
+@export_group("Landmarks")
+## Exploration landmarks, placed in this order (append new ones at the END so older worlds keep theirs).
+@export var landmarks: Array[LandmarkSpec] = []
+@export var landmark_seed_salt: int = 4243
+## Candidate spots tried per landmark; the one deepest in its biome wins ...
+@export var landmark_attempts: int = 160
+## ... or the first that is at least this deep (biome weight 0..1).
+@export var landmark_biome_accept: float = 0.95

@@ -40,6 +40,7 @@ func _ready() -> void:
 	if config == null:
 		config = GatherConfig.new()
 		push_warning("GatherService: %s missing, using defaults (no spawn rules)" % CONFIG_PATH)
+	_visuals.set_config(config)
 
 
 func _physics_process(delta: float) -> void:
@@ -90,6 +91,12 @@ func on_world_configured() -> void:
 		pois[n] = world.environment.get_poi(n)
 	var placements := NodePlacer.generate(int(world.info.get("seed", 0)), pois, world.environment.get_world_size(),
 			world.get_height, config, world.environment.get_biome_id)
+	var zones: Array[Vector3] = []
+	for id: String in world.environment.get_landmarks():
+		var spec := world.environment.get_landmark_spec(id)
+		var at := world.environment.get_poi(id)
+		zones.append(Vector3(at.x, at.z, spec.clear_radius * config.landmark_keepout))
+	NodePlacer.push_out_of(placements, zones, world.get_height)
 	var def_ids: Array[String] = []
 	for p: Dictionary in placements:
 		def_ids.append(str(p["def"]))
@@ -128,6 +135,10 @@ func _clear_nodes() -> void:
 
 
 func _build_visuals() -> void:
+	var env := world.environment
+	if env != null and not env.night_glow_changed.is_connected(_visuals.set_night_glow):
+		env.night_glow_changed.connect(_visuals.set_night_glow)
+		_visuals.set_night_glow(env.get_night_glow())
 	container = Node3D.new()
 	container.name = "ResourceNodes"
 	world.entities.add_child(container)

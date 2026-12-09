@@ -379,4 +379,5 @@ def main():
             render_preview(name, objs, a["renders"])
 
 
-main()
+if __name__ == "__main__":
+    main()

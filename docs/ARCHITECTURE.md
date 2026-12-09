@@ -158,6 +158,10 @@ Client: `request_move(from_id, from_slot, to_id, to_slot, count=-1)`, `request_o
 `request_hit(node_id, item_id)` (server validates distance, tool kind/tier and `min_hit_interval_s`),
 `auto_tick` (tests), `is_node_alive(id)`, `get_node_def(id)`, `get_node_ids()`,
 `get_node_position(id)`; signals `node_state_changed(id, alive)`, `harvested(key, id, drops)`.
+Visuals (`NodeVisuals`): the Blender model `assets/models/nodes/<id>.glb` (`tools/blender/nodes.py`; variants
+V0.., one picked per node from `hash(seed, id)`, drawn with the flora shader and following
+`environment.night_glow_changed`), else the procedural primitives. On the server, placements that fall inside
+a landmark are pushed to its edge (`NodePlacer.push_out_of`) - positions change, ids never do.
 
 ### Unlocks / scanning — `world.unlocks: UnlockService` (C)
 `is_blueprint_unlocked(key, bp)`, `is_recipe_unlocked(key, recipe)`, `is_build_piece_unlocked(key, piece)`,
@@ -294,7 +298,8 @@ joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by Surviv
 
 ### Environment — `world.environment: GameEnvironment` (F)
 `build(seed)`, `get_height(x, z)`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,
-`ore_field`, `cave`, `artifact`, `aft_section`), `get_poi_names()`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
+`ore_field`, `cave`, `artifact`, `aft_section` + the landmarks), `get_poi_names()`, `get_landmarks()`,
+`get_landmark_spec(id)`, `get_night_glow()` + signal `night_glow_changed(amount)`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
 `apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
 Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.
 **Biomes** (`BiomeMap`): `get_biome(x, z)` / `get_biome_id(x, z)` (`meadow`, `grove`, `badlands`, `barrens`) /
@@ -302,6 +307,20 @@ Generation is deterministic from the seed on every peer, so terrain/flora are ne
 appears in noise-driven patches. Biome weights feed the terrain colours (vertex colour G/B/A), flora density
 (`FloraSpec.biome_density`) and resource placement (`NodeSpawnRule.biome`; such rules are appended at the end of
 `gathering.tres` so older worlds keep their node ids). The UI toasts "Entering the …" via `BiomeWatch`.
+Where two home cores overlap (the ore field can be < 100 m from the crash site) the nearer home owns the core
+(`biome_core_margin`). `TerrainBuilder.chunk_arrays()` is a pure function (tested headless): vertex colour
+R = path mask, G/B/A = grove/badlands/barrens weights, so the terrain shader and `get_biome` always agree.
+**Landmarks** (`LandmarkSpec` list in `environment_config.tres`, built by `LandmarkBuilder`): `monolith`
+(meadow), `ruin_ring` (barrens), `fossil` (badlands), `geyser_field` (barrens), `glow_pool` (grove),
+`lost_pod` (anywhere). Each is placed from its own RNG (`hash(seed, landmark_seed_salt)`) *after* the
+original POIs and the biome map, at the spot deepest in its biome within its distance band from the crash
+site, away from other POIs and footpaths; it adds a terrain pad, a POI and a decor exclusion, and collision
+(layer 1, also headless). Append new specs at the end so older worlds keep theirs. The ancient structures
+share a look: black stone with teal light seams that glow brighter at night.
+**Look**: `SkyDirector` drives sun/moons, sky-tinted ambient, exponential fog with aerial perspective and
+sun scatter, volumetric fog (Medium/High), AgX contrast and saturation from `sky_config.tres`. Graphics
+presets also switch the terrain shader's bump/glint detail (`terrain_detail`, off on Low) and scale the
+ambient particle systems in `GameEnvironment.PARTICLE_GROUP` (smoke, geyser plumes).
 
 ### Audio (F + lead)
 `Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in

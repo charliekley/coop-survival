@@ -53,6 +53,23 @@ static func generate(world_seed: int, pois: Dictionary, world_size: float, heigh
 	return out
 
 
+## Moves placements that fall inside a keep-out zone (x, z, radius) to the zone's edge, straight away
+## from its centre, and re-samples their height. Ids (list order) never change, so saves stay valid;
+## used for landmarks added after a world was created.
+static func push_out_of(placements: Array[Dictionary], zones: Array[Vector3], height_fn: Callable) -> void:
+	for p: Dictionary in placements:
+		var pos: Vector3 = p["pos"]
+		for z: Vector3 in zones:
+			var d := Vector2(pos.x - z.x, pos.z - z.y)
+			if d.length() >= z.z:
+				continue
+			# A node dead on the centre goes along +X (any fixed direction keeps it deterministic).
+			var dir := d.normalized() if d.length() > 0.001 else Vector2.RIGHT
+			var out := Vector2(z.x, z.y) + dir * z.z
+			pos = Vector3(out.x, height_fn.call(out.x, out.y), out.y)
+		p["pos"] = pos
+
+
 static func _cell(x: float, z: float, size: float) -> Vector2i:
 	return Vector2i(floori(x / size), floori(z / size))
 

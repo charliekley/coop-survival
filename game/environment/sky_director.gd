@@ -89,18 +89,30 @@ func apply(t: float, force: bool = false) -> void:
 
 	var env := _world_env.environment
 	if env != null:
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.ambient_light_color = _cfg.ambient_color.sample(t) if _cfg.ambient_color != null else Color(0.5, 0.55, 0.7)
 		env.ambient_light_energy = lerpf(_cfg.ambient_energy_night, _cfg.ambient_energy_day, day)
 		var fog := _cfg.fog_color.sample(t) if _cfg.fog_color != null else Color(0.5, 0.45, 0.7)
 		if _storm > 0.0:
 			fog = fog.lerp(_storm_color * lerpf(0.35, 1.0, day), _storm * STORM_TINT)
+		env.ambient_light_sky_contribution = _cfg.ambient_sky_contribution
 		env.fog_light_color = fog
 		env.fog_density = lerpf(_cfg.fog_density_night, _cfg.fog_density_day, day) + _storm * _storm_density
+		# A storm swallows the distance: no sky-coloured aerial perspective, the dust tints everything.
+		env.fog_aerial_perspective = _cfg.fog_aerial_perspective * (1.0 - _storm)
+		env.fog_sun_scatter = _cfg.fog_sun_scatter * day
+		env.fog_sky_affect = lerpf(_cfg.fog_sky_affect, 1.0, _storm)
+		env.fog_height = _cfg.fog_height
+		env.fog_height_density = lerpf(_cfg.fog_height_density_night, _cfg.fog_height_density_day, day)
 		env.volumetric_fog_density = lerpf(_cfg.volumetric_density_night, _cfg.volumetric_density_day, day)
 		env.volumetric_fog_albedo = fog.lerp(Color.WHITE, FOG_ALBEDO_LIFT)
+		env.volumetric_fog_sky_affect = _cfg.volumetric_sky_affect
+		env.volumetric_fog_anisotropy = _cfg.volumetric_anisotropy
 		env.glow_intensity = lerpf(_cfg.glow_intensity_night, _cfg.glow_intensity_day, day)
 		env.tonemap_exposure = lerpf(_cfg.exposure_night, _cfg.exposure_day, day)
+		env.tonemap_agx_contrast = lerpf(_cfg.contrast_night, _cfg.contrast_day, day)
+		env.adjustment_enabled = true
+		env.adjustment_saturation = lerpf(_cfg.saturation_night, _cfg.saturation_day, day)
 	if _sky_mat != null:
 		_sky_mat.set_shader_parameter("sun_dir", sun_vector)
 		_sky_mat.set_shader_parameter("moon_dir", moon_vector)

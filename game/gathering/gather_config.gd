@@ -22,6 +22,8 @@ extends Resource
 @export var placement_attempts: int = 24
 ## Biome-limited rules get this many times more attempts (their biome covers only part of the map).
 @export var biome_attempts_mult: int = 4
+## Nodes inside a landmark are moved out to this fraction of its clear radius (NodePlacer.push_out_of).
+@export var landmark_keepout: float = 0.8
 ## Seed salt so node placement differs from other seeded systems.
 @export var seed_salt: int = 7919
 ## Prompt shown for each tool kind (and "" = hands); `placement_prompts` overrides by placement.
@@ -31,3 +33,15 @@ extends Resource
 @export var punch_duration_s: float = 0.16
 @export var punch_scale: float = 0.86
 @export var rules: Array[NodeSpawnRule] = []
+@export_group("Models")
+## Blender models (tools/blender/nodes.py): `<model_dir><node id>.glb`, meshes V0, V1, ... = variants.
+## Node ids without a model keep the procedural look (NodeVisuals).
+@export_dir var model_dir: String = "res://assets/models/nodes/"
+## Minimum bioluminescence of a model's glow-masked parts by day (0..1); the night glow adds on top.
+@export var model_glow_floor: Dictionary = {"glow_crystal_node": 0.8, "mender_frond": 0.5, "water_bulb_plant": 0.35,
+		"resin_pod": 0.3, "copper_vein": 0.3, "iron_vein": 0.2}
+@export var model_glow_floor_default: float = 0.1
+## Surface roughness of node models (wet bulbs and crystals shine; stone is matte).
+@export var model_roughness: Dictionary = {"glow_crystal_node": 0.2, "water_bulb_plant": 0.15, "resin_pod": 0.25,
+		"copper_vein": 0.55, "crash_debris": 0.45}
+@export var model_roughness_default: float = 0.8

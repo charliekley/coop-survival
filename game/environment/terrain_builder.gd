@@ -7,16 +7,30 @@ var _hi: Array[MeshInstance3D] = []
 var _lo: Array[MeshInstance3D] = []
 
 
-## Samples the heightmap once, creates the collision body and (unless headless) the chunk meshes.
-func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
-	_cfg = env.config
-	var n := int(_cfg.world_size / _cfg.cell_size) + 1
-	var half := _cfg.world_size * 0.5
+## Vertices per side of the height grid.
+static func grid_size(cfg: EnvironmentConfig) -> int:
+	return int(cfg.world_size / cfg.cell_size) + 1
+
+
+## The terrain height grid (row-major, z rows), sampled from env.get_height.
+static func sample_heights(env: GameEnvironment) -> PackedFloat32Array:
+	var cfg := env.config
+	var n := grid_size(cfg)
+	var half := cfg.world_size * 0.5
 	var heights := PackedFloat32Array()
 	heights.resize(n * n)
 	for zi in n:
 		for xi in n:
-			heights[zi * n + xi] = env.get_height(-half + xi * _cfg.cell_size, -half + zi * _cfg.cell_size)
+			heights[zi * n + xi] = env.get_height(-half + xi * cfg.cell_size, -half + zi * cfg.cell_size)
+	return heights
+
+
+## Samples the heightmap once, creates the collision body and (unless headless) the chunk meshes.
+## Must run after the environment's BiomeMap is set up: vertex colours carry its weights.
+func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
+	_cfg = env.config
+	var n := grid_size(_cfg)
+	var heights := sample_heights(env)
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"
 	body.collision_layer = 1
@@ -56,13 +70,24 @@ func _instance(parent: Node3D, mesh: ArrayMesh, material: Material, node_name: S
 	mi.name = node_name
 	mi.mesh = mesh
 	mi.material_override = material
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Double-sided: slopes facing away from a low sun must still block it, otherwise only the
+	# chunk skirts cast and draw thin winding shadow lines across the valleys.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 
 
 func _chunk_mesh(env: GameEnvironment, heights: PackedFloat32Array, n: int, i0: int, j0: int, cells: int, step: int) -> ArrayMesh:
-	var half := _cfg.world_size * 0.5
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, chunk_arrays(env, heights, n, i0, j0, cells, step))
+	return mesh
+
+
+## Surface arrays of one chunk (grid cells i0..i0+cells, j0..j0+cells, every `step` cells) plus skirts.
+## Vertex colour: R = footpath mask, G/B/A = grove/badlands/barrens weights (see terrain.gdshader).
+static func chunk_arrays(env: GameEnvironment, heights: PackedFloat32Array, n: int, i0: int, j0: int, cells: int, step: int) -> Array:
+	var cfg := env.config
+	var half := cfg.world_size * 0.5
 	var quads := cells / step
 	var side := quads + 1
 	var verts := PackedVector3Array()
@@ -73,14 +98,16 @@ func _chunk_mesh(env: GameEnvironment, heights: PackedFloat32Array, n: int, i0: 
 		for xq in side:
 			var gi := i0 + xq * step
 			var gj := j0 + zq * step
-			var wx := -half + gi * _cfg.cell_size
-			var wz := -half + gj * _cfg.cell_size
+			var wx := -half + gi * cfg.cell_size
+			var wz := -half + gj * cfg.cell_size
 			verts.append(Vector3(wx, heights[gj * n + gi], wz))
-			var hl := heights[gj * n + maxi(gi - step, 0)]
-			var hr := heights[gj * n + mini(gi + step, n - 1)]
-			var hd := heights[maxi(gj - step, 0) * n + gi]
-			var hu := heights[mini(gj + step, n - 1) * n + gi]
-			normals.append(Vector3(hl - hr, 2.0 * _cfg.cell_size * step, hd - hu).normalized())
+			# Full-resolution normals on every LOD, so a distant chunk shades like its detailed neighbour
+			# (no visible seam where the LODs meet).
+			var hl := heights[gj * n + maxi(gi - 1, 0)]
+			var hr := heights[gj * n + mini(gi + 1, n - 1)]
+			var hd := heights[maxi(gj - 1, 0) * n + gi]
+			var hu := heights[mini(gj + 1, n - 1) * n + gi]
+			normals.append(Vector3(hl - hr, 2.0 * cfg.cell_size, hd - hu).normalized())
 			var bw := env.get_biome_weights(wx, wz)
 			colors.append(Color(env.get_path_mask(wx, wz), bw.y, bw.z, bw.w))
 			uvs.append(Vector2(wx, wz))
@@ -90,7 +117,7 @@ func _chunk_mesh(env: GameEnvironment, heights: PackedFloat32Array, n: int, i0: 
 			var a := zq * side + xq
 			indices.append_array(PackedInt32Array([a, a + 1, a + side, a + 1, a + side + 1, a + side]))
 	# Skirts hide cracks between neighbouring chunks of different LOD.
-	var skirt := Vector3(0.0, -_cfg.skirt_depth, 0.0)
+	var skirt := Vector3(0.0, -cfg.skirt_depth, 0.0)
 	var edges: Array[PackedInt32Array] = []
 	var top := PackedInt32Array()
 	var bottom := PackedInt32Array()
@@ -128,6 +155,4 @@ func _chunk_mesh(env: GameEnvironment, heights: PackedFloat32Array, n: int, i0: 
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	return arrays

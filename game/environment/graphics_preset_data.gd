@@ -27,6 +27,8 @@ extends Resource
 ## Multiplier on flora visibility ranges.
 @export var flora_visibility: float = 1.0
 @export var terrain_lod_distance: float = 140.0
+## Terrain shader bump mapping and crystal glints (off = flat-shaded ground, cheaper on integrated GPUs).
+@export var terrain_detail: bool = true
 @export_group("Image")
 ## Viewport.Scaling3DMode: 0 bilinear, 1 FSR, 2 FSR2.
 @export var scaling_mode: int = 0

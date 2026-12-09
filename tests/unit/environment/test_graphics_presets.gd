@@ -27,6 +27,9 @@ func test_low_is_cheaper_than_high() -> void:
 	assert_lt(low.particle_density, high.particle_density, "fewer storm particles on Low")
 	assert_lt(low.shadow_max_distance, high.shadow_max_distance)
 	assert_lt(low.scaling_scale, 1.0, "low upscales")
+	assert_false(low.terrain_detail, "low: flat-shaded terrain (no bump mapping, no glints)")
+	assert_true(high.terrain_detail)
+	assert_false(low.volumetric_fog, "low: no volumetric fog")
 
 
 func test_environment_flags_follow_preset() -> void:

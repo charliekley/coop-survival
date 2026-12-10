@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "resin_pod"
+display_name = "Resin Pod"
+tool_kind = ""
+required_tier = 0
+hits_to_break = 2
+drops = {"resin": 2}
+respawn_time = 300.0
+placement = "flora"
+color = Color(0.95, 0.55, 0.15, 1)
+scannable_id = ""

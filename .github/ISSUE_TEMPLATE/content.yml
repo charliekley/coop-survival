@@ -1,0 +1,15 @@
+name: Content
+description: New item, recipe, blueprint, build piece, creature, log or asset (data only)
+labels: [content]
+body:
+  - type: dropdown
+    id: kind
+    attributes: {label: Kind, options: [item, recipe, blueprint, scannable, build piece, machine, creature, data log, resource node, art/audio asset]}
+    validations: {required: true}
+  - type: textarea
+    id: details
+    attributes: {label: Details, description: "Name, description, stats/costs, where it fits in the unlock tree"}
+    validations: {required: true}
+  - type: input
+    id: license
+    attributes: {label: Asset source + license (if any)}

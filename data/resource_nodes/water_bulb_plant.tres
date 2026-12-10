@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "water_bulb_plant"
+display_name = "Bulbstalk"
+tool_kind = ""
+required_tier = 0
+hits_to_break = 1
+drops = {"water_bulb": 2}
+respawn_time = 300.0
+placement = "flora"
+color = Color(0.35, 0.65, 1.0, 1)
+scannable_id = ""

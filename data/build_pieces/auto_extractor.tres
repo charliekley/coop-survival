@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "auto_extractor"
+display_name = "Auto-Extractor"
+description = "Place near an ore vein. Mines automatically while powered."
+cost = {"metal_plate": 3, "copper_wire": 2}
+snap = 3
+requires_blueprint = "bp_automation"
+machine_id = "auto_extractor"
+build_category = "machine"
+max_health = 200.0
+scene_path = "res://assets/models/power/auto_extractor.tscn"

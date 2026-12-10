@@ -1,0 +1,54 @@
+class_name GatherConfig
+extends Resource
+## Tunables for resource nodes. Loaded from data/config/gathering.tres by the GatherService.
+
+## Max distance (m) between the hitting player and the node.
+@export var max_hit_distance: float = 5.0
+## Server-side minimum seconds between two hits by the same player (anti-macro).
+@export var min_hit_interval_s: float = 0.12
+## Hit multiplier of a knife against `placement == "flora"` nodes.
+@export var knife_flora_multiplier: int = 2
+@export var knife_tool_kind: String = "knife"
+## ItemDef.stats key: hits dealt per swing to nodes that need this tool (mining drill = 2).
+@export var gather_power_stat: String = "gather_power"
+@export var flora_placement: String = "flora"
+## No node is generated closer than this to the escape pod (m).
+@export var pod_exclusion_radius: float = 6.0
+## Minimum spacing between two nodes (m).
+@export var min_node_spacing: float = 2.5
+## Nodes stay this far from the edge of the playable square (m).
+@export var world_margin: float = 40.0
+## Attempts to find a valid position per node before giving up on it.
+@export var placement_attempts: int = 24
+## Biome-limited rules get this many times more attempts (their biome covers only part of the map).
+@export var biome_attempts_mult: int = 4
+## Nodes inside a landmark are moved out to this fraction of its clear radius (NodePlacer.push_out_of).
+@export var landmark_keepout: float = 0.8
+## Seed salt so node placement differs from other seeded systems.
+@export var seed_salt: int = 7919
+## Prompt shown for each tool kind (and "" = hands); `placement_prompts` overrides by placement.
+@export var tool_prompts: Dictionary = {"pickaxe": "Mine", "axe": "Chop", "knife": "Cut", "": "Harvest"}
+@export var placement_prompts: Dictionary = {"debris": "Salvage", "flora": "Harvest", "cave": "Mine"}
+## Seconds of the client-side hit "punch" animation.
+@export var punch_duration_s: float = 0.16
+@export var punch_scale: float = 0.86
+@export var rules: Array[NodeSpawnRule] = []
+@export_group("Models")
+## Blender models (tools/blender/nodes.py): `<model_dir><node id>.glb`, meshes V0, V1, ... = variants.
+## Node ids without a model keep the procedural look (NodeVisuals).
+@export_dir var model_dir: String = "res://assets/models/nodes/"
+## Minimum bioluminescence of a model's glow-masked parts by day (0..1); the night glow adds on top.
+@export var model_glow_floor: Dictionary = {"glow_crystal_node": 0.8, "mender_frond": 0.5, "water_bulb_plant": 0.35,
+		"resin_pod": 0.3, "copper_vein": 0.3, "iron_vein": 0.2}
+@export var model_glow_floor_default: float = 0.1
+## Surface roughness of node models (wet bulbs and crystals shine; stone is matte).
+@export var model_roughness: Dictionary = {"glow_crystal_node": 0.2, "water_bulb_plant": 0.15, "resin_pod": 0.25,
+		"copper_vein": 0.55, "crash_debris": 0.45}
+@export var model_roughness_default: float = 0.8
+@export_group("Draw distance")
+## Node visuals stop drawing beyond this distance (m) per placement, times the graphics preset's
+## flora_visibility (GameEnvironment.graphics_applied). Collision and interaction are unaffected.
+@export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0}
+@export var draw_distance_default: float = 160.0
+## Placements whose visuals cast shadows (small plants do not: shadows double their draw cost).
+@export var shadow_placements: PackedStringArray = PackedStringArray(["debris", "ore", "cave", "rock"])

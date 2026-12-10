@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "circuit_board"
+display_name = "Circuit Board"
+inputs = {"copper_wire": 2, "glow_crystal": 1}
+outputs = {"circuit_board": 1}
+station = "fabricator"
+craft_time = 3.0
+requires_blueprint = "bp_automation"

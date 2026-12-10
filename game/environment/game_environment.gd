@@ -1,0 +1,561 @@
+class_name GameEnvironment
+extends Node3D
+## Terrain, sky, lighting, audio and points of interest for the world. Built deterministically from the
+## world seed on every peer (visuals + collision are local; gameplay state is not stored here).
+## OWNER: agent F (world/environment).
+##
+## CONTRACT (other systems rely on these):
+##   build(seed)                       - generate terrain/collision/POIs/flora. Called once by World.configure().
+##   get_height(x, z) -> float         - terrain height (meters) at world x/z. Pure function of the seed.
+##   get_spawn_point() -> Vector3      - default player spawn (just outside the escape pod hatch).
+##   get_poi(name) -> Vector3          - named points of interest: "crash_site", "pod", "cave",
+##                                       "artifact", "ore_field", "grove", "aft_section", plus the landmarks
+##                                       below. Unknown -> crash site.
+##   get_poi_names() -> PackedStringArray
+##   get_landmarks() -> PackedStringArray - exploration landmark POI ids placed in this world (subset of
+##                                       config.landmarks: "monolith", "ruin_ring", "fossil", "geyser_field",
+##                                       "glow_pool", "lost_pod"), e.g. for scan targets, logs and map markers.
+##   get_landmark_spec(id) -> LandmarkSpec
+##   set_time_of_day(t: float)         - 0..1 (0 = midnight, 0.5 = noon), driven by TimeService.
+##   is_in_pod_air(pos) -> bool        - the crashed escape pod is a breathable safe zone.
+##   is_in_wreck_air(pos) -> bool      - pod air or the aft section air pocket (the air provider).
+##   get_world_size() -> float         - playable square side length in meters.
+##   get_biome(x, z) -> int            - BiomeMap.Biome at x/z; get_biome_id() / get_biome_weights() too.
+##   pulse_phase() -> float            - 0..1 position in the planet's heartbeat cycle at its origin
+##                                       (0 = the beat). Signal `heartbeat(beat)` fires on every peer.
+##   pulse_strength_at(pos) -> float   - 0..1 heartbeat wave strength passing `pos` right now.
+##   get_world_clock() -> float        - world seconds (TimeService.get_world_seconds()) driving the beat.
+## Collision (terrain, wreck, pod, cave, standing stones, boulders, landmarks) is on physics layer 1, also headless.
+## Everything visual (meshes, flora, sky shader work, audio) is skipped when the display server is headless.
+
+signal built
+## Night-time bioluminescence 0..1 changed (other systems' glowing models follow it).
+signal night_glow_changed(amount: float)
+## The planet's heartbeat: beat number `beat` just left the origin (every peer, also headless; derived
+## from the replicated world clock, so host and clients beat together).
+signal heartbeat(beat: int)
+## A graphics preset was applied (clients only); other systems scale their own detail with it.
+signal graphics_applied(data: GraphicsPresetData)
+
+## night_glow_changed fires when the glow moved at least this much (or reached 0 / 1).
+const GLOW_SIGNAL_STEP: float = 0.01
+## Ambient particle systems (smoke, geyser plumes) join this group; their amount follows the preset.
+const PARTICLE_GROUP: StringName = &"env_particles"
+
+@export var config: EnvironmentConfig
+@export var sky_config: SkyConfig
+@export var heartbeat_config: HeartbeatConfig
+
+var world_seed: int = 0
+var time_of_day: float = 0.3
+var world_size: float:
+	get:
+		return config.world_size if config != null else 0.0
+
+var _noise: FastNoiseLite
+var _detail: FastNoiseLite
+var _rim: FastNoiseLite
+var _pois: Dictionary = {}
+## Current dust storm amount (0..1), for effects and tests.
+var storm_amount: float = 0.0
+var _pads: Array[Vector4] = []
+var _pad_heights: PackedFloat32Array = PackedFloat32Array()
+var _paths: Array[Vector4] = []
+var _exclusions: Array[Vector3] = []
+var _built: bool = false
+var _generated: Node3D
+var _mats: EnvMaterials
+var _terrain: TerrainBuilder
+var _flora: FloraScatter
+var _sky: SkyDirector
+var _dust: StormDust
+var _particle_density: float = 1.0
+var _audio: AudioDirector
+var _heartbeat_fx: HeartbeatFx
+var _biomes: BiomeMap = BiomeMap.new()
+var _last_glow: float = -1.0
+var _landmarks: PackedStringArray = PackedStringArray()
+## Current graphics preset (null until one is applied; never on headless runs).
+var graphics: GraphicsPresetData
+var _clock: float = 0.0
+var _clock_set: bool = false
+var _last_beat: int = 0
+var _pulse_origin: Vector3 = Vector3.ZERO
+var _pulse_window: float = 0.0
+var _pulse_idle: bool = true
+## Landmark lights that swell with the heartbeat: [OmniLight3D, base energy].
+var _pulse_lights: Array[Array] = []
+
+@onready var sun: DirectionalLight3D = $Sun
+@onready var moon: DirectionalLight3D = $Moon
+@onready var world_env: WorldEnvironment = $WorldEnvironment
+
+
+func _ready() -> void:
+	_ensure_config()
+	_sky = SkyDirector.new()
+	_sky.name = "SkyDirector"
+	add_child(_sky)
+	_sky.setup(sky_config, sun, moon, world_env)
+	if not Settings.changed.is_connected(_on_setting_changed):
+		Settings.changed.connect(_on_setting_changed)
+
+
+func _exit_tree() -> void:
+	if Settings.changed.is_connected(_on_setting_changed):
+		Settings.changed.disconnect(_on_setting_changed)
+
+
+func _ensure_config() -> void:
+	if config == null:
+		config = load("res://game/environment/environment_config.tres") as EnvironmentConfig
+	if sky_config == null:
+		sky_config = load("res://game/environment/sky_config.tres") as SkyConfig
+	if heartbeat_config == null:
+		heartbeat_config = load("res://game/environment/heartbeat_config.tres") as HeartbeatConfig
+
+
+func build(p_seed: int) -> void:
+	_ensure_config()
+	world_seed = p_seed
+	_clear_generated()
+	_setup_noise()
+	_place_pois()
+	_biomes.setup(world_seed, _pois, config)
+	# After the biome map (landmarks seek their biome) and from their own RNG, so the original POIs,
+	# biomes and resource nodes of older worlds stay where they were.
+	_place_landmarks()
+	_setup_heartbeat()
+	_generated = Node3D.new()
+	_generated.name = "Generated"
+	add_child(_generated)
+	var visual := not _is_headless()
+	_mats = EnvMaterials.new(p_seed, config.flora) if visual else null
+	if visual:
+		_mats.setup_heartbeat(heartbeat_config, _pulse_origin)
+	_terrain = TerrainBuilder.new()
+	_terrain.build(self, _generated, _mats.terrain if visual else null)
+	PoiBuilder.new().build(self, _generated, _mats)
+	var landmarks := LandmarkBuilder.new()
+	landmarks.build(self, _generated, _mats)
+	_pulse_lights.clear()
+	for l: OmniLight3D in landmarks.lights:
+		_pulse_lights.append([l, l.light_energy])
+	if visual:
+		_flora = FloraScatter.new()
+		_flora.build(self, _generated, _mats)
+		if _audio == null:
+			_audio = AudioDirector.new()
+			_audio.name = "AudioDirector"
+			add_child(_audio)
+		_audio.setup_world(self)
+		if _heartbeat_fx == null:
+			_heartbeat_fx = HeartbeatFx.new()
+			_heartbeat_fx.name = "HeartbeatFx"
+			add_child(_heartbeat_fx)
+		_heartbeat_fx.setup(self, heartbeat_config)
+		apply_graphics_preset(str(Settings.get_value("graphics_preset", GraphicsPresets.DEFAULT_PRESET)))
+	_built = true
+	set_time_of_day(time_of_day)
+	built.emit()
+
+
+# --- Queries (contract) ---------------------------------------------------------------------------
+
+func get_height(x: float, z: float) -> float:
+	if _noise == null:
+		return 0.0
+	var h := _raw_height(x, z)
+	for i in _pads.size():
+		var pad := _pads[i]
+		var d := Vector2(x - pad.x, z - pad.y).length()
+		var w := 1.0 - smoothstep(pad.z, pad.z + pad.w, d)
+		if w > 0.0:
+			h = lerpf(h, _pad_heights[i], w)
+	var edge := maxf(absf(x), absf(z)) - (config.world_size * 0.5 - config.rim_margin)
+	if edge > 0.0:
+		# Craggy ridges instead of a smooth bowl wall (ridged noise scales the rise).
+		h += edge * edge * config.rim_strength * (1.0 + _rim.get_noise_2d(x, z) * config.rim_crag)
+	return h
+
+
+func get_spawn_point() -> Vector3:
+	var pod: Vector3 = _pois.get("pod", Vector3.ZERO)
+	var crash: Vector3 = _pois.get("crash_site", Vector3.ZERO)
+	var toward := Vector2(crash.x - pod.x, crash.z - pod.z).normalized()
+	var p := pod + Vector3(toward.x, 0.0, toward.y) * 2.4
+	return Vector3(p.x, get_height(p.x, p.z) + 1.0, p.z)
+
+
+func get_poi(poi_name: String) -> Vector3:
+	return _pois.get(poi_name, _pois.get("crash_site", Vector3.ZERO))
+
+
+func get_poi_names() -> PackedStringArray:
+	return PackedStringArray(_pois.keys())
+
+
+## Landmark POI ids placed in this world, in config order.
+func get_landmarks() -> PackedStringArray:
+	return _landmarks.duplicate()
+
+
+func get_landmark_spec(id: String) -> LandmarkSpec:
+	for spec: LandmarkSpec in config.landmarks:
+		if spec.id == id:
+			return spec
+	return null
+
+
+func get_world_size() -> float:
+	return config.world_size
+
+
+## Dominant biome at x/z (BiomeMap.Biome).
+func get_biome(x: float, z: float) -> int:
+	return _biomes.biome_at(x, z)
+
+
+## Biome id ("meadow", "grove", "badlands", "barrens") at x/z, as used by data.
+func get_biome_id(x: float, z: float) -> String:
+	return _biomes.id_at(x, z)
+
+
+## Blend weights (meadow, grove, badlands, barrens) at x/z.
+func get_biome_weights(x: float, z: float) -> Vector4:
+	return _biomes.weights(x, z)
+
+
+func is_in_pod_air(pos: Vector3) -> bool:
+	return pos.distance_to(get_poi("pod")) < config.pod_air_radius
+
+
+## Pod air or the aft section's air pocket (registered as an air provider by SurvivalService).
+func is_in_wreck_air(pos: Vector3) -> bool:
+	if is_in_pod_air(pos):
+		return true
+	if not _pois.has("aft_section"):
+		return false
+	return pos.distance_to(get_poi("aft_section") + config.aft_air_offset) < config.aft_air_radius
+
+
+## 1 on a footpath between crash site and the other POIs, fading to 0 within a few meters.
+func get_path_mask(x: float, z: float) -> float:
+	return 1.0 - smoothstep(config.path_width * 0.3, config.path_width * 0.6, _path_distance(x, z))
+
+
+## Footpath segments (x0, z0, x1, z1) from the crash site to each POI (for the map screen).
+func get_path_segments() -> Array[Vector4]:
+	return _paths.duplicate()
+
+
+## True when decorations (flora, boulders) may be placed at x/z with the given extra clearance.
+func is_clear_for_decor(x: float, z: float, margin: float = 0.0) -> bool:
+	for ex in _exclusions:
+		if Vector2(x - ex.x, z - ex.y).length() < ex.z + margin:
+			return false
+	return _path_distance(x, z) >= config.path_width * 0.5 + margin
+
+
+func _path_distance(x: float, z: float) -> float:
+	var best := INF
+	var p := Vector2(x, z)
+	for seg in _paths:
+		var a := Vector2(seg.x, seg.y)
+		var ab := Vector2(seg.z, seg.w) - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		best = minf(best, p.distance_to(a + ab * t))
+	return best
+
+
+## Surface normal Y (1 = flat), by finite differences.
+func get_normal_y(x: float, z: float) -> float:
+	var e := 1.0
+	var dx := get_height(x - e, z) - get_height(x + e, z)
+	var dz := get_height(x, z - e) - get_height(x, z + e)
+	return Vector3(dx, 2.0 * e, dz).normalized().y
+
+
+## Unit vectors pointing at the sun / main moon (for effects, tests and tools).
+func get_sun_direction() -> Vector3:
+	return _sky.sun_vector if _sky != null else Vector3.UP
+
+
+func get_moon_direction() -> Vector3:
+	return _sky.moon_vector if _sky != null else Vector3.DOWN
+
+
+## Current night-time bioluminescence 0..1 (0 by day).
+func get_night_glow() -> float:
+	return _sky.night_amount * sky_config.night_glow_strength if _sky != null and sky_config != null else 0.0
+
+
+# --- Heartbeat ------------------------------------------------------------------------------------
+
+## World seconds driving the heartbeat (set every frame by TimeService from the replicated clock).
+func get_world_clock() -> float:
+	return _clock
+
+
+## 0..1 position in the heartbeat cycle at its origin (0 = the beat leaves the origin).
+func pulse_phase() -> float:
+	return Heartbeat.phase(_clock, heartbeat_config.period_s) if heartbeat_config != null else 0.0
+
+
+## Seconds between beats.
+func pulse_period() -> float:
+	return heartbeat_config.period_s if heartbeat_config != null else 0.0
+
+
+## Where every beat starts (the monolith, else the crash site).
+func get_heartbeat_origin() -> Vector3:
+	return _pulse_origin
+
+
+## 0..1 strength of the heartbeat wave passing `pos` now (it reaches far places later).
+func pulse_strength_at(pos: Vector3) -> float:
+	if heartbeat_config == null:
+		return 0.0
+	var d := Vector2(pos.x - _pulse_origin.x, pos.z - _pulse_origin.z).length()
+	return Heartbeat.strength(_clock, d, heartbeat_config)
+
+
+## Advances the world clock (TimeService does this every frame on every peer). Emits `heartbeat` when
+## a beat boundary is crossed (once, even after a long jump such as sleeping through the night).
+func set_world_clock(seconds: float) -> void:
+	_ensure_config()
+	var period := heartbeat_config.period_s
+	var beat := Heartbeat.beat_index(seconds, period)
+	var first := not _clock_set
+	_clock = seconds
+	_clock_set = true
+	if first or beat < _last_beat - 1:
+		# First clock, or a real rewind (debug time jump): resynchronise silently.
+		_last_beat = beat
+	elif beat > _last_beat:
+		# A client's clock may jitter back a little on a sync; it never re-fires the same beat.
+		_last_beat = beat
+		heartbeat.emit(beat)
+	_update_pulse_visuals()
+
+
+func _setup_heartbeat() -> void:
+	_pulse_origin = _pois.get(heartbeat_config.origin_poi, _pois.get("crash_site", Vector3.ZERO))
+	# The wave must be able to reach the far corner of the map before it is declared idle.
+	var corner := Vector2(absf(_pulse_origin.x), absf(_pulse_origin.z)) + Vector2.ONE * config.world_size * 0.5
+	_pulse_window = heartbeat_config.active_window(corner.length())
+	_pulse_idle = true
+
+
+func _update_pulse_visuals() -> void:
+	if _mats == null:
+		return
+	var since := Heartbeat.since_beat(_clock, heartbeat_config.period_s)
+	if since < _pulse_window:
+		_pulse_idle = false
+		_mats.set_pulse_time(since)
+		for pair: Array in _pulse_lights:
+			var l := pair[0] as OmniLight3D
+			if is_instance_valid(l):
+				l.light_energy = float(pair[1]) * (1.0 + heartbeat_config.light_gain * pulse_strength_at(l.global_position))
+	elif not _pulse_idle:
+		_pulse_idle = true
+		_mats.set_pulse_time(EnvMaterials.IDLE_PULSE_TIME)
+		for pair: Array in _pulse_lights:
+			if is_instance_valid(pair[0]):
+				(pair[0] as OmniLight3D).light_energy = float(pair[1])
+
+
+## Makes a material with the heartbeat uniforms (heartbeat.gdshaderinc) pulse too, e.g. resource node
+## models. No-op on headless runs.
+func follow_heartbeat(material: ShaderMaterial, gain: float) -> void:
+	if _mats != null and material != null:
+		_mats.follow_heartbeat(material, gain)
+
+
+# --- Time of day / settings -----------------------------------------------------------------------
+
+func set_time_of_day(t: float) -> void:
+	time_of_day = fposmod(t, 1.0)
+	if _sky == null:
+		return
+	_sky.apply(time_of_day, not _built)
+	var glow := get_night_glow()
+	if _mats != null:
+		_mats.set_night_glow(glow)
+	if absf(glow - _last_glow) >= GLOW_SIGNAL_STEP or (glow != _last_glow and (glow == 0.0 or glow == 1.0)):
+		_last_glow = glow
+		night_glow_changed.emit(glow)
+	if _audio != null:
+		_audio.set_night(_sky.night_amount > 0.5)
+		_audio.set_night_amount(_sky.night_amount)
+
+
+## Dust storm look: 0 = clear .. 1 = full storm (thicker, dust-tinted fog). Cheap when unchanged.
+func set_storm(amount: float, color: Color, fog_density: float) -> void:
+	storm_amount = amount
+	if _sky != null:
+		_sky.set_storm(amount, color, fog_density)
+	if _dust == null and amount > 0.0:
+		_dust = StormDust.new()
+		add_child(_dust)
+	if _dust != null:
+		_dust.set_amount_fraction(amount * _particle_density)
+	if _audio != null:
+		_audio.set_storm(amount)
+
+
+## Applies "low" | "medium" | "high" to the viewport, environment, shadows, flora and terrain LOD.
+func apply_graphics_preset(preset: String) -> void:
+	if world_env == null or _is_headless():
+		return
+	var data := GraphicsPresets.apply(get_viewport(), world_env.environment, preset)
+	graphics = data
+	if _sky != null:
+		_sky.set_moon_shadows(data.moon_shadows)
+		_sky.set_shadow_distance(data.shadow_max_distance)
+		_sky.set_shadow_splits(data.shadow_splits)
+		_sky.set_sky_quality(data.sky_twinkle, data.sky_radiance_size, data.sky_update_step)
+	if _flora != null:
+		_flora.set_quality(data.flora_density, data.flora_visibility, data.flora_shadows, data.flora_fade)
+	if _terrain != null:
+		_terrain.set_lod_distance(data.terrain_lod_distance)
+	if _mats != null:
+		_mats.terrain.set_shader_parameter("high_detail", data.terrain_detail)
+	_particle_density = data.particle_density
+	for p: Node in get_tree().get_nodes_in_group(PARTICLE_GROUP):
+		if is_ancestor_of(p):
+			(p as GPUParticles3D).amount_ratio = _particle_density
+	if _dust != null:
+		_dust.set_amount_fraction(storm_amount * _particle_density)
+	if _heartbeat_fx != null:
+		_heartbeat_fx.set_particle_density(_particle_density)
+	graphics_applied.emit(data)
+
+
+func _on_setting_changed(key: String, value: Variant) -> void:
+	if key == "graphics_preset":
+		apply_graphics_preset(str(value))
+
+
+# --- Generation -----------------------------------------------------------------------------------
+
+## True when no visuals should be built: a headless run, or a session that opted out (tests).
+func _is_headless() -> bool:
+	var w := World.of(self)
+	return not w.wants_visuals() if w != null else DisplayServer.get_name() == "headless"
+
+
+func _clear_generated() -> void:
+	if _generated != null and is_instance_valid(_generated):
+		remove_child(_generated)
+		_generated.queue_free()
+	_generated = null
+	_flora = null
+	_terrain = null
+
+
+func _setup_noise() -> void:
+	_noise = FastNoiseLite.new()
+	_noise.seed = world_seed
+	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_noise.frequency = config.height_frequency
+	_noise.fractal_octaves = config.height_octaves
+	_detail = FastNoiseLite.new()
+	_detail.seed = world_seed + 7
+	_detail.frequency = config.detail_frequency
+	_rim = FastNoiseLite.new()
+	_rim.seed = world_seed + 13
+	_rim.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_rim.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	_rim.fractal_octaves = 3
+	_rim.frequency = config.rim_crag_frequency
+
+
+func _raw_height(x: float, z: float) -> float:
+	return _noise.get_noise_2d(x, z) * config.height_scale + _detail.get_noise_2d(x, z) * config.detail_amplitude
+
+
+func _place_pois() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed
+	var flat: Dictionary = {}
+	flat["crash_site"] = Vector3.ZERO
+	flat["pod"] = config.pod_offset
+	for entry: Array in [["grove", config.grove_area], ["ore_field", config.ore_field_area], ["cave", config.cave_area], ["artifact", config.artifact_area]]:
+		var area: Rect2 = entry[1]
+		flat[entry[0]] = Vector3(rng.randf_range(area.position.x, area.end.x), 0.0, rng.randf_range(area.position.y, area.end.y))
+	# Drawn after the original POIs so older worlds keep their layout.
+	var aft := config.aft_area
+	flat["aft_section"] = Vector3(rng.randf_range(aft.position.x, aft.end.x), 0.0, rng.randf_range(aft.position.y, aft.end.y))
+	_pads.clear()
+	_pad_heights.clear()
+	_pads.append(Vector4(0.0, 0.0, config.crash_flat_radius, config.crash_flat_blend))
+	_pad_heights.append(config.crash_flat_height)
+	for k: String in ["grove", "ore_field", "artifact"]:
+		var p: Vector3 = flat[k]
+		_pads.append(Vector4(p.x, p.z, config.poi_flat_radius, config.poi_flat_blend))
+		_pad_heights.append(_raw_height(p.x, p.z))
+	var cave: Vector3 = flat["cave"]
+	_pads.append(Vector4(cave.x, cave.z, config.cave_ring_radius + 4.0, config.poi_flat_blend))
+	_pad_heights.append(_raw_height(cave.x, cave.z))
+	var aft_p: Vector3 = flat["aft_section"]
+	_pads.append(Vector4(aft_p.x, aft_p.z, config.aft_flat_radius, config.poi_flat_blend))
+	_pad_heights.append(_raw_height(aft_p.x, aft_p.z))
+	_pois.clear()
+	for k: String in flat:
+		var p: Vector3 = flat[k]
+		_pois[k] = Vector3(p.x, get_height(p.x, p.z), p.z)
+	_paths.clear()
+	for k: String in ["grove", "ore_field", "cave", "artifact", "aft_section"]:
+		var p: Vector3 = _pois[k]
+		_paths.append(Vector4(0.0, 0.0, p.x, p.z))
+	_exclusions.clear()
+	_exclusions.append(Vector3(0.0, 0.0, config.crash_flat_radius))
+	var art: Vector3 = _pois["artifact"]
+	_exclusions.append(Vector3(art.x, art.z, config.artifact_ring_radius + config.artifact_clear_radius))
+	_exclusions.append(Vector3(cave.x, cave.z, config.cave_ring_radius + 6.0))
+	_exclusions.append(Vector3(aft_p.x, aft_p.z, config.aft_clear_radius))
+
+
+## Exploration landmarks: each spec gets the spot (in its distance band from the crash site, clear of
+## other POIs and footpaths) that lies deepest in its biome. Adds a terrain pad, a POI and a decor
+## exclusion per landmark.
+func _place_landmarks() -> void:
+	_landmarks.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, config.landmark_seed_salt])
+	var limit := config.world_size * 0.5 - config.rim_margin
+	for spec: LandmarkSpec in config.landmarks:
+		var best := Vector2.ZERO
+		var best_score := -1.0
+		var biome := BiomeMap.IDS.find(spec.biome)
+		for attempt in config.landmark_attempts:
+			var a := rng.randf() * TAU
+			var c := Vector2(cos(a), sin(a)) * rng.randf_range(spec.crash_distance.x, spec.crash_distance.y)
+			if absf(c.x) > limit - spec.clear_radius or absf(c.y) > limit - spec.clear_radius:
+				continue
+			if not _is_free_for_landmark(c, spec):
+				continue
+			var score := 1.0 if biome < 0 else _biomes.weights(c.x, c.y)[biome]
+			if score > best_score:
+				best = c
+				best_score = score
+			if score >= config.landmark_biome_accept:
+				break
+		if best_score < 0.0:
+			continue
+		if spec.flat_radius > 0.0:
+			_pads.append(Vector4(best.x, best.y, spec.flat_radius, spec.flat_blend))
+			_pad_heights.append(_raw_height(best.x, best.y) - spec.pad_depth)
+		_pois[spec.id] = Vector3(best.x, get_height(best.x, best.y), best.y)
+		_exclusions.append(Vector3(best.x, best.y, spec.clear_radius))
+		_landmarks.append(spec.id)
+
+
+func _is_free_for_landmark(c: Vector2, spec: LandmarkSpec) -> bool:
+	for k: String in _pois:
+		var p: Vector3 = _pois[k]
+		if c.distance_to(Vector2(p.x, p.z)) < spec.min_poi_distance:
+			return false
+	return _path_distance(c.x, c.y) > spec.clear_radius + config.path_width

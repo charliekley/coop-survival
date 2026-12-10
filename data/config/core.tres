@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CoreConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/core_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+default_port = 24565
+max_players = 4
+autosave_interval_s = 180.0
+save_backups = 3
+connect_timeout_s = 10.0

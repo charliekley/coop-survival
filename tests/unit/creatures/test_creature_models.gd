@@ -1,0 +1,189 @@
+extends GutTest
+## Creature models (tools/blender/creatures_models.py → assets/models/creatures/<id>.glb): loading, the
+## named parts each shape animates, triangle budgets, materials, and the procedural fallback.
+
+const DT: float = 1.0 / 30.0
+const ALL_ANIMS: Array[int] = [
+	CreatureAI.Anim.IDLE, CreatureAI.Anim.WALK, CreatureAI.Anim.RUN, CreatureAI.Anim.ATTACK, CreatureAI.Anim.STALK,
+	CreatureAI.Anim.POUNCE, CreatureAI.Anim.FLINCH, CreatureAI.Anim.HIDDEN, CreatureAI.Anim.EMERGE, CreatureAI.Anim.DEAD,
+]
+## Integrated graphics: triangle budgets per model.
+const BUDGET: int = 6000
+const LEVIATHAN_BUDGET: int = 15000
+## Kinds with a model, the shape that drives it, and the parts the shape looks up.
+const MODELS := {
+	"drifter": ["DrifterShape", ["Bell_Clear", "Core", "Fin0", "Fin1", "Tail", "Tendril0", "Tendril5", "Tendril0_Tip"]],
+	"wreck_crawler": ["CrawlerShape", ["Body", "Claw0", "Claw1", "Claw0_Pincer", "Leg0", "Leg5", "Leg5_Lower"]],
+	"lantern_grazer": ["GrazerShape", ["Body", "Head", "Stalk", "Leg0", "Leg5"]],
+	"spire_mantis": ["MantisShape", ["Body", "Head", "Arm0", "Arm1", "Arm1_Blade", "Leg0", "Leg3", "Rubble"]],
+	"burrow_maw": ["MawShape", ["Mound", "Tube", "Teeth", "Feeler0", "Feeler8"]],
+	"moss_leviathan": ["LeviathanShape", ["Body", "Head", "Tendril0", "Tendril5", "Leg0", "Leg3"]],
+}
+const MISSING_MODEL := "res://assets/models/creatures/does_not_exist.glb"
+
+
+func _build(def_id: String, model_path: String = "") -> CreatureVisuals:
+	var def := Content.get_creature(def_id)
+	var vis := CreatureVisuals.new()
+	add_child_autofree(vis.build(def.behaviour, 0.3, def.id, model_path))
+	return vis
+
+
+func _run(vis: CreatureVisuals, anim: int, frames: int, t0: float = 0.0, flash: float = 0.0) -> float:
+	var t := t0
+	for i in frames:
+		t += DT
+		vis.animate(t, anim, 1.0, flash, 0.0, DT)
+	return t
+
+
+func _part(vis: CreatureVisuals, part_name: String) -> Node3D:
+	return vis.get_shape().model.part(part_name)
+
+
+func test_every_kind_loads_its_model_with_named_parts_in_budget() -> void:
+	for id: String in MODELS:
+		var vis := _build(id)
+		var shape := vis.get_shape()
+		assert_not_null(shape, id)
+		assert_true(vis.has_model(), "%s uses its model" % id)
+		assert_eq(shape.get_script().get_global_name(), StringName(MODELS[id][0]), "%s shape" % id)
+		for part_name: String in MODELS[id][1]:
+			assert_not_null(shape.model.part(part_name), "%s has part %s" % [id, part_name])
+		var tris := shape.model.triangle_count()
+		assert_gt(tris, 500, "%s has real geometry" % id)
+		assert_lt(tris, LEVIATHAN_BUDGET if id == "moss_leviathan" else BUDGET, "%s within its triangle budget" % id)
+		for mi: MeshInstance3D in vis.root.find_children("*", "MeshInstance3D", true, false):
+			var textured := mi.material_override is StandardMaterial3D \
+				and (mi.material_override as StandardMaterial3D).albedo_texture != null
+			assert_true(mi.material_override is ShaderMaterial or textured,
+				"%s %s drawn with the creature shader or its own texture" % [id, mi.name])
+
+
+func test_models_are_per_creature_and_path_is_overridable() -> void:
+	var a := _build("wreck_crawler")
+	var b := _build("wreck_crawler")
+	assert_ne(a.get_shape().model.get_materials()[0], b.get_shape().model.get_materials()[0],
+		"each creature has its own material (local hit flash)")
+	assert_eq(CreatureModel.path_for("drifter"), "res://assets/models/creatures/drifter.glb")
+	assert_eq(CreatureModel.path_for("drifter", {"model": "res://x.glb"}), "res://x.glb")
+	assert_null(CreatureModel.load_model(MISSING_MODEL))
+	assert_null(CreatureModel.load_model(""))
+
+
+func test_missing_model_falls_back_to_the_procedural_shape() -> void:
+	for id: String in Content.creatures.keys():
+		if id == "stalker":
+			continue
+		var vis := _build(id, MISSING_MODEL)
+		assert_false(vis.has_model(), "%s: no model" % id)
+		assert_not_null(vis.get_shape(), "%s keeps its shape" % id)
+		assert_gt(vis.root.find_children("*", "GeometryInstance3D", true, false).size(), 0, "%s placeholder geometry" % id)
+		var t := 0.0
+		for a in ALL_ANIMS:
+			t = _run(vis, a, 4, t)
+		vis.animate(t, CreatureAI.Anim.DEAD, 0.0, 1.0, 0.7, DT)
+
+
+func test_a_model_missing_parts_still_animates() -> void:
+	# A replacement model (say an image-to-3D mesh) without this shape's parts: stand-ins keep it working.
+	var wrong := "res://assets/models/creatures/burrow_maw.glb"
+	for id: String in MODELS:
+		if id == "burrow_maw":
+			wrong = "res://assets/models/creatures/drifter.glb"
+		var vis := _build(id, wrong)
+		assert_true(vis.has_model(), id)
+		var t := 0.0
+		for a in ALL_ANIMS:
+			t = _run(vis, a, 3, t)
+		assert_true(true, "%s animated without its parts" % id)
+
+
+func test_drifter_trails_its_tendrils_and_paddles() -> void:
+	var vis := _build("drifter")
+	var tendril := _part(vis, "Tendril0")
+	var fin := _part(vis, "Fin0")
+	var t := _run(vis, CreatureAI.Anim.IDLE, 60)
+	var idle_x := tendril.rotation.x
+	_run(vis, CreatureAI.Anim.RUN, 60, t)
+	assert_lt(tendril.rotation.x, idle_x - 0.3 * DrifterShape.MODEL_TENDRIL_MOTION, "tendrils swing back when it flees")
+	assert_ne(fin.rotation.z, 0.0, "flippers paddle")
+
+
+func test_crawler_scuttles_raises_its_claws_and_snaps() -> void:
+	var vis := _build("wreck_crawler")
+	var claw := _part(vis, "Claw0")
+	var leg := _part(vis, "Leg0")
+	var t := _run(vis, CreatureAI.Anim.IDLE, 30)
+	var idle_claw := claw.rotation.x
+	var swings := {}
+	for i in 12:
+		t = _run(vis, CreatureAI.Anim.WALK, 2, t)
+		swings[snappedf(leg.rotation.y, 0.05)] = true
+	assert_gt(swings.size(), 3, "legs step")
+	t = _run(vis, CreatureAI.Anim.STALK, 30, t)
+	assert_gt(claw.rotation.x, idle_claw + 0.3, "claws raised while stalking")
+	assert_lt(vis.root.position.y, -0.05, "creeps low")
+	_run(vis, CreatureAI.Anim.ATTACK, 8, t)
+	assert_lt(claw.rotation.x, 0.0, "claws strike down")
+
+
+func test_grazer_model_grazes_and_walks() -> void:
+	var vis := _build("lantern_grazer")
+	var head := _part(vis, "Head")
+	var leg := _part(vis, "Leg0")
+	var dips := 0.0
+	var t := 0.0
+	for i in 120:
+		t = _run(vis, CreatureAI.Anim.IDLE, 1, t)
+		dips = minf(dips, head.rotation.x)
+	assert_lt(dips, -0.2, "head dips to graze")
+	_run(vis, CreatureAI.Anim.WALK, 7, t)
+	assert_ne(leg.rotation.x, 0.0, "legs walk")
+
+
+func test_leviathan_model_walks_and_glows() -> void:
+	var vis := _build("moss_leviathan")
+	var leg := _part(vis, "Leg0")
+	_run(vis, CreatureAI.Anim.WALK, 90)
+	assert_gt(absf(leg.rotation.x) + absf(_part(vis, "Leg1").rotation.x), 0.05, "legs swing")
+	var mat := vis.get_shape().model.get_materials()[0] as ShaderMaterial
+	assert_gt(float(mat.get_shader_parameter("glow_energy")), 1.0, "fungus glows at night")
+
+
+func test_hit_flash_reaches_the_model_material() -> void:
+	var vis := _build("lantern_grazer")
+	var mat := vis.get_shape().model.get_materials()[0] as ShaderMaterial
+	_run(vis, CreatureAI.Anim.IDLE, 2, 0.0, 1.0)
+	assert_gt(float(mat.get_shader_parameter("flash")), 0.5, "flash on hit")
+	_run(vis, CreatureAI.Anim.IDLE, 2, 1.0, 0.0)
+	assert_almost_eq(float(mat.get_shader_parameter("flash")), 0.0, 0.001, "and off again")
+
+
+func test_mantis_hidden_is_the_rock_spire() -> void:
+	var vis := _build("spire_mantis")
+	var shape := vis.get_shape() as MantisShape
+	_run(vis, CreatureAI.Anim.HIDDEN, 40)
+	var mat := shape.model.get_materials()[0] as ShaderMaterial
+	assert_almost_eq(float(mat.get_shader_parameter("glow_energy")), 0.0, 0.01, "eyes dark while disguised")
+	var body := _part(vis, "Body")
+	assert_almost_eq(body.rotation.x, 0.0, 0.02, "standing straight like a spire")
+	var spire := FloraScatter.load_model_meshes("res://assets/models/flora/rock_spire.glb")
+	assert_eq(spire.size(), 3, "the badlands spire model the mantis body is made from")
+
+
+func test_swarm_motes_are_bounded_glow_sprites() -> void:
+	var vis := _build("glimmer_swarm")
+	var shape := vis.get_shape() as SwarmShape
+	var m := shape.get_mote_material()
+	assert_not_null(m)
+	assert_eq(m.shader.resource_path, SwarmShape.MOTE_SHADER)
+	assert_lte(float(m.get_shader_parameter("max_pixels")), 32.0, "motes never grow big on screen (overdraw)")
+	assert_gte(float(m.get_shader_parameter("min_pixels")), 2.0, "motes stay visible far away")
+	vis.animate(1.0, CreatureAI.Anim.IDLE, 0.0, 0.0, 0.0, DT)
+	var day := float(m.get_shader_parameter("energy"))
+	vis.animate(1.1, CreatureAI.Anim.IDLE, 0.5, 0.0, 0.0, DT)
+	var dusk := float(m.get_shader_parameter("energy"))
+	vis.animate(1.2, CreatureAI.Anim.IDLE, 1.0, 0.0, 0.0, DT)
+	assert_gt(dusk, day, "brighter at dusk")
+	assert_gt(float(m.get_shader_parameter("energy")), dusk, "brightest at night")

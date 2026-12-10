@@ -1,0 +1,348 @@
+class_name Hud
+extends Control
+## Always-on HUD: stat bars, breathable indicator, hotbar, crosshair + interaction prompt, clock,
+## scan progress, damage vignette, placement hint. Reads services only; never mutates state.
+## GameUI calls `bind(world)` once the world is configured and `bind_player(player)` when the
+## local player exists.
+
+const POLL_INTERVAL := 0.25
+const SCAN_HIDE_DELAY_S := 0.8
+const VIGNETTE_PEAK_ALPHA := 0.75
+const VIGNETTE_FADE_S := 0.6
+const MARGIN := 16
+const STAT_KEYS: Array[Dictionary] = [
+	{"key": "health", "max": "max_health", "caption": "Health", "color": UiStyle.COLOR_HEALTH},
+	{"key": "oxygen", "max": "max_oxygen", "caption": "Oxygen", "color": UiStyle.COLOR_OXYGEN},
+	{"key": "hunger", "max": "", "caption": "Hunger", "color": UiStyle.COLOR_HUNGER},
+	{"key": "thirst", "max": "", "caption": "Thirst", "color": UiStyle.COLOR_THIRST},
+]
+const STAT_DEFAULT_MAX := 100.0
+const PLACEMENT_HINT := "LMB place  |  R rotate  |  RMB cancel"
+
+var world: World
+var player: Player
+
+var _bars: Dictionary = {}  # key -> StatBar
+var _stamina_bar: StatBar
+var _compass: Compass
+var _objectives: ObjectivePanel
+var _stats_box: VBoxContainer
+var _air_label: Label
+var _hotbar: Hotbar
+var _prompt: Label
+var _clock: Label
+var _scan_box: HBoxContainer
+var _scan_label: Label
+var _scan_bar: ProgressBar
+var _scan_hide_at: float = 0.0
+var _vignette: TextureRect
+var _vignette_tween: Tween
+var _placement: Label
+var _last_health: float = -1.0
+var _poll_accum: float = 0.0
+var _aim: Interactable
+var _stats_seen: bool = false
+
+
+func _init() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build()
+
+
+func _build() -> void:
+	_vignette = TextureRect.new()
+	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	_vignette.texture = make_vignette_texture()
+	_vignette.modulate.a = 0.0
+	add_child(_vignette)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, MARGIN)
+	add_child(margin)
+
+	# Bottom-left: stats.
+	var bl := VBoxContainer.new()
+	bl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	bl.size_flags_vertical = Control.SIZE_SHRINK_END
+	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(bl)
+	_air_label = UiStyle.label("", UiStyle.VARIATION_SMALL)
+	bl.add_child(_air_label)
+	_stats_box = VBoxContainer.new()
+	_stats_box.add_theme_constant_override(&"separation", 4)
+	_stats_box.visible = false
+	bl.add_child(_stats_box)
+	for def: Dictionary in STAT_KEYS:
+		var bar := StatBar.new()
+		_stats_box.add_child(bar)
+		bar.setup(str(def["caption"]), def["color"] as Color)
+		_bars[str(def["key"])] = bar
+	# Stamina is local to the player (not a server stat): shown only while it isn't full.
+	_stamina_bar = StatBar.new()
+	bl.add_child(_stamina_bar)
+	_stamina_bar.setup("Stamina", UiStyle.COLOR_STAMINA)
+	_stamina_bar.visible = false
+
+	# Top-left: guided objective.
+	_objectives = ObjectivePanel.new()
+	_objectives.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_objectives.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	margin.add_child(_objectives)
+
+	# Bottom-center: hotbar.
+	_hotbar = Hotbar.new()
+	_hotbar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_hotbar.size_flags_vertical = Control.SIZE_SHRINK_END
+	margin.add_child(_hotbar)
+
+	# Top-right: clock. Top-center: scan bar.
+	_clock = UiStyle.label("")
+	_clock.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_clock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	margin.add_child(_clock)
+	var top := VBoxContainer.new()
+	top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(top)
+	_compass = Compass.new()
+	top.add_child(_compass)
+	_scan_box = HBoxContainer.new()
+	_scan_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_scan_box.visible = false
+	top.add_child(_scan_box)
+	_scan_label = UiStyle.label("Scanning")
+	_scan_box.add_child(_scan_label)
+	_scan_bar = ProgressBar.new()
+	_scan_bar.max_value = 1.0
+	_scan_bar.show_percentage = false
+	_scan_bar.custom_minimum_size = Vector2(260, 22)
+	_scan_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_scan_box.add_child(_scan_bar)
+
+	# Center: crosshair + prompt.
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	var cv := VBoxContainer.new()
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(cv)
+	var cross := UiStyle.label("+")
+	cross.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cross.add_theme_font_size_override(&"font_size", 28)
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(cross)
+	_prompt = UiStyle.label("")
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(_prompt)
+
+	# Placement hint bar above the hotbar.
+	_placement = UiStyle.label(PLACEMENT_HINT, UiStyle.VARIATION_WARN)
+	_placement.visible = false
+	_placement.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_placement.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_placement.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_placement.position.y = -120
+	add_child(_placement)
+
+
+## Radial transparent-centre red vignette.
+static func make_vignette_texture() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.55, 1.0])
+	g.colors = PackedColorArray([Color(0.9, 0.05, 0.05, 0.0), Color(0.9, 0.05, 0.05, 1.0)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 256
+	t.height = 256
+	return t
+
+
+func bind(p_world: World) -> void:
+	world = p_world
+	_compass.world = world
+	_hotbar.setup(world)
+	if world.survival != null:
+		world.survival.stats_changed.connect(_on_stats_changed)
+		_apply_stats(world.survival.get_local_stats())
+	if world.unlocks != null:
+		world.unlocks.scan_progress.connect(_on_scan_progress)
+	_poll()
+
+
+func bind_player(p: Player) -> void:
+	player = p
+	_compass.player = p
+	_hotbar.bind_player(p)
+	if not p.aim_target_changed.is_connected(_on_aim_changed):
+		p.aim_target_changed.connect(_on_aim_changed)
+	_on_aim_changed(p.get_aim_target())
+
+
+func get_hotbar() -> Hotbar:
+	return _hotbar
+
+
+func get_stat_bar(key: String) -> StatBar:
+	return _bars.get(key)
+
+
+func get_clock_text() -> String:
+	return _clock.text
+
+
+func get_prompt_text() -> String:
+	return _prompt.text
+
+
+func is_placement_hint_visible() -> bool:
+	return _placement.visible
+
+
+func _process(delta: float) -> void:
+	if world == null:
+		return
+	_update_stamina()
+	if _scan_box.visible and Time.get_ticks_msec() * 0.001 > _scan_hide_at:
+		_scan_box.visible = false
+	_poll_accum += delta
+	if _poll_accum >= POLL_INTERVAL:
+		_poll_accum = 0.0
+		_poll()
+
+
+func _update_stamina() -> void:
+	if player == null or not is_instance_valid(player):
+		_stamina_bar.visible = false
+		return
+	var full := player.stamina >= player.stamina_max
+	_stamina_bar.visible = not full
+	if not full:
+		_stamina_bar.set_value(player.stamina, player.stamina_max, "")
+
+
+func get_compass() -> Compass:
+	return _compass
+
+
+func get_objective_panel() -> ObjectivePanel:
+	return _objectives
+
+
+func get_stamina_bar() -> StatBar:
+	return _stamina_bar
+
+
+func _poll() -> void:
+	if world == null:
+		return
+	_objectives.refresh(world, world.local_player_key())
+	var obj := _objectives.get_current()
+	_compass.objective_poi = obj.poi if obj != null else ""
+	_compass.objective_label = (obj.poi_label if obj.poi_label != "" else obj.poi.capitalize()) if obj != null else ""
+	if world.time_service != null:
+		_clock.text = "Day %d   %s" % [world.time_service.day, world.time_service.get_clock_string()]
+		if world.survival != null and world.survival.is_relaxed():
+			_clock.text += "   Relaxed"
+	if player != null and is_instance_valid(player):
+		var breathable := world.is_breathable(player.global_position)
+		var sheltered := world.is_sheltered(player.global_position)
+		var parts := PackedStringArray()
+		parts.append("Breathable air" if breathable else "No breathable air")
+		if sheltered:
+			parts.append("Sheltered")
+		if world.time_service != null and world.time_service.storm.phase != StormCycle.Phase.CLEAR:
+			parts.append("DUST STORM" if world.time_service.is_storm() else "Storm incoming")
+		if world.survival != null:
+			var fed := float(world.survival.get_local_stats().get("well_fed", 0.0))
+			if fed > 0.0:
+				parts.append("Well fed %d:%02d" % [int(fed) / 60, int(fed) % 60])
+		_air_label.text = " | ".join(parts)
+		_air_label.theme_type_variation = UiStyle.VARIATION_GOOD if breathable else UiStyle.VARIATION_WARN
+	if world.building != null:
+		_placement.visible = world.building.is_placing()
+	_update_prompt()
+
+
+# --- Stats ---------------------------------------------------------------------------------------
+
+func _on_stats_changed(key: String, stats: Dictionary) -> void:
+	if key == world.local_player_key():
+		_apply_stats(stats)
+
+
+func _apply_stats(stats: Dictionary) -> void:
+	_stats_seen = not stats.is_empty()
+	_stats_box.visible = _stats_seen
+	if not _stats_seen:
+		return
+	for def: Dictionary in STAT_KEYS:
+		var k := str(def["key"])
+		var max_key := str(def["max"])
+		var max_v := float(stats.get(max_key, STAT_DEFAULT_MAX)) if max_key != "" else STAT_DEFAULT_MAX
+		var v := float(stats.get(k, 0.0))
+		var text := ""
+		if k == "oxygen":
+			var secs := world.survival.oxygen_seconds(v) if world != null and world.survival != null else v
+			text = "%ds" % int(ceilf(secs))
+		(_bars[k] as StatBar).set_value(v, max_v, text)
+	var health := float(stats.get("health", 0.0))
+	if _last_health >= 0.0 and health < _last_health:
+		flash_damage()
+	_last_health = health
+
+
+func flash_damage() -> void:
+	if _vignette_tween != null:
+		_vignette_tween.kill()
+	_vignette.modulate.a = VIGNETTE_PEAK_ALPHA
+	if is_inside_tree():
+		_vignette_tween = create_tween()
+		_vignette_tween.tween_property(_vignette, "modulate:a", 0.0, VIGNETTE_FADE_S)
+
+
+func get_vignette_alpha() -> float:
+	return _vignette.modulate.a
+
+
+# --- Interaction prompt ----------------------------------------------------------------------------
+
+func _on_aim_changed(target: Interactable) -> void:
+	_aim = target
+	_update_prompt()
+
+
+func _update_prompt() -> void:
+	if _aim == null or not is_instance_valid(_aim) or player == null:
+		_prompt.text = ""
+		return
+	var lines := PackedStringArray()
+	var p := _aim.get_prompt(player)
+	if p != "":
+		lines.append("[E] " + p)
+	var u := _aim.get_use_prompt(player, player.held_item_id)
+	if u != "":
+		lines.append("[LMB] " + u)
+	_prompt.text = "\n".join(lines)
+
+
+# --- Scanning ----------------------------------------------------------------------------------------
+
+func _on_scan_progress(scannable_id: String, fraction: float) -> void:
+	var def := Content.get_scannable(scannable_id)
+	_scan_label.text = "Scanning %s" % (def.display_name if def != null and def.display_name != "" else scannable_id)
+	_scan_bar.value = clampf(fraction, 0.0, 1.0)
+	_scan_box.visible = fraction < 1.0
+	_scan_hide_at = Time.get_ticks_msec() * 0.001 + SCAN_HIDE_DELAY_S

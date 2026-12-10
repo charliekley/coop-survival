@@ -1,0 +1,215 @@
+class_name PlayerService
+extends WorldService
+## Spawns/despawns player avatars and remembers each player's last position by player_key.
+## OWNER: agent A (player). Contract documented in docs/ARCHITECTURE.md.
+
+signal player_spawned(player: Player)
+signal local_player_spawned(player: Player)
+signal player_despawned(player_key: String)
+## Every peer: a player marked a spot (T). One ping per player; a new one replaces the old.
+signal pinged(player_key: String, pos: Vector3)
+
+const PLAYER_SCENE := "res://game/player/player.tscn"
+const PING_BEAM_HEIGHT := 6.0
+const PING_BEAM_RADIUS := 0.06
+const PING_HEAD_RADIUS := 0.25
+
+## Pings: how long they show, how far from the pinging player they may be, and the per-player rate limit.
+@export var ping_lifetime_s: float = 30.0
+@export var ping_max_distance: float = 400.0
+@export var ping_min_interval_s: float = 0.5
+
+## player_key -> {"pos": [x,y,z], "yaw": float, "name": String}
+var records: Dictionary = {}
+var container: Node3D
+## player_key -> {"pos": Vector3, "until": float seconds (local clock)} on every peer.
+var pings: Dictionary = {}
+var _last_ping_s: Dictionary = {}
+var _ping_markers: Dictionary = {}
+
+
+func _ready() -> void:
+	container = world.make_entity_container("Players", _spawn_player)
+
+
+func get_save_key() -> String:
+	return "players"
+
+
+func serialize() -> Dictionary:
+	for p: Player in get_all_players():
+		_record(p)
+	return {"records": records}
+
+
+func deserialize(data: Dictionary) -> void:
+	records = data.get("records", {})
+
+
+func on_peer_ready(info: PlayerInfo) -> void:
+	var rec: Dictionary = records.get(info.player_key, {})
+	var pos := Codec.to_v3(rec.get("pos"), world.environment.get_spawn_point())
+	var spawner: MultiplayerSpawner = container.get_meta("spawner")
+	spawner.spawn({
+		"peer_id": info.peer_id,
+		"player_key": info.player_key,
+		"name": info.display_name,
+		"pos": Codec.v3(pos),
+		"yaw": float(rec.get("yaw", 0.0)),
+	})
+
+
+func on_peer_left(info: PlayerInfo) -> void:
+	var p := get_player_node(info.peer_id)
+	if p:
+		_record(p)
+		p.queue_free()
+	player_despawned.emit(info.player_key)
+
+
+func _record(p: Player) -> void:
+	records[p.player_key] = {"pos": Codec.v3(p.global_position), "yaw": p.rotation.y, "name": p.display_name}
+
+
+## Runs on every peer (MultiplayerSpawner spawn_function).
+func _spawn_player(data: Dictionary) -> Node:
+	var p: Player = (load(PLAYER_SCENE) as PackedScene).instantiate()
+	p.name = str(int(data["peer_id"]))
+	p.peer_id = int(data["peer_id"])
+	p.player_key = str(data["player_key"])
+	p.display_name = str(data["name"])
+	p.position = Codec.to_v3(data["pos"])
+	p.rotation.y = float(data.get("yaw", 0.0))
+	p.set_multiplayer_authority(p.peer_id)
+	p.ready.connect(func() -> void:
+		player_spawned.emit(p)
+		if p.is_local():
+			local_player_spawned.emit(p), CONNECT_ONE_SHOT)
+	return p
+
+
+func get_player_node(peer_id: int) -> Player:
+	return container.get_node_or_null(str(peer_id)) as Player if container else null
+
+
+func get_player_by_key(player_key: String) -> Player:
+	for p: Player in get_all_players():
+		if p.player_key == player_key:
+			return p
+	return null
+
+
+func get_local_player() -> Player:
+	return get_player_node(multiplayer.get_unique_id()) if container else null
+
+
+func get_all_players() -> Array[Player]:
+	var out: Array[Player] = []
+	if container:
+		for c: Node in container.get_children():
+			if c is Player and not c.is_queued_for_deletion():
+				out.append(c)
+	return out
+
+
+# --- Pings --------------------------------------------------------------------------------------
+
+func request_ping(pos: Vector3) -> void:
+	_srv_ping.rpc_id(1, pos)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_ping(pos: Vector3) -> void:
+	if not is_server():
+		return
+	server_ping(sender_key(), pos)
+
+
+## Server: validate and broadcast a ping. Returns whether it was accepted.
+func server_ping(player_key: String, pos: Vector3) -> bool:
+	var p := get_player_by_key(player_key)
+	if p == null or not pos.is_finite() or p.global_position.distance_to(pos) > ping_max_distance:
+		return false
+	if world.survival != null and world.survival.is_dead(player_key):
+		return false
+	var now := Time.get_ticks_msec() * 0.001
+	if now - float(_last_ping_s.get(player_key, -INF)) < ping_min_interval_s:
+		return false
+	_last_ping_s[player_key] = now
+	_rpc_ping.rpc(player_key, pos)
+	return true
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_ping(player_key: String, pos: Vector3) -> void:
+	pings[player_key] = {"pos": pos, "until": Time.get_ticks_msec() * 0.001 + ping_lifetime_s}
+	_show_ping_marker(player_key, pos)
+	pinged.emit(player_key, pos)
+
+
+## Live pings: [{"key", "pos"}] (expired ones are dropped).
+func get_active_pings() -> Array[Dictionary]:
+	var now := Time.get_ticks_msec() * 0.001
+	var out: Array[Dictionary] = []
+	for key: String in pings.keys():
+		var pg: Dictionary = pings[key]
+		if float(pg["until"]) < now:
+			pings.erase(key)
+			_clear_ping_marker(key)
+		else:
+			out.append({"key": key, "pos": pg["pos"]})
+	return out
+
+
+func _show_ping_marker(player_key: String, pos: Vector3) -> void:
+	_clear_ping_marker(player_key)
+	if DisplayServer.get_name() == "headless":
+		return
+	var color := AstronautModel.color_for_key(player_key)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(color, 0.6)
+	mat.disable_fog = true
+	var root := Node3D.new()
+	root.name = "Ping_%s" % player_key.validate_node_name()
+	var beam := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = PING_BEAM_RADIUS
+	c.bottom_radius = PING_BEAM_RADIUS
+	c.height = PING_BEAM_HEIGHT
+	c.radial_segments = 6
+	beam.mesh = c
+	beam.material_override = mat
+	beam.position.y = PING_BEAM_HEIGHT * 0.5
+	root.add_child(beam)
+	var head := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = PING_HEAD_RADIUS
+	s.height = PING_HEAD_RADIUS * 2.0
+	head.mesh = s
+	head.material_override = mat
+	head.position.y = PING_BEAM_HEIGHT
+	root.add_child(head)
+	for m: MeshInstance3D in [beam, head]:
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(root)
+	root.global_position = pos
+	_ping_markers[player_key] = root
+	get_tree().create_timer(ping_lifetime_s).timeout.connect(func() -> void:
+		if _ping_markers.get(player_key) == root:
+			_clear_ping_marker(player_key))
+
+
+func _clear_ping_marker(player_key: String) -> void:
+	var n: Node = _ping_markers.get(player_key)
+	if n != null and is_instance_valid(n):
+		n.queue_free()
+	_ping_markers.erase(player_key)
+
+
+## Server: move a player (respawn, debug). Position authority is the owning peer, so ask it.
+func server_teleport(player_key: String, pos: Vector3) -> void:
+	var p := get_player_by_key(player_key)
+	if p:
+		p.teleport.rpc_id(p.peer_id, pos)

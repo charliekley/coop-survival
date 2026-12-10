@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ScannableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/scannable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crashed_fabricator"
+display_name = "Crashed Fabricator"
+description = "A ship fabricator, cracked but readable."
+unlocks_blueprints = PackedStringArray("bp_fabricator")
+scans_required = 1
+scan_time = 3.0
+grants_log = ""

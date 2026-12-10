@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_power"
+display_name = "Power Systems"
+description = "Solar panels, biomass generators, power poles, oxygenators and battery banks."
+unlocks_recipes = PackedStringArray()
+unlocks_build_pieces = PackedStringArray("solar_panel", "biomass_generator", "power_pole", "oxygenator", "battery")
+default_unlocked = false
+hint = "Scan the broken solar array."
+tier = 2

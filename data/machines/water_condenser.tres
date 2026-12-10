@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "water_condenser"
+display_name = "Water Condenser"
+behaviour = "extractor"
+power = -12.0
+output_slots = 2
+work_time = 25.0
+item_id = "filtered_water"

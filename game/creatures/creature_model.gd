@@ -20,6 +20,8 @@ const CLEAR_SHADER := "res://game/creatures/shaders/creature_clear.gdshader"
 const CLEAR_SUFFIX := "_Clear"
 const FLASH_COLOR := Color(1.0, 0.25, 0.2)
 const FLASH_ENERGY: float = 2.0
+## Lowest emission energy of a textured model (keeps the flash maths finite).
+const MIN_STD_ENERGY: float = 0.01
 
 ## The instantiated model scene (add it under the creature's visual root).
 var root: Node3D
@@ -28,6 +30,9 @@ var _mat: ShaderMaterial
 var _clear_mat: ShaderMaterial
 ## Textured materials of a replacement model.
 var _std_mats: Array[StandardMaterial3D] = []
+## Emission energy of the textured materials (their emission texture is the glow map) and the hit flash.
+var _std_energy: float = 1.0
+var _flash: float = 0.0
 
 
 ## The model path of a creature (`params.model` overrides the default per-id path).
@@ -57,16 +62,20 @@ static func load_model(path: String) -> CreatureModel:
 
 
 func _apply_materials() -> void:
+	# One copy per source material, shared by the parts cut from the same mesh.
+	var copies: Dictionary = {}
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var textured := _textured_material(mi)
 		if textured != null:
-			var m := textured.duplicate() as StandardMaterial3D
-			m.emission_enabled = true
-			m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
-			m.emission = Color.BLACK
-			_std_mats.append(m)
-			mi.material_override = m
+			if not copies.has(textured):
+				var m := textured.duplicate() as StandardMaterial3D
+				m.emission_enabled = true
+				m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
+				m.emission = Color.BLACK
+				_std_mats.append(m)
+				copies[textured] = m
+			mi.material_override = copies[textured]
 		elif str(mi.name).ends_with(CLEAR_SUFFIX):
 			if _clear_mat == null:
 				_clear_mat = _new_material(CLEAR_SHADER)
@@ -124,14 +133,27 @@ func set_glow(amount: float, energy: float, floor_frac: float = -1.0) -> void:
 		m.set_shader_parameter("glow_energy", energy)
 		if floor_frac >= 0.0:
 			m.set_shader_parameter("glow_floor", floor_frac)
+	# Textured models: the emission texture glows from floor x energy (day) to energy (night).
+	var lo := energy * maxf(floor_frac, 0.0)
+	_std_energy = maxf(lerpf(lo, energy, clampf(amount, 0.0, 1.0)), MIN_STD_ENERGY)
+	_apply_std_emission()
 
 
 ## Hit flash 0..1.
 func set_flash(amount: float) -> void:
 	for m: ShaderMaterial in _shader_mats():
 		m.set_shader_parameter("flash", amount * FLASH_ENERGY)
+	_flash = amount
+	_apply_std_emission()
+
+
+## Emission (ADD) = (colour + glow texture) x energy, so the flash colour is divided by the energy.
+func _apply_std_emission() -> void:
 	for m in _std_mats:
-		m.emission = FLASH_COLOR * amount * FLASH_ENERGY
+		var glows := m.emission_texture != null
+		var energy := _std_energy if glows else 1.0
+		m.emission_energy_multiplier = energy
+		m.emission = FLASH_COLOR * (_flash * FLASH_ENERGY / energy)
 
 
 ## Opacity of the translucent parts (fades a dying drifter).

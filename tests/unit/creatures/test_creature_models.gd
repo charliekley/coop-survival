@@ -16,7 +16,7 @@ const MODELS := {
 	"wreck_crawler": ["CrawlerShape", ["Body", "Claw0", "Claw1", "Claw0_Pincer", "Leg0", "Leg5", "Leg5_Lower"]],
 	"lantern_grazer": ["GrazerShape", ["Body", "Head", "Stalk", "Leg0", "Leg5"]],
 	"spire_mantis": ["MantisShape", ["Body", "Head", "Arm0", "Arm1", "Arm1_Blade", "Leg0", "Leg3", "Rubble"]],
-	"burrow_maw": ["MawShape", ["Mound", "Tube", "Teeth", "Feeler0", "Feeler8"]],
+	"burrow_maw": ["MawShape", ["Mound", "Seg0", "Seg3", "Mouth", "Feeler0", "Feeler8"]],
 	"moss_leviathan": ["LeviathanShape", ["Body", "Head", "Tendril0", "Tendril5", "Leg0", "Leg3"]],
 }
 const MISSING_MODEL := "res://assets/models/creatures/does_not_exist.glb"
@@ -149,6 +149,28 @@ func test_leviathan_model_walks_and_glows() -> void:
 	assert_gt(absf(leg.rotation.x) + absf(_part(vis, "Leg1").rotation.x), 0.05, "legs swing")
 	var mat := vis.get_shape().model.get_materials()[0] as ShaderMaterial
 	assert_gt(float(mat.get_shader_parameter("glow_energy")), 1.0, "fungus glows at night")
+
+
+func test_maw_model_curls_up_buried_and_lunges_out() -> void:
+	var vis := _build("burrow_maw")
+	var shape := vis.get_shape() as MawShape
+	var skel := vis.root.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
+	assert_not_null(skel, "skinned body")
+	var head := skel.find_bone("Seg3")
+	var feeler := skel.find_bone("Feeler0")
+	var t := _run(vis, CreatureAI.Anim.HIDDEN, 60)
+	assert_lt(shape.get_rise(), 0.0, "mouth under the sand")
+	var buried := skel.get_bone_pose_rotation(head)
+	var buried_root := skel.get_bone_pose_position(skel.find_bone("Seg0"))
+	var feeler_a := skel.get_bone_pose_rotation(feeler)
+	t = _run(vis, CreatureAI.Anim.ATTACK, 30, t)
+	assert_gt(shape.get_rise(), 1.5, "mouth up at the victim's head")
+	assert_gt(buried.angle_to(skel.get_bone_pose_rotation(head)), 0.5, "the head uncurls from mouth-up")
+	assert_gt(skel.get_bone_pose_position(skel.find_bone("Seg0")).distance_to(buried_root), 2.0, "the body rose")
+	assert_gt(feeler_a.angle_to(skel.get_bone_pose_rotation(feeler)), 0.05, "feelers move")
+	var glows := shape.model.get_materials().filter(
+		func(m: Material) -> bool: return m is StandardMaterial3D and (m as StandardMaterial3D).emission_texture != null)
+	assert_eq(glows.size(), 1, "throat and feeler tips glow from the skin's emission texture")
 
 
 func test_hit_flash_reaches_the_model_material() -> void:

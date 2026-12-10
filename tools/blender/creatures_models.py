@@ -899,6 +899,8 @@ def moss_leviathan():
 
 # --- build ----------------------------------------------------------------------------------------
 
+TRELLIS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "models", "creatures", "source")
+
 KINDS = {
     "drifter": drifter, "wreck_crawler": wreck_crawler, "lantern_grazer": lantern_grazer,
     "spire_mantis": spire_mantis, "burrow_maw": burrow_maw, "moss_leviathan": moss_leviathan,
@@ -923,6 +925,11 @@ def main():
     only = a.get("only", "")
     for name in KINDS:
         if only and name != only:
+            continue
+        # Kinds with a generated (TRELLIS) model are built by their own *_parts.py script; only
+        # rebuild their placeholder when asked for by name.
+        if not only and os.path.exists(os.path.join(TRELLIS_DIR, name + "_trellis.glb")):
+            print("CREATURE %s skipped: it has a TRELLIS model (use --only %s to rebuild the placeholder)" % (name, name))
             continue
         build(name)
         if a["out"]:

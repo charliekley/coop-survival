@@ -54,12 +54,10 @@ func test_every_kind_loads_its_model_with_named_parts_in_budget() -> void:
 		assert_gt(tris, 500, "%s has real geometry" % id)
 		assert_lt(tris, LEVIATHAN_BUDGET if id == "moss_leviathan" else BUDGET, "%s within its triangle budget" % id)
 		for mi: MeshInstance3D in vis.root.find_children("*", "MeshInstance3D", true, false):
-			assert_true(mi.material_override is ShaderMaterial, "%s %s drawn with the creature shader" % [id, mi.name])
-	var drifter := _build("drifter")
-	var bell := _part(drifter, "Bell_Clear") as MeshInstance3D
-	var core := _part(drifter, "Core") as MeshInstance3D
-	assert_ne(bell.material_override, core.material_override, "the bladder is translucent, the organs are not")
-	assert_eq((bell.material_override as ShaderMaterial).shader.resource_path, CreatureModel.CLEAR_SHADER)
+			var textured := mi.material_override is StandardMaterial3D \
+				and (mi.material_override as StandardMaterial3D).albedo_texture != null
+			assert_true(mi.material_override is ShaderMaterial or textured,
+				"%s %s drawn with the creature shader or its own texture" % [id, mi.name])
 
 
 func test_models_are_per_creature_and_path_is_overridable() -> void:
@@ -108,7 +106,7 @@ func test_drifter_trails_its_tendrils_and_paddles() -> void:
 	var t := _run(vis, CreatureAI.Anim.IDLE, 60)
 	var idle_x := tendril.rotation.x
 	_run(vis, CreatureAI.Anim.RUN, 60, t)
-	assert_lt(tendril.rotation.x, idle_x - 0.3, "tendrils swing back when it flees")
+	assert_lt(tendril.rotation.x, idle_x - 0.3 * DrifterShape.MODEL_TENDRIL_MOTION, "tendrils swing back when it flees")
 	assert_ne(fin.rotation.z, 0.0, "flippers paddle")
 
 

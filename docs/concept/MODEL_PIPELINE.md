@@ -33,14 +33,16 @@ glow map, and wires the animation and AI into the game.
 
 ## What to generate next (most impact first)
 
-| # | Model | Reference to start from | Notes |
+| # | Model | Reference for TRELLIS | Status |
 |---|---|---|---|
-| 1 | **Drifter** | `11_creature_drifter.jpeg` | floats, no legs: easy, very visible at the crash site |
-| 2 | **Wreck Crawler** | `13_creature_wreck_crawler.jpeg` | crab-like, many legs: ask for legs spread wide |
-| 3 | **Spire Mantis** | `16_creature_spire_mantis.jpeg` | tall and thin; arms folded |
-| 4 | **Lantern Grazer** | (no concept yet: generate one) | small, six legs, glowing bulb on the head |
-| 5 | **Moss Leviathan** | `14_creature_moss_leviathan.jpeg` | huge; the forest on its back can be simple |
-| 6 | Tools: pickaxe, scanner, build tool | `06_tools_sheet.jpeg` | one tool per image, product-shot style |
-| 7 | Alien monolith / ruin pieces | `01_mood_board.jpeg` or a new one | black stone, teal seams |
+| — | **Stalker** | `17_stalker_reference.jpg` | done: rigged and in game |
+| 1 | **Drifter** | `20_drifter_reference.jpg` | reference ready |
+| 2 | **Wreck Crawler** | `21_wreck_crawler_reference.jpg` | reference ready |
+| 3 | **Spire Mantis** | `23_spire_mantis_reference.jpg` | reference ready |
+| 4 | **Lantern Grazer** | `22_lantern_grazer_reference.jpg` (concept `19`) | reference ready |
+| 5 | **Burrow Maw** | `24_burrow_maw_reference.jpg` (concept `18`) | reference ready |
+| 6 | **Moss Leviathan** | `25_moss_leviathan_reference.jpg` | reference ready |
+| 7 | Tools: pickaxe, scanner, build tool | `06_tools_sheet.jpeg` | one tool per image, product-shot style |
+| 8 | Alien monolith / ruin pieces | `01_mood_board.jpeg` or a new one | black stone, teal seams |
 
-Glimmer Swarm doesn't need a model (it's particles), and the Burrow Maw needs its #18 concept image first.
+The next free image number is **26**. Glimmer Swarm doesn't need a model (it's particles).

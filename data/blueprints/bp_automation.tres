@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_automation"
+display_name = "Automation"
+description = "Auto-extractors, smelters and wiring."
+unlocks_recipes = PackedStringArray("copper_wire", "circuit_board")
+unlocks_build_pieces = PackedStringArray("auto_extractor", "smelter")
+default_unlocked = false
+hint = "Scan auto-extractor fragments (2)."
+tier = 2

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "smelter"
+display_name = "Smelter"
+behaviour = "processor"
+power = -20.0
+station = "smelter"
+input_slots = 2
+output_slots = 4
+work_time = 1.0

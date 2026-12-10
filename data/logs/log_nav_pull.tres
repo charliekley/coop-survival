@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_nav_pull"
+display_name = "Navigation Data Fragment"
+author = "Meridian NAV system"
+timestamp = "Day 0, 02:12 ship time"
+body = "[AUTOMATED] Course deviation detected. Source: external. Bearing: planetary surface, grid 7-Kappa.\n[AUTOMATED] Signal of unknown origin detected on emergency band. Content: unrecognized. Repeating.\n[AUTOMATED] Recommend crew investigate grid 7-Kappa."
+arc = "crash"
+order = 3
+spawn_poi = "crash_site"
+spawn_offset = Vector3(10, 0, 8)

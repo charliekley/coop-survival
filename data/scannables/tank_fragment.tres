@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ScannableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/scannable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tank_fragment"
+display_name = "Oxygen Tank Fragment"
+description = "Part of the ship's O2 storage."
+unlocks_blueprints = PackedStringArray("bp_o2_tank")
+scans_required = 2
+scan_time = 2.0
+grants_log = ""

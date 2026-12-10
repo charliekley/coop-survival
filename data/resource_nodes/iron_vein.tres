@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "iron_vein"
+display_name = "Iron Vein"
+tool_kind = "pickaxe"
+required_tier = 1
+hits_to_break = 6
+drops = {"iron_ore": 3}
+respawn_time = 600.0
+placement = "ore"
+color = Color(0.7, 0.35, 0.25, 1)
+scannable_id = ""

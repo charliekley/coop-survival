@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "build_tool"
+display_name = "Builder"
+description = "A handheld fabricator that prints structures from the materials in your backpack."
+usage = "Hold it and press B to choose a piece, left click to place, X to take a piece back."
+icon_path = "res://assets/icons/items/build_tool.png"
+category = 2
+color = Color(1.0, 0.8, 0.2, 1)
+max_stack = 1
+tool_kind = "build_tool"
+use_interval = 0.3

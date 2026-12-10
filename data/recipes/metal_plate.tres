@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "metal_plate"
+display_name = "Metal Plate"
+inputs = {"scrap_metal": 2}
+outputs = {"metal_plate": 1}
+station = "fabricator"
+craft_time = 2.0
+requires_blueprint = ""

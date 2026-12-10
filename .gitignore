@@ -1,0 +1,27 @@
+# Godot
+.godot/
+*.translation
+export.cfg
+export_credentials.cfg
+*.tmp
+# Build output
+build/
+dist/
+*.pck
+# Steam: GodotSteam binaries are installed by tools/install_godotsteam (see docs/decisions/0002)
+addons/godotsteam/
+steam_appid.txt
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+# Mono (we don't use C#)
+.mono/
+data_*/
+mono_crash.*.json
+__pycache__/
+
+# Agent worktrees (local only)
+.claude/worktrees/

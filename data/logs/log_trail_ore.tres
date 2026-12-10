@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_trail_ore"
+display_name = "Survey Stake 7-K"
+author = "NAV (ship AI fragment)"
+timestamp = "Day 3, 08:15 local"
+body = "Mineral survey complete. Iron and copper deposits in this field lie on straight lines converging toward grid 7-Kappa. Probability of natural formation: 0.3%.\n\nNote: Chief Engineer Reyes left this stake. He requested the survey, then switched off his suit beacon."
+arc = "trail"
+order = 2
+spawn_poi = "ore_field"
+spawn_offset = Vector3(-4, 0, 5)

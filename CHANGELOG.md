@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- **Lantern Grazer from a TRELLIS mesh**: the scripted placeholder is replaced by an image-to-3D model (`docs/concept/22_lantern_grazer_reference.jpg`), cut by `tools/blender/grazer_parts.py` into six legs, head, lure stalk and tail found from the mesh itself (feet clustering, throat line, the thin stalk above the skull), with overlap bands at the cuts so nothing gaps when they swing. The bulb glows from a baked emission map, dim by day and bright at night; the tail now wags.
 - **PDA** (Tab): the inventory is now a three-tab PDA. **Backpack** shows a big card for the selected item (picture, what it is, how to use it, its numbers). **Crafting** is a crafting book: an index by section and a page per recipe with a big picture, ingredients as have/need tiles (click one you can make to turn to its page), where it's made and Craft / Craft x5. It lists only standard recipes and the ones your blueprints unlocked; locked ones are hidden and counted ("9 more recipes to discover"). **Databank** has an entry for every item you know about, with what it's made from and used in. Station crafting uses the same book, filtered to the station.
 - **Item pictures**: a flat placeholder picture for all 33 items (`tools/icons/item_icons.py` -> `assets/icons/items/`), and a one-line `ItemDef.usage` ("Hold left click on rock...").
 - **Hotbar caption**: switching to a slot shows the item's name and how to use it just above the hotbar for a couple of seconds.

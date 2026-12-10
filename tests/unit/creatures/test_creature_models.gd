@@ -14,7 +14,7 @@ const LEVIATHAN_BUDGET: int = 15000
 const MODELS := {
 	"drifter": ["DrifterShape", ["Bell_Clear", "Core", "Fin0", "Fin1", "Tail", "Tendril0", "Tendril5", "Tendril0_Tip"]],
 	"wreck_crawler": ["CrawlerShape", ["Body", "Claw0", "Claw1", "Claw0_Pincer", "Leg0", "Leg5", "Leg5_Lower"]],
-	"lantern_grazer": ["GrazerShape", ["Body", "Head", "Stalk", "Leg0", "Leg5"]],
+	"lantern_grazer": ["GrazerShape", ["Body", "Head", "Stalk", "Tail", "Leg0", "Leg5"]],
 	"spire_mantis": ["MantisShape", ["Body", "Head", "Arm0", "Arm1", "Arm1_Blade", "Leg0", "Leg3", "Rubble"]],
 	"burrow_maw": ["MawShape", ["Mound", "Tube", "Teeth", "Feeler0", "Feeler8"]],
 	"moss_leviathan": ["LeviathanShape", ["Body", "Head", "Tendril0", "Tendril5", "Leg0", "Leg3"]],
@@ -152,12 +152,38 @@ func test_leviathan_model_walks_and_glows() -> void:
 
 
 func test_hit_flash_reaches_the_model_material() -> void:
+	# The grazer is a textured (TRELLIS) model: the flash rides on its material's emission colour.
 	var vis := _build("lantern_grazer")
-	var mat := vis.get_shape().model.get_materials()[0] as ShaderMaterial
+	var mat := vis.get_shape().model.get_materials()[0] as StandardMaterial3D
+	assert_not_null(mat, "the grazer keeps its own textured material")
 	_run(vis, CreatureAI.Anim.IDLE, 2, 0.0, 1.0)
-	assert_gt(float(mat.get_shader_parameter("flash")), 0.5, "flash on hit")
+	assert_gt(mat.emission.r * mat.emission_energy_multiplier, 0.5, "flash on hit")
 	_run(vis, CreatureAI.Anim.IDLE, 2, 1.0, 0.0)
-	assert_almost_eq(float(mat.get_shader_parameter("flash")), 0.0, 0.001, "and off again")
+	assert_almost_eq(mat.emission.r, 0.0, 0.001, "and off again")
+
+
+func test_grazer_model_is_cut_into_six_legs_and_its_bulb_glows_at_night() -> void:
+	var vis := _build("lantern_grazer")
+	var shape := vis.get_shape()
+	var legs := shape.model.parts("Leg")
+	assert_eq(legs.size(), 6, "six legs found in the mesh")
+	var left := legs.filter(func(l: Node3D) -> bool: return l.position.x < 0.0)
+	assert_eq(left.size(), 3, "three a side")
+	var hover := float(Content.get_creature("lantern_grazer").params["hover"])
+	for leg in legs:
+		assert_between(leg.position.y, -hover, 0.0, "%s hip between the ground and the body centre" % leg.name)
+	assert_lt(legs[0].position.z, legs[5].position.z, "front legs first (forward is -Z)")
+	assert_lt(_part(vis, "Head").position.z, 0.0, "the head is at the front")
+	assert_eq(_part(vis, "Stalk").get_parent(), _part(vis, "Head"), "the lure rides on the head")
+	var mat := shape.model.get_materials()[0] as StandardMaterial3D
+	assert_not_null(mat.emission_texture, "the bulb glows from the emission map")
+	vis.animate(1.0, CreatureAI.Anim.IDLE, 0.0, 0.0, 0.0, DT)
+	var day := mat.emission_energy_multiplier
+	vis.animate(1.0, CreatureAI.Anim.IDLE, 1.0, 0.0, 0.0, DT)
+	assert_gt(mat.emission_energy_multiplier, day * 2.0, "brighter at night")
+	var tail := _part(vis, "Tail")
+	_run(vis, CreatureAI.Anim.WALK, 10)
+	assert_ne(tail.rotation.y, 0.0, "tail wags")
 
 
 func test_mantis_hidden_is_the_rock_spire() -> void:

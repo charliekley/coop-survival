@@ -2,8 +2,10 @@ class_name GrazerShape
 extends CreatureShape
 ## Lantern grazer: a small round six-legged herbivore with a glowing lure-like bulb on a stalk over its
 ## head. Hops along when it walks, dips its head to graze when idle, scurries when it flees.
-## Model parts (assets/models/creatures/lantern_grazer.glb): Body, Head (neck pivot) with a child Stalk
-## (lure stalk + bulb, pivot at its base), Leg0..5 (hip pivots).
+## Model parts (assets/models/creatures/lantern_grazer.glb, cut from a TRELLIS mesh by
+## tools/blender/grazer_parts.py): Body, Head (neck pivot) with a child Stalk (lure stalk + bulb, pivot at
+## its base), Tail (pivot at its root, optional), Leg0..N (hip pivots; any number, side from x). The bulb
+## glows from the model material's emission texture.
 
 const BODY := Color(0.62, 0.78, 0.7)
 const BELLY := Color(0.86, 0.9, 0.78)
@@ -31,10 +33,18 @@ const BULB_NIGHT: float = 4.5
 const POSE_RATE: float = 6.0
 const BULB_FLICKER: float = 0.15
 const BULB_FLICKER_SPEED: float = 3.0
+const TAIL_POS := Vector3(0.0, 0.04, 0.38)
+const TAIL_WAG: float = 0.35
+const TAIL_WAG_SPEED: float = 2.2
+const TAIL_RUN_MULT: float = 2.5
+## The imported model is cut from one mesh: its stubby legs and its head swing less, so the cuts stay closed.
+const MODEL_LEG_AMP: float = 0.38
+const MODEL_GRAZE_DIP: float = 0.3
 
 var _legs: Array[Node3D] = []
 var _head: Node3D
 var _stalk: Node3D
+var _tail: Node3D
 var _bulb_mat: StandardMaterial3D
 var _dip: float = 0.0
 
@@ -42,6 +52,7 @@ var _dip: float = 0.0
 func _bind_model() -> void:
 	_head = need("Head")
 	_stalk = need("Stalk", _head)
+	_tail = need("Tail")
 	_legs = model.parts("Leg")
 	_setup_leg_phases()
 
@@ -71,6 +82,7 @@ func _build() -> void:
 	stalk_mesh.rotation.x = -0.35
 	_bulb_mat = mat(BULB, true, BULB_DAY)
 	mesh(_stalk, sphere(BULB_RADIUS, 10), _bulb_mat, Vector3(0, STALK_LEN * 0.95, -STALK_LEN * 0.33))
+	_tail = pivot(root, TAIL_POS)
 	var leg_mat := mat(LEG)
 	for pair in LEG_PAIRS:
 		for side in [-1.0, 1.0]:
@@ -83,17 +95,20 @@ func _build() -> void:
 
 func animate(t: float, anim: int, night: float, flash: float, death: float, delta: float) -> void:
 	var moving := anim == CreatureAI.Anim.WALK or anim == CreatureAI.Anim.RUN
-	var speed := LEG_SPEED * (RUN_MULT if anim == CreatureAI.Anim.RUN else 1.0)
+	var running := anim == CreatureAI.Anim.RUN
+	var speed := LEG_SPEED * (RUN_MULT if running else 1.0)
+	var leg_amp := MODEL_LEG_AMP if model != null else LEG_AMP
 	for lp in _legs:
 		var ph: float = lp.get_meta("phase")
-		lp.rotation.x = sin(t * speed + ph) * LEG_AMP if moving else smooth(lp.rotation.x, 0.0, POSE_RATE, delta)
+		lp.rotation.x = sin(t * speed + ph) * leg_amp if moving else smooth(lp.rotation.x, 0.0, POSE_RATE, delta)
 	root.position.y = absf(sin(t * speed * 0.5 + phase)) * HOP_HEIGHT if moving else 0.0
 	# Grazing: the head dips to the ground now and then.
 	var graze := maxf(0.0, sin(t * GRAZE_SPEED + phase)) if anim == CreatureAI.Anim.IDLE else 0.0
-	_dip = smooth(_dip, graze * GRAZE_DIP, POSE_RATE, delta)
+	_dip = smooth(_dip, graze * (MODEL_GRAZE_DIP if model != null else GRAZE_DIP), POSE_RATE, delta)
 	_head.rotation.x = -_dip
 	_stalk.rotation.x = sin(t * 2.3 + phase) * BULB_SWAY * (1.6 if moving else 1.0)
 	_stalk.rotation.z = cos(t * 1.7 + phase) * BULB_SWAY * 0.6
+	_tail.rotation.y = sin(t * TAIL_WAG_SPEED * (TAIL_RUN_MULT if running else 1.0) + phase) * TAIL_WAG
 	var bulb := lerpf(BULB_DAY, BULB_NIGHT, night) * (1.0 + BULB_FLICKER * sin(t * BULB_FLICKER_SPEED + phase))
 	if model != null:
 		model.set_glow(1.0, bulb)

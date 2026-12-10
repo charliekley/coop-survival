@@ -39,7 +39,7 @@ glow map, and wires the animation and AI into the game.
 | 1 | **Drifter** | `20_drifter_reference.jpg` | reference ready |
 | 2 | **Wreck Crawler** | `21_wreck_crawler_reference.jpg` | reference ready |
 | 3 | **Spire Mantis** | `23_spire_mantis_reference.jpg` | reference ready |
-| 4 | **Lantern Grazer** | `22_lantern_grazer_reference.jpg` (concept `19`) | reference ready |
+| 4 | **Lantern Grazer** | `22_lantern_grazer_reference.jpg` (concept `19`) | done: cut into parts by `tools/blender/grazer_parts.py`, in game |
 | 5 | **Burrow Maw** | `24_burrow_maw_reference.jpg` (concept `18`) | reference ready |
 | 6 | **Moss Leviathan** | `25_moss_leviathan_reference.jpg` | reference ready |
 | 7 | Tools: pickaxe, scanner, build tool | `06_tools_sheet.jpeg` | one tool per image, product-shot style |

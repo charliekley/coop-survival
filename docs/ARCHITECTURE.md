@@ -275,7 +275,9 @@ by behaviour) that drives a **part-animated model**: `CreatureModel` loads `asse
 glow mask; triangle budgets 6k, leviathan 15k). Model contract: metres, -Z forward, origin = the creature's
 origin (ground at y = -hover), animated parts are nodes named as listed at the top of each shape (Leg0..,
 Head, Tail, Claw0_Pincer...) with their origin on the joint; nodes ending in `_Clear` draw translucent;
-textured meshes (an image-to-3D replacement) keep their material. Missing parts get empty stand-ins, and a
+textured meshes (an image-to-3D replacement) keep their material. The wreck crawler is such a TRELLIS mesh,
+cut into parts by `tools/blender/crawler_parts.py` (legs found from the mesh, overlapping faces at each cut,
+baked vent glow map). Missing parts get empty stand-ins, and a
 missing model falls back to the shape's procedural placeholder, so any .glb can be dropped in. One material
 per creature (`creature.gdshader`) carries the night glow and the hit flash. The spire mantis's folded body
 is the badlands rock spire mesh. Glimmer swarm motes are one MultiMesh of additive camera-facing quads whose

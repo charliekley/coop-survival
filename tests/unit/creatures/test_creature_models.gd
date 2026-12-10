@@ -13,7 +13,7 @@ const LEVIATHAN_BUDGET: int = 15000
 ## Kinds with a model, the shape that drives it, and the parts the shape looks up.
 const MODELS := {
 	"drifter": ["DrifterShape", ["Bell_Clear", "Core", "Fin0", "Fin1", "Tail", "Tendril0", "Tendril5", "Tendril0_Tip"]],
-	"wreck_crawler": ["CrawlerShape", ["Body", "Claw0", "Claw1", "Claw0_Pincer", "Leg0", "Leg5", "Leg5_Lower"]],
+	"wreck_crawler": ["CrawlerShape", ["Body", "Claw0", "Claw1", "Claw0_Pincer", "Leg0", "Leg3", "Leg3_Lower"]],
 	"lantern_grazer": ["GrazerShape", ["Body", "Head", "Stalk", "Leg0", "Leg5"]],
 	"spire_mantis": ["MantisShape", ["Body", "Head", "Arm0", "Arm1", "Arm1_Blade", "Leg0", "Leg3", "Rubble"]],
 	"burrow_maw": ["MawShape", ["Mound", "Tube", "Teeth", "Feeler0", "Feeler8"]],
@@ -126,6 +126,34 @@ func test_crawler_scuttles_raises_its_claws_and_snaps() -> void:
 	assert_lt(vis.root.position.y, -0.05, "creeps low")
 	_run(vis, CreatureAI.Anim.ATTACK, 8, t)
 	assert_lt(claw.rotation.x, 0.0, "claws strike down")
+
+
+func test_crawler_model_is_textured_legged_and_its_vents_glow_at_night() -> void:
+	var vis := _build("wreck_crawler")
+	var shape := vis.get_shape()
+	var legs := shape.model.parts("Leg")
+	assert_gte(legs.size(), 4, "legs cut from the generated mesh")
+	var sides := {}
+	for leg in legs:
+		sides[signf(leg.position.x)] = true
+		assert_not_null(shape.model.part("%s_Lower" % leg.name), "%s has a shin" % leg.name)
+		assert_lt(leg.position.y, 0.0, "%s hip below the body centre" % leg.name)
+	assert_eq(sides.size(), 2, "legs on both sides")
+	var mat := shape.model.get_materials()[0] as StandardMaterial3D
+	assert_not_null(mat, "textured material")
+	assert_not_null(mat.emission_texture, "baked vent glow map")
+	vis.animate(1.0, CreatureAI.Anim.IDLE, 0.0, 0.0, 0.0, DT)
+	var day := mat.emission_energy_multiplier
+	vis.animate(1.0, CreatureAI.Anim.IDLE, 1.0, 0.0, 0.0, DT)
+	assert_gt(mat.emission_energy_multiplier, day * 1.5, "vents glow brighter at night")
+	# Gait: the front pair steps in antiphase.
+	var t := 0.0
+	var opposite := false
+	for i in 30:
+		t = _run(vis, CreatureAI.Anim.WALK, 1, t)
+		if absf(legs[0].rotation.y) > 0.1 and signf(legs[0].rotation.y) == signf(legs[1].rotation.y):
+			opposite = true
+	assert_true(opposite, "left and right front legs swing opposite ways (mirrored, so same sign)")
 
 
 func test_grazer_model_grazes_and_walks() -> void:

@@ -1,12 +1,16 @@
 class_name CrawlerShape
 extends CreatureShape
 ## Wreck crawler: a squat crab-like scavenger (the planet's decomposer for starship alloys) whose shell has
-## fused with scrap plates and cable, with glowing orange heat vents on its back. Scuttles on six legs,
-## creeps low with its claws raised when it stalks, leaps at you, snaps its pincers, rears up when hit
-## and dies on its back with its legs curled.
-## Model parts (assets/models/creatures/wreck_crawler.glb): Body (carapace, vents, eyes) with children
-## Claw0/Claw1 (shoulder pivot; side from x) each with a child Claw<i>_Pincer (moving finger);
-## Leg0..5 (hip pivot; side from x, front to back by z) each with a child Leg<i>_Lower (knee pivot).
+## fused with scrap plates and cable, with glowing orange heat vents on its back. Scuttles on its legs,
+## creeps low with its claws (or front palps) raised when it stalks, leaps at you, snaps, rears up when
+## hit and dies on its back with its legs curled.
+## Model parts (assets/models/creatures/wreck_crawler.glb, cut from a generated mesh by
+## tools/blender/crawler_parts.py): Body (carapace, head, vents) with children Claw0/Claw1 (shoulder
+## pivot; side from x; the image-to-3D model's small front palps), each optionally with a child
+## Claw<i>_Pincer (moving finger; the generated model has none, so it is a stand-in); Leg0..N, any
+## number (hip pivot; side from x, front to back by z) each with a child Leg<i>_Lower (knee pivot).
+## Legs on one side alternate, and the two sides step in antiphase (tripod with six legs, a diagonal
+## trot with four).
 
 const SHELL := Color(0.34, 0.17, 0.11)
 const SHELL_PALE := Color(0.55, 0.38, 0.28)
@@ -133,7 +137,8 @@ func _build() -> void:
 		_pincers.append(jaw)
 
 
-## Tripod gait: alternate legs on a side step together, opposite to the other side.
+## Alternating gait for any number of legs: neighbours on a side step in antiphase, and so do the two
+## legs of a pair (six legs: a tripod; four: a diagonal trot).
 func _setup_legs(legs: Array[Node3D], lowers: Array[Node3D]) -> void:
 	for side in [-1.0, 1.0]:
 		var on_side: Array[int] = []

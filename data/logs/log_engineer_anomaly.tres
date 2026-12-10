@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_engineer_anomaly"
+display_name = "Engineering: Gravity Anomaly"
+author = "Chief Eng. Tomas Reyes"
+timestamp = "Day 0, 02:31 ship time"
+body = "Gravimeters are reading a pulse from the surface. Regular. Every 41 seconds. It's like the planet has a heartbeat, and every beat pulls us closer.\n\nI've rerouted everything to the shields. Escape pods are prepped. God help us."
+arc = "crash"
+order = 2
+spawn_poi = "crash_site"
+spawn_offset = Vector3(-8, 0, 3)

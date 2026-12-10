@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_aft_pilot"
+display_name = "Aft Section: Separation"
+author = "Pilot Dev Halloran"
+timestamp = "Day 0, 02:44 ship time"
+body = "Explosive bolts fired. The aft section is free and we're gliding, if you can call it that. The forward hull is still burning on the horizon.\n\nIf anyone from the pods reads this: the condensers and the hydro deck survived. Water and food, if you can get power to them. Bring a scanner."
+arc = "aft"
+order = 1
+spawn_poi = "aft_section"
+spawn_offset = Vector3(6, 0, 9)

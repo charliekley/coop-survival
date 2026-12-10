@@ -1,0 +1,24 @@
+name: Bug
+description: Something is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened?, description: "And what you expected instead."}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to reproduce, placeholder: "1. Host a world\n2. ..."}
+    validations: {required: true}
+  - type: dropdown
+    id: mode
+    attributes: {label: Mode, options: [Solo, Host, Client, "Both / unsure"]}
+  - type: dropdown
+    id: net
+    attributes: {label: Connection, options: [Steam, Direct IP, Local two instances, N/A]}
+  - type: input
+    id: build
+    attributes: {label: Build, description: "Commit hash or CI run number"}
+  - type: textarea
+    id: logs
+    attributes: {label: Logs, description: "Paste the end of godot.log (see docs/PLAYTEST.md)", render: text}

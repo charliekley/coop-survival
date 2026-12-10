@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hearty_stew"
+display_name = "Hearty Stew"
+description = "Thick stew from the field cooker. Fills you up, heals a little and keeps you well fed for 5 minutes."
+usage = "Select it and press Q to eat, or click Use in the backpack."
+icon_path = "res://assets/icons/items/hearty_stew.png"
+category = 3
+color = Color(0.85, 0.5, 0.25, 1)
+max_stack = 5
+consume_effects = {"hunger": 60.0, "thirst": 25.0, "health": 15.0, "well_fed": 300.0}

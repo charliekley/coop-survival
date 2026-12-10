@@ -1,0 +1,403 @@
+# Architecture
+
+This document is the **contract** between systems. If you change a public API listed here, update this
+file in the same PR.
+
+## Overview
+
+```mermaid
+flowchart TB
+    subgraph Autoloads["Autoloads (global, no game state)"]
+        Content["Content<br/>data registry"]
+        Settings
+        Platform["Platform<br/>identity + Steam"]
+        App["App<br/>menu ↔ game flow, CLI args"]
+    end
+    App -->|creates| Session
+    subgraph Session["Session (one per running game; own SceneMultiplayer)"]
+        T["Transport<br/>Offline / ENet / Steam"]
+        Reg["player registry<br/>peer_id → PlayerInfo"]
+        subgraph World
+            Env["Environment<br/>(GameEnvironment: terrain, sky, POIs)"]
+            subgraph Services
+                Time[TimeService] --> Unl[UnlockService] --> Inv[InventoryService] --> Gat[GatherService]
+                Gat --> Bld[BuildService] --> Pow[PowerService] --> Cra[CraftingService]
+                Cra --> Cre[CreatureService] --> Sto[StoryService] --> Sur[SurvivalService] --> Ply[PlayerService] --> Sav[SaveService]
+            end
+            Ent["Entities<br/>Players / Pieces / Creatures / Backpacks<br/>(MultiplayerSpawners)"]
+        end
+    end
+    T --- Reg
+    UI["ui/ (GameUI)<br/>local only"] -.reads + request_*.-> Services
+    Sav -->|JSON| Disk[("user://saves/&lt;world&gt;/world.json")]
+```
+
+- **Autoloads** are global and contain no per-game state: `Content` (read-only data), `Settings`
+  (user prefs), `Platform` (identity + Steam), `App` (scene flow).
+- A **Session** is one running game: transport, its own `SceneMultiplayer` (registered with
+  `SceneTree.set_multiplayer(mp, session_path)`), the player registry and the **World**. Because nothing
+  lives in autoloads, tests run a host and several clients side by side in one process.
+- The **World** holds the environment, the **services** (one per gameplay system, children of
+  `World/Services`, all extending `WorldService`) and entity containers.
+- UI is local-only and never mutates state: it reads services (mirrors on clients) and calls `request_*`.
+
+## Lifecycle
+
+| Step | Host / solo | Client |
+|---|---|---|
+| 1 | `Session.start_host(transport, opts, identity)` → `transport.host()` | `Session.start_client(transport, target, identity)` |
+| 2 | World instanced → `World.start_as_server(opts)`: load save if any → `configure(info)` → `SaveService.apply_loaded()` → each service `deserialize()` | World instanced immediately (unconfigured) so replication targets exist; transport connects |
+| 3 | host's own player registered → `notify_peer_ready()` | on connect: `Session._rpc_register(protocol, key, name)` → server |
+| 4 | validates protocol + unique key → `_rpc_welcome(info, roster)` → `notify_peer_ready(info)` → services send snapshots, PlayerService spawns avatar | `_rpc_welcome` → `World.configure(info)` → services `on_world_configured()` |
+| 5 | on disconnect: `notify_peer_left(info)` (services record state by `player_key`) | |
+| 6 | `Session.shutdown(save=true)` → `SaveService.save_now()` | |
+
+`WorldService` hooks (override what you need), called in service order:
+
+```gdscript
+func get_save_key() -> String            # "" = not persistent
+func serialize() -> Dictionary           # server; JSON-safe only
+func deserialize(data: Dictionary)       # server; after configure, before any player joins
+func on_world_configured()               # everyone; world.info (seed...) known
+func on_peer_ready(info: PlayerInfo)     # server; send this player its snapshots (also for host)
+func on_peer_left(info: PlayerInfo)      # server; remember per-player state by player_key
+# helpers: is_server(), sender_peer(), sender_key(), peer_for_key(key), local_player_key()
+```
+
+## Authority rules
+
+1. **Server-authoritative:** inventory, crafting, building placement/removal, resource nodes, machines,
+   power, creatures, survival stats, unlocks, story logs, time of day, saves.
+2. **Client-authoritative:** only the local player's own movement, look direction, held-item display
+   and hotbar selection (`Player` node authority = owning peer; synced with a MultiplayerSynchronizer).
+   The server moves a player only by asking its owner (`Player.teleport.rpc_id(peer, pos)`).
+3. **Requests:** client calls `request_x(args)` → `_srv_x.rpc_id(1, args)`; handler pattern:
+
+   ```gdscript
+   func request_place(piece_id: String, xform: Transform3D) -> void:
+       _srv_place.rpc_id(1, piece_id, xform)
+
+   @rpc("any_peer", "call_local", "reliable")
+   func _srv_place(piece_id: String, xform: Transform3D) -> void:
+       if not is_server(): return
+       var key := sender_key()
+       if key == "": return
+       var reason := check_place(key, piece_id, xform)   # validate EVERYTHING
+       if reason != "": return                           # optionally rpc a failure message back
+       server_place(piece_id, xform, key)
+   ```
+
+   `call_local` makes the host's own requests run through the same validation.
+4. **Replication:**
+   - per-player data (inventory, stats, unlocks, logs): `rpc_id(peer, snapshot)` on join and on change;
+     clients store a read-only mirror and emit the same `*_changed` signals as the server.
+   - world entities: `world.make_entity_container(name, spawn_fn)` (call in `_ready`, same name on all
+     peers) → server calls `container.get_meta("spawner").spawn(data)`; `spawn_fn(data) -> Node` runs on
+     every peer. Late joiners automatically receive existing entities.
+   - moving entities (creatures, machine status): `MultiplayerSynchronizer` with server authority.
+   - deterministic static content (terrain, decorative flora, log pickups) is built locally from the
+     seed; anything with state (resource node depletion) is replicated.
+5. **Server-only side effects** (`server_*` methods) must never be called on clients. Guard with
+   `if not is_server(): return`.
+
+## Identity & save keys
+
+- `player_key`: `"steam:<id64>"` on Steam, `"local:<uuid>"` otherwise (`Platform.get_player_key()`,
+  file `user://[profiles/<p>/]local_id.txt`, override `--player-key=`). Per-player saved data is always
+  keyed by `player_key`, so a friend's inventory/position/unlocks come back when they rejoin.
+- `peer_id` is per-connection only. Host is always peer 1.
+- `entity_id` (int): `world.new_entity_id()` on the server, persisted (`next_entity_id` in the save).
+
+## Save format
+
+`user://saves/<world_name>/world.json` (+ `world.json.bak1..3`), written atomically (temp + rename),
+autosaved every `core.tres:autosave_interval_s` and on host quit.
+
+```json
+{
+  "schema_version": 1,
+  "game_version": "0.1.0",
+  "saved_unix": 1764820000,
+  "world": {"info": {"world_name": "dev", "seed": 1234, "created_unix": 0}, "next_entity_id": 57},
+  "systems": {
+    "time": {"time_of_day": 0.41, "day": 3},
+    "unlocks": {"records": {"<player_key>": {"blueprints": [], "scanned": [], "scan_counts": {}}}},
+    "inventory": {"inventories": {"player:<key>": {"id": "...", "slots": [{"id": "stone", "count": 3}, {}]}}},
+    "gathering": {"depleted": {"17": 120.5}},
+    "building": {"pieces": [{"id": 4, "piece": "foundation", "xform": [12 floats], "owner": "<key>", "state": {}}]},
+    "creatures": {}, "story": {}, "survival": {}, "players": {"records": {"<key>": {"pos": [x, y, z], "yaw": 0.0}}}
+  }
+}
+```
+
+Changing the format: bump `GameConstants.SAVE_SCHEMA_VERSION`, add `_migrate_to_N` in
+`core/save/save_migrations.gd` (+ a `match` arm) and a test with an old fixture. `--new` never deletes
+old saves; they are overwritten only when a world with the same name is saved.
+
+## Service contracts
+
+Full signatures and doc comments live in the scripts; this is the summary other systems may rely on.
+
+### Data (`Content` autoload, `core/data/*.gd`)
+`Content.get_item/recipe/blueprint/scannable/build_piece/machine/creature/log/resource_node(id)`,
+`has_*`, `recipes_for_station(station)`, `item_name(id)`, `validate_all()`. Cross-references are string ids.
+
+### Inventory — `world.inventory: InventoryService` (B)
+Ids: `player:<key>` (32 slots, 0..7 hotbar), `equip:<key>` (slots: tank, suit), `container:<entity_id>`,
+`machine:<entity_id>:in|out`. Signals `inventory_changed(inventory_id)`, `items_received(key, item, n)`.
+Read: `get_inventory(id)`, `get_player_inventory(key)`, `get_local_inventory()`, `get_equipment_stat(key, stat)`.
+Server: `server_create_inventory(id, size)`, `server_remove_inventory(id)`, `server_give(key, item, n) -> leftover`,
+`server_take(id, {item: n}) -> bool`, `server_changed(id)`, `server_set_viewer(id, peer, bool)`.
+Client: `request_move(from_id, from_slot, to_id, to_slot, count=-1)`, `request_open(id)`, `request_close(id)`,
+`request_consume(slot)`, `request_equip(slot)`, `request_unequip(equip_idx)`, `request_drop(inv_id, slot, count=-1)`,
+`request_split(inv_id, slot)`, `request_quick_move(inv_id, slot)`, `request_transfer_all(container_id, "take_all"|"deposit")`, `request_sort(inv_id)` (backpack minus hotbar, or an open storage container), `request_pickup(entity_id)`; server `register_container_locator(prefix, fn(inv_id)->Vector3)`,
+`server_spawn_pickup(item, n, pos)`; `server_give(key, item, n, allow_overflow_drop=true)` drops overflow as a pickup.
+`Inventory` (core): `add/remove/remove_all/has_items/count_of/space_for/can_add_all/to_counts/to_data/load_data`.
+
+### Gathering — `world.gathering: GatherService` (B)
+`request_hit(node_id, item_id)` (server validates distance, tool kind/tier and `min_hit_interval_s`),
+`auto_tick` (tests), `is_node_alive(id)`, `get_node_def(id)`, `get_node_ids()`,
+`get_node_position(id)`; signals `node_state_changed(id, alive)`, `harvested(key, id, drops)`.
+Visuals (`NodeVisuals`): the Blender model `assets/models/nodes/<id>.glb` (`tools/blender/nodes.py`; variants
+V0.., one picked per node from `hash(seed, id)`, drawn with the flora shader and following
+`environment.night_glow_changed`), else the procedural primitives. On the server, placements that fall inside
+a landmark are pushed to its edge (`NodePlacer.push_out_of`) - positions change, ids never do.
+
+### Unlocks / scanning — `world.unlocks: UnlockService` (C)
+`is_blueprint_unlocked(key, bp)`, `is_recipe_unlocked(key, recipe)`, `is_build_piece_unlocked(key, piece)`,
+signal `scan_progress(scannable, fraction)` (local scanner), `get_unlocked_blueprints(key)`, `get_scan_count(key, scannable)`, `has_scanned_instance(key, instance)`;
+server `server_unlock(key, bp)`, `server_register_scan(key, scannable, instance) -> PackedStringArray`;
+client `request_scan(scannable_id, instance_key)`; signals `unlocks_changed(key)`, `scan_completed(key, scannable, unlocked)`.
+`Scannable` node (core): `scannable_id`, `instance_key` (unique per placed instance).
+
+### Crafting — `world.crafting: CraftingService` (C)
+`request_craft(recipe_id, station_entity_id=0, count=1)`, `check_craft(key, recipe, station, station_entity_id=0) -> reason`,
+`get_available_recipes(key, station)`, `get_queue(key)`; server `server_enqueue(key, recipe, station, station_entity_id=0) -> reason`
+(takes the inputs now, delivers after `craft_time`), `server_craft(key, recipe, station) -> reason` (instant);
+signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved. Tunables: `CraftingConfig`.
+Station crafts take inputs from the backpack first, then from storage crates within `station_storage_radius`
+of the station entity (`get_craft_sources`). The UI asks `request_station_stock(entity_id)` for the crate
+totals (`station_stock`, `station_stock_received`), re-asked every second while a station panel is open.
+**PDA visibility rule (UI only):** the crafting book and databank (`ui/components/pda_catalog.gd`) list only
+*known* recipes: `requires_blueprint == ""` (standard) or `unlocks.is_recipe_unlocked(key, id)`. Locked ones
+are hidden and only counted. Known items = inputs/outputs of known recipes plus what the player carries.
+Every item has a picture (`icon_path`, drawn by `tools/icons/item_icons.py`) and a one-line `usage`.
+
+### Story — `world.story: StoryService` (C)
+`has_log(key, log)`, `get_collected_logs(key)`, `request_collect_log(log)`, `server_grant_log(key, log)`;
+signal `log_collected(key, log)`. Log pickups are placed from `DataLogDef.spawn_poi/spawn_offset`.
+Guided objectives (`ObjectiveList`, data `data/config/objectives.tres`) are not a service: progress is
+derived on any peer from replicated state (`current_index(world, key)` = one past the furthest met
+objective; kinds `item`/`blueprint`/`piece`/`log`). Nothing is saved or sent.
+
+### Building — `world.building: BuildService` (D)
+`check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,
+server `server_place(piece, xform, owner="", state={}) -> entity_id`, `server_remove(entity_id, refund_to="")`,
+`get_piece_node(entity_id)`, `get_pieces()`, `snap_transform(piece, xform)`, client placement mode
+`begin_placement(piece)`, `cancel_placement()`, `is_placing()`; signals `piece_placed`, `piece_removed`.
+Registers air + shelter providers with the World (inside an enclosed base = breathable + sheltered).
+**Oxygen tethers** (`o2_tether` piece, `TetherNetwork`): a tether is active when it links (BFS, within
+`tether_link_range`) back to the escape pod (`tether_pod_link_range`) or a foundation; active tethers make air
+within `tether_air_radius`. Computed on every peer from the replicated piece registry (`is_tethered(pos)` is an
+air provider, `is_tether_active(id)`), so no extra replication; cables are drawn locally.
+`get_pieces_of(piece_id) -> [{id, pos, owner}]` and `get_piece_owner(id)` (every peer) feed the HUD compass
+(beacons). `world.survival.get_backpack_positions()` likewise.
+**Piece entity contract** (used by machines): root gets metas `entity_id`, `piece_id`; optional methods
+`on_placed(world, entity_id)`, `serialize_entity() -> Dictionary`, `deserialize_entity(d)`, `on_removed()`.
+
+### Power & machines — `world.power: PowerService` (E)
+`register_machine(m)`, `unregister_machine(m)`, `get_machines()`, `get_machine(entity_id)`, `is_powered(m)`,
+`get_network_stats(m)`, `get_network_machines(m)`, `auto_tick` + `tick(delta)` (tests drive time with `PowerTestHelper.advance`);
+signal `networks_changed`. `Machine` base (extends StaticBody3D): `machine_def`, `entity_id`, `powered`,
+`progress`, `status_text`, `machine_tick(delta)` (server), `get_input_inventory_id()`, `get_output_inventory_id()`,
+`get_info()` (UI). Output is pushed automatically into the next machine/storage within link range; state
+(powered/progress/status) reaches clients through a per-machine `StateSync` MultiplayerSynchronizer.
+Machines tick on the server every physics frame while the world runs, regardless of player distance.
+Networks with `BatteryMachine`s: surplus charges them (up to `params.max_rate`), a shortfall is drawn from
+them only if they can cover all of it (`_balance_batteries`); charge is `progress` x `params.capacity`.
+`SignalArrayMachine` (the Act 1 finale) charges `progress` while powered; at 1.0 it stops drawing power and
+grants `params.grants_log` to every online player each `params.grant_interval` (so late joiners get it).
+Logs with `DataLogDef.auto_open` open the reader on the receiving client.
+
+### Creatures — `world.creatures: CreatureService` (G)
+`request_attack(entity_id, item_id)`, server `server_damage(entity_id, amount, source_key)`,
+`server_spawn(creature_id, pos) -> entity_id`, `server_spawn_group(def, pos, size)`, `server_remove(id)`,
+`get_creature(id)`, `get_creature_nodes()`, `ai_enabled` (tests/bots); signals `creature_died(id, creature)`,
+`creature_attacked(id, key, amount)`, `player_drained(id, key, amount)` (server).
+Creatures damage players with `world.survival.server_damage(key, amount, "creature")` (after
+`creature_damage()`); glimmer swarms drain oxygen with `server_apply_effects(key, {"oxygen": -x})`.
+Creature-vs-creature bites use `server_damage(id, amount, "")` (no loot).
+
+**AI layout.** `Creature` (node: sync, collider, movement `set_move/steer/can_stand`, `bite()`) runs a
+server-only `CreatureBrain` picked by `CreatureDef.behaviour`; brains read `get_player_snapshots()`
+(key, pos, sheltered, dead, speed, yaw, head pitch, flashlight — yaw/pitch/flashlight replicate from the owning
+client's Player) and `get_creature_snapshots()` (entity, pos, `prey`/`predator`/`glow` flags from params),
+both cached for `snapshot_interval`, and decide with the **pure** static functions in `CreatureAI`
+(unit-tested). Tunables are `CreatureDef.params`; features switch on by the presence of a param.
+
+| behaviour | brain | creatures | states |
+|---|---|---|---|
+| `passive_grazer` | `GrazerBrain` | drifter, lantern grazer | GRAZE/WANDER/FLEE; flees sprinters, hits and predators (`predator_flee_range`); herd members wander round `leader_id` |
+| `night_predator`, `guardian` | `StalkerBrain` | stalker, wreck crawler | PROWL → STALK → CHARGE → POUNCE → BITE → BACKOFF; FLINCH (flashlight), WITHDRAW (hurt, heals, returns), RETREAT (dawn) |
+| `ambusher` | `AmbusherBrain` | spire mantis, burrow maw | HIDDEN → UNFOLD (the tell) → strike → CHARGE (chase) → RETURN → HIDDEN |
+| `swarm` | `SwarmBrain` | glimmer swarm | WANDER / SWARM (orbit a light, drain O2) / FLEE (swatted) / RETREAT (window over) |
+| `titan` | `TitanBrain` | moss leviathan | GRAZE / ROAM between far waypoints in its biome; stomps anyone `underfoot_radius` under it |
+
+Stalker tactics: it holds a ring at `stalk_distance` round its target and slides round it toward a goal
+bearing relative to the target's facing (`ring_dir`, `stalk_goal_angle`); it charges once it is
+`attack_angle` off the target's front (or after `stalk_patience`). Stalkers on the same target
+(`hunters_of`) split roles with `pack_role`: the lowest id feints from the front (charges, breaks off at
+`feint_break_dist`), the rest flank. In a flashlight cone (`in_flashlight`: range/half-angle params, yaw +
+head pitch) it flinches (cooldown `flinch_cooldown`) and backs out, circling the other way; a committed
+charge inside `pounce_range` doesn't stop. With no player in range it hunts `prey` creatures. Lamps and
+shelter still keep it out (`avoid_shelter`).
+
+**Spawning.** The director (every `director_interval`) despawns creatures beyond `despawn_distance`, then
+for each def whose time rule is open (`spawn.time` day|night|any — storms count as night — plus optional
+`spawn.window` [from, to] time of day, may wrap) spawns up to `max_alive` (scaled by `players_per_extra`)
+under the global `max_creatures`, at a point `min_dist_from_players`..`params.spawn_max_dist` from a player
+(or round `params.poi`) whose biome is in `spawn.biomes` (empty = anywhere; `spawn.attempts` tries).
+`params.group_min/max/group_radius` spawn a family led by the first one (followers also obey
+`spawn.biomes` and keep out of shelters, `follower_attempts` tries each). Only `params.persist` creatures are
+saved (drifters, lantern grazers; optional `leader` field, old saves load leaderless); predators respawn.
+Wreck crawlers (`guardian`) spawn round a POI and only target players within `params.leash` of home.
+
+**Presentation (client side).** `CreatureVisuals` animates from the replicated `anim` (`CreatureAI.Anim`:
+IDLE, WALK, RUN, ATTACK, DEAD, STALK, POUNCE, FLINCH, HIDDEN, EMERGE — append only). Stalkers load
+`assets/models/creatures/stalker.glb`: a mesh generated with TRELLIS (source in
+`assets/models/creatures/source/`, ignored by Godot) and rigged by `tools/blender/stalker_rig.py`, which finds
+the legs from the mesh and writes a skeleton (Spine0..2, Neck, Head, Tail0..N, Leg<i>_Upper/Lower) plus an
+emission map for the cyan spines. Bones are posed procedurally: tripod gait with knee lift, tail wave,
+breathing, idle head turns and sniffing, a low crouch while stalking, the pounce leap, a flinch (lit or hit)
+and a death collapse. Every other kind has a `CreatureShape` (`game/creatures/shapes/`, picked by id, else
+by behaviour) that drives a **part-animated model**: `CreatureModel` loads `assets/models/creatures/<id>.glb`
+(or `params.model`), built by `tools/blender/creatures_models.py` (vertex colour = albedo x baked AO, alpha =
+glow mask; triangle budgets 6k, leviathan 15k). Model contract: metres, -Z forward, origin = the creature's
+origin (ground at y = -hover), animated parts are nodes named as listed at the top of each shape (Leg0..,
+Head, Tail, Claw0_Pincer...) with their origin on the joint; nodes ending in `_Clear` draw translucent;
+textured meshes (an image-to-3D replacement) keep their material. Missing parts get empty stand-ins, and a
+missing model falls back to the shape's procedural placeholder, so any .glb can be dropped in. One material
+per creature (`creature.gdshader`) carries the night glow and the hit flash. The spire mantis's folded body
+is the badlands rock spire mesh. Glimmer swarm motes are one MultiMesh of additive camera-facing quads whose
+on-screen size is clamped (`swarm_mote.gdshader`: readable far away at dusk, bounded overdraw up close).
+`night` passed to the visuals ramps through twilight (sun elevation), not just day/night. Disguised ambushers show
+`params.hidden_prompt` instead of "Attack". `CreatureSounds` gives each creature a voice (`params.voice` or by
+behaviour): synthesized one-shots (cached, no asset files) for distant stalker calls, stalking clicks, the
+charge shriek, the flinch hiss, mantis clacks, the maw's rumble and roar, the swarm's shimmer loop and the
+leviathan's moan and footfalls, plus the library's hit/growl/chirp.
+
+### Survival — `world.survival: SurvivalService` (A)
+`get_stats(key) -> {health, max_health, oxygen, max_oxygen, hunger, thirst, dead, well_fed}`, `get_local_stats()`,
+`is_dead(key)`, server `server_damage(key, amount, cause)`, `server_apply_effects(key, effects)`,
+client `request_respawn()`; signals `stats_changed(key, stats)`, `player_died(key, cause)`, `player_respawned(key)`, `respawn_point_set(key, cot_id)` (owner + server). `anyone_died(key, cause)` fires on every peer. World difficulty: `world.info["difficulty"]` ("normal" | "relaxed", set at creation); `is_relaxed()`, server `creature_damage(amount)`, `oxygen_seconds(o2)` (HUD).
+Also `request_recover(backpack_entity_id)`, server `server_respawn(key)`, `server_tick(delta)`/`time_scale` (tests), `get_backpack_ids()`; `request_set_respawn(cot_id)` (must stand by the cot) and server `get_respawn_position(key)` (beside that cot while it stands, else the pod; saved as `spawn_cots`); tunables in `data/config/survival.tres`. Oxygen drains unless `world.is_breathable(pos)`; capacity = base + `inventory.get_equipment_stat(key, "o2_capacity")`.
+
+### Players — `world.players: PlayerService` (A)
+`get_local_player()`, `get_player_node(peer)`, `get_player_by_key(key)`, `get_all_players()`,
+`server_teleport(key, pos)`; signals `player_spawned(p)`, `local_player_spawned(p)`, `player_despawned(key)`.
+Pings (T): `request_ping(pos)` → server `server_ping(key, pos)` (alive, within `ping_max_distance`, rate
+limit) → `_rpc_ping` to all peers → `pings` / `get_active_pings()` (transient, not saved; expire after
+`ping_lifetime_s`), signal `pinged(key, pos)`; the compass and a local beam show them.
+`Player`: `peer_id`, `player_key`, `display_name`, `is_local()`, `held_item_id`, `selected_slot`,
+`input_locked`, `get_aim_target()`, `get_aim_origin/direction()`, `use_primary()`, `move_with_input(...)`;
+signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`, `footstep(surface)`; local `stamina`, `crouching`.
+
+### Time — `world.time_service: TimeService` (F)
+`get_time_of_day()` (0..1, 0.5 = noon), `is_night()`, `get_clock_string()`, `day`, server `set_time(t)`;
+signals `phase_changed(is_night)`, `day_changed(day)`. Sleeping: `request_sleep(cot_entity_id)` (server checks
+night, cot, distance, alive); when all living players sleep the clock jumps to `config.wake_time`; signal
+`sleep_changed(sleeping, needed)` on every peer.
+Weather: `storm: StormCycle` (CLEAR → WARNING → STORM, host-driven from `time_config` Weather group, sent to
+joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by SurvivalService outside air), server
+`server_set_storm(phase, seconds)`; signal `storm_changed(phase)`; `environment.set_storm(amount)` drives the fog.
+
+### Environment — `world.environment: GameEnvironment` (F)
+`build(seed)`, `get_height(x, z)`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,
+`ore_field`, `cave`, `artifact`, `aft_section` + the landmarks), `get_poi_names()`, `get_landmarks()`,
+`get_landmark_spec(id)`, `get_night_glow()` + signal `night_glow_changed(amount)`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
+`apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
+Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.
+**Biomes** (`BiomeMap`): `get_biome(x, z)` / `get_biome_id(x, z)` (`meadow`, `grove`, `badlands`, `barrens`) /
+`get_biome_weights(x, z)`. Each biome is anchored at a home POI (crash site, grove, ore field, cave) and also
+appears in noise-driven patches. Biome weights feed the terrain colours (vertex colour G/B/A), flora density
+(`FloraSpec.biome_density`) and resource placement (`NodeSpawnRule.biome`; such rules are appended at the end of
+`gathering.tres` so older worlds keep their node ids). The UI toasts "Entering the …" via `BiomeWatch`.
+Where two home cores overlap (the ore field can be < 100 m from the crash site) the nearer home owns the core
+(`biome_core_margin`). `TerrainBuilder.chunk_arrays()` is a pure function (tested headless): vertex colour
+R = path mask, G/B/A = grove/badlands/barrens weights, so the terrain shader and `get_biome` always agree.
+**Landmarks** (`LandmarkSpec` list in `environment_config.tres`, built by `LandmarkBuilder`): `monolith`
+(meadow), `ruin_ring` (barrens), `fossil` (badlands), `geyser_field` (barrens), `glow_pool` (grove),
+`lost_pod` (anywhere). Each is placed from its own RNG (`hash(seed, landmark_seed_salt)`) *after* the
+original POIs and the biome map, at the spot deepest in its biome within its distance band from the crash
+site, away from other POIs and footpaths; it adds a terrain pad, a POI and a decor exclusion, and collision
+(layer 1, also headless). Append new specs at the end so older worlds keep theirs. The ancient structures
+share a look: black stone with teal light seams that glow brighter at night.
+**Heartbeat** (`Heartbeat`, `heartbeat_config.tres`, story motif): every `period_s` (41) seconds of world time a
+glow wave leaves `origin_poi` (the monolith, else the crash site) at `wave_speed`. Timing is a pure function of
+`TimeService.get_world_seconds()` (= (day - 1 + time_of_day) * day_length, replicated with the clock), which
+TimeService pushes every frame via `environment.set_world_clock(s)`, so every peer pulses together without an
+RPC. API: `pulse_phase()` (0..1 at the origin, 0 = beat), `pulse_period()`, `pulse_strength_at(pos)` (0..1 wave
+strength passing there now), `get_heartbeat_origin()`, `get_world_clock()`, signal `heartbeat(beat)` (every peer,
+also headless; once per beat, never repeated by a client clock correction). Visuals: shaders that
+`#include "heartbeat.gdshaderinc"` get one `pulse_time` uniform per frame while a wave is out
+(`EnvMaterials.set_pulse_time`); other systems register their own such materials with
+`environment.follow_heartbeat(material, gain)` (GatherService does for node models). `HeartbeatFx` (clients)
+plays the thump and lifts dust when the wave reaches the camera, and runs the landmark hums.
+**Graphics presets** (`presets/*.tres`, `GraphicsPresetData`) also set shadow cascades (`shadow_splits`), flora
+shadows/fade, `mesh_lod_threshold` (imported models have auto LODs), SSAO quality, the volumetric fog grid, and
+the sky (`sky_twinkle`: the High-only `sky.gdshader` uses TIME and re-filters the radiance map every frame; Low and
+Medium use `sky_static.gdshader`, updated every `sky_update_step` of the day). `environment.graphics` holds the
+active preset and `graphics_applied(data)` fires on every change: systems with their own visuals scale with it
+(resource nodes: `GatherConfig.draw_distance` x `flora_visibility`).
+**Look**: `SkyDirector` drives sun/moons, sky-tinted ambient, exponential fog with aerial perspective and
+sun scatter, volumetric fog (Medium/High), AgX contrast and saturation from `sky_config.tres`. Graphics
+presets also switch the terrain shader's bump/glint detail (`terrain_detail`, off on Low) and scale the
+ambient particle systems in `GameEnvironment.PARTICLE_GROUP` (smoke, geyser plumes).
+
+### Audio (F + lead)
+`Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in
+`assets/audio/sound_library.tres` (no-op headless). `AudioDirector` (in the environment) runs the day/night bed and
+one loop per biome (`ambience_config.tres`), crossfaded by `get_biome_weights()` at the camera and scaled by day/night.
+All sounds are synthesized by `tools/audio/generate_sounds.py` (deterministic; it also writes the library).
+`WorldAudio` (child of every World) turns service signals into local sounds: footsteps, gather hits, pickups,
+crafting, building, scans, hurt and the low-oxygen beep. New sounds: add a `SoundDef` to the library, then
+either call `Sfx` from presentation code or add a handler in `WorldAudio`. Never play sounds from server logic.
+
+### World helpers
+`world.wants_visuals()` (false headless and when `session.visuals_enabled` is off, which NetTest does):
+check it before building meshes, cameras or sky. `World.of(node)`, `request_ui(kind, data)` + signal `ui_requested(kind, data)` (local only: gameplay asks
+the UI to open `"container"`, `"machine"`, `"crafting"`, `"log"`, `"build_menu"`, `"message"` screens), `world.is_server()`, `new_entity_id()`, `make_entity_container(name, spawn_fn)`,
+`register_air_provider(fn)`, `is_breathable(pos)`, `register_shelter_provider(fn)`, `is_sheltered(pos)`,
+`register_light_provider(fn)`, `is_lit(pos)` (glow lamps), `is_safe_from_creatures(pos)` (sheltered or lit),
+`get_height(x, z)`, `get_local_player()`.
+
+### Interaction (core)
+`Interactable` node next to a collider: `prompt`, `use_prompt`, `max_distance`, `target_id`; signals
+`interacted(player)` (E) and `used(player, item_id)` (primary, repeats every `ItemDef.use_interval`).
+Signals fire on the **local client only**; handlers call `request_*`. The local `Player` aims with a
+ray (mask: world, structure, interactable, creature) and calls these.
+
+### Networking (core + I)
+`Transport` (`host(opts)`, `join(target)`, `poll()`, `close()`, `get_join_info()`, `supports_invites()`,
+`invite_friends()`, signals `host_ready(join_info)`, `join_failed(reason)`, `peer_ready(peer)`),
+`TransportFactory.create("offline"|"enet"|"steam")` (null when Steam is unavailable).
+`Session`: `start_solo/start_host/start_client/shutdown`, `players`, `get_player(_by_key)`, signals
+`connected`, `connection_failed(reason)`, `disconnected(reason)`, `player_joined/left(info)`.
+`SteamTransport` (I): hosts a friends-only Steam lobby tagged with `SteamConstants` metadata (game + protocol),
+connects through `SteamMultiplayerPeer`; `get_join_info()` is a lobby code (`LobbyCode.encode/parse`, `LF-XXXXXXX-C`),
+`invite_friends()` opens the overlay, `find_lobbies()` lists friends' lobbies. `Platform` (autoload) initialises
+Steam if the GodotSteam addon is present (duck-typed: `Engine.get_singleton("Steam")`), supplies identity
+(`steam:<id>` or `local:<uuid>`), and emits `lobby_join_requested(lobby_id)` for overlay joins and
+`+connect_lobby`. Tests use `FakeSteam`; see ADR 0002.
+
+## Physics layers
+
+1 world (terrain, rocks) · 2 player · 3 structure (build pieces, machines) · 4 interactable (resource
+nodes, pickups, logs) · 5 creature · 6 placement ghost (never collides).
+
+## Testing
+
+- GUT 9.7.1 (`tests/`), run headless with `tools/run_tests.sh`.
+- `tests/helpers/net_test.gd` (`NetTest`): `start_host()`, `join_client(host, key)`, `eventually(cond)`;
+  real ENet over localhost, sessions in one process, throwaway save dir.
+- `tests/integration/` holds the multiplayer smoke test and the bot playthrough.

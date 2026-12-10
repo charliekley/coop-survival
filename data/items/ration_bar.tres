@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ration_bar"
+display_name = "Emergency Ration"
+description = "From the pod's supply locker."
+usage = "Select it and press Q to eat, or click Use in the backpack."
+icon_path = "res://assets/icons/items/ration_bar.png"
+category = 3
+color = Color(0.9, 0.75, 0.4, 1)
+max_stack = 10
+consume_effects = {"hunger": 35.0}

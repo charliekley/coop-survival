@@ -11,6 +11,7 @@ const VOLUME_KEYS: Dictionary = {"vol_master": "Master volume", "vol_music": "Mu
 const LABEL_WIDTH := 200.0
 
 var _preset: OptionButton
+var _render_scale: OptionButton
 var _fullscreen: CheckButton
 var _camera_motion: CheckButton
 var _invert_y: CheckButton
@@ -25,8 +26,15 @@ func _ready() -> void:
 	_preset = OptionButton.new()
 	for p: String in PRESETS:
 		_preset.add_item(p.capitalize())
-	_preset.item_selected.connect(func(i: int) -> void: Settings.set_value("graphics_preset", PRESETS[i]))
+	_preset.item_selected.connect(_on_preset_selected)
 	add_child(_row("Graphics preset", _preset))
+	_render_scale = OptionButton.new()
+	_render_scale.tooltip_text = "Resolution the 3D world is drawn at, upscaled with FSR. Lower it on laptops and integrated graphics. Menus stay sharp."
+	_render_scale.add_item("Auto")
+	for step: float in GraphicsPresets.RENDER_SCALE_STEPS:
+		_render_scale.add_item(_percent(step))
+	_render_scale.item_selected.connect(_on_render_scale_selected)
+	add_child(_row("Render scale", _render_scale))
 	_fullscreen = CheckButton.new()
 	_fullscreen.toggled.connect(func(on: bool) -> void: Settings.set_value("fullscreen", on))
 	add_child(_row("Fullscreen", _fullscreen))
@@ -56,12 +64,47 @@ func reload() -> void:
 		return
 	var idx := PRESETS.find(str(Settings.get_value("graphics_preset", "medium")))
 	_preset.select(maxi(idx, 0))
+	_reload_render_scale()
 	_fullscreen.set_pressed_no_signal(bool(Settings.get_value("fullscreen", false)))
 	_camera_motion.set_pressed_no_signal(bool(Settings.get_value("camera_motion", true)))
 	_invert_y.set_pressed_no_signal(bool(Settings.get_value("invert_y", false)))
 	for key: String in _sliders:
 		(_sliders[key] as HSlider).set_value_no_signal(float(Settings.get_value(key, 1.0)))
 	_name_edit.text = str(Settings.get_value("player_name", ""))
+
+
+func get_render_scale_option() -> OptionButton:
+	return _render_scale
+
+
+func _on_preset_selected(i: int) -> void:
+	Settings.set_value("graphics_preset", PRESETS[i])
+	_reload_render_scale()
+
+
+## Item 0 is Auto (the preset's own scale, shown in brackets); item i is RENDER_SCALE_STEPS[i - 1].
+func _on_render_scale_selected(i: int) -> void:
+	var value := GraphicsPresets.RENDER_SCALE_AUTO if i == 0 else GraphicsPresets.RENDER_SCALE_STEPS[i - 1]
+	Settings.set_value("render_scale", value)
+
+
+func _reload_render_scale() -> void:
+	var preset := GraphicsPresets.load_preset(str(Settings.get_value("graphics_preset", GraphicsPresets.DEFAULT_PRESET)))
+	_render_scale.set_item_text(0, "Auto (%s)" % _percent(GraphicsPresets.resolve_render_scale(preset, GraphicsPresets.RENDER_SCALE_AUTO)))
+	var value := float(Settings.get_value("render_scale", GraphicsPresets.RENDER_SCALE_AUTO))
+	var idx := 0
+	if value > GraphicsPresets.RENDER_SCALE_AUTO:
+		var best := INF
+		for i: int in GraphicsPresets.RENDER_SCALE_STEPS.size():
+			var d := absf(GraphicsPresets.RENDER_SCALE_STEPS[i] - value)
+			if d < best:
+				best = d
+				idx = i + 1
+	_render_scale.select(idx)
+
+
+static func _percent(scale: float) -> String:
+	return "%d %%" % roundi(scale * 100.0)
 
 
 func get_invert_y_toggle() -> CheckButton:

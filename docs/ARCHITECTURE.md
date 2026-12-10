@@ -318,6 +318,8 @@ joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by Surviv
 `ore_field`, `cave`, `artifact`, `aft_section` + the landmarks), `get_poi_names()`, `get_landmarks()`,
 `get_landmark_spec(id)`, `get_night_glow()` + signal `night_glow_changed(amount)`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
 `apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
+The `render_scale` setting (0 = Auto = the preset's `scaling_scale`, else 0.5..1.0) overrides the preset's 3D
+resolution live (`GraphicsPresets.apply_render_scale`; FSR 1 below native, the UI is never scaled).
 Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.
 **Biomes** (`BiomeMap`): `get_biome(x, z)` / `get_biome_id(x, z)` (`meadow`, `grove`, `badlands`, `barrens`) /
 `get_biome_weights(x, z)`. Each biome is anchored at a home POI (crash site, grove, ore field, cave) and also

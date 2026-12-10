@@ -409,7 +409,7 @@ func set_storm(amount: float, color: Color, fog_density: float) -> void:
 func apply_graphics_preset(preset: String) -> void:
 	if world_env == null or _is_headless():
 		return
-	var data := GraphicsPresets.apply(get_viewport(), world_env.environment, preset)
+	var data := GraphicsPresets.apply(get_viewport(), world_env.environment, preset, _render_scale_setting())
 	graphics = data
 	if _sky != null:
 		_sky.set_moon_shadows(data.moon_shadows)
@@ -436,6 +436,13 @@ func apply_graphics_preset(preset: String) -> void:
 func _on_setting_changed(key: String, value: Variant) -> void:
 	if key == "graphics_preset":
 		apply_graphics_preset(str(value))
+	elif key == "render_scale" and graphics != null:
+		GraphicsPresets.apply_render_scale(get_viewport(), graphics, float(value))
+
+
+## The player's render scale override (GraphicsPresets.RENDER_SCALE_AUTO = follow the preset).
+func _render_scale_setting() -> float:
+	return float(Settings.get_value("render_scale", GraphicsPresets.RENDER_SCALE_AUTO))
 
 
 # --- Generation -----------------------------------------------------------------------------------

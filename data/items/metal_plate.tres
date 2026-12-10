@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "metal_plate"
 display_name = "Metal Plate"
 description = "Flattened, reinforced scrap."
+usage = "Crafting material for tanks, drills and building."
+icon_path = "res://assets/icons/items/metal_plate.png"
 category = 1
 color = Color(0.65, 0.68, 0.72, 1)

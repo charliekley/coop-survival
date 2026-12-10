@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "stone"
 display_name = "Stone"
 description = "Common rock."
+usage = "Crafting material for tools and building."
+icon_path = "res://assets/icons/items/stone.png"
 category = 0
 color = Color(0.55, 0.52, 0.5, 1)

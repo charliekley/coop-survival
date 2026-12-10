@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "resin"
 display_name = "Resin"
 description = "Sticky amber sap from resin pods. Burns well."
+usage = "Crafting material. Harvested from resin pods."
+icon_path = "res://assets/icons/items/resin.png"
 category = 0
 color = Color(0.95, 0.6, 0.2, 1)

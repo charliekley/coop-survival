@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "scrap_metal"
 display_name = "Scrap Metal"
 description = "Salvage from the wreck of the Meridian."
+usage = "Crafting material for tools and metal plates. Salvaged from wreckage."
+icon_path = "res://assets/icons/items/scrap_metal.png"
 category = 0
 color = Color(0.6, 0.62, 0.68, 1)

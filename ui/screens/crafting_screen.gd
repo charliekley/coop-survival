@@ -1,6 +1,7 @@
 class_name CraftingScreen
 extends UiScreen
-## Station crafting (opened via `ui_requested("crafting", {"station", "entity_id"})`).
+## Station crafting book: the same book as the PDA, listing only this station's known recipes
+## (opened via `ui_requested("crafting", {"station", "entity_id"})`).
 
 var _panel_crafting: CraftingPanel
 
@@ -12,6 +13,7 @@ func _init() -> void:
 
 
 func _build_body(body: VBoxContainer) -> void:
+	_panel.custom_minimum_size = InventoryScreen.PDA_SIZE
 	_panel_crafting = CraftingPanel.new()
 	body.add_child(_panel_crafting)
 	_panel_crafting.setup(world, "hand", 0)
@@ -24,4 +26,4 @@ func _on_open(p_data: Dictionary) -> void:
 
 func _get_title() -> String:
 	var station := str(data.get("station", "hand"))
-	return "Crafting" if station == "hand" else station.capitalize()
+	return "Crafting" if station == "hand" else PdaCatalog.station_name(station)

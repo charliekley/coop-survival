@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "iron_ingot"
 display_name = "Iron Ingot"
 description = "Refined iron."
+usage = "Crafting material for tools, tanks and machines."
+icon_path = "res://assets/icons/items/iron_ingot.png"
 category = 1
 color = Color(0.7, 0.7, 0.75, 1)

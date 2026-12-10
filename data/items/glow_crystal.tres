@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "glow_crystal"
 display_name = "Glow Crystal"
 description = "A crystal that hums and glows faintly in the dark."
+usage = "Crafting material for circuits and alien alloy. Mined from crystal outcrops."
+icon_path = "res://assets/icons/items/glow_crystal.png"
 category = 0
 color = Color(0.6, 0.4, 1.0, 1)

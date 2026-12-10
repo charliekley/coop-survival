@@ -178,6 +178,10 @@ signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved.
 Station crafts take inputs from the backpack first, then from storage crates within `station_storage_radius`
 of the station entity (`get_craft_sources`). The UI asks `request_station_stock(entity_id)` for the crate
 totals (`station_stock`, `station_stock_received`), re-asked every second while a station panel is open.
+**PDA visibility rule (UI only):** the crafting book and databank (`ui/components/pda_catalog.gd`) list only
+*known* recipes: `requires_blueprint == ""` (standard) or `unlocks.is_recipe_unlocked(key, id)`. Locked ones
+are hidden and only counted. Known items = inputs/outputs of known recipes plus what the player carries.
+Every item has a picture (`icon_path`, drawn by `tools/icons/item_icons.py`) and a one-line `usage`.
 
 ### Story — `world.story: StoryService` (C)
 `has_log(key, log)`, `get_collected_logs(key)`, `request_collect_log(log)`, `server_grant_log(key, log)`;

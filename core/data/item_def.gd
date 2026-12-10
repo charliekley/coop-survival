@@ -21,6 +21,8 @@ enum Category { RESOURCE, REFINED, TOOL, CONSUMABLE, EQUIPMENT, DEPLOYABLE, STOR
 @export var stats: Dictionary = {}
 ## Consumable effects applied on use, e.g. {"hunger": 30.0, "thirst": 10.0, "health": 0.0, "oxygen": 0.0}
 @export var consume_effects: Dictionary = {}
+## One line on how to use it, shown in the PDA and above the hotbar ("Hold left click on rock ...").
+@export var usage: String = ""
 ## Placeholder visuals: tint used for generated icons/meshes until real art exists.
 @export var color: Color = Color(0.8, 0.8, 0.8)
 

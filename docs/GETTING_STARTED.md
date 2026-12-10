@@ -41,7 +41,7 @@ it runs smoothly, try **Esc → Settings → Graphics preset: Medium**, which lo
 seconds you'll hear and see the planet's heartbeat: a deep thump and a wave of glow.
 
 Controls: **WASD** move · **Shift** sprint · **Space** jump · **mouse** look · **E** interact ·
-**left click** use tool (hold on things to scan) · **1–8** hotbar · **F** flashlight · **Tab** inventory/crafting · **B** build · **M** map · **L** logs · **Esc** pause.
+**left click** use tool (hold on things to scan) · **1–8** hotbar · **F** flashlight · **Tab** PDA (backpack, crafting book, databank) · **B** build · **M** map · **L** logs · **Esc** pause.
 
 Cheats (in **Dev Mode**, or when launched with `--cheats`; host only):
 

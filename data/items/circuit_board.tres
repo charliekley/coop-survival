@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "circuit_board"
 display_name = "Circuit Board"
 description = "Crystal-tuned electronics."
+usage = "Crafting material for drills and machines."
+icon_path = "res://assets/icons/items/circuit_board.png"
 category = 1
 color = Color(0.3, 0.8, 0.5, 1)

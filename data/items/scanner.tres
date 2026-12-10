@@ -6,7 +6,9 @@
 script = ExtResource("1")
 id = "scanner"
 display_name = "Handheld Scanner"
-description = "Hold the primary button on unknown tech or life to analyze it."
+description = "Standard survey scanner from the pod kit. Reads matter, machinery and living tissue, and remembers what it learns."
+usage = "Hold left click on wreckage, alien tech or creatures to scan them and unlock blueprints."
+icon_path = "res://assets/icons/items/scanner.png"
 category = 2
 color = Color(0.2, 0.85, 0.95, 1)
 max_stack = 1

@@ -5,6 +5,11 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ## [Unreleased]
 
+### Added
+- **PDA** (Tab): the inventory is now a three-tab PDA. **Backpack** shows a big card for the selected item (picture, what it is, how to use it, its numbers). **Crafting** is a crafting book: an index by section and a page per recipe with a big picture, ingredients as have/need tiles (click one you can make to turn to its page), where it's made and Craft / Craft x5. It lists only standard recipes and the ones your blueprints unlocked; locked ones are hidden and counted ("9 more recipes to discover"). **Databank** has an entry for every item you know about, with what it's made from and used in. Station crafting uses the same book, filtered to the station.
+- **Item pictures**: a flat placeholder picture for all 33 items (`tools/icons/item_icons.py` -> `assets/icons/items/`), and a one-line `ItemDef.usage` ("Hold left click on rock...").
+- **Hotbar caption**: switching to a slot shows the item's name and how to use it just above the hotbar for a couple of seconds.
+
 ### Fixed
 - **Night glow no longer looks neon**: flora/landmark emission is weaker, slightly richer in colour and fullest at silhouettes (lit from inside rather than painted on); night bloom and bloom spill lowered; stalker and leviathan night glow roughly halved.
 - **High preset on integrated graphics**: SDFGI is switched off and shadow maps capped at 2048 on integrated GPUs (likely cause of a crash after about a minute on an Intel Iris laptop).

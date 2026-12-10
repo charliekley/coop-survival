@@ -1,14 +1,22 @@
 class_name CraftingPanel
-extends VBoxContainer
-## Recipe list for one station ("hand" or a machine station). Shows available recipes with
-## have/need inputs and a Craft button, and locked recipes greyed out with their blueprint hint.
-## At a station entity, "have" also counts the storage crates around it (asked from the server).
+extends HBoxContainer
+## Crafting book (PDA). Left: an index of the recipes you know, by section: standard recipes plus
+## those your blueprints unlocked; locked ones stay hidden and are only counted. Right: the open
+## recipe's page with a big picture, what it is, its ingredients (have / need) and where it's made.
+## In the backpack ("hand") it lists every known recipe and crafts the hand ones; at a station it
+## lists that station's recipes, and "have" also counts the storage crates around it.
 
 signal toast(text: String)
 
 const LIST_MIN_HEIGHT := 300.0
+const INDEX_WIDTH := 290.0
+const PAGE_WIDTH := 470.0
+const TILE_ICON := Vector2(36, 36)
+const PAGE_ICON := Vector2(96, 96)
+const INGREDIENT_ICON := Vector2(44, 44)
+const DISCOVER_HINT := "%d more recipe%s to discover. Scan wreckage and alien tech to unlock blueprints."
 
-## Shift-click on Craft queues up to this many.
+## "Craft x5" button and shift-click queue up to this many.
 const BULK_COUNT := 5
 ## How often (s) an open station panel re-asks the server for the nearby crate totals.
 const STOCK_REFRESH_S := 1.0
@@ -18,9 +26,13 @@ var station_entity_id: int = 0
 
 var _world: World
 var _list: VBoxContainer
+var _page: VBoxContainer
 var _dirty: bool = false
 var _title: Label
+var _footer: Label
 var _stock_accum: float = 0.0
+var _selected_id: String = ""
+var _tiles: Dictionary = {}  # recipe id -> Button
 
 
 func setup(world: World, p_station: String = "hand", entity_id: int = 0) -> void:
@@ -44,13 +56,29 @@ func set_station(p_station: String, entity_id: int) -> void:
 func _build() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override(&"separation", 12)
+	var index := VBoxContainer.new()
+	index.custom_minimum_size.x = INDEX_WIDTH
+	add_child(index)
 	_title = UiStyle.label("Crafting", UiStyle.VARIATION_HEADER)
-	add_child(_title)
+	index.add_child(_title)
 	var scroll := UiScreen.make_scroll(LIST_MIN_HEIGHT)
-	add_child(scroll)
+	index.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
+	_footer = UiStyle.label("", UiStyle.VARIATION_DIM)
+	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_footer.custom_minimum_size.x = INDEX_WIDTH
+	index.add_child(_footer)
+	var page_panel := PanelContainer.new()
+	page_panel.theme_type_variation = &"InnerPanel"
+	page_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page_panel.custom_minimum_size.x = PAGE_WIDTH
+	add_child(page_panel)
+	_page = VBoxContainer.new()
+	_page.add_theme_constant_override(&"separation", 8)
+	page_panel.add_child(_page)
 
 
 func _connect_signals() -> void:
@@ -110,64 +138,214 @@ func refresh() -> void:
 	if _list == null:
 		return
 	UiStyle.clear_children(_list)
-	_title.text = "Crafting" if station == "hand" else "%s" % station.capitalize()
+	_tiles.clear()
+	_title.text = "Crafting book" if station == "hand" else PdaCatalog.station_name(station)
 	var crates := _crate_count()
 	if crates > 0:
-		_title.text += "  (also uses %d nearby crate%s)" % [crates, "" if crates == 1 else "s"]
+		_title.text += "  (uses %d nearby crate%s)" % [crates, "" if crates == 1 else "s"]
 	if _world == null or _world.crafting == null:
+		_show_page(null)
 		return
-	var key := _world.local_player_key()
-	var available: Dictionary = {}
-	for r: RecipeDef in _world.crafting.get_available_recipes(key, station):
-		available[r.id] = true
-	var recipes := Content.recipes_for_station(station)
-	recipes.sort_custom(func(a: RecipeDef, b: RecipeDef) -> bool:
-		var aa: bool = available.has(a.id)
-		var bb: bool = available.has(b.id)
-		return (aa and not bb) or (aa == bb and a.id < b.id))
+	var recipes := get_listed_recipes()
 	if recipes.is_empty():
-		_list.add_child(UiStyle.label("No recipes for this station.", UiStyle.VARIATION_DIM))
+		_list.add_child(UiStyle.label("Nothing to make here yet.", UiStyle.VARIATION_DIM))
+	for group: Array in PdaCatalog.group_by_category(recipes,
+			func(e: Variant) -> int: return PdaCatalog.recipe_category(e as RecipeDef)):
+		_list.add_child(UiStyle.label(PdaCatalog.category_name(int(group[0])), UiStyle.VARIATION_DIM))
+		for r: RecipeDef in group[1]:
+			_list.add_child(_make_tile(r))
+	var hidden := get_hidden_count()
+	_footer.text = DISCOVER_HINT % [hidden, "" if hidden == 1 else "s"] if hidden > 0 else ""
+	_footer.visible = hidden > 0
+	if not get_listed_recipe_ids().has(_selected_id):
+		_selected_id = _first_craftable(recipes)
+	_show_page(Content.get_recipe(_selected_id) if _selected_id != "" else null)
+
+
+## Recipes in the index: known ones, for this station (or all of them in the backpack).
+func get_listed_recipes() -> Array[RecipeDef]:
+	var key := _world.local_player_key() if _world != null else ""
+	return PdaCatalog.known_recipes(_world, key, "" if station == "hand" else station)
+
+
+func get_listed_recipe_ids() -> Array[String]:
+	var out: Array[String] = []
+	for r: RecipeDef in get_listed_recipes():
+		out.append(r.id)
+	return out
+
+
+## Locked recipes not shown (only counted in the footer).
+func get_hidden_count() -> int:
+	var key := _world.local_player_key() if _world != null else ""
+	return PdaCatalog.hidden_recipe_count(_world, key, "" if station == "hand" else station)
+
+
+func select_recipe(recipe_id: String) -> void:
+	_selected_id = recipe_id
+	for id: String in _tiles:
+		(_tiles[id] as Button).button_pressed = id == recipe_id
+	_show_page(Content.get_recipe(recipe_id))
+
+
+func get_selected_recipe_id() -> String:
+	return _selected_id
+
+
+## True when this panel can make `r` right now (the right station, and enough of everything).
+func can_craft_here(r: RecipeDef) -> bool:
+	return r.station == station and missing_inputs(r).is_empty()
+
+
+func missing_inputs(r: RecipeDef) -> Array[String]:
+	var out: Array[String] = []
+	for k: Variant in r.inputs:
+		if have_count(str(k)) < int(r.inputs[k]):
+			out.append(str(k))
+	return out
+
+
+func _first_craftable(recipes: Array[RecipeDef]) -> String:
 	for r: RecipeDef in recipes:
-		_list.add_child(_make_row(r, available.has(r.id)))
+		if can_craft_here(r):
+			return r.id
+	return recipes[0].id if not recipes.is_empty() else ""
 
 
-func _make_row(r: RecipeDef, unlocked: bool) -> Control:
+func _make_tile(r: RecipeDef) -> Control:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_pressed = r.id == _selected_id
+	b.focus_mode = Control.FOCUS_NONE
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size.y = TILE_ICON.y + 8
+	b.pressed.connect(func() -> void: select_recipe(r.id))
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 4
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
+	var icon := ItemIconView.new()
+	icon.custom_minimum_size = TILE_ICON
+	icon.set_item(PdaCatalog.output_id(r))
+	row.add_child(icon)
+	var title_lbl := UiStyle.label(PdaCatalog.recipe_title(r))
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(title_lbl)
+	var craftable := can_craft_here(r)
+	var mark := UiStyle.label("Ready" if craftable else ("" if r.station == station else PdaCatalog.station_name(r.station)),
+		UiStyle.VARIATION_GOOD if craftable else UiStyle.VARIATION_SMALL)
+	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.modulate = Color.WHITE if craftable else UiStyle.COLOR_DIM
+	row.add_child(mark)
+	_tiles[r.id] = b
+	return b
+
+
+func _show_page(r: RecipeDef) -> void:
+	UiStyle.clear_children(_page)
+	if r == null:
+		_page.add_child(UiStyle.label("Pick a recipe on the left.", UiStyle.VARIATION_DIM))
+		return
+	var out_id := PdaCatalog.output_id(r)
+	var def: ItemDef = Content.get_item(out_id) if Content.has_item(out_id) else null
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override(&"separation", 12)
+	_page.add_child(top)
+	var pic := ItemIconView.new()
+	pic.custom_minimum_size = PAGE_ICON
+	pic.set_item(out_id)
+	top.add_child(pic)
+	var head := VBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(head)
+	head.add_child(UiStyle.label(PdaCatalog.recipe_title(r), UiStyle.VARIATION_HEADER))
+	var makes := int(r.outputs.get(out_id, 1))
+	head.add_child(UiStyle.label("Makes %d  ·  %.1f s  ·  %s" % [makes, r.craft_time, PdaCatalog.station_name(r.station)],
+		UiStyle.VARIATION_DIM))
+	if def != null and def.description != "":
+		_page.add_child(_wrap(def.description, &""))
+	if def != null and def.usage != "":
+		_page.add_child(_wrap(def.usage, UiStyle.VARIATION_GOOD))
+	_page.add_child(UiStyle.label("Ingredients", UiStyle.VARIATION_DIM))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 8)
+	grid.add_theme_constant_override(&"v_separation", 6)
+	_page.add_child(grid)
+	for k: Variant in r.inputs:
+		grid.add_child(_ingredient(str(k), int(r.inputs[k])))
+	_page.add_child(UiStyle.spacer())
+	if r.station != station:
+		var where := "Make this at a %s." % PdaCatalog.station_name(r.station) if r.station != "hand" \
+			else "Make this from your backpack (Tab)."
+		_page.add_child(_wrap(where, UiStyle.VARIATION_WARN))
+		return
+	var buttons := HBoxContainer.new()
+	_page.add_child(buttons)
+	var ok := missing_inputs(r).is_empty()
+	var one := UiStyle.button("Craft", &"AccentButton")
+	one.disabled = not ok
+	one.focus_mode = Control.FOCUS_NONE
+	one.tooltip_text = "Shift-click: craft up to %d" % BULK_COUNT
+	one.pressed.connect(func() -> void: _craft(r.id, BULK_COUNT if Input.is_key_pressed(KEY_SHIFT) else 1))
+	buttons.add_child(one)
+	var many := UiStyle.button("Craft x%d" % BULK_COUNT)
+	many.disabled = not ok
+	many.focus_mode = Control.FOCUS_NONE
+	many.pressed.connect(func() -> void: _craft(r.id, BULK_COUNT))
+	buttons.add_child(many)
+	if not ok:
+		var names: PackedStringArray = []
+		for id: String in missing_inputs(r):
+			names.append(Content.item_name(id))
+		buttons.add_child(UiStyle.label("  Missing: " + ", ".join(names), UiStyle.VARIATION_BAD))
+
+
+func _ingredient(item_id: String, need: int) -> Control:
+	var have := have_count(item_id)
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"InnerPanel"
-	if not unlocked:
-		panel.modulate = Color(1, 1, 1, 0.55)
+	# Forest-book style: click an ingredient you can make to turn to its page.
+	var maker := _known_recipe_making(item_id)
+	if maker != "":
+		panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		panel.tooltip_text = "Open the %s recipe" % Content.item_name(item_id)
+		panel.gui_input.connect(func(e: InputEvent) -> void:
+			var mb := e as InputEventMouseButton
+			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				select_recipe.call_deferred(maker))
 	var row := HBoxContainer.new()
 	panel.add_child(row)
-	var out_id := "" if r.outputs.is_empty() else str(r.outputs.keys()[0])
 	var icon := ItemIconView.new()
-	icon.custom_minimum_size = Vector2(44, 44)
-	icon.set_item(out_id)
+	icon.custom_minimum_size = INGREDIENT_ICON
+	icon.set_item(item_id)
 	row.add_child(icon)
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
-	var name_text := r.display_name if r.display_name != "" else UiStyle.format_items(r.outputs)
-	info.add_child(UiStyle.label("%s   (%s, %.1fs)" % [name_text, UiStyle.format_items(r.outputs), r.craft_time]))
-	var all_have := true
-	var inputs := HBoxContainer.new()
-	info.add_child(inputs)
-	for k: Variant in r.inputs:
-		var need := int(r.inputs[k])
-		var have := have_count(str(k))
-		if have < need:
-			all_have = false
-		inputs.add_child(UiStyle.label("%s %d/%d" % [UiStyle.item_name(str(k)), have, need], UiStyle.VARIATION_GOOD if have >= need else UiStyle.VARIATION_BAD))
-	if not unlocked:
-		var bp := Content.get_blueprint(r.requires_blueprint) if r.requires_blueprint != "" else null
-		var hint := bp.hint if bp != null and bp.hint != "" else "Locked"
-		info.add_child(UiStyle.label("Locked: " + hint, UiStyle.VARIATION_WARN))
-	var btn := UiStyle.button("Craft", &"AccentButton")
-	btn.disabled = not unlocked or not all_have
-	btn.pressed.connect(func() -> void: _craft(r.id, BULK_COUNT if Input.is_key_pressed(KEY_SHIFT) else 1))
-	btn.tooltip_text = "Shift-click: craft up to %d" % BULK_COUNT
-	btn.focus_mode = Control.FOCUS_NONE
-	row.add_child(btn)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(col)
+	col.add_child(UiStyle.label(Content.item_name(item_id)))
+	col.add_child(UiStyle.label("%d / %d" % [have, need], UiStyle.VARIATION_GOOD if have >= need else UiStyle.VARIATION_BAD))
 	return panel
+
+
+## A listed recipe that makes `item_id` ("" if none).
+func _known_recipe_making(item_id: String) -> String:
+	for r: RecipeDef in get_listed_recipes():
+		if r.outputs.has(item_id):
+			return r.id
+	return ""
+
+
+func _wrap(text: String, variation: StringName) -> Label:
+	var l := UiStyle.label(text, variation)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = PAGE_WIDTH - 24.0
+	return l
 
 
 func _craft(recipe_id: String, wanted: int = 1) -> void:

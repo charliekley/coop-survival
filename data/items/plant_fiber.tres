@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "plant_fiber"
 display_name = "Plant Fiber"
 description = "Tough strands from fibrous alien plants."
+usage = "Crafting material for rope, bio-paste and medkits. Cut from fibrous plants."
+icon_path = "res://assets/icons/items/plant_fiber.png"
 category = 0
 color = Color(0.45, 0.8, 0.4, 1)

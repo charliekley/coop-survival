@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "copper_ore"
 display_name = "Copper Ore"
 description = "Greenish ore. Smelt into copper ingots."
+usage = "Smelt in a Smelter to make copper ingots."
+icon_path = "res://assets/icons/items/copper_ore.png"
 category = 0
 color = Color(0.35, 0.75, 0.6, 1)

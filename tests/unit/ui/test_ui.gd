@@ -246,8 +246,13 @@ func test_icon_generator() -> void:
 	var item_id: String = Content.items.keys()[0]
 	var tex := ItemIcons.get_icon(item_id)
 	assert_not_null(tex)
-	assert_eq(tex.get_width(), ItemIcons.ICON_SIZE)
 	assert_same(ItemIcons.get_icon(item_id), tex, "cached")
+	assert_eq(ItemIcons.make_icon(Color.RED).get_width(), ItemIcons.ICON_SIZE, "generated fallback icon")
+	for id: String in Content.items:
+		var def := Content.get_item(id)
+		assert_true(ResourceLoader.exists(def.icon_path), "%s has a picture" % id)
+		assert_false(ItemIcons.needs_initials(id), "%s needs no initials" % id)
+		assert_ne(def.usage, "", "%s says how to use it" % id)
 	assert_not_null(ItemIcons.get_icon("totally_unknown_item"))
 	assert_eq(ItemIcons.initials_of("Copper Ingot"), "CI")
 	assert_eq(ItemIcons.initials_of("stone"), "St")
@@ -482,3 +487,54 @@ func test_biome_watch_confirms_changes() -> void:
 	watch.observe(BiomeMap.Biome.BADLANDS)
 	assert_signal_emitted_with_parameters(watch, "biome_entered", [BiomeMap.Biome.BADLANDS])
 	assert_eq(BiomeMap.display_name(BiomeMap.Biome.BADLANDS), "Rust Badlands")
+
+
+func test_hotbar_names_the_item_you_switch_to() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := host.local_player_key()
+	var inv := host.world.inventory.get_player_inventory(key)
+	inv.clear()
+	host.world.inventory.server_give(key, "pickaxe", 1)
+	var slot := -1
+	for i in Hotbar.SLOTS:
+		if not inv.get_slot(i).is_empty():
+			slot = i
+	assert_gt(slot, -1, "the pickaxe lands on the hotbar")
+	var hotbar := ui.get_hud().get_hotbar()
+	var player := host.world.get_local_player()
+	player.select_slot((slot + 1) % Hotbar.SLOTS)
+	player.select_slot(slot)
+	await wait_process_frames(2)
+	assert_eq(hotbar.get_caption_text(), "Pickaxe", "names the tool above the bar")
+	player.select_slot((slot + 1) % Hotbar.SLOTS)
+	assert_eq(hotbar.get_caption_text(), Hotbar.EMPTY_CAPTION)
+
+
+func test_crafting_book_shows_only_known_recipes() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := host.local_player_key()
+	ui.open_screen("inventory")
+	var pda := ui.get_screen("inventory") as InventoryScreen
+	pda.show_tab(InventoryScreen.Tab.CRAFTING)
+	var book := pda.get_crafting()
+	var listed := book.get_listed_recipe_ids()
+	assert_true(listed.has("rope"), "standard hand recipe")
+	assert_true(listed.has("smelt_iron"), "standard station recipes are in the book too")
+	assert_false(listed.has("medkit"), "locked until its blueprint is found")
+	assert_gt(book.get_hidden_count(), 0, "locked recipes are only counted")
+	host.world.unlocks.server_unlock(key, "bp_medical")
+	await wait_process_frames(2)
+	book.refresh()
+	assert_true(book.get_listed_recipe_ids().has("medkit"), "unlocking reveals it")
+	book.select_recipe("smelt_iron")
+	assert_eq(book.get_selected_recipe_id(), "smelt_iron")
+	assert_false(book.can_craft_here(Content.get_recipe("smelt_iron")), "smelting happens at a smelter")
+	pda.show_tab(InventoryScreen.Tab.DATABANK)
+	var known := pda.get_databank().get_known_items()
+	assert_true(known.has("plant_fiber") and known.has("iron_ore"))
+	pda.get_databank().select_item("rope")
+	assert_eq(pda.get_databank().get_selected_item_id(), "rope")

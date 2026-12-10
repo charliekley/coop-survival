@@ -6,7 +6,9 @@
 script = ExtResource("1")
 id = "build_tool"
 display_name = "Builder"
-description = "Opens the build menu. Secondary action deconstructs."
+description = "A handheld fabricator that prints structures from the materials in your backpack."
+usage = "Hold it and press B to choose a piece, left click to place, X to take a piece back."
+icon_path = "res://assets/icons/items/build_tool.png"
 category = 2
 color = Color(1.0, 0.8, 0.2, 1)
 max_stack = 1

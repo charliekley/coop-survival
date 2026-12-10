@@ -7,5 +7,7 @@ script = ExtResource("1")
 id = "water_bulb"
 display_name = "Water Bulb"
 description = "A swollen bulb full of slightly sweet water."
+usage = "Select it and press Q to drink, or click Use in the backpack. Filters into clean water."
+icon_path = "res://assets/icons/items/water_bulb.png"
 category = 0
 color = Color(0.4, 0.7, 1.0, 1)

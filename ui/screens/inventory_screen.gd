@@ -1,39 +1,88 @@
 class_name InventoryScreen
 extends UiScreen
-## Inventory (Tab / I): 32-slot backpack with the hotbar row highlighted, equipment slots, an item
-## detail panel (use / equip / drop) and the hand-crafting panel.
+## The PDA (Tab / I), with three tabs:
+##  - Backpack: the 32-slot backpack (top row = hotbar) and equipment, with a big card for the
+##    selected item (picture, what it is, how to use it) and Use / Equip / Drop.
+##  - Crafting: the crafting book (CraftingPanel): recipes you know, a page per recipe.
+##  - Databank: every item you know about, with what it's made from and used in.
 
 const GRID_COLUMNS := 8
 const EQUIP_CAPTIONS: PackedStringArray = ["Tank", "Suit"]
+const PDA_SIZE := Vector2(1120, 620)
+const TABS: PackedStringArray = ["Backpack", "Crafting", "Databank"]
+const HELP_TEXT := "Click an item to read about it. Click to pick up and click another slot to place; drag and drop works too. Right-click splits a stack, shift-click moves it."
+
+enum Tab { BACKPACK, CRAFTING, DATABANK }
 
 var actions: InventoryActions
 
 var _grid: InventoryGrid
 var _equip_grid: InventoryGrid
-var _detail_name: Label
-var _detail_desc: Label
+var _card: ItemCard
 var _btn_use: Button
 var _btn_equip: Button
 var _btn_drop: Button
 var _crafting: CraftingPanel
+var _databank: DatabankPanel
+var _pages: Array[Control] = []
+var _tab_buttons: Array[Button] = []
+var _tab: int = Tab.BACKPACK
 
 
 func _init() -> void:
 	screen_id = "inventory"
-	title = "Inventory"
+	title = "PDA"
 	super._init()
 
 
 func _build_body(body: VBoxContainer) -> void:
+	_panel.custom_minimum_size = PDA_SIZE
 	actions = InventoryActions.new(world)
+	var tabs := HBoxContainer.new()
+	body.add_child(tabs)
+	for i in TABS.size():
+		var b := UiStyle.button(TABS[i])
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.x = 140
+		b.pressed.connect(func() -> void: show_tab(i))
+		tabs.add_child(b)
+		_tab_buttons.append(b)
+	var stack := Control.new()
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(stack)
+	var backpack := _build_backpack()
+	_crafting = CraftingPanel.new()
+	_crafting.setup(world, "hand", 0)
+	_crafting.toast.connect(say)
+	_databank = DatabankPanel.new()
+	_databank.setup(world)
+	for page: Control in [backpack, _crafting, _databank]:
+		page.set_anchors_preset(Control.PRESET_FULL_RECT)
+		stack.add_child(page)
+		_pages.append(page)
+	# The stack is a plain Control, so it needs the tallest page's height to lay out.
+	stack.custom_minimum_size.y = CraftingPanel.LIST_MIN_HEIGHT + 120.0
+	actions.selection_changed.connect(_update_detail)
+	if world != null and world.inventory != null:
+		world.inventory.inventory_changed.connect(func(_id: String) -> void: _update_detail())
+	if world != null and world.unlocks != null:
+		world.unlocks.unlocks_changed.connect(func(_k: String) -> void:
+			if visible and _tab == Tab.DATABANK:
+				_databank.refresh())
+	show_tab(Tab.BACKPACK)
+	_update_detail()
+
+
+func _build_backpack() -> Control:
 	var row := HBoxContainer.new()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(row)
+	row.add_theme_constant_override(&"separation", 14)
 	var left := VBoxContainer.new()
 	row.add_child(left)
 	var head := HBoxContainer.new()
 	left.add_child(head)
-	var lbl := UiStyle.label("Backpack  (top row = hotbar)", UiStyle.VARIATION_DIM)
+	var lbl := UiStyle.label("Backpack  (top row = hotbar, keys 1-8)", UiStyle.VARIATION_DIM)
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(lbl)
 	var sort := UiStyle.button("Sort")
@@ -52,15 +101,14 @@ func _build_body(body: VBoxContainer) -> void:
 	_equip_grid.setup(world, actions, actions.local_equip_id(), GRID_COLUMNS, 0, EQUIP_CAPTIONS)
 	var detail := PanelContainer.new()
 	detail.theme_type_variation = &"InnerPanel"
-	left.add_child(detail)
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(detail)
 	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override(&"separation", 10)
 	detail.add_child(dv)
-	_detail_name = UiStyle.label("Select an item")
-	dv.add_child(_detail_name)
-	_detail_desc = UiStyle.label("", UiStyle.VARIATION_DIM)
-	_detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_desc.custom_minimum_size.x = 420
-	dv.add_child(_detail_desc)
+	_card = ItemCard.new()
+	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dv.add_child(_card)
 	var buttons := HBoxContainer.new()
 	dv.add_child(buttons)
 	_btn_use = UiStyle.button("Use", &"AccentButton")
@@ -74,22 +122,41 @@ func _build_body(body: VBoxContainer) -> void:
 	buttons.add_child(_btn_drop)
 	for b: Button in [_btn_use, _btn_equip, _btn_drop]:
 		b.focus_mode = Control.FOCUS_NONE
-	row.add_child(VSeparator.new())
-	_crafting = CraftingPanel.new()
-	row.add_child(_crafting)
-	_crafting.setup(world, "hand", 0)
-	_crafting.toast.connect(say)
-	actions.selection_changed.connect(_update_detail)
-	if world != null and world.inventory != null:
-		world.inventory.inventory_changed.connect(func(_id: String) -> void: _update_detail())
-	_update_detail()
+	return row
 
 
-func _on_open(_p_data: Dictionary) -> void:
+func show_tab(tab: int) -> void:
+	_tab = clampi(tab, 0, _pages.size() - 1)
+	for i in _pages.size():
+		_pages[i].visible = i == _tab
+		_tab_buttons[i].button_pressed = i == _tab
+	if _tab == Tab.CRAFTING:
+		_crafting.refresh()
+	elif _tab == Tab.DATABANK:
+		_databank.refresh()
+
+
+func get_tab() -> int:
+	return _tab
+
+
+func get_crafting() -> CraftingPanel:
+	return _crafting
+
+
+func get_databank() -> DatabankPanel:
+	return _databank
+
+
+func get_card() -> ItemCard:
+	return _card
+
+
+func _on_open(p_data: Dictionary) -> void:
 	actions.clear_all()
 	_grid.bind_inventory(actions.local_inv_id())
 	_equip_grid.bind_inventory(actions.local_equip_id())
-	_crafting.refresh()
+	show_tab(int(p_data.get("tab", _tab)))
 	_update_detail()
 
 
@@ -107,16 +174,14 @@ func _update_detail() -> void:
 	var sel := actions.selected
 	var stack: Dictionary = {} if sel.is_empty() else actions.stack_at(str(sel["inv"]), int(sel["slot"]))
 	if stack.is_empty():
-		_detail_name.text = "Select an item"
-		_detail_desc.text = "Click to pick up, click another slot to place. Drag and drop, right-click to split, shift-click to quick move."
+		_card.show_empty("Select an item", HELP_TEXT)
 		_btn_use.visible = false
 		_btn_equip.visible = false
 		_btn_drop.visible = false
 		return
 	var item_id := str(stack["id"])
 	var def := Content.get_item(item_id) if Content.has_item(item_id) else null
-	_detail_name.text = "%s  x%d" % [Content.item_name(item_id), int(stack["count"])]
-	_detail_desc.text = def.description if def != null else ""
+	_card.show_item(item_id, int(stack["count"]))
 	var mine := _selected_slot() >= 0
 	_btn_use.visible = mine and def != null and def.is_consumable()
 	_btn_equip.visible = mine and def != null and def.equip_slot != "" and actions.can_equip()

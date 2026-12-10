@@ -17,7 +17,7 @@ const MODELS := {
 	"lantern_grazer": ["GrazerShape", ["Body", "Head", "Stalk", "Leg0", "Leg5"]],
 	"spire_mantis": ["MantisShape", ["Body", "Head", "Arm0", "Arm1", "Arm1_Blade", "Leg0", "Leg3", "Rubble"]],
 	"burrow_maw": ["MawShape", ["Mound", "Tube", "Teeth", "Feeler0", "Feeler8"]],
-	"moss_leviathan": ["LeviathanShape", ["Body", "Head", "Tendril0", "Tendril5", "Leg0", "Leg3"]],
+	"moss_leviathan": ["LeviathanShape", ["Body", "Head", "Tendril0", "Tendril5", "Leg0", "Leg3", "Leg0_Lower", "Leg3_Lower"]],
 }
 const MISSING_MODEL := "res://assets/models/creatures/does_not_exist.glb"
 
@@ -142,13 +142,49 @@ func test_grazer_model_grazes_and_walks() -> void:
 	assert_ne(leg.rotation.x, 0.0, "legs walk")
 
 
-func test_leviathan_model_walks_and_glows() -> void:
+func test_leviathan_model_walks_bends_its_knees_and_glows() -> void:
 	var vis := _build("moss_leviathan")
 	var leg := _part(vis, "Leg0")
-	_run(vis, CreatureAI.Anim.WALK, 90)
+	var head := _part(vis, "Head")
+	assert_eq(head.get_parent(), _part(vis, "Body"), "the head rides on the body")
+	assert_eq(_part(vis, "Tendril0").get_parent(), head, "the tendrils follow the head")
+	var knee := _part(vis, "Leg0_Lower")
+	assert_eq(knee.get_parent(), leg, "the lower leg hangs from the upper")
+	var bends := 0.0
+	var t := 0.0
+	for i in 90:
+		t = _run(vis, CreatureAI.Anim.WALK, 1, t)
+		bends = minf(bends, knee.rotation.x)
 	assert_gt(absf(leg.rotation.x) + absf(_part(vis, "Leg1").rotation.x), 0.05, "legs swing")
-	var mat := vis.get_shape().model.get_materials()[0] as ShaderMaterial
-	assert_gt(float(mat.get_shader_parameter("glow_energy")), 1.0, "fungus glows at night")
+	assert_lt(bends, -0.5 * LeviathanShape.KNEE_BEND, "the knee bends during a step")
+	var mat := vis.get_shape().model.get_materials()[0] as StandardMaterial3D
+	assert_not_null(mat.emission_texture, "the mushrooms' glow map")
+	assert_gt(mat.emission_energy_multiplier, 1.0, "mushrooms glow at night")
+
+
+func test_leviathan_model_stands_on_its_feet() -> void:
+	var vis := _build("moss_leviathan")
+	var hover := float(Content.get_creature("moss_leviathan").params["hover"])
+	assert_eq(_part(vis, "Body").position, Vector3.ZERO, "the body pivot is the creature origin")
+	var lowest := INF
+	for i in 4:
+		var mi := _part(vis, "Leg%d_Lower" % i) as MeshInstance3D
+		var box := mi.global_transform * mi.get_aabb()
+		lowest = minf(lowest, box.position.y)
+	assert_almost_eq(lowest - vis.root.global_position.y, -hover, 0.2, "feet on the ground")
+	var head := _part(vis, "Head")
+	assert_lt((head.global_position - vis.root.global_position).z, 0.0, "the head is at the front (-Z)")
+
+
+func test_leviathan_placeholder_bends_its_knees() -> void:
+	var vis := _build("moss_leviathan", MISSING_MODEL)
+	var shape := vis.get_shape() as LeviathanShape
+	var bends := 0.0
+	var t := 0.0
+	for i in 90:
+		t = _run(vis, CreatureAI.Anim.WALK, 1, t)
+		bends = minf(bends, shape.get_knees()[0].rotation.x)
+	assert_lt(bends, -0.5 * LeviathanShape.KNEE_BEND, "the placeholder's knees bend too")
 
 
 func test_hit_flash_reaches_the_model_material() -> void:

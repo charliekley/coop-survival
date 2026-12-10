@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 ## [Unreleased]
 
 ### Added
+- **Moss leviathan model**: the scripted placeholder is replaced by a generated (TRELLIS) mesh of the concept art, cut into animated parts by `tools/blender/leviathan_parts.py`: the legs bend at the knee as each foot swings forward, the head nods with its hanging tendrils, and the violet mushrooms and cyan veins on its back glow at night. The placeholder's legs bend at the knee too.
 - **PDA** (Tab): the inventory is now a three-tab PDA. **Backpack** shows a big card for the selected item (picture, what it is, how to use it, its numbers). **Crafting** is a crafting book: an index by section and a page per recipe with a big picture, ingredients as have/need tiles (click one you can make to turn to its page), where it's made and Craft / Craft x5. It lists only standard recipes and the ones your blueprints unlocked; locked ones are hidden and counted ("9 more recipes to discover"). **Databank** has an entry for every item you know about, with what it's made from and used in. Station crafting uses the same book, filtered to the station.
 - **Item pictures**: a flat placeholder picture for all 33 items (`tools/icons/item_icons.py` -> `assets/icons/items/`), and a one-line `ItemDef.usage` ("Hold left click on rock...").
 - **Hotbar caption**: switching to a slot shows the item's name and how to use it just above the hotbar for a couple of seconds.

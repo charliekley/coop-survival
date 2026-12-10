@@ -16,6 +16,9 @@ const FORWARD_PLUS: String = "forward_plus"
 const SSAO_ADAPTIVE_TARGET: float = 0.5
 const SSAO_BLUR_PASSES: int = 2
 const SSAO_FADEOUT: Vector2 = Vector2(50.0, 300.0)
+## Integrated graphics share system RAM and can lose the GPU device under SDFGI and 4K shadow maps, so
+## on those adapters every preset drops SDFGI and caps shadow atlases (High keeps its other features).
+const INTEGRATED_MAX_SHADOW_SIZE: int = 2048
 
 
 static func load_preset(preset: String) -> GraphicsPresetData:
@@ -26,8 +29,19 @@ static func load_preset(preset: String) -> GraphicsPresetData:
 	return data
 
 
+## Copy of `data` made safe for `adapter_type` (see INTEGRATED_MAX_SHADOW_SIZE); unchanged otherwise.
+static func for_adapter(data: GraphicsPresetData, adapter_type: int) -> GraphicsPresetData:
+	if adapter_type != RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		return data
+	var safe := data.duplicate() as GraphicsPresetData
+	safe.sdfgi = false
+	safe.directional_shadow_size = mini(safe.directional_shadow_size, INTEGRATED_MAX_SHADOW_SIZE)
+	safe.positional_shadow_atlas_size = mini(safe.positional_shadow_atlas_size, INTEGRATED_MAX_SHADOW_SIZE)
+	return safe
+
+
 static func apply(viewport: Viewport, environment: Environment, preset: String) -> GraphicsPresetData:
-	var data := load_preset(preset)
+	var data := for_adapter(load_preset(preset), RenderingServer.get_video_adapter_type())
 	var forward_plus := RenderingServer.get_current_rendering_method() == FORWARD_PLUS
 	if viewport != null:
 		viewport.msaa_3d = data.msaa_3d as Viewport.MSAA

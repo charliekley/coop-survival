@@ -3,6 +3,8 @@ extends RefCounted
 ## Builds the shared materials of one environment (client only; never created on headless runs).
 
 const TERRAIN_SHADER: String = "res://game/environment/shaders/terrain.gdshader"
+## Emission strength of glowing flora (night bloom adds on top; higher reads as neon).
+const FLORA_GLOW_ENERGY: float = 1.0
 const FLORA_SHADER: String = "res://game/environment/shaders/flora.gdshader"
 const SCORCH_SHADER: String = "res://game/environment/shaders/scorch.gdshader"
 const NOISE_SIZE: int = 256
@@ -53,7 +55,7 @@ func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
 		var m := ShaderMaterial.new()
 		m.shader = _flora_shader
 		m.set_shader_parameter("sway", s.sway)
-		m.set_shader_parameter("glow_energy", 2.2 if s.glows else 0.0)
+		m.set_shader_parameter("glow_energy", FLORA_GLOW_ENERGY if s.glows else 0.0)
 		m.set_shader_parameter("hue_variation", s.hue_variation)
 		flora[s.id] = m
 	stone = ShaderMaterial.new()

@@ -359,7 +359,9 @@ func test_stalker_uses_rigged_model() -> void:
 	for i in 40:
 		vis.animate(0.1 * i, CreatureAI.Anim.ATTACK, 1.0, 0.0, 0.0)
 	assert_gt(vis.get_head_angle(), 0.2, "head lunges to bite")
-	vis.animate(0.4, CreatureAI.Anim.RUN, 1.0, 0.0, 0.0)
+	for i in 20:
+		node.position.z -= 0.12
+		vis.animate(4.0 + 0.016 * i, CreatureAI.Anim.RUN, 1.0, 0.0, 0.0, 0.016)
 	assert_gt(vis.get_bone_offset("Leg0_Upper") + vis.get_bone_offset("Leg1_Upper"), 0.05, "legs move when running")
 	var mi := node.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
 	var mat := mi.get_surface_override_material(0) as StandardMaterial3D

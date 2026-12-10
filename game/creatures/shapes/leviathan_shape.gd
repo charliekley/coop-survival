@@ -34,7 +34,7 @@ const BODY_ROLL: float = 0.035
 const BODY_BOB: float = 0.12
 const HEAD_BOB: float = 0.08
 const GLOW_DAY: float = 0.4
-const GLOW_NIGHT: float = 5.0
+const GLOW_NIGHT: float = 2.8
 const COLLAPSE_DROP: float = 5.0
 const TENDRIL_PHASE_STEP: float = 0.9
 

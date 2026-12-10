@@ -5,6 +5,12 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ## [Unreleased]
 
+### Fixed
+- **Night glow no longer looks neon**: flora/landmark emission is weaker, slightly richer in colour and fullest at silhouettes (lit from inside rather than painted on); night bloom and bloom spill lowered; stalker and leviathan night glow roughly halved.
+- **High preset on integrated graphics**: SDFGI is switched off and shadow maps capped at 2048 on integrated GPUs (likely cause of a crash after about a minute on an Intel Iris laptop).
+- **Stalker crouch sinks into the ground**: the body height now follows the feet (computed from the posed leg bones), and the crouch is a spider splay that lowers the body with the feet planted.
+- **Smoother creature movement**: the host draws creatures between physics ticks (no 60 Hz stepping at other frame rates), and the stalker's walk cycle follows its measured ground speed (no foot skating) and fades in and out when it starts or stops.
+
 ### Added
 - **Dev Mode button on the main menu** (editor and debug builds only): starts solo on the `dev` world with the playtest cheats (F6-F12) on, so no launch arguments are needed. `--cheats` still works.
 - **Story beats work for 1-4 players with a silent protagonist** (`docs/story/STORY_BEATS.md`): the truth is now about a keeper who *chooses*, not a pair; rhythm monoliths and a ring of cradles replace pair-only set pieces; no Echo Relay workaround.

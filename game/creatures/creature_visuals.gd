@@ -32,7 +32,15 @@ const STALKER_EYE_ENERGY: float = 3.0
 ## Modelled stalker: a Skeleton3D with bones Spine0..2, Neck, Head, Tail0..N and per leg
 ## Leg<i>_Upper / Leg<i>_Lower, animated procedurally. Its material's emission texture is the spine glow.
 const STALKER_MODEL := "res://assets/models/creatures/stalker.glb"
-const STALKER_LEG_SWING: float = 0.32
+const STALKER_LEG_SWING: float = 0.4
+## Gait cadence follows ground speed so feet don't skate: leg-cycle radians per metre travelled
+## (a tripod stance covers about 2 * leg length * sin(swing) per half cycle), capped for sprints.
+const GAIT_RAD_PER_METRE: float = 4.8
+const GAIT_MAX_RATE: float = 26.0
+## How fast the gait fades in and out when the stalker starts or stops.
+const GAIT_BLEND_RATE: float = 6.0
+## Ignore position jumps bigger than this per frame (spawn, teleport) when measuring speed.
+const GAIT_MAX_STEP: float = 2.0
 const STALKER_KNEE_LIFT: float = 0.45
 const STALKER_TAIL_SWAY: float = 0.12
 const STALKER_TAIL_SPEED: float = 1.7
@@ -43,7 +51,7 @@ const STALKER_HEAD_SWAY: float = 0.08
 const STALKER_BREATH: float = 0.025
 const STALKER_BREATH_SPEED: float = 1.4
 const STALKER_GLOW_DAY: float = 0.6
-const STALKER_GLOW_NIGHT: float = 4.0
+const STALKER_GLOW_NIGHT: float = 2.2
 
 ## Pose blending (per second).
 const POSE_RATE: float = 8.0
@@ -54,8 +62,10 @@ const CROUCH_DROP: float = 0.32
 const CROUCH_SPINE: float = -0.1
 const CROUCH_NECK: float = -0.3
 const CROUCH_HEAD: float = 0.3
-const CROUCH_KNEE_UP: float = 0.38
-const CROUCH_SHIN: float = 0.55
+## Spider crouch: thighs roll up and out, shins splay out too, so the body sinks about a quarter metre with the
+## feet still planted (the body height follows the feet).
+const CROUCH_KNEE_UP: float = 0.55
+const CROUCH_SHIN: float = -0.8
 const CROUCH_TAIL: float = -0.15
 const CROUCH_GAIT: float = 0.55
 const CROUCH_STRIDE: float = 0.6
@@ -120,6 +130,14 @@ var _flinch: float = 0.0
 var _idle: float = 0.0
 var _pounce_t: float = 0.0
 var _last_anim: int = -1
+# Gait driven by measured ground speed.
+var _gait_phase: float = 0.0
+var _gait_w: float = 0.0
+var _last_pos: Vector3 = Vector3.INF
+var _ground_speed: float = 0.0
+var _speed_measured: bool = false
+# Rest mean foot height (skeleton space); the body is lifted or lowered to keep the feet there.
+var _rest_foot_y: float = 0.0
 
 
 ## behaviour: CreatureDef.behaviour; visual_id: creature id (picks the shape and its default model);
@@ -211,6 +229,46 @@ func _bone_entry(bone_name: String, model_axis: Vector3, phase: float = 0.0) -> 
 	}
 
 
+## The foot, in the lower-leg bone's own space: the rig points each lower bone (+Y) from the knee to
+## the foot, and the feet sit on the bottom of the mesh.
+func _foot_offset(lower: int) -> Vector3:
+	var g := _skel.get_bone_global_rest(lower)
+	var dir := g.basis.y.normalized()
+	var floor_y := 0.0
+	for mi: MeshInstance3D in _skel.find_children("*", "MeshInstance3D", true, false):
+		floor_y = minf(floor_y, mi.get_aabb().position.y)
+	for mi: MeshInstance3D in _skel.get_parent().find_children("*", "MeshInstance3D", true, false):
+		floor_y = minf(floor_y, mi.get_aabb().position.y)
+	if dir.y > -0.1:
+		return Vector3.ZERO
+	var length := (floor_y - g.origin.y) / dir.y
+	return Vector3(0.0, length / g.basis.y.length(), 0.0)
+
+
+## Mean foot height in skeleton space, at rest or in the current pose. The mean (not the lowest) so a
+## tilted body stays tilted instead of being lifted, and stepping legs give a light body bob.
+func _mean_foot_y(at_rest: bool) -> float:
+	var total := 0.0
+	var count := 0
+	for leg in _leg_bones:
+		var lower: Dictionary = leg["lower"]
+		if lower.is_empty():
+			continue
+		var b: int = lower["bone"]
+		var t := _skel.get_bone_global_rest(b) if at_rest else _posed_global(b)
+		total += (t * (leg["foot"] as Vector3)).y
+		count += 1
+	return total / float(count) if count > 0 else 0.0
+
+
+## A bone's skeleton-space transform from the poses set this frame (the skeleton's own global poses
+## only refresh later in the frame).
+func _posed_global(bone: int) -> Transform3D:
+	var parent := _skel.get_bone_parent(bone)
+	var local := _skel.get_bone_pose(bone)
+	return local if parent < 0 else _posed_global(parent) * local
+
+
 ## Finds the legs (tripod gait: alternate legs on each side, opposite on the other), tail, spine and head.
 func _setup_bones() -> void:
 	var legs: Array[Dictionary] = []
@@ -228,6 +286,7 @@ func _setup_bones() -> void:
 			var phase := PI * float((rank + side) % 2)
 			var entry := _bone_entry("Leg%d_Upper" % n, Vector3.RIGHT, phase)
 			entry["lower"] = _bone_entry("Leg%d_Lower" % n, Vector3.RIGHT, phase)
+			entry["foot"] = _foot_offset(_skel.find_bone("Leg%d_Lower" % n))
 			# +1 on the right (x > 0); front -1 .. back +1.
 			entry["side"] = 1.0 if side == 1 else -1.0
 			entry["front"] = -1.0 + 2.0 * float(rank) / maxf(1.0, float(on_side.size() - 1))
@@ -240,6 +299,7 @@ func _setup_bones() -> void:
 		var e := _bone_entry("Spine%d" % s, Vector3.RIGHT)
 		if not e.is_empty():
 			_spine_bones.append(e)
+	_rest_foot_y = _mean_foot_y(true)
 	_head_bone = _bone_entry("Head", Vector3.RIGHT)
 	_neck_bone = _bone_entry("Neck", Vector3.RIGHT)
 	_breath_bone = _bone_entry("Spine1", Vector3.RIGHT)
@@ -274,12 +334,21 @@ func _blend_poses(anim: int, flash: float, delta: float) -> void:
 
 func _animate_model(t: float, anim: int, night: float, flash: float, death: float, moving: bool, delta: float) -> void:
 	_blend_poses(anim, flash, delta)
-	var gait_speed := STALKER_LEG_SPEED * (STALKER_RUN_MULT if anim == CreatureAI.Anim.RUN else 1.0)
-	gait_speed *= lerpf(1.0, CROUCH_GAIT, _crouch)
-	var gait := (1.0 if moving or (anim == CreatureAI.Anim.STALK and moving) else 0.0) * (1.0 - _pounce) * (1.0 - death)
+	_measure_speed(delta)
+	# Not in a scene (tests, previews): nothing to measure, so walk at the nominal cadence.
+	var walking := moving and (_ground_speed > 0.05 or not _speed_measured)
+	_gait_w = CreatureShape.smooth(_gait_w, 1.0 if walking else 0.0, GAIT_BLEND_RATE, delta)
 	var swing := STALKER_LEG_SWING * lerpf(1.0, CROUCH_STRIDE, _crouch)
+	# Shorter crouched strides need a quicker cadence for the same speed.
+	var rate := minf(_ground_speed * GAIT_RAD_PER_METRE / lerpf(1.0, CROUCH_STRIDE, _crouch), GAIT_MAX_RATE)
+	if not _speed_measured:
+		rate = STALKER_LEG_SPEED * (STALKER_RUN_MULT if anim == CreatureAI.Anim.RUN else 1.0)
+	elif not walking:
+		rate = STALKER_LEG_SPEED * CROUCH_GAIT
+	_gait_phase = fmod(_gait_phase + rate * delta, TAU * 64.0)
+	var gait := _gait_w * (1.0 - _pounce) * (1.0 - death)
 	for leg in _leg_bones:
-		var ph := t * gait_speed + float(leg["phase"])
+		var ph := _gait_phase + float(leg["phase"])
 		var side: float = leg["side"]
 		var front: float = leg["front"]
 		# Pounce: forelegs reach forward, hind legs kick back. Flinch: forelegs come up off the ground.
@@ -319,14 +388,30 @@ func _animate_model(t: float, anim: int, night: float, flash: float, death: floa
 	# Whole body: crouch drop, the pounce arc, the flinch shiver, the death slump.
 	var arc := sin(PI * clampf(_pounce_t / POUNCE_ARC_TIME, 0.0, 1.0)) * POUNCE_ARC_HEIGHT * _pounce
 	var sink := maxf(0.0, death - DEATH_SINK_START) / (1.0 - DEATH_SINK_START) * DEATH_SINK
+	# Keep the feet on the ground: crouching folds the legs, so the body drops with them
+	# instead of the feet sinking through the terrain (off during the pounce leap and the death slump).
+	var plant := (_rest_foot_y - _mean_foot_y(false)) * root.scale.y * (1.0 - _pounce) * (1.0 - death)
 	root.position = Vector3(sin(t * FLINCH_SHAKE_SPEED * 0.7) * FLINCH_SHAKE * _flinch,
-			-CROUCH_DROP * _crouch + arc - DEATH_DROP * death - sink, FLINCH_SHAKE * 2.0 * _flinch)
+			plant + arc - DEATH_DROP * death - sink, FLINCH_SHAKE * 2.0 * _flinch)
 	root.rotation.z = DEATH_ROLL * death * death
 	var glow := lerpf(STALKER_GLOW_DAY, STALKER_GLOW_NIGHT, night) * (1.0 - death * 0.9)
 	for m in _glow_mats:
 		m.emission_energy_multiplier = maxf(glow, 0.01)
 		# Emission (ADD) = (colour + glow texture) x energy: the hit flash rides on the colour.
 		m.emission = FLASH_COLOR * (flash * FLASH_ENERGY / maxf(glow, 0.01))
+
+
+## Horizontal ground speed of the drawn model, smoothed (drives the gait cadence).
+func _measure_speed(delta: float) -> void:
+	if not root.is_inside_tree() or delta <= 0.0:
+		return
+	var p := root.get_parent_node_3d().global_position if root.get_parent_node_3d() != null else root.global_position
+	if _last_pos != Vector3.INF:
+		var step := Vector2(p.x - _last_pos.x, p.z - _last_pos.z).length()
+		if step < GAIT_MAX_STEP:
+			_ground_speed = CreatureShape.smooth(_ground_speed, step / delta, GAIT_BLEND_RATE * 2.0, delta)
+			_speed_measured = true
+	_last_pos = p
 
 
 ## Current animated angle of the head bone (tests).

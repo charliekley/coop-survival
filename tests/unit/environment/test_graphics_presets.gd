@@ -57,3 +57,14 @@ func test_environment_applies_setting_changes_headless() -> void:
 	env.apply_graphics_preset("low")
 	env._on_setting_changed("graphics_preset", "medium")
 	assert_true(true, "no errors")
+
+
+func test_integrated_gpus_drop_sdfgi_and_cap_shadows() -> void:
+	var high := GraphicsPresets.load_preset("high")
+	var safe := GraphicsPresets.for_adapter(high, RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU)
+	assert_false(safe.sdfgi, "no SDFGI on integrated graphics")
+	assert_lte(safe.directional_shadow_size, GraphicsPresets.INTEGRATED_MAX_SHADOW_SIZE)
+	assert_lte(safe.positional_shadow_atlas_size, GraphicsPresets.INTEGRATED_MAX_SHADOW_SIZE)
+	assert_eq(safe.volumetric_fog, high.volumetric_fog, "other High features stay")
+	assert_true(high.sdfgi, "the shared preset resource is not modified")
+	assert_eq(GraphicsPresets.for_adapter(high, RenderingDevice.DEVICE_TYPE_DISCRETE_GPU), high)

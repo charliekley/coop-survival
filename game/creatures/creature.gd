@@ -19,6 +19,9 @@ const BASE_COLLIDER_RADIUS: float = 0.6
 const STALKER_BOX := Vector3(0.9, 0.9, 1.9)
 ## How fast an idle creature settles onto its hover height (per second).
 const SETTLE_RATE: float = 4.0
+## Host: the model is drawn between the last two physics ticks so movement is smooth at any frame
+## rate; a jump longer than this (spawn, teleport) snaps instead.
+const VISUAL_SNAP_DISTANCE: float = 3.0
 ## Behaviour ids (CreatureDef.behaviour).
 const GRAZER := "passive_grazer"
 const PREDATOR := "night_predator"
@@ -66,6 +69,12 @@ var _attack_anim_t: float = 0.0
 
 # Client visuals.
 var _visuals: CreatureVisuals
+## Host-side render smoothing: the visuals hang off this pivot, offset back along the last tick.
+var _pivot: Node3D
+var _tick_prev_pos: Vector3 = Vector3.ZERO
+var _tick_cur_pos: Vector3 = Vector3.ZERO
+var _tick_prev_yaw: float = 0.0
+var _tick_cur_yaw: float = 0.0
 var _sounds: CreatureSounds
 var _body: StaticBody3D
 var _interactable: Interactable
@@ -87,7 +96,11 @@ func _ready() -> void:
 	_build_collider()
 	_build_sync()
 	_visuals = CreatureVisuals.new()
-	add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id, CreatureModel.path_for(def.id, def.params)))
+	_pivot = Node3D.new()
+	_pivot.name = "Pivot"
+	add_child(_pivot)
+	_pivot.add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id, CreatureModel.path_for(def.id, def.params)))
+	_snap_ticks()
 	_sounds = CreatureSounds.new(self)
 	rng.seed = entity_id * 7919 + 13
 	if world.is_server():
@@ -161,6 +174,8 @@ func _process(delta: float) -> void:
 		var k := clampf(SMOOTH_RATE * delta, 0.0, 1.0)
 		position = position.lerp(net_pos, k)
 		rotation.y = lerp_angle(rotation.y, net_yaw, k)
+	else:
+		_smooth_pivot()
 	if hit_seq != _seen_hit_seq:
 		_seen_hit_seq = hit_seq
 		_flash = FLASH_TIME
@@ -174,6 +189,40 @@ func _process(delta: float) -> void:
 		if anim == CreatureAI.Anim.HIDDEN else ATTACK_PROMPT
 	_anim_clock += delta
 	_visuals.animate(_anim_clock, anim, _night_amount(), _flash / FLASH_TIME, _death_progress, delta)
+
+
+func _physics_process(_delta: float) -> void:
+	if world == null or not world.is_server():
+		return
+	if position.distance_to(_tick_cur_pos) > VISUAL_SNAP_DISTANCE:
+		_snap_ticks()
+		return
+	_tick_prev_pos = _tick_cur_pos
+	_tick_prev_yaw = _tick_cur_yaw
+	_tick_cur_pos = position
+	_tick_cur_yaw = rotation.y
+
+
+func _snap_ticks() -> void:
+	_tick_prev_pos = position
+	_tick_cur_pos = position
+	_tick_prev_yaw = rotation.y
+	_tick_cur_yaw = rotation.y
+
+
+## Draws the model between the last two physics ticks (the node itself moves in 60 Hz steps).
+func _smooth_pivot() -> void:
+	if _pivot == null:
+		return
+	var f := Engine.get_physics_interpolation_fraction()
+	var draw_pos := _tick_prev_pos.lerp(_tick_cur_pos, f)
+	var draw_yaw := lerp_angle(_tick_prev_yaw, _tick_cur_yaw, f)
+	if draw_pos.distance_to(position) > VISUAL_SNAP_DISTANCE:
+		_snap_ticks()
+		draw_pos = position
+		draw_yaw = rotation.y
+	var local := Basis(Vector3.UP, rotation.y).inverse() * (draw_pos - position)
+	_pivot.transform = Transform3D(Basis(Vector3.UP, angle_difference(rotation.y, draw_yaw)), local)
 
 
 ## 0 by day .. 1 at night, ramping through twilight (presentation only).

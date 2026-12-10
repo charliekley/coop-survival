@@ -37,6 +37,10 @@ const POSE_RATE: float = 3.0
 const DAY_GLOW: float = 0.35
 const NIGHT_GLOW: float = 3.5
 const CLEAR_OPACITY: float = 0.32
+## The imported model's tendrils are many thin strands cut from one mesh: they swing less, and the
+## bladder pulses less, so the cuts stay closed.
+const MODEL_TENDRIL_MOTION: float = 0.55
+const MODEL_PULSE: float = 0.4
 
 var _tendrils: Array[Node3D] = []
 var _tips: Array[Node3D] = []
@@ -85,20 +89,22 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 	_trail = smooth(_trail, TRAIL_RUN if running else (TRAIL_WALK if moving else 0.0), POSE_RATE, delta)
 	_swim = smooth(_swim, FIN_RUN_MULT if running else (FIN_WALK_MULT if moving else 1.0), POSE_RATE, delta)
 	root.position.y = sin(t * BOB_SPEED + phase) * BOB_AMP
-	var sway := SWAY_AMP * (MOVE_SWAY if moving else 1.0) * (1.0 - death)
+	var motion := MODEL_TENDRIL_MOTION if model != null else 1.0
+	var sway := SWAY_AMP * (MOVE_SWAY if moving else 1.0) * (1.0 - death) * motion
+	var trail := _trail * motion
 	for i in _tendrils.size():
 		var ph := phase + float(i) * TENDRIL_PHASE_STEP
 		var tp := _tendrils[i]
 		tp.rotation.z = sin(t * SWAY_SPEED + ph) * sway
 		# Negative pitch swings the tendril toward +Z: behind the body.
-		tp.rotation.x = cos(t * SWAY_SPEED * 0.8 + ph) * sway * 0.6 - _trail
+		tp.rotation.x = cos(t * SWAY_SPEED * 0.8 + ph) * sway * 0.6 - trail
 		_tips[i].rotation.z = sin(t * SWAY_SPEED * 1.3 + ph + 0.7) * sway
-		_tips[i].rotation.x = -_trail * 0.6 + sin(t * SWAY_SPEED * 1.1 + ph) * sway * 0.5
+		_tips[i].rotation.x = -trail * 0.6 + sin(t * SWAY_SPEED * 1.1 + ph) * sway * 0.5
 	var fin_ph := t * FIN_SPEED * _swim + phase
 	for f in _fins:
 		f.rotation.z = signf(f.position.x) * sin(fin_ph) * FIN_AMP * (1.0 - death)
 	_tail.rotation.x = sin(fin_ph - TAIL_LAG) * TAIL_AMP * (1.0 - death)
-	var pulse := 1.0 + sin(t * PULSE_SPEED + phase) * PULSE_AMP
+	var pulse := 1.0 + sin(t * PULSE_SPEED + phase) * PULSE_AMP * (MODEL_PULSE if model != null else 1.0)
 	_core.scale = Vector3.ONE * pulse
 	if model != null:
 		_bell.scale = Vector3(pulse, 1.0 / pulse, pulse)

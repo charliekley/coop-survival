@@ -34,7 +34,10 @@ func test_crash_area_is_flat() -> void:
 	for i in 36:
 		for r in [0.0, 8.0, 16.0, BUILD_AREA_RADIUS]:
 			var ang := TAU * i / 36.0
-			var h := env.get_height(crash.x + cos(ang) * r, crash.z + sin(ang) * r)
+			var x: float = crash.x + cos(ang) * r
+			var z: float = crash.z + sin(ang) * r
+			# The escape pod's crash crater and skid furrow are the one dent in the build area.
+			var h := env.get_height(x, z) - env.get_pod_crater(x, z)
 			assert_almost_eq(h, crash.y, 0.01, "flat at r=%s" % r)
 
 
@@ -57,6 +60,29 @@ func test_spawn_is_near_pod_and_above_ground() -> void:
 	var s := env.get_spawn_point()
 	assert_lt(s.distance_to(env.get_poi("pod")), env.config.pod_air_radius, "spawn inside the pod air zone")
 	assert_gt(s.y, env.get_height(s.x, s.z), "spawn above ground")
+
+
+func test_pod_lies_tilted_in_its_crash_crater() -> void:
+	var env := _make_env(5)
+	var cfg := env.config
+	var pod := env.get_poi("pod")
+	var xf := env.get_pod_transform()
+	assert_almost_eq(rad_to_deg(xf.basis.y.angle_to(Vector3.UP)), cfg.pod_tilt_deg, 0.01, "pod rolled over")
+	assert_almost_eq(xf.basis.z.y, 0.0, 0.001, "hatch axis stays level")
+	assert_lt(env.get_pod_crater(pod.x, pod.z), 0.0, "pod sits in a crater")
+	# The skid furrow runs out behind the pod's high side, the soil berm is piled up ahead of it.
+	var furrow := pod + Vector3(xf.basis.x.x, 0.0, xf.basis.x.z).normalized() * cfg.pod_furrow_length * 0.4
+	assert_lt(env.get_pod_crater(furrow.x, furrow.z), 0.0, "furrow dug into the ground")
+	var bow := pod - Vector3(xf.basis.x.x, 0.0, xf.basis.x.z).normalized() * cfg.pod_bow_berm.y
+	assert_gt(env.get_pod_crater(bow.x, bow.z), 0.0, "berm piled up ahead")
+	var far := pod + Vector3(0.0, 0.0, 80.0)
+	assert_eq(env.get_pod_crater(far.x, far.z), 0.0, "no crater far away")
+	# The cabin floor stays above the ground everywhere inside the pod.
+	for i in 16:
+		var a := TAU * i / 16.0
+		for r: float in [0.5, 1.5, cfg.pod_inner_radius]:
+			var p := xf * Vector3(cos(a) * r, 0.0, sin(a) * r)
+			assert_gt(p.y, env.get_height(p.x, p.z), "floor above ground (%d, %.1f)" % [i, r])
 
 
 func test_pod_air_zone() -> void:

@@ -7,16 +7,31 @@ Writes:
 - escape_pod.glb: objects "Pod" (shell, interior and exterior detail, one mesh), "Glass" (window panes,
   drawn translucent by the game) and "Collision" (low-poly walls, floor, roof, ramp and furniture
   blocks; the game builds a trimesh from it and never draws it).
+- pod_debris.glb: loose crash debris the game scatters round the pod, one object each, origin on the
+  ground: "ShieldChunk" (a broken-off slab of heat shield), "ChuteLid" (the jettisoned parachute bay
+  cover), "Panel" (a torn hull panel), "WorkLight" (a portable lamp knocked onto the dirt), "FusedGlass"
+  (a puddle of glassy fused sand) and "Clods" (thrown soil and stones).
 - pod_locker.glb, pod_workbench.glb, pod_bunk.glb: the functional fixtures. They are build pieces the
   host places inside the pod (BuildConfig.pod_fixtures), so they replicate and save like any other
   piece; each exports one object with its origin on the floor at its centre and its front at -Y.
 
-Look: a ten-sided lander on a charred ablative heat shield, half sunk in a berm of thrown-up soil.
-Off-white panelled hull with chamfered corner ribs and rivets, an orange band, hazard-striped hatch
-frame, the hatch folded down as a ramp, RCS thruster blocks with soot streaks, louvred vents, two
-portholes, a floodlight over the hatch and a beacon mast on the crown. Inside: plated floor, padded
-wall liner, a ceiling of light panels, two crash seats by the hatch, a med/O2 station, a wall console,
-a supply shelf, a cargo net and cable runs.
+Look: a ten-sided lander that has just crash-landed: clean ivory spacecraft paint with crisp panel
+lines, an orange band and original agency-style markings (an emblem, a roll-pattern checker on the
+crown, hazard chevrons), and the crash on top of that: a charred black heat shield with a chunk broken
+off, scorch streaks running back from it, dents, a torn and a crumpled panel, a cracked porthole, a
+bent beacon mast and a snapped whip antenna, a dangling cable, the parachute bay popped open with its
+risers draped over the side toward the torn drogue chute on the ground (the game lays the chute out),
+soil heaped against the side it dug in on and the hatch door slumped crookedly onto the dirt.
+Inside: plated floor, padded wall liner, a ceiling of light panels (one torn down, its cables
+sparking), a red emergency lamp over the hatch, two crash seats, a med/O2 station, a wall console
+with a cracked screen, a supply shelf, a cargo net and supplies slid to the low side.
+
+The pod is modelled upright; the game rolls it TILT_DEG onto its -X side (Blender and Godot +X) about
+the hatch axis, pivoting on the floor centre (GameEnvironment.get_pod_transform), and digs the crater
+and skid furrow into the terrain (GameEnvironment._pod_crater). crater() below mirrors that terrain
+offset (flat crash pad, no noise) so soil heaps and the slumped ramp meet the ground: keep
+CRATER_* / TILT_DEG in step with game/environment/environment_config.gd `pod_tilt_deg`, `pod_crater_*`,
+`pod_furrow_*` and `pod_bow_berm`.
 
 The game relies on these numbers (keep game/environment/environment_config.tres `pod_*` and
 PoiBuilder's POD_* constants in step): floor at FLOOR_Z, liner (inner wall) apothem LINER, outer
@@ -60,6 +75,65 @@ WIN_Z = (1.62, 2.28)
 WINDOW_FACES = (3, 7)
 BAND_Z = (2.62, 2.84)        # orange band round the top of the walls
 
+TILT_DEG = 9.0               # roll onto the -X side (config pod_tilt_deg)
+CRATER_DEPTH = 0.35          # pod_crater_depth
+CRATER_R = (3.0, 5.5)        # pod_crater_radius
+FURROW_LEN = 24.0            # pod_furrow_length / _depth / _width / _taper / _berm
+FURROW_DEPTH = 0.55
+FURROW_W = 3.2
+FURROW_TAPER = 0.6
+FURROW_START = (1.5, 4.5)    # pod_furrow_start
+FURROW_BERM = (0.45, 2.4)
+BOW_BERM = (0.8, 7.0, 2.5)   # pod_bow_berm
+# Model frame -> level "ground frame" (origin on the ground at the pod centre, axes as in the model).
+TILT = (Matrix.Translation((0, 0, FLOOR_Z)) @ Matrix.Rotation(math.radians(TILT_DEG), 4, Vector((0, -1, 0)))
+        @ Matrix.Translation((0, 0, -FLOOR_Z)))
+TILT_INV = TILT.inverted()
+
+
+def smoothstep(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _bump(v, centre, half):
+    q = max(0.0, min(1.0, 1.0 - ((v - centre) / half) ** 2))
+    return q * q
+
+
+def crater(s, t):
+    """GameEnvironment._pod_crater without the noise: s along +X (the furrow), t toward the hatch."""
+    r = math.hypot(s, t)
+    out = 0.0
+    if s > 0.0:
+        k = s / FURROW_LEN
+        along = (1.0 - smoothstep(0.3, 1.0, k)) * smoothstep(FURROW_START[0], FURROW_START[1], s)
+        width = FURROW_W * (1.0 + (FURROW_TAPER - 1.0) * min(k, 1.0))
+        at = abs(t)
+        out -= FURROW_DEPTH * along * (1.0 - smoothstep(width * 0.35, width, at))
+        out += FURROW_BERM[0] * along * _bump(at, width + FURROW_BERM[1] * 0.5, FURROW_BERM[1])
+    front = 1.0 - smoothstep(-0.95, -0.1, s / max(r, 0.001))
+    out += BOW_BERM[0] * front * _bump(r, BOW_BERM[1], BOW_BERM[2])
+    bed = -CRATER_DEPTH + s * math.tan(math.radians(TILT_DEG))
+    w = 1.0 - smoothstep(CRATER_R[0], CRATER_R[1], r)
+    return out + (bed - out) * w
+
+
+def ground_z(x, y):
+    """Ground height at ground-frame x, y (Blender axes; the hatch is -Y), relative to the pod origin."""
+    return crater(x, -y) - crater(0.0, 0.0)
+
+
+def tilt_back(obj):
+    """Moves a part modelled in the level ground frame into the (upright) model frame."""
+    obj.data.transform(TILT_INV)
+    return obj
+
+
+def to_godot(p):
+    """Blender model point -> Godot pod-model frame (for PodLights / PoiBuilder constants)."""
+    return (round(p[0], 3), round(p[2], 3), round(-p[1], 3))
+
 
 def ang(k):
     return -math.pi * 0.5 + k * math.tau / N
@@ -100,30 +174,79 @@ def cuts_for(apothem, half):
     return [0.0, 0.5 - half / w, 0.5 + half / w, 1.0]
 
 
-def hull_paint(seed=0.0):
-    """Off-white panels with tint variation, the orange band, scorch rising from the base and soot."""
-    base = hs.weathered(hs.HULL, scorch=0.0, dust_height=0.01, seed=seed)
+IVORY = (0.91, 0.90, 0.86)
+IVORY_SHADE = (0.83, 0.83, 0.81)
+HULL_PAINT = (0.5, 0.0)       # spacecraft paint: dielectric, satin
+EARTH = (0.43, 0.35, 0.27)    # ploughed soil (lighter than hs.SOIL, to sit on the sandy crash pad)
+SHIELD_BLACK = (0.07, 0.07, 0.075)
+SHIELD_CHAR = (0.17, 0.16, 0.16)
+# Dents (face, u, z, radius, depth) and the crumpled panel (face, u, z, radius) of the outer walls.
+DENTS = ((1, 0.3, 1.25, 0.45, 0.07), (9, 0.55, 2.05, 0.35, 0.05))
+CRUMPLE = (8, 0.45, 0.75, 0.7)
+TORN_FACE = 2                 # its lower right panel is torn open
+TORN_CELL = (1, 1)
+TORN_Z = (0.9, 1.75)
+SHIELD_BREAK = {(3, 2), (4, 2), (4, 1), (5, 2), (3, 1)}   # heat-shield cells broken off (segment, row)
+CHUTE_SIDE = Vector((math.cos(math.radians(31.0)), math.sin(math.radians(31.0)), 0.0))        # risers go over this side to the chute
 
+
+def streaks(co, seed=0.0):
+    """0..1 scorch: re-entry streaks rising from the heat shield and swept back along the skid (+X),
+    ragged and localised so most of the white stays clean."""
+    a = math.atan2(co.y, co.x)
+    z = co.z - Z0
+    # Streak lanes: noise across the lane coordinate, slanted back toward +X as they rise.
+    lane = a * 5.0 + z * 0.55 * (1.0 if co.y < 0 else -1.0) * max(0.0, co.x / R)
+    lanes = max(0.0, noise.noise(Vector((lane, seed * 0.3, 0.5))) + 0.05)
+    reach = 0.35 + 1.4 * max(0.0, noise.noise(Vector((a * 2.3, 1.7, seed))) + 0.2)
+    rise = max(0.0, 1.0 - z / reach)
+    base = max(0.0, 1.0 - z / 0.38)
+    lead = 0.55 + 0.45 * max(0.0, -co.x / R)
+    return min(1.0, base * base * 0.85 + lanes * 2.2 * rise * lead)
+
+
+def hull_paint(seed=0.0):
+    """Clean ivory spacecraft paint, the orange band, and localised scorch streaks from the shield."""
     def fn(co, n):
-        c = base(co, n)[:3]
         ctr = hs.CTX["center"]
         tint = noise.noise(Vector((ctr.x * 1.7, ctr.y * 1.7, ctr.z * 1.3)) + Vector((seed, 0, 0)))
-        c = lerp3(c, hs.HULL_GREY, max(0.0, tint) * 0.8)
+        c = lerp3(IVORY, IVORY_SHADE, max(0.0, tint) * 0.6)
         if BAND_Z[0] <= ctr.z <= BAND_Z[1] and abs(n.z) < 0.7:
             c = hs.ORANGE
-        # Scorch climbs from the heat shield, heavier on the side that took the impact (+Y back).
-        h = max(0.0, 1.0 - (co.z - Z0) / 1.9)
-        side = 0.6 + 0.4 * max(0.0, co.y / R)
-        burn = h * h * side + max(0.0, noise.noise(co * 1.4 + Vector((3.1, seed, 0)))) * 0.45 * h
-        c = lerp3(c, hs.SCORCH, min(1.0, burn))
-        streak = max(0.0, noise.noise(Vector((co.x * 6.0, co.y * 6.0, co.z * 0.6))))
-        c = lerp3(c, hs.SOOT, streak * 0.55 * min(1.0, h + 0.45))
-        blot = max(0.0, noise.noise(co * 0.9 + Vector((seed * 0.1, 4.0, 1.0))) - 0.15)
-        c = lerp3(c, hs.SCORCH, min(0.7, blot * 1.6))
+        burn = streaks(co, seed)
+        c = lerp3(c, hs.SOOT, min(1.0, burn * 1.4) * 0.5)
+        c = lerp3(c, hs.SCORCH, max(0.0, burn - 0.35) * 1.4)
         if n.z > 0.6:
-            c = lerp3(c, hs.DUST, 0.35)
+            c = lerp3(c, hs.DUST, 0.18)
         return (*c, 0.0)
     return fn
+
+
+def refine(obj, centre, radius, passes=2):
+    """Subdivides the edges near `centre` (so a dent there has vertices to bend), leaving the rest."""
+    centre = Vector(centre)
+    for _ in range(passes):
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        edges = [e for e in bm.edges if min((v.co - centre).length for v in e.verts) < radius * 1.2]
+        if edges:
+            bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+        bm.to_mesh(obj.data)
+        bm.free()
+    return obj
+
+
+def dent(obj, centre, normal, radius, depth, rough=0.0):
+    """Pushes the mesh in along -normal round `centre` (smooth falloff; `rough` adds crumple creases)."""
+    centre, normal = Vector(centre), Vector(normal).normalized()
+    for v in obj.data.vertices:
+        d = v.co - centre
+        dl = (d - normal * d.dot(normal)).length
+        if dl < radius:
+            k = (1.0 - (dl / radius) ** 2) ** 2
+            crease = 1.0 + rough * noise.noise(v.co * 7.0) if rough > 0.0 else 1.0
+            v.co -= normal * depth * k * crease
+    return obj
 
 
 # --- exterior ----------------------------------------------------------------------------------------
@@ -142,10 +265,95 @@ def outer_walls():
         else:
             us = [0.0, 0.5, 1.0]
             vs = [Z0, 0.9, 1.75, BAND_Z[0], BAND_Z[1], Z1]
-            holes = set()
+            holes = {TORN_CELL} if k == TORN_FACE else set()
         plate = plate_grid(lambda u, v, k=k: wall_point(k, u, v, AP), us, vs, holes, inset=0.022, depth=0.012,
                            thickness=WALL_T)
-        parts.append(P(plate, hull_paint(k * 0.37), hs.PAINT))
+        dents = [d for d in DENTS if d[0] == k]
+        for _, u, z, rad, depth in dents:
+            refine(plate, wall_point(k, u, z, AP), rad, passes=2)
+            dent(plate, wall_point(k, u, z, AP), radial(k), rad, depth)
+        if k == CRUMPLE[0]:
+            _, u, z, rad = CRUMPLE
+            refine(plate, wall_point(k, u, z, AP), rad, passes=2)
+            dent(plate, wall_point(k, u, z, AP), radial(k), rad, 0.16, rough=0.9)
+            dent(plate, wall_point(k, u + 0.25, z + 0.35, AP), radial(k), rad * 0.6, 0.08, rough=1.2)
+        parts.append(P(plate, hull_paint(k * 0.37), HULL_PAINT))
+    parts += torn_panel()
+    parts += markings()
+    return parts
+
+
+def torn_panel():
+    """The torn-open panel: a curled flap peeled off the hole, dark frame and wiring behind it."""
+    parts = []
+    k = TORN_FACE
+    r0, t0 = radial(k), tangent(k)
+    w = face_width(AP) * 0.5
+    z0, z1 = TORN_Z
+    # Backing: the pod's structure between the skin and the liner (dark, with a rib and a pipe).
+    centre = wall_point(k, 0.75, (z0 + z1) * 0.5, AP - 0.12)
+    rot = (0, 0, ang(k) + math.pi * 0.5)
+    parts.append(P(box(centre, (w, 0.04, z1 - z0), rot=rot), hs.BLACK, hs.METAL))
+    parts.append(P(box(wall_point(k, 0.72, (z0 + z1) * 0.5, AP - 0.07), (0.06, 0.1, z1 - z0), rot=rot), hs.GUNMETAL,
+                   hs.METAL))
+    parts.append(P(tube(wall_point(k, 0.52, 1.1, AP - 0.06), wall_point(k, 0.98, 1.45, AP - 0.06), 0.03, verts=8),
+                   hs.COPPER, hs.METAL))
+    # Flap hinged on the hole's left edge, swung out and curled, its free edge ragged.
+    random.seed(21)
+    rag = [random.uniform(-0.12, 0.04) for _ in range(5)]
+
+    def flap(u, v):
+        z = z0 + (z1 - z0) * v
+        a = math.radians(30.0) + u * u * math.radians(70.0) + v * math.radians(12.0)
+        span = w * u * (1.0 + (rag[int(v * 4.0 + 0.5)] if u >= 0.999 else 0.0))
+        return wall_point(k, 0.5, z, AP) + (t0 * math.cos(a) + r0 * math.sin(a)) * span
+    sheet = plate_grid(flap, [0.0, 0.25, 0.5, 0.75, 1.0], [0.0, 0.25, 0.5, 0.75, 1.0], inset=0.0, thickness=0.03,
+                       panel_inset=False)
+    parts.append(P(sheet, hull_paint(7.0), hs.PAINT_WORN))
+    # Cut wires poking out, and one cable hanging out of the hole to the dirt.
+    for i, col in enumerate((hs.ORANGE, hs.BLACK, (0.2, 0.45, 0.5))):
+        a = wall_point(k, 0.6 + i * 0.1, z0 + 0.25 + i * 0.15, AP - 0.08)
+        parts.append(P(cable([a, a + r0 * 0.18 + Vector((0, 0, 0.05)), a + r0 * 0.3 - Vector((0, 0, 0.12))], 0.012,
+                             verts=5, steps=4), col, hs.RUBBER))
+    top = wall_point(k, 0.8, z0 + 0.08, AP + 0.02)
+    g = TILT @ (top + r0 * 0.7)
+    end = TILT_INV @ Vector((g.x, g.y, ground_z(g.x, g.y) + 0.03))
+    g2 = TILT @ (top + r0 * 1.2 + t0 * 0.4)
+    end2 = TILT_INV @ Vector((g2.x, g2.y, ground_z(g2.x, g2.y) + 0.03))
+    parts.append(P(cable([top, top + r0 * 0.3 - Vector((0, 0, 0.35)), end, end2], 0.022, verts=6, steps=6),
+                   hs.BLACK, hs.RUBBER))
+    print("POD torn panel spark (blender):", to_godot(wall_point(k, 0.75, z0 + 0.3, AP)))
+    return parts
+
+
+def decal(k, u, z, size, color, rm=HULL_PAINT, rot_y=0.0, lift=0.004):
+    """A thin painted marking on outer wall face k (`size` = width, height), proud of the skin."""
+    m = frame(k, AP + lift, z)
+    t = face_width(AP) * (u - 0.5)
+    m = m @ Matrix.Translation((-t, 0, 0)) @ Matrix.Rotation(rot_y, 4, "Y")
+    return P(hs.place(box((0, 0, 0), (size[0], 0.006, size[1])), m), color, rm)
+
+
+def markings():
+    """Original agency-style markings: an emblem roundel, a black ID stripe, hazard chevrons by the hatch."""
+    parts = []
+    # Emblem on face 1: an orange roundel with a black arrowhead (made of three slanted bars).
+    m = frame(1, AP + 0.004, 1.95) @ Matrix.Translation((0.12, 0, 0)) @ Matrix.Rotation(-math.pi * 0.5, 4, "X")
+    disc = tube((0, 0, -0.003), (0, 0, 0.003), 0.26, verts=24)
+    parts.append(P(hs.place(disc, m), hs.ORANGE, hs.PAINT))
+    ring_o = hs.ring((0, 0, 0.004), 0.3, 0.265, 0.006, verts=24)
+    parts.append(P(hs.place(ring_o, m), hs.BLACK, hs.PAINT))
+    for rot, off in ((0.5, (-0.06, 0.0)), (-0.5, (0.06, 0.0))):
+        bar = box((off[0], off[1], 0.006), (0.07, 0.3, 0.006), rot=(0, 0, rot))
+        parts.append(P(hs.place(bar, m), IVORY, hs.PAINT))
+    # Black ID stripe with tick marks down face 9.
+    parts.append(decal(9, 0.3, 1.55, (0.09, 1.6), hs.BLACK))
+    for i in range(5):
+        parts.append(decal(9, 0.36, 0.95 + i * 0.3, (0.07, 0.03), hs.BLACK))
+    # Hazard chevrons either side of the hatch, low down.
+    for side, k in ((-1, 9), (1, 1)):
+        for i in range(3):
+            parts.append(decal(k, 0.5 - side * 0.32, 0.55 + i * 0.16, (0.28, 0.05), hs.ORANGE, rot_y=side * 0.6))
     return parts
 
 
@@ -155,21 +363,43 @@ def roof():
         def corner(u, v, k=k):
             return wall_point(k, u, Z1 + (Z2 - Z1) * v, AP + (AP2 - AP) * v)
         plate = plate_grid(corner, [0.0, 0.5, 1.0], [0.0, 0.55, 1.0], inset=0.022, depth=0.012, thickness=WALL_T)
-        parts.append(P(plate, hull_paint(5 + k * 0.21), hs.PAINT))
-    # Crown: collar, a squat drum and the parachute hatch on top.
+        parts.append(P(plate, hull_paint(5 + k * 0.21), HULL_PAINT))
+    # Crown: collar and a squat drum with a black-and-white roll-pattern checker; the parachute bay's
+    # lid has been blown off (it lies in the dirt) and the risers spill out of the open bay.
     parts.append(P(hs.ring((0, 0, Z2 + 0.03), R2 + 0.02, 1.15, 0.12, verts=N * 2), hs.GUNMETAL, hs.METAL))
-    drum = tube((0, 0, Z2), (0, 0, CROWN_Z), 1.15, verts=20)
-    parts.append(P(drum, hull_paint(9.0), hs.PAINT))
-    parts.append(P(hs.ring((0, 0, CROWN_Z + 0.02), 1.0, 0.55, 0.06, verts=20), hs.HULL_DARK, hs.METAL))
-    lid = tube((0, 0, CROWN_Z), (0, 0, CROWN_Z + 0.1), 0.56, verts=20)
-    parts.append(P(lid, hs.weathered(hs.HULL_GREY, scorch=0.25, seed=4.0), hs.PAINT_WORN))
-    # Parachute riser stubs: torn straps hanging over the crown edge.
-    for i in range(4):
-        a = i * math.tau / 4 + 0.4
+    drum = plate_grid(lambda u, v: Vector((1.15 * math.cos(u * math.tau), 1.15 * math.sin(u * math.tau),
+                                           Z2 + (CROWN_Z - Z2) * v)),
+                      [i / 8 for i in range(9)], [0.0, 0.5, 1.0], inset=0.008, depth=0.004, thickness=0.06,
+                      offset=1.0)
+
+    def checker(co, n):
+        ctr = hs.CTX["center"]
+        a = (math.atan2(ctr.y, ctr.x) / math.tau) % 1.0
+        upper = ctr.z > (Z2 + CROWN_Z) * 0.5
+        dark = (int(a * 8.0) % 2 == 0) != upper
+        c = hs.BLACK if dark and abs(n.z) < 0.6 else IVORY
+        return (*lerp3(c, hs.SOOT, streaks(co) * 0.3), 0.0)
+    parts.append(P(drum, checker, hs.PAINT))
+    parts.append(P(hs.ring((0, 0, CROWN_Z + 0.02), 1.22, 0.55, 0.06, verts=20), hs.HULL_DARK, hs.METAL))
+    parts.append(P(tube((0, 0, CROWN_Z - 0.2), (0, 0, CROWN_Z + 0.01), 0.55, verts=20), hs.BLACK, hs.METAL))
+    # Riser bundle: out of the bay, over the crown edge on the chute side, down the wall and off the hull.
+    side = CHUTE_SIDE
+    perp = Vector((-side.y, side.x, 0.0))
+    anchor = side * (R + 0.35) + Vector((0, 0, 0.75))
+    for i in range(3):
+        o = perp * (i - 1) * 0.07
+        pts = [Vector((0, 0, CROWN_Z + 0.08)) + o * 0.5, side * 0.9 + o + Vector((0, 0, CROWN_Z + 0.12)),
+               side * (R2 + 0.15) + o + Vector((0, 0, Z2 + 0.06)), side * (AP + 0.12) + o + Vector((0, 0, Z1 + 0.05)),
+               side * (AP + 0.16) + o + Vector((0, 0, 1.7)), anchor + o * 0.3]
+        parts.append(P(cable(pts, 0.022, verts=4, steps=3), hs.ORANGE if i != 1 else IVORY, hs.CLOTH))
+    print("POD chute riser anchor (blender):", to_godot(anchor))
+    # Torn riser stubs on the other side.
+    for i in range(2):
+        a = math.pi + 0.5 + i * 0.9
         d = Vector((math.cos(a), math.sin(a), 0))
-        p0 = d * 0.75 + Vector((0, 0, CROWN_Z + 0.12))
-        parts.append(P(cable([p0, d * 1.25 + Vector((0, 0, CROWN_Z + 0.05)), d * 1.7 + Vector((0, 0, Z2 - 0.25))], 0.025,
-                             verts=5, steps=5), hs.ORANGE, hs.CLOTH))
+        p0 = d * 0.6 + Vector((0, 0, CROWN_Z + 0.06))
+        parts.append(P(cable([p0, d * 1.1 + Vector((0, 0, CROWN_Z + 0.04)), d * 1.4 + Vector((0, 0, Z2 - 0.02))],
+                             0.02, verts=5, steps=4), hs.ORANGE, hs.CLOTH))
     return parts
 
 
@@ -188,79 +418,149 @@ def corner_ribs():
         for i in range(9):
             riv_pts.append(d * (R + 0.052) + Vector((0, 0, Z0 + 0.25 + i * 0.32)))
     ribs = hs.join_parts(parts)
-    P(ribs, hull_paint(2.2), hs.PAINT_WORN)
+    # The rib at the crumpled corner is bent in with the panel.
+    _, u, z, rad = CRUMPLE
+    corner_p = wall_point(CRUMPLE[0], 1.0, z, AP)
+    refine(ribs, corner_p, rad, passes=2)
+    dent(ribs, corner_p, radial(CRUMPLE[0]), rad * 0.8, 0.1)
+    P(ribs, hull_paint(2.2), HULL_PAINT)
     riv = hs.rivets(riv_pts, lambda p: Vector((p.x, p.y, 0)), r=0.02)
-    P(riv, hs.weathered(hs.HULL_DARK, scorch=0.4, seed=1.0), hs.METAL)
+    P(riv, hs.weathered(hs.HULL_GREY, scorch=0.3, seed=1.0), hs.METAL)
     return [ribs, riv]
 
 
 def heat_shield():
+    """Charred black ablative shield; a chunk on the furrow side has broken off (it lies in the furrow),
+    showing the dark structure and splintered slivers at the break."""
     parts = []
     segs = N * 2
+    a0 = -math.pi * 0.5 + HALF
 
     def corner(u, v):
-        a = -math.pi * 0.5 + HALF + u * math.tau
+        a = a0 + u * math.tau
         r = 2.55 + (2.92 - 2.55) * v
         z = -0.4 + (Z0 + 0.06 + 0.4) * v
         return Vector((r * math.cos(a), r * math.sin(a), z))
     us = [i / segs for i in range(segs + 1)]
-    shield = plate_grid(corner, us, [0.0, 0.35, 0.7, 1.0], inset=0.03, depth=0.02, thickness=0.12)
+    shield = plate_grid(corner, us, [0.0, 0.35, 0.7, 1.0], holes=SHIELD_BREAK, inset=0.03, depth=0.02, thickness=0.12)
 
     def charred(co, n):
-        c = lerp3((0.13, 0.1, 0.09), (0.32, 0.2, 0.13), max(0.0, noise.noise(co * 2.2)) * 1.4)
-        c = lerp3(c, (0.55, 0.27, 0.12), max(0.0, noise.noise(co * 5.0 + Vector((2, 0, 0))) - 0.35) * 1.5)
+        c = lerp3(SHIELD_BLACK, SHIELD_CHAR, max(0.0, noise.noise(co * 2.2)) * 1.4)
+        c = lerp3(c, (0.3, 0.2, 0.15), max(0.0, noise.noise(co * 5.0 + Vector((2, 0, 0))) - 0.4) * 1.2)
         return (*c, 0.0)
-    parts.append(P(shield, charred, (0.9, 0.1)))
+    parts.append(P(shield, charred, (0.9, 0.05)))
     lip = hs.ring((0, 0, Z0 + 0.02), 2.98, 2.55, 0.1, verts=segs)
     parts.append(P(lip, hs.weathered(hs.GUNMETAL, scorch=0.7, seed=2.0), hs.METAL))
+    # Exposed structure behind the break and splintered slivers along its edge.
+    a_mid = a0 + 4.5 / segs * math.tau
+    d = Vector((math.cos(a_mid), math.sin(a_mid), 0))
+    parts.append(P(box(d * 2.5 + Vector((0, 0, -0.05)), (0.08, 1.7, 0.5), rot=(0, 0, a_mid)), hs.GUNMETAL, hs.METAL))
+    random.seed(5)
+    for i in range(7):
+        a = a_mid + random.uniform(-0.3, 0.3)
+        dd = Vector((math.cos(a), math.sin(a), 0))
+        z = random.uniform(-0.2, 0.1)
+        p = dd * random.uniform(2.6, 2.85) + Vector((0, 0, z))
+        sliver = box(p, (0.05, random.uniform(0.15, 0.3), random.uniform(0.04, 0.08)),
+                     rot=(random.uniform(-0.6, 0.6), random.uniform(-0.4, 0.4), a + random.uniform(-0.8, 0.8)))
+        parts.append(P(sliver, charred, (0.9, 0.05)))
+    print("POD shield break smoke (blender):", to_godot(d * 2.95 + Vector((0, 0, 0.1))))
     return parts
 
 
-def berm():
-    """Soil thrown up round the back and sides when the pod ploughed in."""
+def soil_heaps():
+    """Soil the pod bulldozed and heaped against its leading (-X, low) side as it dug in, plus clods
+    thrown onto the shield lip. Modelled level in the ground frame, sitting on the crater."""
     random.seed(11)
     lib.texture("berm", "CLOUDS", 0.5, noise_depth=2)
     parts = []
-    for i in range(11):
-        a = math.pi * 0.5 + random.uniform(-2.1, 2.1)
-        if abs(math.atan2(math.sin(a + math.pi * 0.5), math.cos(a + math.pi * 0.5))) < 0.9:
-            continue  # keep the hatch side clear
-        r = random.uniform(2.95, 3.5)
-        s = random.uniform(0.55, 1.0)
-        c = Vector((math.cos(a) * r, math.sin(a) * r, -0.05))
-        lump = lib.blob(tuple(c), (s * 1.4, s * 0.95, s * 0.62), None, yaw=a + math.pi * 0.5, segments=12, rings=6,
-                        detail=[("berm", 0.18)])
 
-        def soil(co, n):
-            c2 = lerp3(hs.SOIL, (0.2, 0.47, 0.45), min(1.0, max(0.0, n.z) * 1.1 + noise.noise(co * 2.0) * 0.2))
-            return (*c2, 0.0)
-        parts.append(P(lump, soil, (0.95, 0.0)))
+    def soil(co, n):
+        c2 = lerp3(hs.SOIL, EARTH, min(1.0, max(0.0, n.z) * 0.8 + noise.noise(co * 2.0) * 0.3 + 0.2))
+        return (*c2, 0.0)
+    for i in range(9):
+        a = math.pi + random.uniform(-1.05, 1.05)
+        r = random.uniform(2.85, 3.3)
+        s = random.uniform(0.6, 1.0) * (1.0 - 0.35 * abs(a - math.pi))
+        x, y = math.cos(a) * r, math.sin(a) * r
+        c = Vector((x, y, ground_z(x, y) + s * 0.1))
+        lump = lib.blob(tuple(c), (s * 1.3, s * 0.85, s * 0.75), None, yaw=a + math.pi * 0.5, segments=12, rings=6,
+                        detail=[("berm", 0.2)])
+        parts.append(tilt_back(hs.applied(P(lump, soil, (0.95, 0.0)))))
+    # Stones in the heap.
+    for i in range(6):
+        a = math.pi + random.uniform(-0.9, 0.9)
+        r = random.uniform(3.0, 3.9)
+        x, y = math.cos(a) * r, math.sin(a) * r
+        sz = random.uniform(0.12, 0.25)
+        st = lib.blob((x, y, ground_z(x, y) + sz * 0.6), (sz, sz * 0.8, sz * 0.6), None, yaw=random.uniform(0, 6),
+                      segments=7, rings=4)
+        parts.append(tilt_back(hs.applied(P(st, (0.3, 0.31, 0.33), (0.85, 0.0)))))
     return parts
 
 
+def heap_collision():
+    """Coarse collision lumps for the soil heaps (same seed and layout as soil_heaps)."""
+    random.seed(11)
+    parts = []
+    for i in range(9):
+        a = math.pi + random.uniform(-1.05, 1.05)
+        r = random.uniform(2.85, 3.3)
+        s = random.uniform(0.6, 1.0) * (1.0 - 0.35 * abs(a - math.pi))
+        x, y = math.cos(a) * r, math.sin(a) * r
+        c = Vector((x, y, ground_z(x, y) + s * 0.1))
+        lump = lib.blob(tuple(c), (s * 1.2, s * 0.75, s * 0.65), None, yaw=a + math.pi * 0.5, segments=6, rings=3)
+        parts.append(tilt_back(hs.applied(lump)))
+    return parts
+
+
+def ramp_patch():
+    """The hatch door, hinged at the sill and slumped onto the dirt with a kink and a twist: returns
+    (corner(u, v) in the model frame, ground-frame end points). u across (-1..1 -> 0..1), v from the sill."""
+    r0, t0 = radial(0), tangent(0)
+    hinge_l = TILT @ (r0 * (AP + 0.02) - t0 * HATCH_HALF + Vector((0, 0, FLOOR_Z)))
+    hinge_r = TILT @ (r0 * (AP + 0.02) + t0 * HATCH_HALF + Vector((0, 0, FLOOR_Z)))
+    ends = []
+    for h, skew in ((hinge_l, 0.18), (hinge_r, -0.05)):
+        e = h + Vector((0, -RAMP_LEN * 0.97, 0)) + Vector((skew, 0, 0))
+        e.z = ground_z(e.x, e.y) + 0.04
+        ends.append(e)
+
+    def corner(u, v):
+        a = hinge_l.lerp(hinge_r, u)
+        b = ends[0].lerp(ends[1], u)
+        p = a.lerp(b, v)
+        # Kinked: the first third stays nearly level, then it folds down to the dirt; the right side
+        # buckled up a little where the strut broke.
+        p.z += math.sin(min(1.0, v / 0.85) * math.pi) * 0.09 + u * v * (1.0 - v) * 0.12
+        return TILT_INV @ p
+    return corner
+
+
 def hatch():
-    """Doorway frame with hazard stripes, and the hatch folded down as a ramp onto the ground."""
+    """Doorway frame with hazard stripes (one jamb bent in), the hatch door slumped crookedly onto the
+    dirt as a ramp, one strut snapped and dangling."""
     parts = []
     r0, t0 = radial(0), tangent(0)
     out = AP + 0.03
-    # Jambs and header: alternating orange / black blocks.
     blocks = []
     n_side = 9
     for side in (-1, 1):
         for i in range(n_side):
             z0 = FLOOR_Z + (HATCH_TOP - FLOOR_Z) * i / n_side
             z1 = FLOOR_Z + (HATCH_TOP - FLOOR_Z) * (i + 1) / n_side
-            c = r0 * out + t0 * side * (HATCH_HALF + 0.07) + Vector((0, 0, (z0 + z1) * 0.5))
-            b = box(c, (0.13, 0.07, z1 - z0), rot=(0, 0, ang(0) + math.pi * 0.5))
+            bend = (i / n_side) ** 2 * 0.07 if side > 0 else 0.0
+            c = r0 * (out + bend) + t0 * side * (HATCH_HALF + 0.07 - bend * 0.4) + Vector((0, 0, (z0 + z1) * 0.5))
+            b = box(c, (0.13, 0.07, z1 - z0), rot=(0, 0, ang(0) + math.pi * 0.5 + bend * 2.0))
             blocks.append(P(b, hs.ORANGE if i % 2 == 0 else hs.BLACK, hs.PAINT_WORN))
     n_top = 7
     for i in range(n_top):
         u = -HATCH_HALF - 0.13 + (2 * HATCH_HALF + 0.26) * (i + 0.5) / n_top
-        c = r0 * out + t0 * u + Vector((0, 0, HATCH_TOP + 0.065))
+        lift = max(0.0, u) * 0.06
+        c = r0 * (out + lift) + t0 * u + Vector((0, 0, HATCH_TOP + 0.065))
         b = box(c, ((2 * HATCH_HALF + 0.26) / n_top, 0.07, 0.13), rot=(0, 0, ang(0) + math.pi * 0.5))
         blocks.append(P(b, hs.BLACK if i % 2 == 0 else hs.ORANGE, hs.PAINT_WORN))
     parts.extend(blocks)
-    # Doorway reveal (lining between the shell and the inner liner).
     depth = AP - LINER
     mid = AP - depth * 0.5
     for side in (-1, 1):
@@ -270,45 +570,53 @@ def hatch():
     c = r0 * mid + Vector((0, 0, HATCH_TOP - 0.01))
     parts.append(P(box(c, (2 * HATCH_HALF + 0.04, depth + 0.02, 0.03), rot=(0, 0, ang(0) + math.pi * 0.5)),
                    hs.GUNMETAL, hs.METAL))
-    # Threshold plate.
     c = r0 * (AP - depth * 0.5 + 0.02) + Vector((0, 0, FLOOR_Z - 0.01))
     parts.append(P(box(c, (2 * HATCH_HALF, depth + 0.1, 0.04), rot=(0, 0, ang(0) + math.pi * 0.5), bev=0.008),
                    hs.HULL_DARK, hs.METAL))
-    # Ramp (the hatch door, hinged at the sill, resting on the ground).
-    drop = FLOOR_Z - 0.02
-    pitch = math.asin(drop / RAMP_LEN)
-    hinge = r0 * (AP + 0.02) + Vector((0, 0, FLOOR_Z))
-    along = (r0 * math.cos(pitch) - Vector((0, 0, math.sin(pitch)))).normalized()
-    up = (-t0).cross(along).normalized()
-    m = Matrix((-t0, along, up)).transposed().to_4x4()
-    m.translation = hinge
+    # The slumped door.
+    corner = ramp_patch()
+    us = [0.0, 0.25, 0.5, 0.75, 1.0]
+    vs = [0.0, 0.15, 0.33, 0.5, 0.66, 0.83, 1.0]
+    slab = plate_grid(corner, us, vs, inset=0.0, thickness=0.09, offset=1.0, panel_inset=False)
+    door = hs.weathered(IVORY, scorch=0.25, seed=3.0)
 
-    def L(x, y, z):
-        return m @ Vector((x, y, z))
+    def door_paint(co, n):
+        c = door(co, n)
+        return (*lerp3(c[:3], hs.SOIL, max(0.0, 0.25 - co.z) * 1.6), 0.0)
+    parts.append(P(slab, door_paint, hs.PAINT_WORN))
 
-    def ramp_corner(u, v):
-        return L(-HATCH_HALF + 2 * HATCH_HALF * u, RAMP_LEN * v, 0.0)
-    slab = plate_grid(ramp_corner, [0.0, 0.5, 1.0], [0.0, 0.33, 0.66, 1.0], inset=0.02, depth=0.006, thickness=0.09)
-    parts.append(P(slab, hs.weathered(hs.HULL_GREY, scorch=0.35, seed=3.0), hs.PAINT_WORN))
-    # Treads and hazard edges.
+    def frame_at(u, v, lift):
+        p = corner(u, v)
+        du = (corner(min(1.0, u + 0.02), v) - corner(max(0.0, u - 0.02), v)).normalized()
+        dv = (corner(u, min(1.0, v + 0.02)) - corner(u, max(0.0, v - 0.02))).normalized()
+        nz = du.cross(dv).normalized()
+        if nz.z < 0:
+            nz = -nz
+        m = Matrix((du, nz.cross(du), nz)).transposed().to_4x4()
+        m.translation = p + nz * lift
+        return m
     for i in range(7):
-        y = 0.18 + i * 0.27
+        v = (0.18 + i * 0.27) / RAMP_LEN
         tr = box((0, 0, 0), (2 * HATCH_HALF - 0.3, 0.06, 0.025), bev=0.006)
-        parts.append(P(hs.place(tr, m @ Matrix.Translation((0, y, 0.012))), hs.GUNMETAL, hs.RUBBER))
-    for side in (-1, 1):
+        parts.append(P(hs.place(tr, frame_at(0.5, v, 0.012)), hs.GUNMETAL, hs.RUBBER))
+    for su in (0.06, 0.94):
         for i in range(8):
-            y = RAMP_LEN * (i + 0.5) / 8
+            v = (i + 0.5) / 8
             b = box((0, 0, 0), (0.1, RAMP_LEN / 8, 0.02))
-            parts.append(P(hs.place(b, m @ Matrix.Translation((side * (HATCH_HALF - 0.06), y, 0.01))),
-                           hs.ORANGE if i % 2 == 0 else hs.BLACK, hs.PAINT_WORN))
-    # Hinge barrels and the two door struts.
-    for side in (-1, 1):
-        parts.append(P(tube(L(side * (HATCH_HALF - 0.25), 0, -0.03), L(side * (HATCH_HALF - 0.02), 0, -0.03), 0.06, verts=10),
-                       hs.GUNMETAL, hs.METAL))
-        p_wall = r0 * (AP + 0.06) + t0 * side * (HATCH_HALF + 0.2) + Vector((0, 0, FLOOR_Z + 0.75))
-        p_ramp = L(-side * (HATCH_HALF + 0.05), 0.9, 0.02)
-        parts.append(P(tube(p_wall, p_wall.lerp(p_ramp, 0.55), 0.035, verts=8), hs.GUNMETAL, hs.METAL))
-        parts.append(P(tube(p_wall.lerp(p_ramp, 0.5), p_ramp, 0.022, verts=8), (0.75, 0.75, 0.72), (0.2, 0.95)))
+            parts.append(P(hs.place(b, frame_at(su, v, 0.01)), hs.ORANGE if i % 2 == 0 else hs.BLACK, hs.PAINT_WORN))
+    # Hinge barrels; the left strut holds, the right one snapped and hangs from the wall.
+    for side, u in ((-1, 0.1), (1, 0.9)):
+        a = corner(u, 0.0) - Vector((0, 0, 0.03))
+        parts.append(P(tube(a - t0 * 0.12, a + t0 * 0.12, 0.06, verts=10), hs.GUNMETAL, hs.METAL))
+    p_wall = r0 * (AP + 0.06) - t0 * (HATCH_HALF + 0.2) + Vector((0, 0, FLOOR_Z + 0.75))
+    p_ramp = corner(0.02, 0.45) + Vector((0, 0, 0.02))
+    parts.append(P(tube(p_wall, p_wall.lerp(p_ramp, 0.55), 0.035, verts=8), hs.GUNMETAL, hs.METAL))
+    parts.append(P(tube(p_wall.lerp(p_ramp, 0.5), p_ramp, 0.022, verts=8), (0.75, 0.75, 0.72), (0.2, 0.95)))
+    p_wall = r0 * (AP + 0.06) + t0 * (HATCH_HALF + 0.2) + Vector((0, 0, FLOOR_Z + 0.75))
+    snap = p_wall + r0 * 0.12 + Vector((0, 0, -0.6))
+    parts.append(P(tube(p_wall, snap, 0.035, verts=8), hs.GUNMETAL, hs.METAL))
+    rod_a = corner(0.97, 0.5) + Vector((0, 0, 0.03))
+    parts.append(P(tube(rod_a, rod_a + t0 * 0.15 - r0 * 0.45, 0.022, verts=8), (0.75, 0.75, 0.72), (0.2, 0.95)))
     # Grab handles beside the doorway.
     for side in (-1, 1):
         base = r0 * (AP + 0.02) + t0 * side * (HATCH_HALF + 0.32)
@@ -316,6 +624,9 @@ def hatch():
                base + Vector((0, 0, 1.9))]
         parts.append(P(cable(pts, 0.018, verts=6, steps=4), hs.ORANGE, hs.PAINT_WORN))
     return parts
+
+
+CRACKED_WINDOW = 3
 
 
 def portholes():
@@ -330,7 +641,6 @@ def portholes():
             parts.append(P(box(c, (0.1, 0.06, 2 * hz + 0.2), rot=rot, bev=0.012), hs.GUNMETAL, hs.METAL))
             c = r0 * (AP + 0.03) + Vector((0, 0, zc + side * (hz + 0.05)))
             parts.append(P(box(c, (2 * WIN_HALF, 0.06, 0.1), rot=rot, bev=0.012), hs.GUNMETAL, hs.METAL))
-        # Reveal between shell and liner, and the pane.
         depth = AP - LINER
         mid = AP - depth * 0.5
         for side in (-1, 1):
@@ -339,12 +649,33 @@ def portholes():
             c = r0 * mid + Vector((0, 0, zc + side * (hz + 0.01)))
             parts.append(P(box(c, (2 * WIN_HALF + 0.04, depth, 0.02), rot=rot), hs.HULL_DARK, hs.METAL))
         glass.append(box(r0 * (AP - 0.05) + Vector((0, 0, zc)), (2 * WIN_HALF, 0.02, 2 * hz), rot=rot))
+        if k == CRACKED_WINDOW:
+            # A star of cracks from an impact point, on the outside of the pane.
+            random.seed(9)
+            hit = Vector((0.12, zc + 0.1))
+            for i in range(9):
+                a = i * math.tau / 9 + random.uniform(-0.25, 0.25)
+                ln = random.uniform(0.12, 0.42)
+                p0 = Vector((hit.x, hit.y))
+                for seg in range(2):
+                    d = Vector((math.cos(a), math.sin(a))) * ln * 0.5
+                    p1 = p0 + d
+                    p1.x = max(-WIN_HALF + 0.01, min(WIN_HALF - 0.01, p1.x))
+                    p1.y = max(WIN_Z[0] + 0.01, min(WIN_Z[1] - 0.01, p1.y))
+                    a0 = r0 * (AP - 0.038) + t0 * p0.x + Vector((0, 0, p0.y))
+                    a1 = r0 * (AP - 0.038) + t0 * p1.x + Vector((0, 0, p1.y))
+                    if (a1 - a0).length > 0.01:
+                        parts.append(P(box_between(a0, a1, 0.006, 0.004, up=r0), (0.86, 0.9, 0.9), hs.GLASSY))
+                    p0 = p1
+                    a += random.uniform(-0.4, 0.4)
+            ring_m = Matrix.Translation(r0 * (AP - 0.038) + t0 * hit.x + Vector((0, 0, hit.y)))
+            parts.append(P(hs.place(hs.ring((0, 0, 0), 0.05, 0.03, 0.004, verts=10, axis=r0), ring_m), (0.86, 0.9, 0.9),
+                           hs.GLASSY))
     return parts, glass
 
 
 def greebles():
     parts = []
-    soot_sources = []
     # RCS thruster blocks on four roof faces.
     for k in (2, 4, 6, 8):
         r0, t0 = radial(k), tangent(k)
@@ -354,7 +685,7 @@ def greebles():
         housing = box((0, 0, 0), (0.42, 0.26, 0.2), bev=0.02)
         m = Matrix((t0, nrm.cross(t0), nrm)).transposed().to_4x4()
         m.translation = p + nrm * 0.09
-        parts.append(P(hs.place(housing, m), hs.weathered(hs.HULL_GREY, scorch=0.5, seed=k), hs.PAINT_WORN))
+        parts.append(P(hs.place(housing, m), hs.weathered(IVORY, scorch=0.15, seed=k), hs.PAINT_WORN))
         for side in (-1, 1):
             a = m @ Vector((side * 0.12, 0, 0.02))
             b = a + t0 * side * 0.16 - Vector((0, 0, 0.03))
@@ -362,9 +693,8 @@ def greebles():
         down = m @ Vector((0, 0, -0.02))
         parts.append(P(tube(down, down + r0 * 0.12 - Vector((0, 0, 0.12)), 0.03, verts=10, r2=0.055, caps=False),
                        hs.SOOT, hs.METAL))
-        soot_sources.append(p)
     # Louvred vents low on four wall faces.
-    for k in (2, 4, 6, 8):
+    for k in (4, 6):
         r0, t0 = radial(k), tangent(k)
         rot = (0, 0, ang(k) + math.pi * 0.5)
         c = r0 * (AP + 0.01) + Vector((0, 0, 0.62))
@@ -372,43 +702,53 @@ def greebles():
         for i in range(5):
             cs = r0 * (AP + 0.04) + Vector((0, 0, 0.5 + i * 0.06))
             parts.append(P(box(cs, (0.62, 0.035, 0.022), rot=(0.5, 0, ang(k) + math.pi * 0.5)), hs.BLACK, hs.METAL))
-    # Conduit running round the hull just under the band, broken by the hatch.
+    # Conduit running round the hull just under the band, broken by the hatch; torn loose at the
+    # crumpled corner, where its end hangs down.
     pts = []
     for i in range(1, 2 * N):
         a = ang(0) + i * math.pi / N
         rr = (AP + 0.07) / math.cos(HALF) if i % 2 == 1 else AP + 0.07
         pts.append(Vector((math.cos(a) * rr, math.sin(a) * rr, 2.45)))
-    parts.append(P(cable(pts, 0.035, verts=6, steps=2), hs.HULL_DARK, hs.METAL))
-    # Floodlight over the hatch, aimed out and down at the ramp.
-    r0, t0 = radial(0), tangent(0)
-    v = 0.25
-    p = wall_point(0, 0.5, Z1 + (Z2 - Z1) * v, AP + (AP2 - AP) * v)
-    m = Matrix((t0, -r0, Vector((0, 0, 1)))).transposed().to_4x4() @ Matrix.Rotation(math.radians(35), 4, "X")
-    m.translation = p + r0 * 0.12
-    parts.append(P(hs.place(box((0, 0, 0), (0.5, 0.2, 0.22), bev=0.03), m), hs.GUNMETAL, hs.METAL))
-    lens = hs.place(box((0, 0, 0), (0.42, 0.04, 0.15)), m @ Matrix.Translation((0, -0.1, 0)))
-    parts.append(P(lens, (lambda co, n: (*hs.WARM_LIGHT, 1.0)), hs.EMIT))
-    print("POD floodlight (blender):", tuple(round(x, 3) for x in (m @ Vector((0, -0.12, 0)))))
-    # Beacon mast with a dish and a whip antenna on the crown.
+    cut = 2 * CRUMPLE[0] - 1
+    parts.append(P(cable(pts[:cut], 0.035, verts=6, steps=2), hs.HULL_DARK, hs.METAL))
+    parts.append(P(cable(pts[cut + 2:], 0.035, verts=6, steps=2), hs.HULL_DARK, hs.METAL))
+    hang = pts[cut - 1]
+    parts.append(P(cable([hang, hang + radial(CRUMPLE[0]) * 0.2 - Vector((0, 0, 0.5)),
+                          hang + radial(CRUMPLE[0]) * 0.35 + tangent(CRUMPLE[0]) * 0.3 - Vector((0, 0, 1.1))],
+                         0.035, verts=6, steps=5), hs.HULL_DARK, hs.METAL))
+    # Beacon mast bent over in the crash: a stub, a kink, the top half leaning out over the roof edge.
     mast_base = Vector((0.55, 0.35, CROWN_Z))
-    mast_top = mast_base + Vector((0, 0, 1.55))
-    parts.append(P(tube(mast_base, mast_top, 0.04, verts=8), hs.HULL_DARK, hs.METAL))
+    kink = mast_base + Vector((0.02, 0.0, 0.55))
+    lean = Vector((0.55, 0.62, 0.55)).normalized()
+    mast_top = kink + lean * 1.05
+    parts.append(P(tube(mast_base, kink, 0.04, verts=8), hs.HULL_DARK, hs.METAL))
+    parts.append(P(lib.blob(tuple(kink), (0.05, 0.05, 0.06), None, segments=8, rings=4), hs.HULL_DARK, hs.METAL))
+    parts.append(P(tube(kink, mast_top, 0.038, verts=8), hs.HULL_DARK, hs.METAL))
     parts.append(P(tube(mast_base, mast_base + Vector((0, 0, 0.25)), 0.09, verts=10), hs.GUNMETAL, hs.METAL))
-    parts.append(P(lib.blob(tuple(mast_top + Vector((0, 0, 0.08))), (0.09, 0.09, 0.12), None, segments=10, rings=6),
+    beacon = mast_top + lean * 0.08
+    parts.append(P(lib.blob(tuple(beacon), (0.09, 0.09, 0.12), None, segments=10, rings=6),
                    (lambda co, n: (*hs.RED_GLOW, 1.0)), hs.EMIT))
-    parts.append(P(tube(mast_top - Vector((0, 0, 0.02)), mast_top + Vector((0, 0, 0.01)), 0.07, verts=10), hs.GUNMETAL, hs.METAL))
-    print("POD beacon (blender):", tuple(round(x, 3) for x in (mast_top + Vector((0, 0, 0.08)))))
+    parts.append(P(tube(mast_top - lean * 0.02, mast_top + lean * 0.01, 0.07, verts=10), hs.GUNMETAL, hs.METAL))
+    print("POD beacon (blender):", to_godot(beacon))
+    # Its cable pulled out of the mast and dangling over the edge.
+    parts.append(P(cable([kink + Vector((0.03, 0, 0)), kink + Vector((0.3, 0.2, -0.3)), kink + Vector((0.5, 0.45, -0.95))],
+                         0.012, verts=5, steps=6), hs.BLACK, hs.RUBBER))
+    # Whip antenna snapped off: a jagged stub, the broken length lying across the roof.
     whip = Vector((-0.5, 0.45, CROWN_Z))
-    parts.append(P(tube(whip, whip + Vector((0.05, 0.1, 1.2)), 0.012, verts=5), hs.BLACK, hs.METAL))
-    dish_c = Vector((-0.35, -0.55, CROWN_Z + 0.35))
+    parts.append(P(tube(whip, whip + Vector((0.01, 0.02, 0.28)), 0.012, verts=5), hs.BLACK, hs.METAL))
+    lie = Vector((-1.25, 0.95, Z2 + 0.06))
+    parts.append(P(tube(lie, lie + Vector((-0.55, 0.45, -0.38)), 0.012, verts=5), hs.BLACK, hs.METAL))
+    # Dish knocked askew on its stalk.
+    dish_c = Vector((-0.42, -0.55, CROWN_Z + 0.3))
     parts.append(P(tube(Vector((-0.35, -0.55, CROWN_Z)), dish_c, 0.03, verts=6), hs.HULL_DARK, hs.METAL))
     dish = hs.applied(lib.shell(tuple(dish_c + Vector((0, 0, -0.08))), (0.32, 0.32, 0.12), None, pitch=math.pi,
                                 thickness=0.015, cut=0.0))
     dish.data.transform(Matrix.Translation(-dish_c))
-    dish.data.transform(Matrix.Rotation(math.radians(-50), 4, "X"))
+    dish.data.transform(Matrix.Rotation(math.radians(-95), 4, "X") @ Matrix.Rotation(math.radians(30), 4, "Z"))
     dish.data.transform(Matrix.Translation(dish_c))
-    parts.append(P(dish, hs.HULL, hs.PAINT))
-    return parts, soot_sources
+    dent(dish, dish_c + Vector((0.1, -0.2, 0.0)), Vector((0, -1, 0)), 0.15, 0.05)
+    parts.append(P(dish, IVORY, hs.PAINT))
+    return parts
 
 
 # --- interior ----------------------------------------------------------------------------------------
@@ -481,20 +821,60 @@ def liner():
     return parts
 
 
+TORN_SECTOR = 7               # its outer ceiling panel (with a light) has torn down and hangs
+
+
 def ceiling():
     parts = []
+    a_mid = 0.55 + (LINER + 0.02 - 0.55) * 0.5
     for k in range(N):
         def corner(u, v, k=k):
             return wall_point(k, u, CEIL_Z, 0.55 + (LINER + 0.02 - 0.55) * v)
-        plate = plate_grid(corner, [0.0, 1.0], [0.0, 0.5, 1.0], inset=0.03, depth=0.01, thickness=0.06)
+        holes = {(0, 1)} if k == TORN_SECTOR else set()
+        plate = plate_grid(corner, [0.0, 1.0], [0.0, 0.5, 1.0], holes=holes, inset=0.03, depth=0.01, thickness=0.06)
         parts.append(P(plate, (0.55, 0.56, 0.56), hs.PAINT))
-        # Light panel on every other sector.
-        if k % 2 == 1:
+        if k % 2 == 1 and k != TORN_SECTOR:
             c = radial(k) * 1.45 + Vector((0, 0, CEIL_Z - 0.03))
             frame_b = box(c, (0.36, 0.9, 0.05), rot=(0, 0, ang(k) + math.pi * 0.5), bev=0.01)
             parts.append(P(frame_b, hs.GUNMETAL, hs.METAL))
             lamp = box(c - Vector((0, 0, 0.02)), (0.28, 0.8, 0.03), rot=(0, 0, ang(k) + math.pi * 0.5))
             parts.append(P(lamp, lambda co, n: (*hs.WARM_LIGHT, 1.0 if n.z < -0.5 else 0.3), hs.EMIT))
+    # The torn sector: dark ducting above the gap, the panel hanging from its inner edge (twisted, its
+    # light dead) and cut cables dangling out, one of them sparking.
+    k = TORN_SECTOR
+    r0 = radial(k)
+    parts.append(P(plate_grid(lambda u, v: wall_point(k, u, CEIL_Z + 0.22, a_mid + (LINER - a_mid) * v), [0.0, 0.5, 1.0],
+                              [0.0, 1.0], inset=0.02, depth=0.01, thickness=0.03), (0.1, 0.1, 0.11), hs.METAL))
+    for u in (0.02, 0.98):
+        a = wall_point(k, u, CEIL_Z + 0.22, a_mid)
+        b = wall_point(k, u, CEIL_Z + 0.22, LINER)
+        parts.append(P(box_between(a - Vector((0, 0, 0.11)), b - Vector((0, 0, 0.11)), 0.03, 0.22), hs.GUNMETAL, hs.METAL))
+
+    def hang(u, v):
+        d = (LINER + 0.02 - a_mid) * v
+        a = math.radians(38.0 + 34.0 * u)
+        return wall_point(k, u, CEIL_Z, a_mid) + r0 * d * math.cos(a) - Vector((0, 0, d * math.sin(a)))
+    panel = plate_grid(hang, [0.0, 0.5, 1.0], [0.0, 0.5, 1.0], inset=0.03, depth=0.01, thickness=0.06)
+    parts.append(P(panel, (0.5, 0.51, 0.51), hs.PAINT))
+    du = (hang(1.0, 0.4) - hang(0.0, 0.4)).normalized()
+    dv = (hang(0.5, 0.6) - hang(0.5, 0.2)).normalized()
+    nz = du.cross(dv).normalized()
+    m = Matrix((du, dv, nz)).transposed().to_4x4()
+    m.translation = hang(0.5, 0.45) + nz * 0.03
+    parts.append(P(hs.place(box((0, 0, 0), (0.85, 0.36, 0.05), bev=0.01), m), hs.GUNMETAL, hs.METAL))
+    parts.append(P(hs.place(box((0, 0, 0.02), (0.78, 0.28, 0.03)), m), (0.32, 0.3, 0.27), hs.GLASSY))
+    random.seed(17)
+    spark = None
+    for i, col in enumerate((hs.ORANGE, hs.BLACK, (0.2, 0.45, 0.5), hs.BLACK)):
+        a = wall_point(k, 0.2 + i * 0.2, CEIL_Z + 0.05, a_mid + 0.25 + 0.1 * (i % 2))
+        drop = random.uniform(0.55, 1.0)
+        b = a + r0 * random.uniform(-0.1, 0.15) - Vector((0, 0, drop))
+        parts.append(P(cable([a, a.lerp(b, 0.5) + r0 * 0.08, b], 0.014, verts=5, steps=5), col, hs.RUBBER))
+        if i == 0:
+            spark = b
+            parts.append(P(lib.blob(tuple(b), (0.02, 0.02, 0.02), None, segments=6, rings=4),
+                           (lambda co, n: (1.0, 0.75, 0.4, 1.0)), hs.EMIT))
+    print("POD cabin spark (blender):", to_godot(spark))
     centre = tube((0, 0, CEIL_Z + 0.02), (0, 0, CEIL_Z - 0.12), 0.56, verts=20)
     parts.append(P(centre, hs.GUNMETAL, hs.METAL))
     glow = hs.ring((0, 0, CEIL_Z - 0.13), 0.5, 0.3, 0.02, verts=20)
@@ -510,6 +890,58 @@ def ceiling():
         parts.append(P(cable(pts, r, verts=5, steps=2), col, hs.RUBBER))
     a0, a1 = radial(4) * 1.2 + Vector((0, 0, CEIL_Z - 0.05)), radial(5) * 1.0 + Vector((0, 0, CEIL_Z - 0.05))
     parts.append(P(cable([a0, a1], 0.02, sag=0.45, steps=8), hs.BLACK, hs.RUBBER))
+    # Red emergency lamp over the hatch (inside).
+    m = frame(0, LINER - 0.02, (HATCH_TOP + CEIL_Z) * 0.5)
+    parts.append(P(hs.place(box((0, -0.05, 0), (0.42, 0.1, 0.16), bev=0.02), m), hs.GUNMETAL, hs.METAL))
+    parts.append(P(hs.place(box((0, -0.105, 0), (0.34, 0.02, 0.1), bev=0.01), m), (lambda co, n: (*hs.RED_GLOW, 1.0)),
+                   hs.EMIT))
+    print("POD emergency lamp (blender):", to_godot(m @ Vector((0, -0.3, 0))))
+    return parts
+
+
+def clutter():
+    """Supplies that slid down to the low (-X) side of the cabin when the pod rolled over."""
+    parts = []
+    random.seed(23)
+    f = FLOOR_Z
+
+    def spot(a_deg, r):
+        a = math.radians(a_deg)
+        return Vector((math.cos(a) * r, math.sin(a) * r, f))
+    # Ration crates (one tipped on its side, one burst open).
+    for a_deg, r, size, col, tip in ((172, 1.85, (0.3, 0.24, 0.22), hs.ORANGE, 0.0),
+                                     (190, 1.65, (0.26, 0.2, 0.2), (0.85, 0.85, 0.8), math.pi * 0.5),
+                                     (150, 2.0, (0.24, 0.22, 0.18), (0.35, 0.45, 0.4), 0.0)):
+        p = spot(a_deg, r)
+        h = size[2] if tip == 0.0 else size[1]
+        parts.append(P(box(p + Vector((0, 0, h * 0.5)), size, rot=(tip, 0, random.uniform(0, 3)), bev=0.012), col,
+                       hs.PAINT_WORN))
+    # Spilled ration packs round the burst crate.
+    for i in range(6):
+        p = spot(150 + random.uniform(-12, 12), 1.75 + random.uniform(-0.25, 0.2))
+        parts.append(P(box(p + Vector((0, 0, 0.02)), (0.12, 0.08, 0.03), rot=(0, 0, random.uniform(0, 3)), bev=0.006),
+                       (0.8, 0.78, 0.7) if i % 2 else hs.ORANGE, hs.CLOTH))
+    # An O2 bottle and the extinguisher, rolled against the wall.
+    p = spot(200, 2.05)
+    d = Vector((math.cos(math.radians(110)), math.sin(math.radians(110)), 0))
+    parts.append(P(tube(p + Vector((0, 0, 0.11)), p + Vector((0, 0, 0.11)) + d * 0.8, 0.11, verts=12), (0.9, 0.9, 0.88),
+                   hs.PAINT))
+    parts.append(P(tube(p + Vector((0, 0, 0.11)) + d * 0.8, p + Vector((0, 0, 0.11)) + d * 0.92, 0.06, verts=10), hs.ORANGE,
+                   hs.PAINT))
+    p = spot(165, 1.35)
+    d = Vector((math.cos(math.radians(40)), math.sin(math.radians(40)), 0))
+    parts.append(P(tube(p + Vector((0, 0, 0.07)), p + Vector((0, 0, 0.07)) + d * 0.45, 0.07, verts=12), (0.85, 0.15, 0.1),
+                   hs.PAINT))
+    # A kit bag and data slates scattered on the floor.
+    p = spot(182, 2.0)
+    parts.append(P(hs.blob(p + Vector((0, 0, 0.1)), (0.3, 0.17, 0.12), yaw=0.6, segments=10, rings=6), (0.3, 0.38, 0.36),
+                   hs.CLOTH))
+    for i in range(3):
+        p = spot(random.uniform(140, 215), random.uniform(1.1, 1.9))
+        rz = random.uniform(0, 3)
+        parts.append(P(box(p + Vector((0, 0, 0.008)), (0.16, 0.22, 0.012), rot=(0, 0, rz)), hs.GUNMETAL, hs.METAL))
+        parts.append(P(box(p + Vector((0, 0, 0.015)), (0.12, 0.17, 0.004), rot=(0, 0, rz)),
+                       (lambda co, n: (*lerp3((0.03, 0.06, 0.07), hs.TEAL_GLOW, 0.4), 0.35 if i == 0 else 0.0)), hs.GLASSY))
     return parts
 
 
@@ -550,15 +982,37 @@ def wall_console(m):
                        (lambda co, n, c=col, g=lit: (*c, 0.8 if g else 0.0)), hs.EMIT if lit else hs.RUBBER))
     for side, tilt in ((-1, 0.12), (1, -0.12)):
         sm = Matrix.Translation((side * 0.33, 0.12, 1.45)) @ Matrix.Rotation(tilt, 4, "Z")
+        if side > 0:
+            sm = sm @ Matrix.Rotation(0.12, 4, "Y")   # knocked crooked on its mount
         housing = hs.place(box((0, 0, 0), (0.58, 0.08, 0.4), bev=0.02), sm)
         parts.append(P(housing, hs.GUNMETAL, hs.METAL))
         screen = hs.place(box((0, -0.045, 0), (0.5, 0.01, 0.32)), sm)
-        glow = hs.TEAL_GLOW if side < 0 else (0.5, 0.85, 1.0)
-        parts.append(P(screen, (lambda co, n, g=glow: (*lerp3((0.03, 0.08, 0.08), g, 0.75), 1.0)), hs.GLASSY))
-        # Scan lines / readout bars.
-        for j in range(4):
-            bar = hs.place(box((-0.12 + 0.04 * j, -0.052, -0.08 + j * 0.05), (0.2 - 0.03 * j, 0.004, 0.02)), sm)
-            parts.append(P(bar, (lambda co, n: (0.9, 1.0, 0.95, 1.0)), hs.EMIT))
+        if side < 0:
+            parts.append(P(screen, (lambda co, n: (*lerp3((0.03, 0.08, 0.08), hs.TEAL_GLOW, 0.75), 1.0)), hs.GLASSY))
+            for j in range(4):
+                bar = hs.place(box((-0.12 + 0.04 * j, -0.052, -0.08 + j * 0.05), (0.2 - 0.03 * j, 0.004, 0.02)), sm)
+                parts.append(P(bar, (lambda co, n: (0.9, 1.0, 0.95, 1.0)), hs.EMIT))
+            continue
+        # The other screen is smashed: mostly dead, a glitched strip still lit, cracks from a blow.
+        parts.append(P(screen, (lambda co, n: (0.03, 0.04, 0.05, 0.0)), hs.GLASSY))
+        bar = hs.place(box((0.05, -0.052, 0.09), (0.36, 0.004, 0.025)), sm)
+        parts.append(P(bar, (lambda co, n: (*lerp3((0.03, 0.06, 0.07), (0.5, 0.85, 1.0), 0.8), 0.8)), hs.EMIT))
+        random.seed(13)
+        hit = Vector((-0.08, -0.03))
+        for i in range(8):
+            a = i * math.tau / 8 + random.uniform(-0.3, 0.3)
+            p0 = hit.copy()
+            for seg in range(2):
+                p1 = p0 + Vector((math.cos(a), math.sin(a))) * random.uniform(0.06, 0.13)
+                p1.x = max(-0.24, min(0.24, p1.x))
+                p1.y = max(-0.15, min(0.15, p1.y))
+                if (p1 - p0).length > 0.01:
+                    a0 = sm @ Vector((p0.x, -0.053, p0.y))
+                    a1 = sm @ Vector((p1.x, -0.053, p1.y))
+                    parts.append(P(box_between(a0, a1, 0.004, 0.003, up=sm.to_3x3() @ Vector((0, -1, 0))),
+                                   (0.7, 0.75, 0.78), hs.GLASSY))
+                p0 = p1
+                a += random.uniform(-0.5, 0.5)
     parts.append(P(box((0, 0.16, 1.85), (1.2, 0.08, 0.1), bev=0.01), hs.ORANGE, hs.PAINT_WORN))
     for p in parts:
         p.data.transform(m)
@@ -680,20 +1134,21 @@ def collision():
                  wall_point(k, 0.0, Z0 + 0.1, 2.85))
             quad(wall_point(k, 0.0, Z0 + 0.1, 2.85), wall_point(k, 1.0, Z0 + 0.1, 2.85), wall_point(k, 1.0, Z0 + 0.1, AP),
                  wall_point(k, 0.0, Z0 + 0.1, AP))
-    # Ramp slab (top face and a closed underside).
-    r0, t0 = radial(0), tangent(0)
-    drop = FLOOR_Z - 0.02
-    pitch = math.asin(drop / RAMP_LEN)
-    along = (r0 * math.cos(pitch) - Vector((0, 0, math.sin(pitch)))).normalized()
-    hinge = r0 * AP + Vector((0, 0, FLOOR_Z))
-    end = hinge + along * RAMP_LEN
-    w = t0 * HATCH_HALF
-    quad(hinge - w, hinge + w, end + w, end - w)
-    under = Vector((0, 0, -0.3))
-    quad(hinge - w + under, end - w + under, end + w + under, hinge + w + under)
-    quad(end - w, end + w, end + w + under, end - w + under)
+    # The slumped door (its top surface, following the kink, and skirts down into the dirt).
+    corner = ramp_patch()
+    vs = (0.0, 0.25, 0.5, 0.75, 1.0)
+    lift = Vector((0, 0, 0.0))
+    down = Vector((0, 0, -0.3))
+    for i in range(len(vs) - 1):
+        a0, a1 = corner(0.0, vs[i]) + lift, corner(1.0, vs[i]) + lift
+        b0, b1 = corner(0.0, vs[i + 1]) + lift, corner(1.0, vs[i + 1]) + lift
+        quad(a0, a1, b1, b0)
+        quad(a0, b0, b0 + down, a0 + down)
+        quad(a1, b1, b1 + down, a1 + down)
+    e0, e1 = corner(0.0, 1.0) + lift, corner(1.0, 1.0) + lift
+    quad(e0, e1, e1 + down, e0 + down)
     obj = hs.obj_from_bm(bm, "collision_shell")
-    parts = [obj]
+    parts = [obj] + heap_collision()
 
     # Furniture blocks.
     def block(k, dist, size, z=FLOOR_Z):
@@ -795,6 +1250,125 @@ def bunk():
     return hs.finish(parts, "Bunk", ao_distance=0.25)
 
 
+# --- crash debris (pod_debris.glb) ----------------------------------------------------------------------
+
+def debris_shield_chunk():
+    """A curved slab of charred heat shield, snapped off with jagged ends, half dug into the dirt."""
+    random.seed(31)
+
+    def corner(u, v):
+        a = (u - 0.5) * 0.55 + (random.uniform(-0.04, 0.04) if u in (0.0, 1.0) else 0.0)
+        r = 2.7 + 0.35 * v
+        return Vector((math.sin(a) * r, r - math.cos(a) * r - 0.1, 0.12 + 0.28 * v - 0.25 * (u - 0.5) ** 2))
+    slab = plate_grid(corner, [0.0, 0.25, 0.5, 0.75, 1.0], [0.0, 0.5, 1.0], inset=0.03, depth=0.02, thickness=0.12)
+
+    def charred(co, n):
+        c = lerp3(SHIELD_BLACK, SHIELD_CHAR, max(0.0, noise.noise(co * 2.2)) * 1.4)
+        return (*lerp3(c, (0.3, 0.2, 0.15), max(0.0, noise.noise(co * 5.0) - 0.4) * 1.2), 0.0)
+    parts = [P(slab, charred, (0.9, 0.05))]
+    parts.append(P(box((0.0, 0.15, 0.06), (1.2, 0.08, 0.12), rot=(0.3, 0, 0)), hs.GUNMETAL, hs.METAL))
+    return hs.finish(parts, "ShieldChunk", ao_distance=0.3)
+
+
+def debris_chute_lid():
+    """The parachute bay cover, blown off: an ivory disc with an orange rim, scorched and bent."""
+    lid = tube((0, 0, 0.0), (0, 0, 0.07), 0.62, verts=20)
+    refine(lid, (0.3, 0.0, 0.07), 0.4, passes=2)
+    dent(lid, (0.4, 0.0, 0.07), (0, 0, 1), 0.4, 0.08)
+    parts = [P(lid, hull_paint(3.3), hs.PAINT)]
+    parts.append(P(hs.ring((0, 0, 0.075), 0.62, 0.5, 0.012, verts=20), hs.ORANGE, hs.PAINT))
+    for i in range(4):
+        a = i * math.tau / 4
+        d = Vector((math.cos(a), math.sin(a), 0))
+        parts.append(P(box(d * 0.32 + Vector((0, 0, 0.085)), (0.12, 0.05, 0.03), rot=(0, 0, a), bev=0.008), hs.GUNMETAL,
+                       hs.METAL))
+    m = Matrix.Rotation(math.radians(14), 4, "X") @ Matrix.Translation((0, 0, 0.02))
+    for o in parts:
+        o.data.transform(m)
+    return hs.finish(parts, "ChuteLid", ao_distance=0.3)
+
+
+def debris_panel():
+    """A torn hull panel, buckled, ivory outside with a scorched edge and dark ribbing underneath."""
+    random.seed(41)
+    rag = [random.uniform(-0.1, 0.05) for _ in range(5)]
+
+    def corner(u, v):
+        x = (u - 0.5) * 1.1 + (rag[int(v * 4 + 0.5)] if u >= 0.999 else 0.0)
+        y = (v - 0.5) * 0.75
+        return Vector((x, y, 0.06 + 0.18 * math.sin(u * math.pi) * (0.6 + 0.4 * v) - 0.08 * v * u))
+    sheet = plate_grid(corner, [0.0, 0.25, 0.5, 0.75, 1.0], [0.0, 0.25, 0.5, 0.75, 1.0], inset=0.0, thickness=0.03,
+                       offset=1.0, panel_inset=False)
+    parts = [P(sheet, hull_paint(6.6), hs.PAINT_WORN)]
+    parts.append(P(box((0.0, 0.0, 0.05), (1.0, 0.05, 0.06)), hs.GUNMETAL, hs.METAL))
+    parts.append(decal_flat((0.2, -0.15, 0.25), (0.3, 0.06), hs.ORANGE))
+    return hs.finish(parts, "Panel", ao_distance=0.3)
+
+
+def decal_flat(c, size, color):
+    return P(box(c, (size[0], size[1], 0.006)), color, hs.PAINT)
+
+
+def debris_work_light():
+    """A portable flood lamp from the pod's kit, knocked over onto its side on the dirt, still lit; its
+    lens faces -Y (the game aims a spot light along it). Origin on the ground under the lamp."""
+    parts = []
+    m = Matrix.Translation((0, 0, 0.17)) @ Matrix.Rotation(math.radians(-18), 4, "X") @ Matrix.Rotation(0.25, 4, "Z")
+    parts.append(P(hs.place(box((0, 0, 0), (0.42, 0.24, 0.3), bev=0.03), m), hs.weathered(hs.ORANGE, scorch=0.25, seed=2.0),
+                   hs.PAINT_WORN))
+    parts.append(P(hs.place(box((0, -0.125, 0), (0.34, 0.02, 0.22)), m), (lambda co, n: (*hs.WARM_LIGHT, 1.0)), hs.EMIT))
+    parts.append(P(hs.place(tube((0, 0.0, 0.18), (0, 0.0, 0.24), 0.03, verts=8), m), hs.GUNMETAL, hs.METAL))
+    # Tripod legs splayed on the ground, one bent.
+    for i, a in enumerate((0.4, 2.3, 4.1)):
+        d = Vector((math.cos(a), math.sin(a), 0))
+        end = d * 0.55 + Vector((0, 0, 0.02 + (0.12 if i == 2 else 0.0)))
+        parts.append(P(tube(Vector((0.0, 0.1, 0.08)), end, 0.015, verts=6), hs.GUNMETAL, hs.METAL))
+    parts.append(P(cable([(0.0, 0.14, 0.2), (0.1, 0.5, 0.03), (0.6, 0.9, 0.02), (1.2, 1.1, 0.02)], 0.012, verts=5, steps=5),
+                   hs.BLACK, hs.RUBBER))
+    print("WORKLIGHT lens (blender):", to_godot(m @ Vector((0, -0.14, 0))), "aim", to_godot(m.to_3x3() @ Vector((0, -1, 0))))
+    return hs.finish(parts, "WorkLight", ao_distance=0.2)
+
+
+def debris_fused_glass():
+    """A glassy puddle of sand fused by the heat of the landing: flat, black-green, very glossy."""
+    random.seed(51)
+    parts = []
+    for i in range(5):
+        c = (random.uniform(-0.6, 0.6), random.uniform(-0.4, 0.4), 0.0)
+        s = random.uniform(0.25, 0.55)
+        b = hs.blob(c, (s, s * random.uniform(0.6, 1.0), 0.035), yaw=random.uniform(0, 3), segments=12, rings=4)
+        parts.append(P(b, lambda co, n: (*lerp3((0.02, 0.04, 0.04), (0.08, 0.16, 0.14), max(0.0, noise.noise(co * 4.0))), 0.0),
+                       (0.06, 0.3)))
+    return hs.finish(parts, "FusedGlass", ao_distance=0.1)
+
+
+def debris_clods():
+    """Thrown soil clods and stones (a small cluster)."""
+    random.seed(61)
+    lib.texture("berm", "CLOUDS", 0.5, noise_depth=2)
+    parts = []
+    for i in range(6):
+        c = (random.uniform(-0.7, 0.7), random.uniform(-0.5, 0.5), 0.0)
+        s = random.uniform(0.08, 0.2)
+        b = lib.blob(c, (s * 1.2, s, s * 0.7), None, yaw=random.uniform(0, 3), segments=8, rings=5, detail=[("berm", 0.05)])
+        stone = i % 3 == 0
+        col = (0.36, 0.37, 0.39) if stone else EARTH
+        parts.append(hs.applied(P(b, (lambda co, n, c0=col: (*lerp3(c0, (0.5, 0.42, 0.33), max(0.0, n.z) * 0.4), 0.0)),
+                                  (0.9, 0.0))))
+    return hs.finish(parts, "Clods", ao_distance=0.2)
+
+
+def build_debris():
+    lib.reset()
+    hs.setup_materials()
+    hs.CTX["weather"] = 0.5
+    objs = [fn() for fn in (debris_shield_chunk, debris_chute_lid, debris_panel, debris_work_light, debris_fused_glass,
+                            debris_clods)]
+    for o in objs:
+        print("DEBRIS %s tris: %d" % (o.name, hs.tri_count([o])))
+    return objs
+
+
 # --- build / export ---------------------------------------------------------------------------------------
 
 def build_pod():
@@ -809,9 +1383,9 @@ def build_pod():
         return parts
     # (label, builder, weathering: exterior surfaces get the shader's scorch and grime, the inside little)
     groups = (
-        ("walls", outer_walls, 1.0), ("roof", roof, 1.0), ("ribs", corner_ribs, 1.0), ("shield", heat_shield, 1.0),
-        ("berm", berm, 0.25), ("hatch", hatch, 1.0), ("windows", windows, 1.0), ("greebles", lambda: greebles()[0], 1.0),
-        ("floor", floor, 0.35), ("liner", liner, 0.08), ("ceiling", ceiling, 0.05),
+        ("walls", outer_walls, 0.3), ("roof", roof, 0.3), ("ribs", corner_ribs, 0.35), ("shield", heat_shield, 0.8),
+        ("soil", soil_heaps, 0.25), ("hatch", hatch, 0.35), ("windows", windows, 0.3), ("greebles", greebles, 0.3),
+        ("floor", floor, 0.35), ("liner", liner, 0.08), ("ceiling", ceiling, 0.05), ("clutter", clutter, 0.1),
         ("seats", lambda: crash_seat(frame(1, LINER - 0.36, FLOOR_Z)) + crash_seat(frame(9, LINER - 0.36, FLOOR_Z)), 0.12),
         ("med", lambda: med_station(frame(2, LINER - 0.12, FLOOR_Z)), 0.1),
         ("console", lambda: wall_console(frame(4, LINER - 0.22, FLOOR_Z)), 0.1),
@@ -863,9 +1437,20 @@ def main():
             lib.export_glb(os.path.join(out, "escape_pod.glb"))
         if renders:
             os.makedirs(renders, exist_ok=True)
+            for o in objs:
+                o.matrix_world = TILT
             render_preview(objs, renders, "pod_ext.png", (6.5, -8.5, 3.6), (0, 0, 1.6))
+            render_preview(objs, renders, "pod_ext_b.png", (8.5, 6.0, 4.0), (0, 0, 1.4))
             render_preview(objs, renders, "pod_int.png", (0.0, -3.6, 1.95), (0, 1.5, 1.2), lens=16, interior_light=True,
                            sun=1.0)
+    if not only or only == "pod_debris":
+        objs = build_debris()
+        if out:
+            lib.export_glb(os.path.join(out, "pod_debris.glb"))
+        if renders:
+            for i, o in enumerate(objs):
+                o.location = ((i % 3) * 2.2 - 2.2, (i // 3) * 2.2, 0)
+            render_preview(objs, renders, "pod_debris.png", (0.0, -6.5, 4.0), (0, 1.0, 0.2), lens=35)
     for name, fn in (("pod_locker", locker), ("pod_workbench", workbench), ("pod_bunk", bunk)):
         if only and only != name:
             continue

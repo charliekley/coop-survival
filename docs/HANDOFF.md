@@ -51,7 +51,10 @@ decision is made or a big piece of work lands.
 - Done recently: PDA (backpack / crafting book / databank / discoveries), item pictures, hotbar
   caption, render-scale setting, scannable landmark survey readouts, playtest fixes (glow, crouch,
   walk smoothing, integrated-GPU preset), escape pod remodel as a working first home (you wake up
-  inside; locker, workbench, bunk, O2, night lights) and remodelled crash-site wreckage.
+  inside; locker, workbench, bunk, O2, night lights) and remodelled crash-site wreckage. The pod now
+  reads as crash-landed (owner asked; ivory spacecraft paint, not dark metal): tilted 9 degrees in a
+  crater at the end of a skid furrow (terrain version 3), damage, torn drogue chute, debris, sparking
+  cabin (`pod.py` mirrors the crater numbers from `environment_config.gd`).
 - Also done: Blender placeholder models for all 33 held items (`tools/blender/held_items.py`;
   real models replace `assets/models/items/<id>.glb`), creature deaths collapse instead of
   shrinking.

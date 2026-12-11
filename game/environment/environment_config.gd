@@ -93,6 +93,29 @@ extends Resource
 @export var pod_spawn_lift: float = 0.1
 ## Crash-site debris keeps this far from the pod centre (the hull and its ramp end ~4.7 m out).
 @export var pod_clear_radius: float = 6.0
+## Crash landing (terrain version 3+, GameEnvironment._pod_crater): the pod came in along its +X side
+## (pod frame), skidded, and stopped rolled onto its leading (-X) side, this many degrees about the hatch
+## axis. tools/blender/pod.py (TILT_DEG, crater()) mirrors these numbers to sit its soil heaps and ramp.
+@export var pod_tilt_deg: float = 9.0
+## Ground under the pod: a plane through the pod centre this far below the pad, tilted with the pod,
+## within the inner radius and blended back to the pad by the outer one.
+@export var pod_crater_depth: float = 0.35
+@export var pod_crater_radius: Vector2 = Vector2(3.0, 5.5)
+## Skid furrow behind the pod (+X): length, depth at the pod end, trench half-width at the pod end
+## (it narrows to `pod_furrow_taper` of that at the far end), and the soil berms along its edges
+## (height, width).
+@export var pod_furrow_length: float = 24.0
+@export var pod_furrow_depth: float = 0.55
+@export var pod_furrow_width: float = 3.2
+@export var pod_furrow_taper: float = 0.6
+## The furrow fades in between these distances behind the pod centre (keeps the hatch side clear).
+@export var pod_furrow_start: Vector2 = Vector2(1.5, 4.5)
+@export var pod_furrow_berm: Vector2 = Vector2(0.45, 2.4)
+## Soil bulldozed ahead of the pod (-X): crescent height, distance from the centre, half-width.
+@export var pod_bow_berm: Vector3 = Vector3(0.8, 7.0, 2.5)
+## Lumpiness of the ploughed soil (m) and its noise scale (multiplies the detail noise frequency).
+@export var pod_crater_roughness: float = 0.12
+@export var pod_crater_roughness_scale: float = 6.0
 ## Areas (x, z, width, depth) in which each POI is placed (seeded).
 @export var grove_area: Rect2 = Rect2(-120.0, 40.0, 60.0, 70.0)
 @export var ore_field_area: Rect2 = Rect2(60.0, -120.0, 80.0, 70.0)

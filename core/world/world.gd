@@ -119,7 +119,9 @@ func start_as_server(options: Dictionary) -> Error:
 func configure(p_info: Dictionary) -> void:
 	info = p_info
 	info["seed"] = int(info.get("seed", 0))
-	environment.build(int(info["seed"]))
+	# New worlds get the current terrain generator; saves keep theirs (migrated v1 saves: legacy terrain).
+	info["terrain_version"] = int(info.get("terrain_version", GameEnvironment.TERRAIN_VERSION))
+	environment.build(int(info["seed"]), int(info["terrain_version"]))
 	_configured = true
 	for s: WorldService in get_services():
 		s.on_world_configured()

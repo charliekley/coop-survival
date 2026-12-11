@@ -96,6 +96,8 @@ func on_world_configured() -> void:
 		var spec := world.environment.get_landmark_spec(id)
 		var at := world.environment.get_poi(id)
 		zones.append(Vector3(at.x, at.z, spec.clear_radius * config.landmark_keepout))
+	# Solid rock formations: nodes inside a boulder or an outcrop could not be reached.
+	zones.append_array(world.environment.get_rock_zones())
 	NodePlacer.push_out_of(placements, zones, world.get_height)
 	var def_ids: Array[String] = []
 	for p: Dictionary in placements:

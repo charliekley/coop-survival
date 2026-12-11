@@ -332,7 +332,7 @@ joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by Surviv
 `server_set_storm(phase, seconds)`; signal `storm_changed(phase)`; `environment.set_storm(amount)` drives the fog.
 
 ### Environment — `world.environment: GameEnvironment` (F)
-`build(seed)`, `get_height(x, z)`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,
+`build(seed, terrain_version)`, `get_height(x, z)`, `get_normal_y(x, z)`, `get_rock_zones()`, `get_spawn_point()`, `get_poi(name)` (`crash_site`, `pod`, `grove`,
 `ore_field`, `cave`, `artifact`, `aft_section` + the landmarks), `get_poi_names()`, `get_landmarks()`,
 `get_landmark_spec(id)`, `get_night_glow()` + signal `night_glow_changed(amount)`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
 `apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
@@ -349,6 +349,21 @@ and is also a node for piece scenes; `PoiBuilder._prop()` places them in the wor
 The `render_scale` setting (0 = Auto = the preset's `scaling_scale`, else 0.5..1.0) overrides the preset's 3D
 resolution live (`GraphicsPresets.apply_render_scale`; FSR 1 below native, the UI is never scaled).
 Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.
+**Terrain** (`get_height` is the single source of truth: collision, meshes, flora, rocks, nodes and creatures all
+sample it). World info carries `terrain_version` (`GameEnvironment.TERRAIN_VERSION`, set by `World.configure`;
+saves from before schema 2 are migrated to `LEGACY_TERRAIN_VERSION` = 1, the plain rolling noise, so existing bases
+are not buried). Version 2 layers per-biome landforms (`EnvironmentConfig` "Terrain features": hills, ridges,
+terraced mesas, gated canyons, hummocks, jagged outcrops) over the base noise; they fade to zero around every
+POI pad / clearing (`feature_poi_blend`) and along the footpaths (`feature_path_blend`), so POIs stay flat and
+the crash site connects to every POI on walkable ground (tested by a slope-limited flood fill). The landform
+biome weights come from a coarse cached grid, so get_height stays cheap. Changing generation in a way that moves
+the ground under saves means bumping `TERRAIN_VERSION` (and keeping the old path).
+**Rock formations** (`RockSpec` list in `environment_config.tres`, built by `RockScatter` after the landmarks):
+FIELD clusters, CLIFF dressing on steep faces, SCREE at their feet, LANDMARK arches. Solid kinds get collision
+(layer 1, also headless; convex hulls, trimesh for arches) and are listed by `get_rock_zones()` (GatherService
+pushes resource nodes out of them); decoration-only kinds are client-only and scaled by the preset's
+`rock_detail_density`. MultiMesh per (cell, kind, variant) with visibility ranges; `rock.gdshader` tints each
+instance by biome (custom data) and adds world-height strata that match the terrain's cliff rock.
 **Biomes** (`BiomeMap`): `get_biome(x, z)` / `get_biome_id(x, z)` (`meadow`, `grove`, `badlands`, `barrens`) /
 `get_biome_weights(x, z)`. Each biome is anchored at a home POI (crash site, grove, ore field, cave) and also
 appears in noise-driven patches. Biome weights feed the terrain colours (vertex colour G/B/A), flora density

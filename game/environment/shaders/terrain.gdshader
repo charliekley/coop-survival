@@ -39,6 +39,14 @@ uniform float rock_strata = 0.9;
 uniform vec2 band_aa_range = vec2(0.6, 2.2);
 uniform vec2 height_blend = vec2(2.0, 12.0);
 uniform vec2 slope_blend = vec2(0.22, 0.48);
+// Cliff faces (slope = 1 - normal.y): deeper, contrastier strata, vertical weathering streaks and
+// ledges, so the stretched heightfield triangles of mesa walls and canyon sides read as layered rock.
+uniform vec2 cliff_blend = vec2(0.45, 0.7);
+uniform float cliff_strata_contrast = 0.55;
+uniform float cliff_streak_strength = 0.35;
+uniform float cliff_darken = 0.18;
+// Layers, seams and streaks fade out over this distance (meters): far mountain walls would stripe.
+uniform vec2 cliff_detail_fade = vec2(90.0, 220.0);
 uniform sampler2D detail_noise : filter_linear_mipmap, repeat_enable;
 uniform float detail_scale = 0.35;
 uniform float macro_scale = 0.012;
@@ -158,6 +166,17 @@ void fragment() {
 	bar = mix(bar, barrens_rock * (0.8 + 0.4 * strata), rock_t);
 
 	vec3 ground = meadow * w_meadow + grove * w_grove + bad * w_bad + bar * w_bar;
+	// Cliff faces: strong layered bands (thick + thin), dark gaps between layers, vertical rain streaks
+	// sampled from the noise stretched along the height (horizontal world coordinates only on walls).
+	float cliff_t = smoothstep(cliff_blend.x, cliff_blend.y, slope + (coarse - 0.5) * 0.1);
+	float layer = 0.5 + 0.5 * sin(ph * 0.5 + coarse * 4.0) * band_aa(ph * 0.5);
+	float seam = smoothstep(0.9, 0.98, strata_fine) * band_aa(ph_fine);
+	float streak = texture(detail_noise, vec2(w_pos.x + w_pos.z, w_pos.y * 0.08) * 0.35).r;
+	float cliff_near = 1.0 - smoothstep(cliff_detail_fade.x, cliff_detail_fade.y, dist);
+	vec3 cliff = ground * (1.0 - cliff_darken) * (1.0 + (layer - 0.5) * 2.0 * cliff_strata_contrast * cliff_near);
+	cliff *= 1.0 - seam * 0.35 * cliff_near;
+	cliff *= 1.0 + (streak - 0.5) * 2.0 * cliff_streak_strength * cliff_near;
+	ground = mix(ground, cliff, cliff_t);
 	float path = clamp(COLOR.r, 0.0, 1.0);
 	ground = mix(ground, path_color * (0.85 + 0.3 * fine), path);
 	ground *= 1.0 + (fine - 0.5) * 2.0 * detail_strength;

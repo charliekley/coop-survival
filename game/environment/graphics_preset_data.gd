@@ -49,6 +49,10 @@ extends Resource
 ## Viewport.mesh_lod_threshold: higher switches imported models to coarser LODs sooner.
 @export var mesh_lod_threshold: float = 1.0
 @export var terrain_lod_distance: float = 140.0
+## Share of decoration-only rocks (scree) drawn; solid rock formations are always drawn.
+@export_range(0.0, 1.0, 0.05) var rock_detail_density: float = 0.8
+## Rock formations cast shadows.
+@export var rock_shadows: bool = true
 ## Terrain shader bump mapping and crystal glints (off = flat-shaded ground, cheaper on integrated GPUs).
 @export var terrain_detail: bool = true
 @export_group("Image")

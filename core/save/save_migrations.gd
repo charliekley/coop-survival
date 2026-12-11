@@ -17,6 +17,7 @@ static func migrate(data: Dictionary) -> Dictionary:
 		version += 1
 		match version:
 			1: data = _migrate_to_1(data)
+			2: data = _migrate_to_2(data)
 			_:
 				push_error("Missing save migration to version %d" % version)
 				return {}
@@ -28,4 +29,16 @@ static func migrate(data: Dictionary) -> Dictionary:
 static func _migrate_to_1(data: Dictionary) -> Dictionary:
 	if not data.has("systems"):
 		data["systems"] = {}
+	return data
+
+
+## v1 -> v2: worlds gained a terrain generator version (world info "terrain_version"). Worlds saved
+## before it keep the gently rolling legacy terrain so their bases are not buried by new landforms.
+static func _migrate_to_2(data: Dictionary) -> Dictionary:
+	var world: Dictionary = data.get("world", {})
+	var info: Dictionary = world.get("info", {})
+	if not info.has("terrain_version"):
+		info["terrain_version"] = GameEnvironment.LEGACY_TERRAIN_VERSION
+	world["info"] = info
+	data["world"] = world
 	return data

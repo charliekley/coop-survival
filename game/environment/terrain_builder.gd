@@ -2,6 +2,9 @@ class_name TerrainBuilder
 extends RefCounted
 ## Builds terrain collision (always) and chunked, LOD'd visual meshes (clients only).
 
+## The sampled height grid (see sample_heights), kept for other builders' slope queries.
+var heights: PackedFloat32Array = PackedFloat32Array()
+
 var _cfg: EnvironmentConfig
 var _hi: Array[MeshInstance3D] = []
 var _lo: Array[MeshInstance3D] = []
@@ -17,12 +20,12 @@ static func sample_heights(env: GameEnvironment) -> PackedFloat32Array:
 	var cfg := env.config
 	var n := grid_size(cfg)
 	var half := cfg.world_size * 0.5
-	var heights := PackedFloat32Array()
-	heights.resize(n * n)
+	var out := PackedFloat32Array()
+	out.resize(n * n)
 	for zi in n:
 		for xi in n:
-			heights[zi * n + xi] = env.get_height(-half + xi * cfg.cell_size, -half + zi * cfg.cell_size)
-	return heights
+			out[zi * n + xi] = env.get_height(-half + xi * cfg.cell_size, -half + zi * cfg.cell_size)
+	return out
 
 
 ## Samples the heightmap once, creates the collision body and (unless headless) the chunk meshes.
@@ -30,7 +33,7 @@ static func sample_heights(env: GameEnvironment) -> PackedFloat32Array:
 func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
 	_cfg = env.config
 	var n := grid_size(_cfg)
-	var heights := sample_heights(env)
+	heights = sample_heights(env)
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"
 	body.collision_layer = 1
@@ -77,15 +80,15 @@ func _instance(parent: Node3D, mesh: ArrayMesh, material: Material, node_name: S
 	return mi
 
 
-func _chunk_mesh(env: GameEnvironment, heights: PackedFloat32Array, n: int, i0: int, j0: int, cells: int, step: int) -> ArrayMesh:
+func _chunk_mesh(env: GameEnvironment, grid: PackedFloat32Array, n: int, i0: int, j0: int, cells: int, step: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, chunk_arrays(env, heights, n, i0, j0, cells, step))
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, chunk_arrays(env, grid, n, i0, j0, cells, step))
 	return mesh
 
 
 ## Surface arrays of one chunk (grid cells i0..i0+cells, j0..j0+cells, every `step` cells) plus skirts.
 ## Vertex colour: R = footpath mask, G/B/A = grove/badlands/barrens weights (see terrain.gdshader).
-static func chunk_arrays(env: GameEnvironment, heights: PackedFloat32Array, n: int, i0: int, j0: int, cells: int, step: int) -> Array:
+static func chunk_arrays(env: GameEnvironment, grid: PackedFloat32Array, n: int, i0: int, j0: int, cells: int, step: int) -> Array:
 	var cfg := env.config
 	var half := cfg.world_size * 0.5
 	var quads := cells / step
@@ -100,13 +103,13 @@ static func chunk_arrays(env: GameEnvironment, heights: PackedFloat32Array, n: i
 			var gj := j0 + zq * step
 			var wx := -half + gi * cfg.cell_size
 			var wz := -half + gj * cfg.cell_size
-			verts.append(Vector3(wx, heights[gj * n + gi], wz))
+			verts.append(Vector3(wx, grid[gj * n + gi], wz))
 			# Full-resolution normals on every LOD, so a distant chunk shades like its detailed neighbour
 			# (no visible seam where the LODs meet).
-			var hl := heights[gj * n + maxi(gi - 1, 0)]
-			var hr := heights[gj * n + mini(gi + 1, n - 1)]
-			var hd := heights[maxi(gj - 1, 0) * n + gi]
-			var hu := heights[mini(gj + 1, n - 1) * n + gi]
+			var hl := grid[gj * n + maxi(gi - 1, 0)]
+			var hr := grid[gj * n + mini(gi + 1, n - 1)]
+			var hd := grid[maxi(gj - 1, 0) * n + gi]
+			var hu := grid[mini(gj + 1, n - 1) * n + gi]
 			normals.append(Vector3(hl - hr, 2.0 * cfg.cell_size, hd - hu).normalized())
 			var bw := env.get_biome_weights(wx, wz)
 			colors.append(Color(env.get_path_mask(wx, wz), bw.y, bw.z, bw.w))

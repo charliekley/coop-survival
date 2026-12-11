@@ -246,7 +246,7 @@ func _add_multimesh(holder: Node3D, spec: RockSpec, key: Vector2i, v: int, mesh:
 	for k in list.size():
 		var t: Transform3D = list[k]
 		mm.set_instance_transform(k, t)
-		mm.set_instance_custom_data(k, FloraScatter.pebble_tint(_env.get_biome_weights(t.origin.x, t.origin.z), _cfg.rock_biome_tints))
+		mm.set_instance_custom_data(k, FloraScatter.pebble_tint(_env.get_biome_blend(t.origin.x, t.origin.z), _cfg.rock_biome_tints))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "%s_%d_%d_%d" % [spec.id, key.x, key.y, v]
 	mmi.multimesh = mm

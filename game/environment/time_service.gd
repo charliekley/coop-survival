@@ -34,10 +34,16 @@ var sleeping_count: int = 0
 var sleep_needed: int = 0
 ## Dust storms (server-driven, replicated on phase change; not saved).
 var storm := StormCycle.new()
+## Emergent worn trails (child node "GroundWear"; saved under "wear" in this service's data).
+var wear: GroundWear
 
 
 func _ready() -> void:
 	_ensure_config()
+	# Built in code (same name on every peer, so its RPC path matches) to keep world.tscn untouched.
+	wear = GroundWear.new()
+	wear.name = "GroundWear"
+	add_child(wear)
 	time_of_day = config.start_time
 	_was_night = is_night()
 	_was_dusk = is_dusk()
@@ -55,7 +61,7 @@ func get_save_key() -> String:
 
 
 func serialize() -> Dictionary:
-	return {"time_of_day": time_of_day, "day": day}
+	return {"time_of_day": time_of_day, "day": day, "wear": wear.serialize()}
 
 
 func deserialize(data: Dictionary) -> void:
@@ -63,6 +69,7 @@ func deserialize(data: Dictionary) -> void:
 	time_of_day = fposmod(float(data.get("time_of_day", config.start_time)), 1.0)
 	day = maxi(1, int(data.get("day", 1)))
 	_loaded_from_save = true
+	wear.deserialize(data.get("wear", {}))
 	_was_night = is_night()
 	_was_dusk = is_dusk()
 
@@ -70,6 +77,7 @@ func deserialize(data: Dictionary) -> void:
 func on_world_configured() -> void:
 	_ensure_config()
 	storm.setup(config, int(world.info.get("seed", 0)) + STORM_SEED_SALT)
+	wear.setup(world)
 	if is_server() and not _loaded_from_save:
 		time_of_day = config.start_time
 	_apply()
@@ -80,6 +88,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 		# Reliable: a joiner must not miss its first sync.
 		_rpc_sync_reliable.rpc_id(info.peer_id, time_of_day, day)
 		_rpc_storm.rpc_id(info.peer_id, storm.phase, storm.time_left)
+		wear.send_snapshot(info.peer_id)
 
 
 func _process(delta: float) -> void:

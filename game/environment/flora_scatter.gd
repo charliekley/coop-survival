@@ -86,10 +86,10 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 			var gd := Vector2(x - grove.x, z - grove.z).length()
 			w *= lerpf(spec.grove_boost, 1.0, clampf(gd / cfg.grove_radius, 0.0, 1.0))
 		if bd != Vector4.ONE:
-			w *= bd.dot(env.get_biome_weights(x, z))
+			w *= bd.dot(env.get_biome_blend(x, z))
 		if roll > w / max_mod:
 			continue
-		if not env.is_clear_for_decor(x, z, cfg.clear_margin * 0.25):
+		if not env.is_clear_for_decor(x, z, cfg.clear_margin * 0.25, spec.collision_radius <= 0.0):
 			continue
 		var h := env.get_height(x, z)
 		if h < spec.height_range.x or h > spec.height_range.y:
@@ -112,7 +112,7 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 			var t: Transform3D = list[k]
 			mm.set_instance_transform(k, t)
 			if tinted:
-				mm.set_instance_color(k, pebble_tint(env.get_biome_weights(t.origin.x, t.origin.z), cfg.pebble_biome_tints))
+				mm.set_instance_color(k, pebble_tint(env.get_biome_blend(t.origin.x, t.origin.z), cfg.pebble_biome_tints))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "%s_%d_%d_%d" % [spec.id, cx, cz, v]
 		mmi.multimesh = mm

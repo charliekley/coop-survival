@@ -75,7 +75,10 @@ extends Resource
 ## Distance at which a chunk swaps to its low-detail mesh (meters).
 @export var lod_distance: float = 140.0
 @export var skirt_depth: float = 3.0
+## Width (m) of the invisible routes from the crash site to the POIs (kept gentle and free of rocks).
 @export var path_width: float = 3.0
+## Share of small flora kept on a route's centre line (rising to all of it at its edge): slightly sparser.
+@export_range(0.0, 1.0, 0.05) var route_flora_keep: float = 0.7
 @export_group("POIs")
 @export var pod_offset: Vector3 = Vector3(6.0, 0.0, 4.0)
 ## Breathable air round the pod: the whole cabin (inner wall ~2.4 m from the centre) plus the ramp.
@@ -141,8 +144,15 @@ extends Resource
 @export var biome_core_margin: float = 12.0
 ## Extra score for meadow everywhere (the default ground).
 @export var biome_meadow_bias: float = 0.05
-## Higher = crisper borders between biomes.
+## Higher = crisper borders between biomes (gameplay weights: get_biome, landforms, resources).
 @export var biome_sharpness: float = 8.0
+## Visual blend weights (get_biome_blend: ground colour, flora mix): the gameplay weights blurred over
+## about this many meters (transition band width), on a cached grid of `biome_blend_cell` meters.
+@export var biome_blend_radius: float = 34.0
+@export var biome_blend_cell: float = 6.0
+## Domain warp (meters) of the position the visual blend is sampled at, so borders meander and interlock.
+@export var biome_blend_warp: float = 18.0
+@export var biome_blend_warp_frequency: float = 0.02
 ## Margin kept free of flora/rocks around POIs (added to their radii).
 @export var clear_margin: float = 4.0
 @export_group("Landmarks")

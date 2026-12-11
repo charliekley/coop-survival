@@ -29,6 +29,10 @@ extends Node3D
 ##   is_in_wreck_air(pos) -> bool      - pod air or the aft section air pocket (the air provider).
 ##   get_world_size() -> float         - playable square side length in meters.
 ##   get_biome(x, z) -> int            - BiomeMap.Biome at x/z; get_biome_id() / get_biome_weights() too.
+##   get_biome_blend(x, z) -> Vector4  - soft visual biome weights (wide noisy borders) for ground colour,
+##                                       flora mix and ambience; get_biome_weights() stays the crisp one.
+##   get_wear(x, z) -> float           - 0..1 trail wear where players walk (GroundWear), on every peer.
+##                                       Grass/flora thin out with it; signal `wear_changed(area)`.
 ##   pulse_phase() -> float            - 0..1 position in the planet's heartbeat cycle at its origin
 ##                                       (0 = the beat). Signal `heartbeat(beat)` fires on every peer.
 ##   pulse_strength_at(pos) -> float   - 0..1 heartbeat wave strength passing `pos` right now.
@@ -45,6 +49,8 @@ signal night_glow_changed(amount: float)
 signal heartbeat(beat: int)
 ## A graphics preset was applied (clients only); other systems scale their own detail with it.
 signal graphics_applied(data: GraphicsPresetData)
+## Trail wear changed inside `area` (world x/z rect), on every peer (see get_wear).
+signal wear_changed(area: Rect2)
 
 ## night_glow_changed fires when the glow moved at least this much (or reached 0 / 1).
 const GLOW_SIGNAL_STEP: float = 0.01
@@ -106,6 +112,7 @@ var _particle_density: float = 1.0
 var _audio: AudioDirector
 var _heartbeat_fx: HeartbeatFx
 var _biomes: BiomeMap = BiomeMap.new()
+var _wear: GroundWear
 var _last_glow: float = -1.0
 var _landmarks: PackedStringArray = PackedStringArray()
 ## Current graphics preset (null until one is applied; never on headless runs).
@@ -266,9 +273,40 @@ func get_biome_id(x: float, z: float) -> String:
 	return _biomes.id_at(x, z)
 
 
-## Blend weights (meadow, grove, badlands, barrens) at x/z.
+## Blend weights (meadow, grove, badlands, barrens) at x/z: the gameplay biomes (crisp borders; their
+## argmax is get_biome). Landforms, resource placement and landmark placement use these.
 func get_biome_weights(x: float, z: float) -> Vector4:
 	return _biomes.weights(x, z)
+
+
+## Soft visual biome weights at x/z: the same biomes with wide, noisy transition bands (ground colour,
+## flora mix, ambience). Same dominant biome as get_biome_weights away from the borders.
+func get_biome_blend(x: float, z: float) -> Vector4:
+	return _biomes.blend_weights(x, z)
+
+
+## 0..1 trail wear at x/z: ground worn by players walking over it (GroundWear, replicated to every peer).
+## Grass and flora should thin out with it.
+func get_wear(x: float, z: float) -> float:
+	return _wear.get_wear(x, z) if _wear != null else 0.0
+
+
+## Called by GroundWear.setup on every peer.
+func attach_wear(wear: GroundWear) -> void:
+	if _wear != null and _wear.wear_changed.is_connected(_on_wear_changed):
+		_wear.wear_changed.disconnect(_on_wear_changed)
+	_wear = wear
+	_wear.wear_changed.connect(_on_wear_changed)
+
+
+## The wear texture the terrain shader samples (clients with visuals). `extent` = world meters it spans.
+func set_wear_texture(tex: Texture2D, corner: Vector2, extent: float) -> void:
+	if _mats != null:
+		_mats.set_wear_map(tex, corner, extent)
+
+
+func _on_wear_changed(area: Rect2) -> void:
+	wear_changed.emit(area)
 
 
 func is_in_pod_air(pos: Vector3) -> bool:
@@ -284,22 +322,38 @@ func is_in_wreck_air(pos: Vector3) -> bool:
 	return pos.distance_to(get_poi("aft_section") + config.aft_air_offset) < config.aft_air_radius
 
 
-## 1 on a footpath between crash site and the other POIs, fading to 0 within a few meters.
+## 1 on a route between the crash site and the other POIs, fading to 0 within a few meters. Routes are
+## not drawn (no visible path; trails come from players walking, see get_wear): they only keep the
+## ground gentle (no landforms) and solid rocks off, and thin the flora slightly.
 func get_path_mask(x: float, z: float) -> float:
 	return 1.0 - smoothstep(config.path_width * 0.3, config.path_width * 0.6, _path_distance(x, z))
 
 
-## Footpath segments (x0, z0, x1, z1) from the crash site to each POI (for the map screen).
+## Route segments (x0, z0, x1, z1) from the crash site to each POI.
 func get_path_segments() -> Array[Vector4]:
 	return _paths.duplicate()
 
 
 ## True when decorations (flora, boulders) may be placed at x/z with the given extra clearance.
-func is_clear_for_decor(x: float, z: float, margin: float = 0.0) -> bool:
+## `soft_routes`: small decor (flora, pebbles) is only thinned on the routes (keeps `route_flora_keep` of
+## it, by a stable hash of the spot), so they leave no bare stripe; solid things keep off entirely.
+func is_clear_for_decor(x: float, z: float, margin: float = 0.0, soft_routes: bool = false) -> bool:
 	for ex in _exclusions:
 		if Vector2(x - ex.x, z - ex.y).length() < ex.z + margin:
 			return false
-	return _path_distance(x, z) >= config.path_width * 0.5 + margin
+	var keep_out := config.path_width * 0.5 + margin
+	var d := _path_distance(x, z)
+	if d >= keep_out:
+		return true
+	if not soft_routes:
+		return false
+	var keep := lerpf(config.route_flora_keep, 1.0, d / keep_out)
+	return _spot_hash(x, z) < keep
+
+
+## Stable 0..1 hash of a spot (same on every peer).
+static func _spot_hash(x: float, z: float) -> float:
+	return float(hash(Vector2i(roundi(x * 16.0), roundi(z * 16.0))) & 0xffff) / 65535.0
 
 
 func _path_distance(x: float, z: float) -> float:

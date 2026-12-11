@@ -55,6 +55,9 @@ decision is made or a big piece of work lands.
 - Also done: Blender placeholder models for all 33 held items (`tools/blender/held_items.py`;
   real models replace `assets/models/items/<id>.glb`), creature deaths collapse instead of
   shrinking.
+- Ground: pre-baked footpaths removed (owner: "scars on the land"); trails now wear in very slowly where
+  players walk (`GroundWear`: ~250 passes for a faint trail, ~1000+ for a clear path). Biome borders blend over
+  ~35 m (`get_biome_blend`). Grass/flora should thin on worn ground via `environment.get_wear(x, z)`.
 - In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
   TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
   creature), the `lost_pod` landmark still uses the old lathed shell, first-15-minutes hint chain,

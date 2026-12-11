@@ -354,7 +354,7 @@ sample it). World info carries `terrain_version` (`GameEnvironment.TERRAIN_VERSI
 saves from before schema 2 are migrated to `LEGACY_TERRAIN_VERSION` = 1, the plain rolling noise, so existing bases
 are not buried). Version 2 layers per-biome landforms (`EnvironmentConfig` "Terrain features": hills, ridges,
 terraced mesas, gated canyons, hummocks, jagged outcrops) over the base noise; they fade to zero around every
-POI pad / clearing (`feature_poi_blend`) and along the footpaths (`feature_path_blend`), so POIs stay flat and
+POI pad / clearing (`feature_poi_blend`) and along the invisible routes (`feature_path_blend`), so POIs stay flat and
 the crash site connects to every POI on walkable ground (tested by a slope-limited flood fill). The landform
 biome weights come from a coarse cached grid, so get_height stays cheap. Changing generation in a way that moves
 the ground under saves means bumping `TERRAIN_VERSION` (and keeping the old path).
@@ -365,13 +365,29 @@ pushes resource nodes out of them); decoration-only kinds are client-only and sc
 `rock_detail_density`. MultiMesh per (cell, kind, variant) with visibility ranges; `rock.gdshader` tints each
 instance by biome (custom data) and adds world-height strata that match the terrain's cliff rock.
 **Biomes** (`BiomeMap`): `get_biome(x, z)` / `get_biome_id(x, z)` (`meadow`, `grove`, `badlands`, `barrens`) /
-`get_biome_weights(x, z)`. Each biome is anchored at a home POI (crash site, grove, ore field, cave) and also
-appears in noise-driven patches. Biome weights feed the terrain colours (vertex colour G/B/A), flora density
-(`FloraSpec.biome_density`) and resource placement (`NodeSpawnRule.biome`; such rules are appended at the end of
+`get_biome_weights(x, z)` (crisp: gameplay) / `get_biome_blend(x, z)` (soft: visuals; the crisp weights blurred
+over `biome_blend_radius` on a cached grid and domain-warped, same dominant biome). Each biome is anchored at a home POI (crash site, grove, ore field, cave) and also
+appears in noise-driven patches. Soft blend weights feed the terrain colours (vertex colour G/B/A; the shader also breaks the band into
+noisy interlocking patches), flora density (`FloraSpec.biome_density`), pebble/rock tints and the ambience mix;
+the crisp weights feed landforms, rock density and resource placement (`NodeSpawnRule.biome`; such rules are appended at the end of
 `gathering.tres` so older worlds keep their node ids). The UI toasts "Entering the …" via `BiomeWatch`.
 Where two home cores overlap (the ore field can be < 100 m from the crash site) the nearer home owns the core
 (`biome_core_margin`). `TerrainBuilder.chunk_arrays()` is a pure function (tested headless): vertex colour
-R = path mask, G/B/A = grove/badlands/barrens weights, so the terrain shader and `get_biome` always agree.
+R = 0 (unused), G/B/A = grove/badlands/barrens blend weights.
+**Routes** (`get_path_segments`, `get_path_mask`): straight lines from the crash site to the POIs. They are not
+drawn; they keep the ground gentle, solid rocks off (`is_clear_for_decor`) and small flora a little sparser
+(`is_clear_for_decor(x, z, margin, soft_routes = true)` keeps `route_flora_keep` of it).
+**Worn trails** (`GroundWear`, child node of TimeService so world.tscn is untouched: `world.time_service.wear`;
+tunables `ground_wear_config.tres`): a wear map of `cell_size` (2 m) cells, 0..1 each. Host: every
+`sample_interval_s` each living player's position is sampled; grounded movement (feet within `ground_tolerance`
+of `get_height`, speed between `min_speed` and `max_speed`) adds `wear_per_meter x (1 - wear)` per metre along
+the way (bilinear splat; x `sprint_mult` at sprint speed); `decay_per_hour` slowly erodes it. Clients mirror the
+quantized levels (0..255): the whole map zstd-compressed in `on_peer_ready` (TimeService forwards), then sparse
+`(indices, levels)` updates of changed cells every `broadcast_interval_s`. Read on any peer with
+`environment.get_wear(x, z)` (bilinear) and signal `environment.wear_changed(area: Rect2)` (grass/flora thin out).
+Visuals: an R8 `wear_map` texture (re-uploaded at most every `gpu_upload_interval_s`) the terrain shader blends
+towards worn soil with noisy edges (`wear_visible` range). Saved inside the `time` save data as `wear`
+(`{version, cell_size, size, data: base64(zstd(u16 image))}`; a different grid or a missing key = no wear).
 **Landmarks** (`LandmarkSpec` list in `environment_config.tres`, built by `LandmarkBuilder`): `monolith`
 (meadow), `ruin_ring` (barrens), `fossil` (badlands), `geyser_field` (barrens), `glow_pool` (grove),
 `lost_pod` (anywhere). Each is placed from its own RNG (`hash(seed, landmark_seed_salt)`) *after* the

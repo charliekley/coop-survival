@@ -1,7 +1,11 @@
 shader_type spatial;
-// Stylized alien terrain, one material for the whole map (cheap: 9 noise taps, no extra textures).
-// Vertex color R = footpath mask (lighter packed dirt); G, B, A = biome weights of the glow grove,
-// rust badlands and crystal barrens (the teal meadow is the remainder). See BiomeMap / TerrainBuilder.
+// Stylized alien terrain, one material for the whole map (cheap: 10 noise taps + 1 wear tap).
+// Vertex color G, B, A = soft biome blend weights of the glow grove, rust badlands and crystal barrens
+// (the teal meadow is the remainder; R unused). See BiomeMap.blend_weights / TerrainBuilder. Per pixel the
+// weights are redistributed by multi-scale noise where biomes mix, so borders interlock in patches
+// instead of cross-fading along a line.
+// Trails: `wear_map` (GroundWear levels, one texel per wear cell) blends the ground towards compacted,
+// worn soil with soft, noisy edges, and flattens the moss bump and glow speckles there.
 //
 // Per biome: ground colours broken up by coarse/fine noise, a slope rock with sedimentary strata, and
 // a bump-mapped surface (normal perturbed from the same noise via screen-space derivatives, so it costs
@@ -15,7 +19,7 @@ uniform vec3 moss_light : source_color = vec3(0.3, 0.55, 0.42);
 uniform vec3 soil_color : source_color = vec3(0.3, 0.22, 0.4);
 uniform vec3 rock_color : source_color = vec3(0.34, 0.36, 0.42);
 uniform vec3 rock_band : source_color = vec3(0.5, 0.48, 0.52);
-uniform vec3 path_color : source_color = vec3(0.62, 0.52, 0.4);
+uniform vec3 worn_soil : source_color = vec3(0.47, 0.39, 0.34);
 uniform vec3 rim_color : source_color = vec3(0.45, 0.8, 1.0);
 uniform vec3 night_glow_color : source_color = vec3(0.2, 1.0, 0.85);
 uniform vec3 grove_moss : source_color = vec3(0.3, 0.12, 0.42);
@@ -68,6 +72,21 @@ uniform float glint_threshold = 0.985;
 uniform float glint_strength = 2.5;
 // Off on the Low preset: no bump mapping or glints (GameEnvironment.apply_graphics_preset).
 uniform bool high_detail = true;
+// Biome borders: noise scale (per meter) of the patches that interlock where biomes mix, how strongly
+// they push the weights around, and how much the result is re-sharpened (1 = plain cross-fade).
+uniform float blend_noise_scale = 0.03;
+uniform float blend_noise_strength = 0.9;
+uniform float blend_contrast = 1.6;
+// Trail wear: R8 texture over the world, wear_rect = (corner x, corner z, 1 / extent in meters).
+uniform sampler2D wear_map : filter_linear, repeat_disable, hint_default_black;
+uniform vec3 wear_rect = vec3(-320.0, -320.0, 0.0015625);
+// Wear (0..1) at which a trail starts to show and where it is fully worn.
+uniform vec2 wear_visible = vec2(0.03, 0.6);
+// Edge breakup: wear lookup jitter (meters) and how much noise scales the wear (soft, ragged edges).
+uniform float wear_warp = 1.6;
+uniform float wear_edge_noise = 0.7;
+// How far fully worn ground goes towards worn_soil (keeps a hint of the biome's own colour).
+uniform float worn_strength = 0.85;
 
 #include "res://game/environment/shaders/heartbeat.gdshaderinc"
 
@@ -126,10 +145,17 @@ void fragment() {
 	float slope = 1.0 - n.y;
 	float rock_t = smoothstep(slope_blend.x, slope_blend.y, slope + (coarse - 0.5) * 0.12);
 
-	float w_grove = clamp(COLOR.g, 0.0, 1.0);
-	float w_bad = clamp(COLOR.b, 0.0, 1.0);
-	float w_bar = clamp(COLOR.a, 0.0, 1.0);
-	float w_meadow = clamp(1.0 - w_grove - w_bad - w_bar, 0.0, 1.0);
+	// Biome weights, redistributed per pixel by large + small noise (only matters where they mix).
+	float bn1 = texture(detail_noise, w_pos.xz * blend_noise_scale).r * 0.65 + coarse * 0.35;
+	float bn2 = texture(detail_noise, w_pos.xz * blend_noise_scale * 1.7 + vec2(0.43, 0.17)).r * 0.65 + fine * 0.35;
+	vec4 bw = clamp(vec4(1.0 - COLOR.g - COLOR.b - COLOR.a, COLOR.g, COLOR.b, COLOR.a), 0.0, 1.0);
+	bw *= max(vec4(1.0) + (vec4(bn1, bn2, 1.0 - bn1, 1.0 - bn2) - 0.5) * 2.0 * blend_noise_strength, vec4(0.0));
+	bw = pow(bw + 1e-5, vec4(blend_contrast));
+	bw /= max(bw.x + bw.y + bw.z + bw.w, 1e-4);
+	float w_meadow = bw.x;
+	float w_grove = bw.y;
+	float w_bad = bw.z;
+	float w_bar = bw.w;
 	float patch = smoothstep(0.3, 0.9, coarse);
 	float patch2 = smoothstep(0.35, 0.75, fine * 0.5 + macro * 0.5);
 	// Sedimentary banding on slopes, wobbled by the noise so the bands are not ruler-straight.
@@ -177,18 +203,24 @@ void fragment() {
 	cliff *= 1.0 - seam * 0.35 * cliff_near;
 	cliff *= 1.0 + (streak - 0.5) * 2.0 * cliff_streak_strength * cliff_near;
 	ground = mix(ground, cliff, cliff_t);
-	float path = clamp(COLOR.r, 0.0, 1.0);
-	ground = mix(ground, path_color * (0.85 + 0.3 * fine), path);
+	// Trails worn in by players: compacted soil, ragged noisy edges, none on rock faces.
+	vec2 wear_uv = (w_pos.xz + (vec2(coarse, fine) - 0.5) * 2.0 * wear_warp - wear_rect.xy) * wear_rect.z;
+	float wear = texture(wear_map, wear_uv).r;
+	float wear_n = fine * 0.55 + coarse * 0.45;
+	float worn = smoothstep(wear_visible.x, wear_visible.y, wear * (1.0 + (wear_n - 0.5) * 2.0 * wear_edge_noise));
+	worn *= 1.0 - rock_t;
+	vec3 trodden = mix(ground, worn_soil * (0.8 + 0.4 * fine), 0.75);
+	ground = mix(ground, trodden, worn * worn_strength);
 	ground *= 1.0 + (fine - 0.5) * 2.0 * detail_strength;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
 
 	// Bump: coarse lumps everywhere, fine grain fading out with distance (no shimmer far away);
-	// badlands cracks are grooves, the footpath is packed smooth.
+	// badlands cracks are grooves, worn trails are packed smooth.
 	float fine_fade = 1.0 - smoothstep(25.0, 70.0, dist);
 	if (high_detail) {
 		float far_fade = 1.0 - smoothstep(60.0, 220.0, dist) * 0.8;
 		float bump_h = coarse * bump_coarse * far_fade + fine * bump_fine * fine_fade - crack * w_bad * 0.04 * fine_fade;
-		bump_h *= 1.0 - path * 0.7;
+		bump_h *= 1.0 - worn * 0.7;
 		NORMAL = bump(NORMAL, VERTEX, bump_h);
 	}
 
@@ -211,7 +243,7 @@ void fragment() {
 	// Bioluminescent moss speckles (only on flat, low ground).
 	float cluster = smoothstep(0.45, 0.7, coarse);
 	float speck = smoothstep(0.74, 0.82, fine * 0.6 + texture(detail_noise, w_pos.xz * detail_scale * 2.7).r * 0.45) * cluster;
-	float flat_mask = (1.0 - rock_t) * (1.0 - path);
+	float flat_mask = (1.0 - rock_t) * (1.0 - worn);
 	float moss_mask = (1.0 - height_t) * flat_mask;
 	vec3 glow_col = night_glow_color * moss_mask * w_meadow
 		+ mix(night_glow_color, grove_glow, step(0.5, fine)) * flat_mask * w_grove * 1.8

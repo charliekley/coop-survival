@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam != null:
 			var p := cam.global_position
-			_target = ambience.gains(_env.get_biome_weights(p.x, p.z), _night_amount)
+			_target = ambience.gains(_env.get_biome_blend(p.x, p.z), _night_amount)
 	var k := 1.0 - exp(-delta / maxf(ambience.follow_s, 0.01))
 	_gains += (_target - _gains) * k
 	for i in mini(_biome_players.size(), 4):

@@ -87,7 +87,8 @@ func _chunk_mesh(env: GameEnvironment, grid: PackedFloat32Array, n: int, i0: int
 
 
 ## Surface arrays of one chunk (grid cells i0..i0+cells, j0..j0+cells, every `step` cells) plus skirts.
-## Vertex colour: R = footpath mask, G/B/A = grove/badlands/barrens weights (see terrain.gdshader).
+## Vertex colour: R = 0 (unused; routes are not drawn), G/B/A = grove/badlands/barrens soft blend weights
+## (GameEnvironment.get_biome_blend; see terrain.gdshader).
 static func chunk_arrays(env: GameEnvironment, grid: PackedFloat32Array, n: int, i0: int, j0: int, cells: int, step: int) -> Array:
 	var cfg := env.config
 	var half := cfg.world_size * 0.5
@@ -111,8 +112,8 @@ static func chunk_arrays(env: GameEnvironment, grid: PackedFloat32Array, n: int,
 			var hd := grid[maxi(gj - 1, 0) * n + gi]
 			var hu := grid[mini(gj + 1, n - 1) * n + gi]
 			normals.append(Vector3(hl - hr, 2.0 * cfg.cell_size, hd - hu).normalized())
-			var bw := env.get_biome_weights(wx, wz)
-			colors.append(Color(env.get_path_mask(wx, wz), bw.y, bw.z, bw.w))
+			var bw := env.get_biome_blend(wx, wz)
+			colors.append(Color(0.0, bw.y, bw.z, bw.w))
 			uvs.append(Vector2(wx, wz))
 	var indices := PackedInt32Array()
 	for zq in quads:

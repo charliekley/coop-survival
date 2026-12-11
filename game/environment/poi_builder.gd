@@ -5,15 +5,46 @@ extends RefCounted
 ## Collision (layer 1) is always built (deterministic, from CPU-side ProcMesh data); meshes, lights
 ## and particles only on clients.
 
-const HULL_LENGTH: float = 14.0
-const HULL_RADIUS: float = 4.3
-const HULL_OFFSET: Vector3 = Vector3(-13.0, 1.7, -9.0)
+const HULL_OFFSET: Vector3 = Vector3(-13.0, 2.2, -9.0)
 const HULL_YAW_DEG: float = 28.0
-const HULL_ROLL_DEG: float = 10.0
+## Rolled so the skin roofs the section and the tear opens low on the side facing the crash.
+const HULL_ROLL_DEG: float = -72.0
 const HULL_PITCH_DEG: float = 6.0
 const NACELLE_OFFSET: Vector3 = Vector3(-3.0, 0.9, -18.0)
-const POD_GAP_DEG: float = 70.0
-const POD_HEIGHT: float = 3.6
+const NACELLE_YAW_DEG: float = -40.0
+const NACELLE_ROLL_DEG: float = 12.0
+const NACELLE_PITCH_DEG: float = -8.0
+const WRECK_HULL_MODEL: String = "res://assets/models/props/wreck_hull.glb"
+const WRECK_NACELLE_MODEL: String = "res://assets/models/props/wreck_nacelle.glb"
+const WRECK_FIN_MODEL: String = "res://assets/models/props/wreck_fin.glb"
+const WRECK_CRATE_MODEL: String = "res://assets/models/props/wreck_crate.glb"
+const WRECK_PLATE_MODEL: String = "res://assets/models/props/wreck_plate.glb"
+const WRECK_CABLES_MODEL: String = "res://assets/models/props/wreck_cables.glb"
+## Broken fin at the far end of the furrow: offset from crash_site, yaw, lean and how deep the root sits.
+const FIN_OFFSET: Vector3 = Vector3(-25.0, 0.0, -15.0)
+const FIN_YAW_DEG: float = 55.0
+const FIN_TILT_DEG: float = 62.0
+const FIN_SINK: float = 0.6
+## Cargo crates: (x, z offset from crash_site, yaw degrees); variants alternate intact / burst.
+const CRATE_SPOTS: Array[Vector3] = [Vector3(2.0, -12.0, 20.0), Vector3(16.0, 4.0, -35.0), Vector3(-16.0, 14.0, 70.0), Vector3(4.0, -14.5, 75.0)]
+const CRATE_VARIANTS: int = 2
+## Collision box of a crate (matches tools/blender/wreckage.py crate()).
+const CRATE_SIZE: Vector3 = Vector3(1.6, 1.0, 1.05)
+## Cable bundles spilled from the hull: (x, z offset, yaw degrees).
+const CABLE_SPOTS: Array[Vector3] = [Vector3(-7.0, -5.0, 30.0), Vector3(-9.0, -13.0, -60.0), Vector3(-1.0, -15.0, 110.0)]
+const CABLE_VARIANTS: int = 2
+const PLATE_VARIANTS: int = 4
+## Scattered hull plates: ring around the crash (metres / fraction of the flat radius), lean, sink.
+const PANEL_MIN_DIST: float = 7.0
+const PANEL_MAX_FRACTION: float = 0.9
+const PANEL_TILT: float = 0.15
+const PANEL_SINK: float = 0.05
+## Scorched ground behind the escape pod (model: tools/blender/pod.py, see EnvironmentConfig.pod_*).
+const POD_SCORCH_OFFSET: float = 4.0
+const POD_SCORCH_SIZE: Vector2 = Vector2(5.0, 9.0)
+## Scorch quads sit this far above the ground, each one a little higher than the last (no z-fighting).
+const SCORCH_LIFT: float = 0.04
+const SCORCH_LAYER: float = 0.002
 const SMOKE_AMOUNT: int = 20
 const SMOKE_LIFETIME: float = 6.0
 const ROCK_VARIANTS: int = 4
@@ -128,57 +159,99 @@ func _light(pos: Vector3, color: Color, energy: float, light_range: float, node_
 func _build_wreck() -> void:
 	var crash := _env.get_poi("crash_site")
 	var body := _body("WreckBody")
-	# Torn hull section lying on its side.
-	var profile := PackedVector2Array()
-	var cols := PackedColorArray()
-	var radii: Array[float] = [0.55, 0.85, 1.0, 1.0, 1.0, 0.96, 0.85]
-	for i in radii.size():
-		var t := float(i) / float(radii.size() - 1)
-		profile.append(Vector2(HULL_RADIUS * radii[i], t * HULL_LENGTH))
-		cols.append(Color(0.72, 0.76, 0.84).lerp(Color(0.25, 0.2, 0.22), t * t))
-	var shell := ProcMeshes.lathe(profile, cols, 14, Vector2(deg_to_rad(20.0), deg_to_rad(250.0)), false, null, 0.0, 1.0, _env.world_seed)
+	# Torn mid-fuselage section lying on its side, half buried (model axis = local +Z).
 	var hull_basis := Basis(Vector3.UP, deg_to_rad(HULL_YAW_DEG)) \
-		* Basis(Vector3.BACK, deg_to_rad(HULL_ROLL_DEG)) * Basis(Vector3.RIGHT, deg_to_rad(HULL_PITCH_DEG)) \
-		* Basis(Vector3.RIGHT, PI * 0.5)
-	var hull_xf := Transform3D(hull_basis, crash + HULL_OFFSET)
-	var hull_world := _baked(shell, hull_xf)
-	_add_trimesh(body, hull_world)
-	_add_visual(hull_world, _mats.hull if _visual else null, "WreckHull")
-	# Engine nacelle chunk.
-	var nac_prof := PackedVector2Array([Vector2(1.0, 0.0), Vector2(1.7, 0.8), Vector2(1.8, 3.0), Vector2(1.5, 5.0), Vector2(1.2, 5.6), Vector2(0.0, 5.8)])
-	var nac_cols := PackedColorArray([Color(0.2, 0.18, 0.2), Color(0.45, 0.47, 0.52), Color(0.5, 0.52, 0.58), Color(0.4, 0.42, 0.46), Color(0.15, 0.14, 0.16), Color(0.1, 0.1, 0.1)])
-	var nacelle := ProcMeshes.lathe(nac_prof, nac_cols, 10, Vector2(0.0, TAU), true, null, 0.0, 0.0)
-	var nac_basis := Basis(Vector3.UP, deg_to_rad(-40.0)) * Basis(Vector3.BACK, deg_to_rad(80.0))
-	var nacelle_world := _baked(nacelle, Transform3D(nac_basis, crash + NACELLE_OFFSET))
-	_add_trimesh(body, nacelle_world)
-	_add_visual(nacelle_world, _mats.hull if _visual else null, "WreckNacelle")
+		* Basis(Vector3.BACK, deg_to_rad(HULL_ROLL_DEG)) * Basis(Vector3.RIGHT, deg_to_rad(HULL_PITCH_DEG))
+	_prop(WRECK_HULL_MODEL, Transform3D(hull_basis, crash + HULL_OFFSET), "WreckHull", body)
+	# Burnt-out engine nacelle, nose down in the dirt.
+	var nac_basis := Basis(Vector3.UP, deg_to_rad(NACELLE_YAW_DEG)) * Basis(Vector3.BACK, deg_to_rad(NACELLE_ROLL_DEG)) \
+		* Basis(Vector3.RIGHT, deg_to_rad(NACELLE_PITCH_DEG))
+	_prop(WRECK_NACELLE_MODEL, Transform3D(nac_basis, crash + NACELLE_OFFSET), "WreckNacelle", body)
+	# A wing fin snapped off at the end of the furrow, its root buried.
+	var fin_pos := _ground(crash + FIN_OFFSET) + Vector3.DOWN * FIN_SINK
+	var fin_basis := Basis(Vector3.UP, deg_to_rad(FIN_YAW_DEG)) * Basis(Vector3.RIGHT, deg_to_rad(FIN_TILT_DEG))
+	_prop(WRECK_FIN_MODEL, Transform3D(fin_basis, fin_pos), "WreckFin", body)
+	# Cargo crates thrown clear (box collision; burst ones are low enough to step over the lid).
+	for i in CRATE_SPOTS.size():
+		var spot: Vector3 = CRATE_SPOTS[i]
+		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(spot.z)), _ground(crash + Vector3(spot.x, 0.0, spot.y)))
+		var variant := "V%d" % (i % CRATE_VARIANTS)
+		_prop(WRECK_CRATE_MODEL, xf, "WreckCrate_%d" % i, null, variant)
+		var shape := BoxShape3D.new()
+		shape.size = CRATE_SIZE
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		cs.transform = xf * Transform3D(Basis.IDENTITY, Vector3.UP * CRATE_SIZE.y * 0.5)
+		body.add_child(cs)
 	_light(crash + HULL_OFFSET + Vector3(0, 0.8, 0), Color(1.0, 0.4, 0.15), 2.0, 9.0, "WreckWarningLight")
 	if _visual:
 		_build_scorch(crash)
 		_scatter_panels(crash)
+		for i in CABLE_SPOTS.size():
+			var c: Vector3 = CABLE_SPOTS[i]
+			_prop(WRECK_CABLES_MODEL, Transform3D(Basis(Vector3.UP, deg_to_rad(c.z)), _ground(crash + Vector3(c.x, 0.0, c.y))),
+				"WreckCables_%d" % i, null, "V%d" % (i % CABLE_VARIANTS))
 		_smoke(crash + HULL_OFFSET + Vector3(0.0, 3.0, 0.0), "SmokeHull")
 		_smoke(crash + NACELLE_OFFSET + Vector3(0.0, 1.5, 0.0), "SmokeNacelle")
+
+
+## Places a prop model (PropModel contract): its "Collision" object goes into `body` when given (and
+## found), the rest is drawn on clients. `variant` = one object of a multi-variant .glb ("" = all).
+func _prop(path: String, xf: Transform3D, node_name: String, body: StaticBody3D, variant: String = "") -> void:
+	if body != null:
+		var shape := PropModel.collision_shape(path)
+		if shape != null:
+			var cs := CollisionShape3D.new()
+			cs.name = node_name + "Collision"
+			cs.shape = shape
+			cs.transform = xf
+			body.add_child(cs)
+	if not _visual:
+		return
+	var meshes := PropModel.load_meshes(path)
+	if meshes.is_empty():
+		push_warning("PoiBuilder: no prop model at %s" % path)
+		return
+	var holder := Node3D.new()
+	holder.name = node_name
+	holder.transform = xf
+	_parent.add_child(holder)
+	for mesh_name: String in meshes:
+		if mesh_name == PropModel.COLLISION_MESH or (variant != "" and mesh_name != variant):
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = mesh_name
+		mi.mesh = meshes[mesh_name]
+		if mesh_name == PropModel.GLASS_MESH:
+			mi.material_override = PropModel.glass_material()
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			mi.material_override = PropModel.material()
+			mi.set_instance_shader_parameter(PropModel.GROUND_OFFSET_PARAM, xf.origin.y - _env.get_height(xf.origin.x, xf.origin.z))
+		holder.add_child(mi)
 
 
 func _scatter_panels(crash: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _env.world_seed + 11
+	var pod := _env.get_poi("pod")
 	for i in _cfg.wreck_panel_count:
 		var ang := rng.randf() * TAU
-		var dist := rng.randf_range(7.0, _cfg.crash_flat_radius * 0.9)
+		var dist := rng.randf_range(PANEL_MIN_DIST, _cfg.crash_flat_radius * PANEL_MAX_FRACTION)
 		var p := crash + Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
-		if Vector2(p.x, p.z).distance_to(Vector2(_env.get_poi("pod").x, _env.get_poi("pod").z)) < 5.0:
+		var yaw := rng.randf() * TAU
+		var tilt := rng.randf_range(-PANEL_TILT, PANEL_TILT)
+		var variant := rng.randi() % PLATE_VARIANTS
+		if Vector2(p.x, p.z).distance_to(Vector2(pod.x, pod.z)) < _cfg.pod_clear_radius:
 			continue
-		p.y = _env.get_height(p.x, p.z) + 0.08
-		var pm := ProcMeshes.panel(Vector2(rng.randf_range(1.2, 3.2), rng.randf_range(1.0, 2.6)), 0.14, _env.world_seed + 100 + i)
-		var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.15, 0.15)) * Basis(Vector3.BACK, rng.randf_range(-0.15, 0.15))
-		_add_visual(_baked(pm, Transform3D(basis, p)), _mats.hull, "Panel_%d" % i)
+		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, tilt)
+		_prop(WRECK_PLATE_MODEL, Transform3D(basis, _ground(p) + Vector3.DOWN * PANEL_SINK), "Panel_%d" % i, null, "V%d" % variant)
 
 
 func _build_scorch(crash: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _env.world_seed + 21
-	var y := _cfg.crash_flat_height + 0.04
+	var y := _cfg.crash_flat_height + SCORCH_LIFT
 	var patches: Array[Array] = [
 		[crash + HULL_OFFSET, Vector2(20.0, 18.0), 0.0],
 		[crash + Vector3(-22.0, 0, -17.0), Vector2(26.0, 5.0), deg_to_rad(-35.0)],
@@ -190,18 +263,22 @@ func _build_scorch(crash: Vector3) -> void:
 		patches.append([crash + Vector3(cos(a) * d, 0, sin(a) * d), Vector2.ONE * rng.randf_range(3.0, 6.0), rng.randf() * TAU])
 	for i in patches.size():
 		var pos: Vector3 = patches[i][0]
-		var size: Vector2 = patches[i][1]
-		var yaw: float = patches[i][2]
-		var quad := PlaneMesh.new()
-		quad.size = size
-		var mi := MeshInstance3D.new()
-		mi.name = "Scorch_%d" % i
-		mi.mesh = quad
-		mi.material_override = _mats.scorch
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = Vector3(pos.x, y + 0.002 * i, pos.z)
-		mi.rotation.y = yaw
-		_parent.add_child(mi)
+		_scorch_patch(Vector3(pos.x, y + SCORCH_LAYER * i, pos.z), patches[i][1], patches[i][2], "Scorch_%d" % i)
+
+
+## A soft burnt patch on the ground (scorch.gdshader quad); `pos.y` is used as given when it is
+## finite, else the terrain height there.
+func _scorch_patch(pos: Vector3, size: Vector2, yaw: float, node_name: String) -> void:
+	var quad := PlaneMesh.new()
+	quad.size = size
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = quad
+	mi.material_override = _mats.scorch
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	mi.rotation.y = yaw
+	_parent.add_child(mi)
 
 
 func _smoke(pos: Vector3, node_name: String) -> void:
@@ -256,46 +333,45 @@ func _smoke(pos: Vector3, node_name: String) -> void:
 # --- escape pod --------------------------------------------------------------------------------------
 
 func _build_pod() -> void:
-	var pod := _env.get_poi("pod")
-	var crash := _env.get_poi("crash_site")
-	var to_crash := Vector2(crash.x - pod.x, crash.z - pod.z)
-	var open_angle := atan2(to_crash.y, to_crash.x)
-	var gap := deg_to_rad(POD_GAP_DEG)
-	var radii: Array[float] = [0.0, 1.0, 1.3, 1.38, 1.38, 1.25, 0.9, 0.0]
-	var ys: Array[float] = [0.0, 0.08, 0.7, 1.4, 2.0, 2.7, 3.3, POD_HEIGHT]
-	var prof := PackedVector2Array()
-	var cols := PackedColorArray()
-	var band: Array[Color] = [Color(0.2, 0.2, 0.24), Color(0.2, 0.2, 0.24), Color(0.72, 0.82, 0.88), Color(0.95, 0.5, 0.2), Color(0.72, 0.82, 0.88), Color(0.72, 0.82, 0.88), Color(0.6, 0.72, 0.8), Color(0.45, 0.55, 0.62)]
-	for i in radii.size():
-		prof.append(Vector2(radii[i], ys[i]))
-		cols.append(band[i])
-	var shell := ProcMeshes.lathe(prof, cols, 16, Vector2(open_angle + gap * 0.5, open_angle + TAU - gap * 0.5), true)
-	var world_shell := _baked(shell, Transform3D(Basis(), pod))
+	# Ground-level frame of the pod model (the environment's pod transform sits on the cabin floor).
+	var xf := _env.get_pod_transform()
+	xf.origin = _env.get_poi("pod")
 	var body := _body("PodBody")
-	_add_trimesh(body, world_shell)
+	body.transform = xf
+	var shape := PropModel.collision_shape(_cfg.pod_model)
+	if shape == null:
+		push_warning("PoiBuilder: no escape pod model at %s" % _cfg.pod_model)
+		return
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
 	if not _visual:
 		return
-	_add_visual(world_shell, _mats.pod_shell, "PodShell")
-	var floor_prof := PackedVector2Array([Vector2(0.0, 0.05), Vector2(1.3, 0.05), Vector2(1.4, 0.0)])
-	var floor_cols := PackedColorArray([Color(0.3, 0.32, 0.36), Color(0.3, 0.32, 0.36), Color(0.2, 0.2, 0.24)])
-	_add_visual(_baked(ProcMeshes.lathe(floor_prof, floor_cols, 14), Transform3D(Basis(), pod)), _mats.dark_metal, "PodFloor", false)
-	# Open hatch door swung out beside the opening.
-	var door := ProcMeshes.panel(Vector2(1.5, 2.2), 0.1, _env.world_seed + 5)
-	var side := Vector3(cos(open_angle + 0.9), 0.0, sin(open_angle + 0.9))
-	var door_basis := Basis(Vector3.UP, -(open_angle + 0.9)) * Basis(Vector3.BACK, PI * 0.5)
-	_add_visual(_baked(door, Transform3D(door_basis, pod + side * 1.9 + Vector3(0, 1.1, 0))), _mats.hull, "PodHatch")
-	# Console with a glowing screen on the far wall.
-	var back := Vector3(-cos(open_angle), 0.0, -sin(open_angle))
-	var console := MeshInstance3D.new()
-	console.name = "PodConsole"
-	var box := BoxMesh.new()
-	box.size = Vector3(0.9, 0.5, 0.35)
-	console.mesh = box
-	console.material_override = _mats.screen_glow
-	console.position = pod + back * 1.15 + Vector3(0, 1.1, 0)
-	console.look_at_from_position(console.position, console.position - back, Vector3.UP)
-	_parent.add_child(console)
-	_light(pod + Vector3(0, 2.0, 0), Color(1.0, 0.93, 0.8), 1.8, 7.0, "PodLight")
+	var holder := Node3D.new()
+	holder.name = "EscapePod"
+	holder.transform = xf
+	_parent.add_child(holder)
+	var meshes := PropModel.load_meshes(_cfg.pod_model)
+	for mesh_name: String in meshes:
+		if mesh_name == PropModel.COLLISION_MESH:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = mesh_name
+		mi.mesh = meshes[mesh_name]
+		if mesh_name == PropModel.GLASS_MESH:
+			mi.material_override = PropModel.glass_material()
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			mi.material_override = PropModel.material()
+		holder.add_child(mi)
+	var lights := PodLights.new()
+	lights.setup(_env)
+	holder.add_child(lights)
+	# The furrow it ploughed on the way in, behind the pod.
+	var back := -xf.basis.z
+	var at := _env.get_poi("pod") + back * POD_SCORCH_OFFSET
+	at.y = _env.get_height(at.x, at.z) + SCORCH_LIFT
+	_scorch_patch(at, POD_SCORCH_SIZE, atan2(back.x, back.z), "PodScorch")
 
 
 # --- cave ---------------------------------------------------------------------------------------------

@@ -28,6 +28,14 @@ func _foundation_xform(host: Session) -> Transform3D:
 	return host.world.building.snap_transform("foundation", Transform3D(Basis.IDENTITY, Vector3.ZERO))
 
 
+## Placed pieces minus the escape pod's built-in fixtures.
+func _built(s: Session) -> Dictionary:
+	var out := s.world.building.get_pieces()
+	for id: int in s.world.building.get_pod_fixtures().values():
+		out.erase(id)
+	return out
+
+
 func _count(s: Session, item: String, key: String = CLIENT_KEY) -> int:
 	var inv := s.world.inventory.get_player_inventory(key)
 	return inv.count_of(item) if inv != null else -1
@@ -42,9 +50,9 @@ func test_client_places_foundation_and_both_see_it() -> void:
 	var xf := _foundation_xform(host)
 	assert_eq(client.world.building.check_place(CLIENT_KEY, "foundation", xf), "", "client preview says OK")
 	client.world.building.request_place("foundation", xf)
-	assert_true(await eventually(func() -> bool: return host.world.building.get_pieces().size() == 1), "host has piece")
-	assert_true(await eventually(func() -> bool: return client.world.building.get_pieces().size() == 1), "client has piece")
-	var id: int = host.world.building.get_pieces().keys()[0]
+	assert_true(await eventually(func() -> bool: return _built(host).size() == 1), "host has piece")
+	assert_true(await eventually(func() -> bool: return _built(client).size() == 1), "client has piece")
+	var id: int = _built(host).keys()[0]
 	assert_not_null(host.world.building.get_piece_node(id))
 	assert_true(await eventually(func() -> bool: return client.world.building.get_piece_node(id) != null), "client node")
 	var def := Content.get_build_piece("foundation")
@@ -72,7 +80,7 @@ func test_locked_piece_rejected() -> void:
 	assert_eq(host.world.building.check_place(CLIENT_KEY, locked, _foundation_xform(host)), "Blueprint not unlocked")
 	client.world.building.request_place(locked, _foundation_xform(host))
 	await wait_physics_frames(10)
-	assert_eq(host.world.building.get_pieces().size(), 0)
+	assert_eq(_built(host).size(), 0)
 
 
 func test_missing_materials_or_tool_rejected() -> void:
@@ -92,7 +100,7 @@ func test_missing_materials_or_tool_rejected() -> void:
 	client.world.building.placement_rejected.connect(func(r: String) -> void: rejected.append(r))
 	client.world.building.request_place("foundation", xf)
 	assert_true(await eventually(func() -> bool: return rejected.size() == 1), "client told why")
-	assert_eq(host.world.building.get_pieces().size(), 0)
+	assert_eq(_built(host).size(), 0)
 
 
 func test_too_far_rejected() -> void:
@@ -110,14 +118,14 @@ func test_deconstruct_refunds() -> void:
 	_stock(host)
 	await _stand_near_origin(host)
 	client.world.building.request_place("foundation", _foundation_xform(host))
-	await eventually(func() -> bool: return host.world.building.get_pieces().size() == 1)
-	var id: int = host.world.building.get_pieces().keys()[0]
+	await eventually(func() -> bool: return _built(host).size() == 1)
+	var id: int = _built(host).keys()[0]
 	var spent := 20 - _count(host, "stone")
 	assert_gt(spent, 0)
 	client.world.building.request_deconstruct(id)
-	assert_true(await eventually(func() -> bool: return host.world.building.get_pieces().is_empty()), "removed on host")
+	assert_true(await eventually(func() -> bool: return _built(host).is_empty()), "removed on host")
 	assert_eq(_count(host, "stone"), 20, "refunded")
-	assert_true(await eventually(func() -> bool: return client.world.building.get_pieces().is_empty()), "removed on client")
+	assert_true(await eventually(func() -> bool: return _built(client).is_empty()), "removed on client")
 	assert_true(await eventually(func() -> bool: return client.world.building.get_piece_node(id) == null))
 
 
@@ -199,14 +207,16 @@ func test_state_survives_save_and_late_join_sees_pieces() -> void:
 	host.shutdown(false)
 	await wait_physics_frames(5)
 	var host2 := await start_host({"new": false})
-	assert_eq(host2.world.building.get_pieces().size(), count, "pieces loaded")
-	assert_eq(host2.world.building.get_pieces().get(door_id), "door_wall", "entity ids preserved")
+	assert_eq(_built(host2).size(), count, "pieces loaded")
+	assert_eq(_built(host2).get(door_id), "door_wall", "entity ids preserved")
+	assert_eq(host2.world.building.get_pod_fixtures().size(), host2.world.building.config.pod_fixtures.size(),
+		"pod fixtures loaded once, not fitted again")
 	var door := host2.world.building.get_piece_node(door_id) as DoorPiece
 	assert_not_null(door)
 	assert_true(door.is_open, "door state restored")
 	# Late joiner sees everything including the open door.
 	var late := await join_client(host2, "local:late")
-	assert_true(await eventually(func() -> bool: return late.world.building.get_pieces().size() == count), "late joiner pieces")
+	assert_true(await eventually(func() -> bool: return _built(late).size() == count), "late joiner pieces")
 	assert_true(await eventually(func() -> bool:
 		var d := late.world.building.get_piece_node(door_id) as DoorPiece
 		return d != null and d.is_open), "late joiner door state")

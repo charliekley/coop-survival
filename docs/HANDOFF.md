@@ -39,6 +39,9 @@ decision is made or a big piece of work lands.
   materials import fully metallic; `CreatureModel.fix_generated_surface` makes them rough skin.
 - `tools/blender/creatures_models.py` only builds placeholders; it skips kinds with a TRELLIS
   source unless asked with `--only`.
+- Hard-surface props (escape pod, its fixtures, crash wreckage) are modelled in code, not TRELLIS:
+  `tools/blender/pod.py` and `wreckage.py` on top of `hardsurface.py` (bevels, panel insets,
+  rivets, baked AO, roughness/metal per face), drawn by `game/environment/shaders/prop.gdshader`.
 
 ## Status (keep updated)
 
@@ -47,9 +50,9 @@ decision is made or a big piece of work lands.
   pending).
 - Done recently: PDA (backpack / crafting book / databank / discoveries), item pictures, hotbar
   caption, render-scale setting, scannable landmark survey readouts, playtest fixes (glow, crouch,
-  walk smoothing, integrated-GPU preset).
-- In progress or next: escape pod + crash wreckage remodel (pod as a working home with locker,
-  fabricator, O2), better held-tool placeholder models, terrain (hills, mesas, cliffs, rock
+  walk smoothing, integrated-GPU preset), escape pod remodel as a working first home (you wake up
+  inside; locker, workbench, bunk, O2, night lights) and remodelled crash-site wreckage.
+- In progress or next: the `lost_pod` landmark still uses the old lathed shell, better held-tool placeholder models, terrain (hills, mesas, cliffs, rock
   formations), tools/held items as real models later, first-15-minutes hint chain, death
   animations that collapse instead of shrinking.
 

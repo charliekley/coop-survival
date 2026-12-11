@@ -35,7 +35,18 @@ extends Resource
 @export var path_width: float = 3.0
 @export_group("POIs")
 @export var pod_offset: Vector3 = Vector3(6.0, 0.0, 4.0)
+## Breathable air round the pod: the whole cabin (inner wall ~2.4 m from the centre) plus the ramp.
 @export var pod_air_radius: float = 6.0
+## Escape pod model (tools/blender/pod.py: FLOOR_Z, LINER): cabin floor height above the ground at the
+## pod origin, and the inner wall's distance from the centre. The hatch faces the crash site.
+@export_file("*.glb") var pod_model: String = "res://assets/models/props/escape_pod.glb"
+@export var pod_floor_height: float = 0.45
+@export var pod_inner_radius: float = 2.42
+## Players (re)spawn inside the pod, this far from its centre toward the hatch, this high above the floor.
+@export var pod_spawn_inset: float = 0.9
+@export var pod_spawn_lift: float = 0.1
+## Crash-site debris keeps this far from the pod centre (the hull and its ramp end ~4.7 m out).
+@export var pod_clear_radius: float = 6.0
 ## Areas (x, z, width, depth) in which each POI is placed (seeded).
 @export var grove_area: Rect2 = Rect2(-120.0, 40.0, 60.0, 70.0)
 @export var ore_field_area: Rect2 = Rect2(60.0, -120.0, 80.0, 70.0)

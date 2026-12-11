@@ -7,7 +7,8 @@ extends Node3D
 ## CONTRACT (other systems rely on these):
 ##   build(seed)                       - generate terrain/collision/POIs/flora. Called once by World.configure().
 ##   get_height(x, z) -> float         - terrain height (meters) at world x/z. Pure function of the seed.
-##   get_spawn_point() -> Vector3      - default player spawn (just outside the escape pod hatch).
+##   get_spawn_point() -> Vector3      - default player spawn (inside the escape pod, by the hatch).
+##   get_pod_transform() -> Transform3D - pod frame: origin = cabin floor centre, +Z out of the hatch.
 ##   get_poi(name) -> Vector3          - named points of interest: "crash_site", "pod", "cave",
 ##                                       "artifact", "ore_field", "grove", "aft_section", plus the landmarks
 ##                                       below. Unknown -> crash site.
@@ -179,12 +180,18 @@ func get_height(x: float, z: float) -> float:
 	return h
 
 
+## Inside the escape pod, on the cabin floor just in from the centre toward the hatch.
 func get_spawn_point() -> Vector3:
+	return get_pod_transform() * Vector3(0.0, config.pod_spawn_lift, config.pod_spawn_inset)
+
+
+## The escape pod's frame: origin at the centre of the cabin floor, +Z out through the hatch (which
+## faces the crash site), +Y up. Fixtures inside the pod are placed in this frame.
+func get_pod_transform() -> Transform3D:
 	var pod: Vector3 = _pois.get("pod", Vector3.ZERO)
 	var crash: Vector3 = _pois.get("crash_site", Vector3.ZERO)
-	var toward := Vector2(crash.x - pod.x, crash.z - pod.z).normalized()
-	var p := pod + Vector3(toward.x, 0.0, toward.y) * 2.4
-	return Vector3(p.x, get_height(p.x, p.z) + 1.0, p.z)
+	var yaw := atan2(crash.x - pod.x, crash.z - pod.z)
+	return Transform3D(Basis(Vector3.UP, yaw), pod + Vector3.UP * config.pod_floor_height)
 
 
 func get_poi(poi_name: String) -> Vector3:

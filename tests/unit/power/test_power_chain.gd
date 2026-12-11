@@ -1,10 +1,12 @@
 extends NetTest
 ## Multiplayer: an automated solar -> extractor -> smelter -> storage chain, status replication, save/load.
 
-const EXTRACTOR_POS := Vector3(0, 0, 0)
-const SMELTER_POS := Vector3(2, 0, 0)
-const STORAGE_POS := Vector3(4, 0, 0)
-const SOLAR_POS := Vector3(0, 0, 5)
+## Away from the escape pod, whose built-in locker and workbench would join the network.
+const ORIGIN := Vector3(0, 0, -40)
+const EXTRACTOR_POS := ORIGIN + Vector3(0, 0, 0)
+const SMELTER_POS := ORIGIN + Vector3(2, 0, 0)
+const STORAGE_POS := ORIGIN + Vector3(4, 0, 0)
+const SOLAR_POS := ORIGIN + Vector3(0, 0, 5)
 const SOLAR_COUNT := 2
 const CHAIN_SECONDS := 120.0
 
@@ -97,7 +99,7 @@ func test_biomass_chain_at_night() -> void:
 	w.power.auto_tick = false
 	w.time_service.paused = true
 	w.time_service.set_time(0.0)
-	var gen := PowerTestHelper.spawn(w, "biomass_generator", Vector3(0, 0, 5))
+	var gen := PowerTestHelper.spawn(w, "biomass_generator", SOLAR_POS)
 	var ex := PowerTestHelper.spawn(w, "auto_extractor", EXTRACTOR_POS) as ExtractorMachine
 	ex.set_resource_item("copper_ore")
 	PowerTestHelper.spawn(w, "smelter", SMELTER_POS)

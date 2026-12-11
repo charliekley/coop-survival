@@ -234,7 +234,7 @@ func _srv_sleep(entity_id: int) -> void:
 
 
 func _can_sleep(key: String, entity_id: int) -> bool:
-	if world.building == null or str(world.building.get_pieces().get(entity_id, "")) != config.cot_piece_id:
+	if world.building == null or not config.is_cot(str(world.building.get_pieces().get(entity_id, ""))):
 		return false
 	if world.survival != null and world.survival.is_dead(key):
 		return false

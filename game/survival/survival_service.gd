@@ -352,7 +352,7 @@ func _on_respawn_point(key: String, entity_id: int, announce: bool) -> void:
 func get_local_respawn_cot_pos() -> Vector3:
 	if local_respawn_cot <= 0 or world.building == null or world.time_service == null:
 		return Vector3.INF
-	if str(world.building.get_pieces().get(local_respawn_cot, "")) != world.time_service.config.cot_piece_id:
+	if not world.time_service.config.is_cot(str(world.building.get_pieces().get(local_respawn_cot, ""))):
 		return Vector3.INF
 	return world.building.get_piece_transform(local_respawn_cot).origin
 
@@ -375,7 +375,7 @@ func get_respawn_position(player_key: String) -> Vector3:
 func _cot_node(entity_id: int) -> Node3D:
 	if entity_id <= 0 or world.building == null or world.time_service == null:
 		return null
-	if str(world.building.get_pieces().get(entity_id, "")) != world.time_service.config.cot_piece_id:
+	if not world.time_service.config.is_cot(str(world.building.get_pieces().get(entity_id, ""))):
 		return null
 	return world.building.get_piece_node(entity_id)
 

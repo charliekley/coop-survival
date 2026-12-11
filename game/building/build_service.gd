@@ -46,6 +46,8 @@ var _pending_states: Dictionary = {}
 var _bounds_cache: Dictionary = {}
 var _query_shape: BoxShape3D = BoxShape3D.new()
 var _placer: BuildPlacer
+## Server: the escape pod's fixtures (config.pod_fixtures) have been placed in this world (saved).
+var _pod_fitted: bool = false
 
 
 func _init() -> void:
@@ -90,10 +92,12 @@ func serialize() -> Dictionary:
 		if node != null and node.has_method("serialize_entity"):
 			state = node.call("serialize_entity")
 		list.append({"id": id, "piece": e["piece"], "xform": Codec.xform(e["xform"]), "owner": e["owner"], "state": state})
-	return {"pieces": list}
+	return {"pieces": list, "pod_fitted": _pod_fitted}
 
 
 func deserialize(data: Dictionary) -> void:
+	# Worlds saved before the pod had fixtures get them on load.
+	_pod_fitted = bool(data.get("pod_fitted", false))
 	for raw: Variant in data.get("pieces", []):
 		var d: Dictionary = raw
 		var piece_id := str(d.get("piece", ""))
@@ -105,6 +109,9 @@ func deserialize(data: Dictionary) -> void:
 
 
 func on_peer_ready(info: PlayerInfo) -> void:
+	# The first peer (the host's own player) arrives after the save was applied: fit the pod once.
+	if not _pod_fitted:
+		server_fit_pod()
 	if info.peer_id == multiplayer.get_unique_id():
 		return
 	var states: Dictionary = {}
@@ -368,6 +375,8 @@ func check_place(player_key: String, piece_id: String, xform: Transform3D) -> St
 	var def := Content.get_build_piece(piece_id)
 	if def == null:
 		return "Unknown piece"
+	if not def.buildable:
+		return "Can't be built"
 	if not world.unlocks.is_build_piece_unlocked(player_key, piece_id):
 		return "Blueprint not unlocked"
 	if def.scene_path == "":
@@ -499,6 +508,32 @@ func _place_with_id(id: int, piece_id: String, xform: Transform3D, owner_key: St
 	return id
 
 
+## Server: places the escape pod's built-in fixtures (config.pod_fixtures: locker, workbench, bunk) in
+## the pod frame, owned by config.pod_owner. Runs once per world; they replicate and save like any piece.
+func server_fit_pod() -> void:
+	if not is_server() or _pod_fitted:
+		return
+	_pod_fitted = true
+	var env: Node = world.environment
+	if env == null or not env.has_method("get_pod_transform"):
+		return
+	var pod: Transform3D = env.call("get_pod_transform")
+	for f: Dictionary in config.pod_fixtures:
+		var angle := deg_to_rad(float(f.get("angle_deg", 0.0)))
+		var local := Transform3D(Basis(Vector3.UP, angle + PI + deg_to_rad(float(f.get("yaw_deg", 0.0)))),
+			Basis(Vector3.UP, angle) * Vector3.BACK * float(f.get("distance", 0.0)))
+		server_place(str(f.get("piece", "")), pod * local, config.pod_owner)
+
+
+## Entity ids of the escape pod's fixtures, piece id -> entity id (every peer).
+func get_pod_fixtures() -> Dictionary:
+	var out: Dictionary = {}
+	for id: int in _pieces:
+		if str(_pieces[id]["owner"]) == config.pod_owner:
+			out[str(_pieces[id]["piece"])] = id
+	return out
+
+
 ## Client: ask the server to remove a piece and refund its cost.
 func request_deconstruct(entity_id: int) -> void:
 	_srv_deconstruct.rpc_id(1, entity_id)
@@ -514,6 +549,10 @@ func _srv_deconstruct(entity_id: int) -> void:
 	var player := world.players.get_player_by_key(key)
 	var inv := world.inventory.get_player_inventory(key)
 	if player == null or inv == null:
+		return
+	var def := Content.get_build_piece(str(_pieces[entity_id]["piece"]))
+	if def != null and not def.buildable:
+		_reject(key, "Part of the escape pod")
 		return
 	if config.require_build_tool and inv.count_of(config.build_tool_item) <= 0:
 		_reject(key, "Requires a builder tool")

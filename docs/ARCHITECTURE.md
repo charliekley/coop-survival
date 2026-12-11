@@ -169,6 +169,13 @@ signal `scan_progress(scannable, fraction)` (local scanner), `get_unlocked_bluep
 server `server_unlock(key, bp)`, `server_register_scan(key, scannable, instance) -> PackedStringArray`;
 client `request_scan(scannable_id, instance_key)`; signals `unlocks_changed(key)`, `scan_completed(key, scannable, unlocked)`.
 `Scannable` node (core): `scannable_id`, `instance_key` (unique per placed instance).
+Server checks (`check_scan`): known instance, distance (`config.scan_reach` or the instance's own `reach`),
+the player carries a scanner (`has_scanner`, any `tool_kind == "scanner"` item), and for **timed** instances
+that the scanner reported the start (`request_scan_begin`, sent by `ScanController` when a scan starts) at
+least `scan_time * config.scan_time_tolerance` ago. `register_scannable_instance(key, pos, id, reach=0, timed=false)`.
+**Landmark surveys:** `ScanProps.attach_landmarks` gives every collision body under a landmark's holder
+(`LandmarkBuilder.HOLDER_PREFIX + id`) a Scannable for ScannableDef `landmark_<id>` (instance key = that id,
+timed, reach = landmark `clear_radius` + `scan_reach`); its `grants_log` is a `survey_<id>` log.
 
 ### Crafting — `world.crafting: CraftingService` (C)
 `request_craft(recipe_id, station_entity_id=0, count=1)`, `check_craft(key, recipe, station, station_entity_id=0) -> reason`,
@@ -185,7 +192,11 @@ Every item has a picture (`icon_path`, drawn by `tools/icons/item_icons.py`) and
 
 ### Story — `world.story: StoryService` (C)
 `has_log(key, log)`, `get_collected_logs(key)`, `request_collect_log(log)`, `server_grant_log(key, log)`;
-signal `log_collected(key, log)`. Log pickups are placed from `DataLogDef.spawn_poi/spawn_offset`.
+signal `log_collected(key, log)`. Read markers: `is_log_read(key, log)`, `get_unread_logs(key, arc="")`,
+`request_mark_read(log)` (server checks the player has it), signal `logs_read_changed(key)`; saved as
+`story.read` and sent with the join snapshot. `get_collected_in_arc(key, arc)`, `count_in_arc(arc)`.
+Logs with `arc == StoryService.SURVEY_ARC` ("survey") are landmark scanner readouts, listed in the PDA's
+Discoveries tab (`ui/components/discoveries_panel.gd`). Log pickups are placed from `DataLogDef.spawn_poi/spawn_offset`.
 Guided objectives (`ObjectiveList`, data `data/config/objectives.tres`) are not a service: progress is
 derived on any peer from replicated state (`current_index(world, key)` = one past the furthest met
 objective; kinds `item`/`blueprint`/`piece`/`log`). Nothing is saved or sent.

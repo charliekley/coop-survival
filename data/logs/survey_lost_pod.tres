@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_lost_pod"
+display_name = "Lost Escape Pod"
+description = "Scanner readout: Lost Escape Pod."
+author = "Survey scanner"
+timestamp = "Field survey, beacon fix"
+body = "SURVEY 06: ESCAPE POD, MERIDIAN
+
+Registry plate scorched. Unreadable.
+
+Impact: nose first. Final descent rate 1.9 m/s. Retro thrusters fired for 0.0 s. Descent rate unexplained.
+
+Hatch opened from the outside. Hinge torque exceeds suit servo capacity.
+
+Occupant: none. Remains: none. Harness unbuckled, not cut. One survival suit on the seat, folded.
+
+Beacon: transmitting. No reply logged."
+arc = "survey"
+order = 6
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

@@ -6,9 +6,18 @@ extends WorldService
 ## Log pickups are static and deterministic: every peer instances them locally on world configure
 ## for every DataLogDef with a spawn_poi. Interacting calls request_collect_log(log_id) and asks the
 ## local UI to open the reader (`world.request_ui("log", {"log_id": id})`). Collected logs are per
-## player_key, saved, and mirrored to the owning client.
+## player_key, saved, and mirrored to the owning client, together with which of them the player has
+## read (the PDA's unread markers).
+##
+## Survey entries (arc SURVEY_ARC) are scanner readouts granted by scanning a landmark
+## (ScannableDef "landmark_<id>".grants_log); the PDA lists them under Discoveries.
 
 signal log_collected(player_key: String, log_id: String)
+## A player's read markers changed (server and that player's client).
+signal logs_read_changed(player_key: String)
+
+## DataLogDef.arc of the landmark scanner readouts.
+const SURVEY_ARC := "survey"
 
 const PAD_SIZE := Vector3(0.5, 0.08, 0.35)
 const PAD_COLOR := Color(0.18, 0.2, 0.22)
@@ -18,6 +27,8 @@ const PICKUP_INTERACT_DISTANCE := 3.0
 var config: CraftingConfig = CraftingConfig.load_default()
 ## player_key -> Array[String] log ids in collection order (client: local player only).
 var collected: Dictionary = {}
+## player_key -> Array[String] collected log ids the player has opened (client: local player only).
+var read: Dictionary = {}
 ## log_id -> Vector3 world position of its pickup (every peer).
 var pickup_positions: Dictionary = {}
 var _root: Node3D
@@ -28,18 +39,27 @@ func get_save_key() -> String:
 
 
 func serialize() -> Dictionary:
-	return {"logs": collected.duplicate(true)}
+	return {"logs": collected.duplicate(true), "read": read.duplicate(true)}
 
 
+## Saves from before read markers have no "read": everything collected then counts as read.
 func deserialize(data: Dictionary) -> void:
 	collected.clear()
+	read.clear()
 	var saved: Dictionary = data.get("logs", {})
 	for key: String in saved:
-		var ids: Array = []
-		for id: Variant in saved[key]:
-			if Content.has_log(str(id)):
-				ids.append(str(id))
-		collected[key] = ids
+		collected[key] = _known_logs(saved[key])
+	var saved_read: Dictionary = data.get("read", collected)
+	for key: String in saved_read:
+		read[key] = _known_logs(saved_read[key])
+
+
+static func _known_logs(ids: Variant) -> Array:
+	var out: Array = []
+	for id: Variant in ids:
+		if Content.has_log(str(id)) and not out.has(str(id)):
+			out.append(str(id))
+	return out
 
 
 func on_world_configured() -> void:
@@ -64,7 +84,8 @@ func on_world_configured() -> void:
 func on_peer_ready(info: PlayerInfo) -> void:
 	var peer := peer_for_key(info.player_key)
 	if peer > 0 and peer != multiplayer.get_unique_id():
-		_rpc_snapshot.rpc_id(peer, info.player_key, get_collected_logs(info.player_key))
+		_rpc_snapshot.rpc_id(peer, info.player_key, get_collected_logs(info.player_key),
+			PackedStringArray(read.get(info.player_key, [])))
 
 
 # --- Queries -------------------------------------------------------------------------------------
@@ -75,6 +96,39 @@ func has_log(player_key: String, log_id: String) -> bool:
 
 func get_collected_logs(player_key: String) -> PackedStringArray:
 	return PackedStringArray(collected.get(player_key, []))
+
+
+## Collected logs of one arc ("" = all), in DataLogDef.order.
+func get_collected_in_arc(player_key: String, arc: String) -> Array[DataLogDef]:
+	var out: Array[DataLogDef] = []
+	for id: String in get_collected_logs(player_key):
+		var def := Content.get_log(id)
+		if def != null and (arc == "" or def.arc == arc):
+			out.append(def)
+	out.sort_custom(func(a: DataLogDef, b: DataLogDef) -> bool: return a.order < b.order)
+	return out
+
+
+## Every log of an arc in the game (collected or not), e.g. to show "2 of 6 sites surveyed".
+static func count_in_arc(arc: String) -> int:
+	var n := 0
+	for id: String in Content.logs:
+		if (Content.logs[id] as DataLogDef).arc == arc:
+			n += 1
+	return n
+
+
+func is_log_read(player_key: String, log_id: String) -> bool:
+	return (read.get(player_key, []) as Array).has(log_id)
+
+
+## Collected but not yet opened logs of one arc ("" = all).
+func get_unread_logs(player_key: String, arc: String = "") -> PackedStringArray:
+	var out := PackedStringArray()
+	for def: DataLogDef in get_collected_in_arc(player_key, arc):
+		if not is_log_read(player_key, def.id):
+			out.append(def.id)
+	return out
 
 
 # --- Pickups -------------------------------------------------------------------------------------
@@ -133,6 +187,32 @@ func _on_pickup_used(log_id: String) -> void:
 
 # --- Client requests / server API ----------------------------------------------------------------
 
+## The local player opened a log in the PDA or the log reader (clears its unread marker).
+func request_mark_read(log_id: String) -> void:
+	_srv_mark_read.rpc_id(1, log_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_mark_read(log_id: String) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	if key == "" or not has_log(key, log_id) or is_log_read(key, log_id):
+		return
+	var ids: Array = read.get(key, [])
+	ids.append(log_id)
+	read[key] = ids
+	logs_read_changed.emit(key)
+	var peer := peer_for_key(key)
+	if peer > 0 and peer != multiplayer.get_unique_id():
+		_rpc_read.rpc_id(peer, key, PackedStringArray(ids))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_read(player_key: String, ids: PackedStringArray) -> void:
+	read[player_key] = Array(ids)
+	logs_read_changed.emit(player_key)
+
 func request_collect_log(log_id: String) -> void:
 	_srv_collect.rpc_id(1, log_id)
 
@@ -173,5 +253,7 @@ func _rpc_logged(player_key: String, log_id: String) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_snapshot(player_key: String, ids: PackedStringArray) -> void:
+func _rpc_snapshot(player_key: String, ids: PackedStringArray, read_ids: PackedStringArray) -> void:
 	collected[player_key] = Array(ids)
+	read[player_key] = Array(read_ids)
+	logs_read_changed.emit(player_key)

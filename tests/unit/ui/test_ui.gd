@@ -538,3 +538,30 @@ func test_crafting_book_shows_only_known_recipes() -> void:
 	assert_true(known.has("plant_fiber") and known.has("iron_ore"))
 	pda.get_databank().select_item("rope")
 	assert_eq(pda.get_databank().get_selected_item_id(), "rope")
+
+
+func test_pda_discoveries_list_unread_and_toast() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var key := host.local_player_key()
+	ui.open_screen("inventory")
+	var pda := ui.get_screen("inventory") as InventoryScreen
+	var disc := pda.get_discoveries()
+	assert_true(disc.get_entries().is_empty())
+	assert_eq(pda.get_tab_button(InventoryScreen.Tab.DISCOVERIES).text, "Discoveries")
+	host.world.unlocks.server_register_scan(key, "landmark_monolith", "landmark_monolith")
+	host.world.unlocks.server_register_scan(key, "landmark_fossil", "landmark_fossil")
+	await wait_process_frames(2)
+	assert_true("New discovery: Black Monolith (PDA > Discoveries)" in ui.get_toasts().get_texts())
+	assert_eq(disc.get_entries().size(), 2)
+	assert_eq(disc.get_unread_count(), 2)
+	assert_eq(pda.get_tab_button(InventoryScreen.Tab.DISCOVERIES).text, "Discoveries (2 new)")
+	pda.show_tab(InventoryScreen.Tab.DISCOVERIES)
+	await wait_process_frames(2)
+	assert_eq(disc.get_selected_id(), "survey_monolith", "opens the first unread entry")
+	assert_eq(disc.get_unread_count(), 1, "and marks it read")
+	disc.select_entry("survey_fossil")
+	await wait_process_frames(2)
+	assert_eq(disc.get_unread_count(), 0)
+	assert_eq(pda.get_tab_button(InventoryScreen.Tab.DISCOVERIES).text, "Discoveries")

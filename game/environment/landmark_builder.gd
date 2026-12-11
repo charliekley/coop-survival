@@ -5,6 +5,9 @@ extends RefCounted
 ## escape pod. Collision (layer 1) is always built so the host and headless runs agree; meshes, lights,
 ## water and particles only on clients. Everything is a pure function of the seed and the spec.
 
+## Each landmark's holder node is named HOLDER_PREFIX + id (other systems attach to its bodies, e.g.
+## ScanProps makes them scannable).
+const HOLDER_PREFIX: String = "Landmark_"
 const WATER_SHADER: String = "res://game/environment/shaders/glow_pool.gdshader"
 const WATER_SEGMENTS: int = 32
 const PLUME_LIFETIME: float = 4.0
@@ -85,7 +88,7 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([env.world_seed, spec.id])
 		var holder := Node3D.new()
-		holder.name = "Landmark_" + spec.id
+		holder.name = HOLDER_PREFIX + spec.id
 		holder.position = at
 		_parent.add_child(holder)
 		match spec.kind:

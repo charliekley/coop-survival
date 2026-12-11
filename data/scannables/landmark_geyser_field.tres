@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ScannableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/scannable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "landmark_geyser_field"
+display_name = "Crystal Geysers"
+description = "Crystal-throated vents that breathe steam."
+unlocks_blueprints = PackedStringArray()
+scans_required = 1
+scan_time = 5.0
+grants_log = "survey_geyser_field"

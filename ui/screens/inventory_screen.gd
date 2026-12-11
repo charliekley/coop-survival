@@ -1,18 +1,20 @@
 class_name InventoryScreen
 extends UiScreen
-## The PDA (Tab / I), with three tabs:
+## The PDA (Tab / I), with four tabs:
 ##  - Backpack: the 32-slot backpack (top row = hotbar) and equipment, with a big card for the
 ##    selected item (picture, what it is, how to use it) and Use / Equip / Drop.
 ##  - Crafting: the crafting book (CraftingPanel): recipes you know, a page per recipe.
 ##  - Databank: every item you know about, with what it's made from and used in.
+##  - Discoveries: scanner readouts of the landmarks you surveyed (unread count on the tab).
 
 const GRID_COLUMNS := 8
 const EQUIP_CAPTIONS: PackedStringArray = ["Tank", "Suit"]
 const PDA_SIZE := Vector2(1120, 620)
-const TABS: PackedStringArray = ["Backpack", "Crafting", "Databank"]
+const TABS: PackedStringArray = ["Backpack", "Crafting", "Databank", "Discoveries"]
+const TAB_WIDTH := 150.0
 const HELP_TEXT := "Click an item to read about it. Click to pick up and click another slot to place; drag and drop works too. Right-click splits a stack, shift-click moves it."
 
-enum Tab { BACKPACK, CRAFTING, DATABANK }
+enum Tab { BACKPACK, CRAFTING, DATABANK, DISCOVERIES }
 
 var actions: InventoryActions
 
@@ -24,6 +26,7 @@ var _btn_equip: Button
 var _btn_drop: Button
 var _crafting: CraftingPanel
 var _databank: DatabankPanel
+var _discoveries: DiscoveriesPanel
 var _pages: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 var _tab: int = Tab.BACKPACK
@@ -44,7 +47,7 @@ func _build_body(body: VBoxContainer) -> void:
 		var b := UiStyle.button(TABS[i])
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size.x = 140
+		b.custom_minimum_size.x = TAB_WIDTH
 		b.pressed.connect(func() -> void: show_tab(i))
 		tabs.add_child(b)
 		_tab_buttons.append(b)
@@ -58,7 +61,10 @@ func _build_body(body: VBoxContainer) -> void:
 	_crafting.toast.connect(say)
 	_databank = DatabankPanel.new()
 	_databank.setup(world)
-	for page: Control in [backpack, _crafting, _databank]:
+	_discoveries = DiscoveriesPanel.new()
+	_discoveries.unread_changed.connect(_on_unread_changed)
+	_discoveries.setup(world)
+	for page: Control in [backpack, _crafting, _databank, _discoveries]:
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		stack.add_child(page)
 		_pages.append(page)
@@ -134,6 +140,8 @@ func show_tab(tab: int) -> void:
 		_crafting.refresh()
 	elif _tab == Tab.DATABANK:
 		_databank.refresh()
+	elif _tab == Tab.DISCOVERIES:
+		_discoveries.open()
 
 
 func get_tab() -> int:
@@ -146,6 +154,21 @@ func get_crafting() -> CraftingPanel:
 
 func get_databank() -> DatabankPanel:
 	return _databank
+
+
+func get_discoveries() -> DiscoveriesPanel:
+	return _discoveries
+
+
+func get_tab_button(tab: int) -> Button:
+	return _tab_buttons[tab]
+
+
+## "Discoveries (2 new)" while some readouts are unopened.
+func _on_unread_changed(count: int) -> void:
+	if _tab_buttons.size() > Tab.DISCOVERIES:
+		var b := _tab_buttons[Tab.DISCOVERIES]
+		b.text = TABS[Tab.DISCOVERIES] + (" (%d new)" % count if count > 0 else "")
 
 
 func get_card() -> ItemCard:

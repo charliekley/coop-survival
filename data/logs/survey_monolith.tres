@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_monolith"
+display_name = "Black Monolith"
+description = "Scanner readout: Black Monolith."
+author = "Survey scanner"
+timestamp = "Field survey, Teal Meadows"
+body = "SURVEY 01: BLACK MONOLITH
+
+Material: basalt analogue, density 3.4. Not quarried. Not carved. Grown in place.
+
+Seams: teal emission, 488 nm. They continue below the surface beyond sensor depth.
+
+Seam output peaks once every 41.0 seconds. Deviation over 300 samples: zero.
+
+Surface temperature 31 C against 12 C ambient. No heat source located.
+
+Note: seam output rose when this scan began and fell when it ended. Cause not determined."
+arc = "survey"
+order = 1
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

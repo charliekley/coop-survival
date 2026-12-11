@@ -100,3 +100,5 @@ func _show_log(log_id: String) -> void:
 	_title_lbl.text = def.display_name if def.display_name != "" else def.id
 	_meta_lbl.text = "%s  -  %s" % [def.author, def.timestamp]
 	_text_lbl.text = def.body
+	if world != null and world.story != null and not world.story.is_log_read(get_local_key(), log_id):
+		world.story.request_mark_read(log_id)

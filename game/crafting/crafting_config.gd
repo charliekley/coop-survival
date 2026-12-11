@@ -10,6 +10,9 @@ const PATH := "res://data/config/crafting.tres"
 @export var station_reach: float = 5.0
 ## Max distance (m) between a player and a scannable instance when a scan is accepted.
 @export var scan_reach: float = 6.0
+## Timed scans (landmarks): the server accepts the scan only after this fraction of
+## ScannableDef.scan_time has passed since the scanner reported the scan's start (allows for jitter).
+@export_range(0.1, 1.0, 0.05) var scan_time_tolerance: float = 0.75
 ## Max distance (m) between a player and a log pickup when it is collected.
 @export var log_reach: float = 4.0
 ## Station crafts may also use materials from storage crates within this distance (m) of the station.

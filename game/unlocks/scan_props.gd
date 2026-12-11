@@ -1,12 +1,17 @@
 class_name ScanProps
 extends RefCounted
-## Builds the scannable props at the crash site, the artifact and the aft section (primitives).
+## Builds the scannable props at the crash site, the artifact and the aft section (primitives), and
+## makes the exploration landmarks scannable (their own collision bodies get a Scannable).
 ## Deterministic: every peer builds the same props with the same names and instance keys.
 
 const LAYER_STRUCTURE := 4
 const LAYER_INTERACTABLE := 8
 const SCAN_INTERACT_DISTANCE := 4.5
 const GLYPH_COLOR := Color(0.2, 0.95, 1.0)
+## A landmark is scannable when a ScannableDef LANDMARK_PREFIX + <landmark id> exists; that id is also
+## its instance key. Landmarks are big, so they are aimed at from the full aim-ray length.
+const LANDMARK_PREFIX := "landmark_"
+const LANDMARK_INTERACT_DISTANCE := 6.0
 
 ## {scannable_id, instance_key, poi, offset (x, z)}. Offsets keep >= 6 m from the pod and 5-25 m
 ## from the crash site, away from the log pickups.
@@ -42,7 +47,28 @@ static func build_all(world: World, unlocks: UnlockService) -> Node3D:
 		prop.rotation.y = float(hash(str(entry["key"])) % 628) * 0.01
 		root.add_child(prop)
 		unlocks.register_scannable_instance(str(entry["key"]), pos, str(entry["id"]))
+	attach_landmarks(world, unlocks)
 	return root
+
+
+## Every peer: gives each landmark's collision bodies a Scannable (instance key = scannable id) and
+## registers it as a timed scan the server accepts from anywhere within the landmark's clear radius
+## plus `scan_reach`. Returns the scannable ids attached.
+static func attach_landmarks(world: World, unlocks: UnlockService) -> PackedStringArray:
+	var out := PackedStringArray()
+	var env := world.environment
+	for id: String in env.get_landmarks():
+		var scannable_id := LANDMARK_PREFIX + id
+		var holder := env.find_child(LandmarkBuilder.HOLDER_PREFIX + id, true, false)
+		if Content.get_scannable(scannable_id) == null or holder == null:
+			continue
+		for body: Node in holder.find_children("*", "StaticBody3D", true, false):
+			add_scan_target(body, scannable_id, scannable_id, LANDMARK_INTERACT_DISTANCE)
+		var spec := env.get_landmark_spec(id)
+		var reach := (spec.clear_radius if spec != null else 0.0) + unlocks.config.scan_reach
+		unlocks.register_scannable_instance(scannable_id, env.get_poi(id), scannable_id, reach, true)
+		out.append(scannable_id)
+	return out
 
 
 static func build_prop(scannable_id: String, instance_key: String) -> StaticBody3D:
@@ -70,7 +96,6 @@ static func build_prop(scannable_id: String, instance_key: String) -> StaticBody
 			height = _build_thruster(body)
 		_:
 			_add_box(body, Vector3(1, 1, 1), Vector3(0, 0.5, 0), Color(0.5, 0.5, 0.5))
-	var def := Content.get_scannable(scannable_id)
 	var radius := 1.0 if scannable_id != "alien_artifact" else 0.9
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -78,6 +103,12 @@ static func build_prop(scannable_id: String, instance_key: String) -> StaticBody
 	shape.shape = box
 	shape.position.y = height * 0.5
 	body.add_child(shape)
+	add_scan_target(body, scannable_id, instance_key, SCAN_INTERACT_DISTANCE)
+	return body
+
+
+## Adds the Scannable + ScanInteractable pair to a collision body.
+static func add_scan_target(body: Node, scannable_id: String, instance_key: String, max_distance: float) -> void:
 	var scannable := Scannable.new()
 	scannable.name = "Scannable"
 	scannable.scannable_id = scannable_id
@@ -86,12 +117,10 @@ static func build_prop(scannable_id: String, instance_key: String) -> StaticBody
 	var inter := ScanInteractable.new()
 	inter.name = "Interactable"
 	inter.use_prompt = "Scan"
-	inter.max_distance = SCAN_INTERACT_DISTANCE
+	inter.max_distance = max_distance
 	inter.scannable = scannable
-	if def:
-		inter.target_id = def.id
+	inter.target_id = scannable_id
 	body.add_child(inter)
-	return body
 
 
 # --- Placeholder visuals ------------------------------------------------------------------------

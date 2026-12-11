@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_glow_pool"
+display_name = "Glowing Pool"
+description = "Scanner readout: Glowing Pool."
+author = "Survey scanner"
+timestamp = "Field survey, Glow Grove"
+body = "SURVEY 05: LUMINOUS POOL
+
+Liquid: water, 4% suspended organics. The light is biological. Source organisms not resolved.
+
+Basin: smooth, concave, symmetrical to 2 mm. Not a natural formation.
+
+The light pulses every 41 s. The pulse arrives here later than at the Black Monolith; the delay matches the distance between them.
+
+During this scan the pool flashed the scanner's own beam pattern back, twice, then resumed its own.
+
+No explanation on file."
+arc = "survey"
+order = 5
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

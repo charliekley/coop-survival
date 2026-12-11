@@ -16,9 +16,13 @@ signal scan_progress(scannable_id: String, fraction: float)
 ## player_key -> {"blueprints": Array[String], "scanned": Array[String] (instance keys),
 ##                 "scan_counts": {scannable_id: int}}
 var records: Dictionary = {}
-## instance_key -> {"id": scannable_id ("" = any), "pos": Vector3}. Filled on every peer by whoever
-## places scannable instances (`register_scannable_instance`); the server validates scans with it.
+## instance_key -> {"id": scannable_id ("" = any), "pos": Vector3, "reach": float (m, 0 = config),
+## "timed": bool}. Filled on every peer by whoever places scannable instances
+## (`register_scannable_instance`); the server validates scans with it.
 var scannable_instances: Dictionary = {}
+## Server: player_key -> {"instance": instance_key, "msec": server ticks} of the scan the player's
+## scanner says it started (`request_scan_begin`); timed instances need it. Not saved.
+var _scan_starts: Dictionary = {}
 
 var config: CraftingConfig = CraftingConfig.load_default()
 var _props_root: Node3D
@@ -27,6 +31,8 @@ var _props_root: Node3D
 ## Instance keys that start with this prefix (resource nodes from GatherService) are accepted
 ## without a registered position.
 const NODE_INSTANCE_PREFIX := "node_"
+const SCANNER_TOOL_KIND := "scanner"
+const MSEC_PER_S := 1000.0
 
 
 func on_world_configured() -> void:
@@ -43,8 +49,11 @@ func _on_local_player_spawned(player: Player) -> void:
 
 
 ## Everyone: tell the service where a scannable instance is (server uses it to validate scans).
-func register_scannable_instance(instance_key: String, pos: Vector3, scannable_id: String = "") -> void:
-	scannable_instances[instance_key] = {"id": scannable_id, "pos": pos}
+## `reach` (m) overrides `config.scan_reach` for big things; `timed` makes the server check that the
+## player's scanner reported the start of this scan at least ~scan_time ago (see check_scan).
+func register_scannable_instance(instance_key: String, pos: Vector3, scannable_id: String = "",
+		reach: float = 0.0, timed: bool = false) -> void:
+	scannable_instances[instance_key] = {"id": scannable_id, "pos": pos, "reach": reach, "timed": timed}
 
 
 func get_save_key() -> String:
@@ -62,6 +71,10 @@ func deserialize(data: Dictionary) -> void:
 func on_peer_ready(info: PlayerInfo) -> void:
 	_ensure(info.player_key)
 	_push(info.player_key)
+
+
+func on_peer_left(info: PlayerInfo) -> void:
+	_scan_starts.erase(info.player_key)
 
 
 func _ensure(player_key: String) -> Dictionary:
@@ -200,6 +213,33 @@ func request_scan(scannable_id: String, instance_key: String) -> void:
 	_srv_scan.rpc_id(1, scannable_id, instance_key)
 
 
+## The local scanner started (or restarted) scanning an instance. Timed instances need this first.
+func request_scan_begin(scannable_id: String, instance_key: String) -> void:
+	_srv_scan_begin.rpc_id(1, scannable_id, instance_key)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_scan_begin(scannable_id: String, instance_key: String) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	var inst: Dictionary = scannable_instances.get(instance_key, {})
+	if key == "" or not bool(inst.get("timed", false)) or str(inst["id"]) != scannable_id:
+		return
+	_scan_starts[key] = {"instance": instance_key, "msec": Time.get_ticks_msec()}
+
+
+## Server: does the player carry a scanner (any item with tool_kind "scanner") in their backpack?
+func has_scanner(player_key: String) -> bool:
+	var inv := world.inventory.get_player_inventory(player_key) if world.inventory != null else null
+	if inv == null:
+		return false
+	for item_id: String in Content.items:
+		if (Content.items[item_id] as ItemDef).tool_kind == SCANNER_TOOL_KIND and inv.count_of(item_id) > 0:
+			return true
+	return false
+
+
 ## Server: "" if `player_key` may register a scan of this instance now, else a reason.
 func check_scan(player_key: String, scannable_id: String, instance_key: String) -> String:
 	if Content.get_scannable(scannable_id) == null:
@@ -208,13 +248,25 @@ func check_scan(player_key: String, scannable_id: String, instance_key: String) 
 		return "no instance"
 	var inst: Dictionary = scannable_instances.get(instance_key, {})
 	if inst.is_empty():
-		return "" if instance_key.begins_with(NODE_INSTANCE_PREFIX) else "unknown instance"
+		if not instance_key.begins_with(NODE_INSTANCE_PREFIX):
+			return "unknown instance"
+		return "" if has_scanner(player_key) else "no scanner"
 	var inst_id := str(inst["id"])
 	if inst_id != "" and inst_id != scannable_id:
 		return "instance mismatch"
 	var player := world.players.get_player_by_key(player_key)
-	if player == null or player.global_position.distance_to(inst["pos"]) > config.scan_reach:
+	var reach := float(inst.get("reach", 0.0))
+	if player == null or player.global_position.distance_to(inst["pos"]) > (reach if reach > 0.0 else config.scan_reach):
 		return "too far"
+	if not has_scanner(player_key):
+		return "no scanner"
+	if bool(inst.get("timed", false)):
+		var start: Dictionary = _scan_starts.get(player_key, {})
+		if str(start.get("instance", "")) != instance_key:
+			return "scan not started"
+		var elapsed := float(Time.get_ticks_msec() - int(start["msec"])) / MSEC_PER_S
+		if elapsed < Content.get_scannable(scannable_id).scan_time * config.scan_time_tolerance:
+			return "too fast"
 	return ""
 
 
@@ -224,4 +276,5 @@ func _srv_scan(scannable_id: String, instance_key: String) -> void:
 		return
 	var key := sender_key()
 	if key != "" and check_scan(key, scannable_id, instance_key) == "":
+		_scan_starts.erase(key)
 		server_register_scan(key, scannable_id, instance_key)

@@ -7,6 +7,7 @@ script = ExtResource("1")
 max_queue = 5
 station_reach = 5.0
 scan_reach = 6.0
+scan_time_tolerance = 0.75
 log_reach = 4.0
 max_batch = 10
 scan_pending_timeout = 2.0

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_geyser_field"
+display_name = "Crystal Geysers"
+description = "Scanner readout: Crystal Geysers."
+author = "Survey scanner"
+timestamp = "Field survey, Crystal Barrens"
+body = "SURVEY 04: CRYSTAL VENT FIELD
+
+Output: water vapour, silica, trace argon. Breathable: no.
+
+Eruptions are not random. The vents fire in sequence, outermost first. Full cycle: 41 s.
+
+Crystal on the vent throats is layered. Layer count exceeds 900,000. One layer per cycle.
+
+The lattice holds structured charge. The structure repeats with small variations. Mineral growth does not do this.
+
+Recommendation: further study."
+arc = "survey"
+order = 4
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

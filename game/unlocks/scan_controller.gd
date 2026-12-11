@@ -2,7 +2,8 @@ class_name ScanController
 extends Node
 ## Local-player scanner logic (child of the local Player). While the held item is a scanner and the
 ## primary button is down over a not-yet-scanned Scannable, progress accumulates over
-## ScannableDef.scan_time; on completion `UnlockService.request_scan` is called.
+## ScannableDef.scan_time. It calls `UnlockService.request_scan_begin` when a scan starts (the server
+## times landmark scans from it) and `request_scan` on completion.
 ## Progress is reported via `UnlockService.scan_progress(scannable_id, fraction)` (-1 = idle).
 ## Testable without input: call `advance(delta, pressing)` or `step(delta, pressing, target)`.
 
@@ -60,6 +61,7 @@ func step(delta: float, pressing: bool, target: Scannable) -> void:
 	if target.instance_key != _current_key:
 		progress_s = 0.0
 		_current_key = target.instance_key
+		world.unlocks.request_scan_begin(def.id, target.instance_key)
 	_active = true
 	progress_s += delta
 	var fraction := clampf(progress_s / maxf(def.scan_time, 0.01), 0.0, 1.0)

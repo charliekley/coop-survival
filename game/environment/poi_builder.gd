@@ -39,9 +39,51 @@ const PANEL_MIN_DIST: float = 7.0
 const PANEL_MAX_FRACTION: float = 0.9
 const PANEL_TILT: float = 0.15
 const PANEL_SINK: float = 0.05
-## Scorched ground behind the escape pod (model: tools/blender/pod.py, see EnvironmentConfig.pod_*).
-const POD_SCORCH_OFFSET: float = 4.0
-const POD_SCORCH_SIZE: Vector2 = Vector2(5.0, 9.0)
+## Crashed escape pod (model: tools/blender/pod.py, terrain: GameEnvironment._pod_crater). Spots are in
+## the pod's level ground frame: (s, t) = metres along +X (back down the skid furrow) and +Z (out of the
+## hatch) from the pod centre.
+const POD_DEBRIS_MODEL: String = "res://assets/models/props/pod_debris.glb"
+## Loose debris: [variant, s, t, yaw degrees].
+const POD_DEBRIS: Array[Array] = [
+	["ShieldChunk", 6.0, -0.9, 25.0], ["ChuteLid", 8.0, 4.4, 0.0], ["Panel", 2.6, -4.9, 70.0],
+	["FusedGlass", 3.0, 3.5, 0.0], ["FusedGlass", 7.5, 1.2, 40.0], ["FusedGlass", -3.6, 3.2, 110.0],
+	["FusedGlass", 13.5, -0.6, 200.0], ["Clods", 5.5, 4.6, 0.0], ["Clods", 10.0, -4.4, 60.0],
+	["Clods", 14.5, 3.9, 120.0], ["Clods", -6.8, 1.0, 30.0], ["Clods", -6.2, -3.4, 200.0],
+	["Clods", -6.6, 4.4, 300.0], ["Clods", 18.5, -2.8, 80.0], ["Clods", 3.8, -5.6, 150.0],
+]
+## The work lamp knocked onto the dirt beside the ramp, aimed back at the hatch (lens offset and aim
+## direction in its model frame: tools/blender/pod.py debris_work_light).
+const POD_WORK_LIGHT: Vector2 = Vector2(-2.0, 5.0)
+const POD_WORK_LIGHT_TARGET: Vector3 = Vector3(0.0, 1.6, 2.2)
+const WORK_LIGHT_LENS: Vector3 = Vector3(0.035, 0.21, 0.13)
+const WORK_LIGHT_AIM: Vector3 = Vector3(0.247, 0.299, 0.921)
+## Burnt ground: [s, t, length along s, width, ...]; drawn as terrain-hugging scorch.gdshader patches.
+const POD_SCORCH: Array[Vector4] = [Vector4(0.5, 0.0, 12.0, 10.0), Vector4(10.0, 0.0, 18.0, 5.5), Vector4(-4.5, -1.0, 5.0, 7.0)]
+const POD_SCORCH_GRID: int = 14
+## The torn drogue chute dragged out behind the pod: canopy centre (s, t), radii (along s, along t),
+## where its lines gather on the ground, and the riser anchor on the hull (pod model frame, pod.py).
+const CHUTE_CENTRE: Vector2 = Vector2(12.5, 1.0)
+const CHUTE_RADII: Vector2 = Vector2(4.6, 3.3)
+const CHUTE_CONFLUENCE: Vector2 = Vector2(5.2, 0.4)
+const CHUTE_ANCHOR: Vector3 = Vector3(2.66, 0.75, -1.6)
+## Canopy mesh: rings, gores, lift off the ground, fold height, how much the pod-side skirt is gathered.
+const CHUTE_RINGS: int = 9
+const CHUTE_GORES: int = 18
+const CHUTE_LIFT: float = 0.08
+const CHUTE_FOLD: float = 0.16
+const CHUTE_GATHER: float = 0.5
+const CHUTE_LINE_WIDTH: float = 0.025
+const CHUTE_LINE_STEPS: int = 8
+const CHUTE_ORANGE: Color = Color(0.92, 0.36, 0.07)
+const CHUTE_WHITE: Color = Color(0.88, 0.87, 0.82)
+const CHUTE_DIRT: Color = Color(0.3, 0.26, 0.22)
+const CHUTE_LINE_COLOR: Color = Color(0.75, 0.74, 0.7)
+## Thin smoke wisp from the broken heat shield (pod model frame), only for the first world seconds.
+const POD_SMOKE_POS: Vector3 = Vector3(2.9, 0.2, -0.46)
+const POD_SMOKE_AMOUNT: int = 8
+const POD_SMOKE_SIZE: float = 0.45
+const POD_SMOKE_SECONDS: float = 2400.0
+const POD_SMOKE_CHECK_S: float = 5.0
 ## Scorch quads sit this far above the ground, each one a little higher than the last (no z-fighting).
 const SCORCH_LIFT: float = 0.04
 const SCORCH_LAYER: float = 0.002
@@ -283,7 +325,8 @@ func _scorch_patch(pos: Vector3, size: Vector2, yaw: float, node_name: String) -
 	_parent.add_child(mi)
 
 
-func _smoke(pos: Vector3, node_name: String) -> void:
+## Smoke column (`size` scales the puffs and their rise; returns the emitter).
+func _smoke(pos: Vector3, node_name: String, amount: int = SMOKE_AMOUNT, size: float = 1.0) -> GPUParticles3D:
 	var gradient := Gradient.new()
 	gradient.colors = PackedColorArray([Color(0.25, 0.23, 0.27, 0.0), Color(0.3, 0.28, 0.32, 0.55), Color(0.35, 0.33, 0.38, 0.0)])
 	gradient.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
@@ -301,14 +344,14 @@ func _smoke(pos: Vector3, node_name: String) -> void:
 	var pmat := ParticleProcessMaterial.new()
 	pmat.direction = Vector3.UP
 	pmat.spread = 18.0
-	pmat.initial_velocity_min = 0.8
-	pmat.initial_velocity_max = 1.6
-	pmat.gravity = Vector3(0.4, 0.3, 0.2)
-	pmat.scale_min = 1.5
-	pmat.scale_max = 3.0
+	pmat.initial_velocity_min = 0.8 * size
+	pmat.initial_velocity_max = 1.6 * size
+	pmat.gravity = Vector3(0.4, 0.3, 0.2) * size
+	pmat.scale_min = 1.5 * size
+	pmat.scale_max = 3.0 * size
 	pmat.color_ramp = ramp
 	pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pmat.emission_sphere_radius = 0.8
+	pmat.emission_sphere_radius = 0.8 * size
 	var qm := StandardMaterial3D.new()
 	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -321,7 +364,7 @@ func _smoke(pos: Vector3, node_name: String) -> void:
 	quad.material = qm
 	var p := GPUParticles3D.new()
 	p.name = node_name
-	p.amount = SMOKE_AMOUNT
+	p.amount = amount
 	p.lifetime = SMOKE_LIFETIME
 	p.process_material = pmat
 	p.draw_pass_1 = quad
@@ -330,14 +373,14 @@ func _smoke(pos: Vector3, node_name: String) -> void:
 	p.visibility_aabb = AABB(Vector3(-10, -2, -10), Vector3(20, 20, 20))
 	p.add_to_group(GameEnvironment.PARTICLE_GROUP)
 	_parent.add_child(p)
+	return p
 
 
 # --- escape pod --------------------------------------------------------------------------------------
 
 func _build_pod() -> void:
-	# Ground-level frame of the pod model (the environment's pod transform sits on the cabin floor).
-	var xf := _env.get_pod_transform()
-	xf.origin = _env.get_poi("pod")
+	# The pod model's frame: on the ground under the cabin floor centre, tilted with the pod.
+	var xf := _env.get_pod_transform() * Transform3D(Basis.IDENTITY, Vector3.DOWN * _cfg.pod_floor_height)
 	var body := _body("PodBody")
 	body.transform = xf
 	var shape := PropModel.collision_shape(_cfg.pod_model)
@@ -366,14 +409,210 @@ func _build_pod() -> void:
 		else:
 			mi.material_override = PropModel.material()
 		holder.add_child(mi)
+	var level := _pod_level_basis()
+	for i in POD_DEBRIS.size():
+		var d: Array = POD_DEBRIS[i]
+		var p := _pod_spot(level, float(d[1]), float(d[2]))
+		var yaw := atan2(level.z.x, level.z.z) + deg_to_rad(float(d[3]))
+		_prop(POD_DEBRIS_MODEL, Transform3D(_ground_basis(p, yaw), p), "PodDebris_%d" % i, null, str(d[0]))
+	# The work lamp on the dirt, turned to face the hatch; its spot light lives in PodLights.
+	var lamp_at := _pod_spot(level, POD_WORK_LIGHT.x, POD_WORK_LIGHT.y)
+	var target := _env.get_poi("pod") + level * POD_WORK_LIGHT_TARGET
+	var to := target - lamp_at
+	var aim_flat := Vector2(WORK_LIGHT_AIM.x, WORK_LIGHT_AIM.z)
+	var lamp_yaw := atan2(to.x, to.z) - atan2(aim_flat.x, aim_flat.y)
+	var lamp_xf := Transform3D(_ground_basis(lamp_at, lamp_yaw), lamp_at)
+	_prop(POD_DEBRIS_MODEL, lamp_xf, "PodWorkLamp", null, "WorkLight")
+	var lens := lamp_xf * WORK_LIGHT_LENS
+	var spot := Transform3D(Basis.looking_at(target - lens), lens)
 	var lights := PodLights.new()
-	lights.setup(_env)
+	lights.setup(_env, xf.affine_inverse() * spot)
 	holder.add_child(lights)
-	# The furrow it ploughed on the way in, behind the pod.
-	var back := -xf.basis.z
-	var at := _env.get_poi("pod") + back * POD_SCORCH_OFFSET
-	at.y = _env.get_height(at.x, at.z) + SCORCH_LIFT
-	_scorch_patch(at, POD_SCORCH_SIZE, atan2(back.x, back.z), "PodScorch")
+	for i in POD_SCORCH.size():
+		var sc: Vector4 = POD_SCORCH[i]
+		_draped_scorch(level, Vector2(sc.x, sc.y), Vector2(sc.z, sc.w), SCORCH_LIFT + SCORCH_LAYER * i, "PodScorch_%d" % i)
+	_build_parachute(level, xf * CHUTE_ANCHOR)
+	var smoke := _smoke(xf * POD_SMOKE_POS, "PodSmoke", POD_SMOKE_AMOUNT, POD_SMOKE_SIZE)
+	_fade_out_smoke(smoke)
+
+
+## The pod's yaw frame on level ground (+X down the furrow, +Z out of the hatch, +Y up).
+func _pod_level_basis() -> Basis:
+	var z := _env.get_pod_transform().basis.z
+	return Basis(Vector3.UP, atan2(z.x, z.z))
+
+
+## Ground point at (s, t) in the pod's level frame.
+func _pod_spot(level: Basis, s: float, t: float) -> Vector3:
+	return _ground(_env.get_poi("pod") + level.x * s + level.z * t)
+
+
+## Basis standing on the terrain normal at `p`, turned `yaw` about it.
+func _ground_basis(p: Vector3, yaw: float) -> Basis:
+	var e := 0.5
+	var n := Vector3(_env.get_height(p.x - e, p.z) - _env.get_height(p.x + e, p.z), 2.0 * e,
+		_env.get_height(p.x, p.z - e) - _env.get_height(p.x, p.z + e)).normalized()
+	var fwd := Basis(Vector3.UP, yaw).z
+	var x := n.cross(fwd).normalized()
+	return Basis(x, n, x.cross(n)).orthonormalized()
+
+
+## A burnt patch that follows the ground (scorch.gdshader, UV 0..1 over the patch), in the pod frame.
+func _draped_scorch(level: Basis, centre: Vector2, size: Vector2, lift: float, node_name: String) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := POD_SCORCH_GRID
+	var pod := _env.get_poi("pod")
+	for j in n + 1:
+		for i in n + 1:
+			var u := float(i) / n
+			var v := float(j) / n
+			var w := pod + level.x * (centre.x + (u - 0.5) * size.x) + level.z * (centre.y + (v - 0.5) * size.y)
+			st.set_uv(Vector2(u, v))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(w.x, _cloth_ground(w.x, w.z) + lift, w.z))
+	for j in n:
+		for i in n:
+			var a := j * (n + 1) + i
+			st.add_index(a)
+			st.add_index(a + 1)
+			st.add_index(a + n + 1)
+			st.add_index(a + 1)
+			st.add_index(a + n + 2)
+			st.add_index(a + n + 1)
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = st.commit()
+	mi.material_override = _mats.scorch
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_parent.add_child(mi)
+
+
+## The torn drogue chute lying in the furrow behind the pod: a crumpled canopy of orange and white gores
+## draped over the ground (one gore panel torn out, the pod-side skirt gathered up), its suspension
+## lines running to a confluence on the dirt and the risers from there up to the hull.
+func _build_parachute(level: Basis, anchor: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _env.world_seed + 71
+	var pod := _env.get_poi("pod")
+	var rings := CHUTE_RINGS
+	var gores := CHUTE_GORES
+	var torn_gore := rng.randi_range(2, gores - 3)
+	var grid: Array[PackedVector3Array] = []
+	var skirt := PackedVector3Array()
+	for i in rings + 1:
+		var row := PackedVector3Array()
+		var f := (float(i) + 0.6) / (rings + 0.6)
+		for g in gores:
+			var a := TAU * g / gores
+			var dir := Vector2(cos(a), sin(a))
+			# Dragged: the skirt on the pod side (-s) is pulled in toward the lines.
+			var gather := 1.0 - CHUTE_GATHER * maxf(0.0, -dir.x) * f
+			var ragged := 1.0 + (rng.randf_range(-0.08, 0.04) if i == rings else 0.0)
+			var s := CHUTE_CENTRE.x + dir.x * CHUTE_RADII.x * f * gather * ragged
+			var t := CHUTE_CENTRE.y + dir.y * CHUTE_RADII.y * f * gather * ragged
+			var w := pod + level.x * s + level.z * t
+			var fold := absf(sin(a * gores * 0.5)) * CHUTE_FOLD * f + rng.randf() * CHUTE_FOLD * 0.4
+			fold += maxf(0.0, -dir.x) * (1.0 - f * 0.5) * CHUTE_FOLD * 1.5 * f
+			row.append(Vector3(w.x, _cloth_ground(w.x, w.z) + CHUTE_LIFT + fold, w.z))
+		grid.append(row)
+		if i == rings:
+			skirt = row
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rings:
+		for g in gores:
+			if g == torn_gore and i * 2 >= rings:
+				continue
+			var g2 := (g + 1) % gores
+			var col := CHUTE_ORANGE if g % 2 == 0 else CHUTE_WHITE
+			col = col.lerp(CHUTE_DIRT, clampf(float(i) / rings - 0.5, 0.0, 0.5) + rng.randf() * 0.15)
+			var quad := [grid[i][g], grid[i][g2], grid[i + 1][g2], grid[i + 1][g]]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.set_color(col)
+				st.add_vertex(quad[k])
+	st.generate_normals()
+	var cloth := StandardMaterial3D.new()
+	cloth.vertex_color_use_as_albedo = true
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.roughness = 0.95
+	var canopy := MeshInstance3D.new()
+	canopy.name = "PodChute"
+	canopy.mesh = st.commit()
+	canopy.material_override = cloth
+	_parent.add_child(canopy)
+	# Suspension lines on the ground, then the risers up to the hull.
+	var lines := SurfaceTool.new()
+	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var conf := pod + level.x * CHUTE_CONFLUENCE.x + level.z * CHUTE_CONFLUENCE.y
+	conf.y = _env.get_height(conf.x, conf.z) + CHUTE_LIFT
+	for g in range(0, gores, 2):
+		var pts := PackedVector3Array()
+		for k in CHUTE_LINE_STEPS + 1:
+			var p := skirt[g].lerp(conf, float(k) / CHUTE_LINE_STEPS)
+			pts.append(skirt[g] if k == 0 else Vector3(p.x, _cloth_ground(p.x, p.z) + CHUTE_LIFT * 0.6, p.z))
+		_ribbon(lines, pts)
+	for k in 3:
+		var side := level.z * (float(k) - 1.0) * 0.08
+		var pts := PackedVector3Array()
+		for j in CHUTE_LINE_STEPS + 1:
+			var f := float(j) / CHUTE_LINE_STEPS
+			var p := conf.lerp(anchor + side, f)
+			var ground := _cloth_ground(p.x, p.z) + CHUTE_LIFT
+			pts.append(Vector3(p.x, maxf(ground, p.y - sin(f * PI) * 0.4), p.z))
+		_ribbon(lines, pts, 2.0)
+	lines.generate_normals()
+	var line_mat := StandardMaterial3D.new()
+	line_mat.albedo_color = CHUTE_LINE_COLOR
+	line_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	line_mat.roughness = 0.9
+	var lmi := MeshInstance3D.new()
+	lmi.name = "PodChuteLines"
+	lmi.mesh = lines.commit()
+	lmi.material_override = line_mat
+	lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_parent.add_child(lmi)
+
+
+## Ground height for cloth lying on the terrain: the higher of the true height and the terrain mesh's
+## (bilinear over its grid), so the drawn ground never pokes through.
+func _cloth_ground(x: float, z: float) -> float:
+	var cell := _cfg.cell_size
+	var gx := floorf(x / cell) * cell
+	var gz := floorf(z / cell) * cell
+	var tx := (x - gx) / cell
+	var tz := (z - gz) / cell
+	var a := lerpf(_env.get_height(gx, gz), _env.get_height(gx + cell, gz), tx)
+	var b := lerpf(_env.get_height(gx, gz + cell), _env.get_height(gx + cell, gz + cell), tx)
+	return maxf(_env.get_height(x, z), lerpf(a, b, tz))
+
+
+## Two crossed thin strips along `pts` (reads as a cord from any side), `scale` x CHUTE_LINE_WIDTH wide.
+func _ribbon(st: SurfaceTool, pts: PackedVector3Array, scale: float = 1.0) -> void:
+	var hw := CHUTE_LINE_WIDTH * 0.5 * scale
+	for i in pts.size() - 1:
+		var a := pts[i]
+		var b := pts[i + 1]
+		var d := (b - a).normalized()
+		var side := d.cross(Vector3.UP).normalized() * hw
+		var up := side.cross(d).normalized() * hw
+		for o: Vector3 in [side, up]:
+			for v: Vector3 in [a - o, a + o, b + o, a - o, b + o, b - o]:
+				st.add_vertex(v)
+
+
+## The pod's smoke wisp stops once the world is POD_SMOKE_SECONDS old (checked now and then).
+func _fade_out_smoke(smoke: GPUParticles3D) -> void:
+	var check := func() -> void:
+		if is_instance_valid(smoke):
+			smoke.emitting = _env.get_world_clock() < POD_SMOKE_SECONDS
+	check.call()
+	var timer := Timer.new()
+	timer.name = "PodSmokeTimer"
+	timer.wait_time = POD_SMOKE_CHECK_S
+	timer.autostart = true
+	timer.timeout.connect(check)
+	smoke.add_child(timer)
 
 
 # --- cave ---------------------------------------------------------------------------------------------

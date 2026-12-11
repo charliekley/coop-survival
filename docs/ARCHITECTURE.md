@@ -337,7 +337,9 @@ joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by Surviv
 `get_landmark_spec(id)`, `get_night_glow()` + signal `night_glow_changed(amount)`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
 `apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
 `get_pod_transform()`: the escape pod's frame on its cabin floor (origin on the floor, +Z out of the hatch,
-towards the crash site); `get_spawn_point()` is inside the cabin. Pod sizes live in `environment_config.tres`
+towards the crash site, +Y out of the floor: on terrain version 3+ the crashed pod is rolled `pod_tilt_deg`
+onto its -X side, so fixtures placed in this frame tilt with it); `get_spawn_point()` is inside the cabin.
+`get_pod_crater(x, z)`: the crash crater / skid furrow height offset (0 outside it). Pod sizes live in `environment_config.tres`
 (`pod_inner_radius`, `pod_air_radius`, `pod_floor_height`, `pod_clear_radius`).
 **Hard-surface prop models** (`tools/blender/hardsurface.py`, `pod.py`, `wreckage.py` -> `assets/models/props/`):
 the pod, its fixtures and the crash-site wreck. Contract: vertex colour = sRGB albedo x baked AO (alpha = glow
@@ -356,7 +358,10 @@ are not buried). Version 2 layers per-biome landforms (`EnvironmentConfig` "Terr
 terraced mesas, gated canyons, hummocks, jagged outcrops) over the base noise; they fade to zero around every
 POI pad / clearing (`feature_poi_blend`) and along the footpaths (`feature_path_blend`), so POIs stay flat and
 the crash site connects to every POI on walkable ground (tested by a slope-limited flood fill). The landform
-biome weights come from a coarse cached grid, so get_height stays cheap. Changing generation in a way that moves
+biome weights come from a coarse cached grid, so get_height stays cheap. Version 3 adds the pod's crash site
+(`_pod_crater`, config `pod_crater_*`, `pod_furrow_*`, `pod_bow_berm`): a tilted bed under the pod, a skid
+furrow with soil berms behind it and a crescent of bulldozed soil ahead; `tools/blender/pod.py` mirrors those
+numbers to seat its soil heaps and slumped ramp. Changing generation in a way that moves
 the ground under saves means bumping `TERRAIN_VERSION` (and keeping the old path).
 **Rock formations** (`RockSpec` list in `environment_config.tres`, built by `RockScatter` after the landmarks):
 FIELD clusters, CLIFF dressing on steep faces, SCREE at their feet, LANDMARK arches. Solid kinds get collision

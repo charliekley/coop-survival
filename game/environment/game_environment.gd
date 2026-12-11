@@ -15,7 +15,10 @@ extends Node3D
 ##   get_rock_zones() -> Array[Vector3] - (x, z, radius) of every solid rock formation (keep-outs for
 ##                                       resource nodes etc.).
 ##   get_spawn_point() -> Vector3      - default player spawn (inside the escape pod, by the hatch).
-##   get_pod_transform() -> Transform3D - pod frame: origin = cabin floor centre, +Z out of the hatch.
+##   get_pod_transform() -> Transform3D - pod frame: origin = cabin floor centre, +Z out of the hatch,
+##                                       +Y out of the floor (tilted on crash-crater terrain).
+##   get_pod_crater(x, z) -> float     - how far the pod's crash crater / skid furrow moves the ground at
+##                                       x/z (0 outside it; keep grass and build checks in mind).
 ##   get_poi(name) -> Vector3          - named points of interest: "crash_site", "pod", "cave",
 ##                                       "artifact", "ore_field", "grove", "aft_section", plus the landmarks
 ##                                       below. Unknown -> crash site.
@@ -52,10 +55,14 @@ const GLOW_SIGNAL_STEP: float = 0.01
 const PARTICLE_GROUP: StringName = &"env_particles"
 ## Terrain generator version of new worlds. 1 = gently rolling ground only (worlds saved before the
 ## landforms existed keep it, so their bases are not buried); 2 = hills, mesas, canyons, ridges,
-## hummocks, outcrops and rock formations. Saved in the world info; bump it when generation changes
-## in a way that would move the ground under existing saves.
-const TERRAIN_VERSION: int = 2
+## hummocks, outcrops and rock formations; 3 = the escape pod lies tilted in a crash crater at the end
+## of a skid furrow. Saved in the world info; bump it when generation changes in a way that would move
+## the ground under existing saves.
+const TERRAIN_VERSION: int = 3
 const LEGACY_TERRAIN_VERSION: int = 1
+## First versions with the landforms / with the pod's crash crater.
+const LANDFORMS_TERRAIN_VERSION: int = 2
+const POD_CRATER_TERRAIN_VERSION: int = 3
 
 @export var config: EnvironmentConfig
 @export var sky_config: SkyConfig
@@ -82,6 +89,12 @@ var _jag: FastNoiseLite
 var _jag_patch: FastNoiseLite
 ## Landforms on (terrain version >= 2).
 var _features: bool = true
+## Pod crash crater on (terrain version >= 3): centre (x, z), the pod frame's +X (furrow) and +Z (hatch)
+## directions on the ground.
+var _crater: bool = true
+var _crater_centre: Vector2 = Vector2.ZERO
+var _crater_x: Vector2 = Vector2.RIGHT
+var _crater_z: Vector2 = Vector2.DOWN
 ## Areas (x, z, radius) where the landforms fade out: POI pads and clearings.
 var _calm: Array[Vector3] = []
 ## Biome weights cached for the landforms (row-major grid, 4 floats per node).
@@ -152,7 +165,8 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	_ensure_config()
 	world_seed = p_seed
 	terrain_version = p_terrain_version
-	_features = terrain_version >= TERRAIN_VERSION
+	_features = terrain_version >= LANDFORMS_TERRAIN_VERSION
+	_crater = terrain_version >= POD_CRATER_TERRAIN_VERSION
 	_clear_generated()
 	_setup_noise()
 	_place_pois()
@@ -211,6 +225,8 @@ func get_height(x: float, z: float) -> float:
 		var w := 1.0 - smoothstep(pad.z, pad.z + pad.w, d)
 		if w > 0.0:
 			h = lerpf(h, _pad_heights[i], w)
+	if _crater:
+		h += _pod_crater(x, z)
 	var edge := maxf(absf(x), absf(z)) - (config.world_size * 0.5 - config.rim_margin)
 	if edge > 0.0:
 		# Craggy ridges instead of a smooth bowl wall (ridged noise scales the rise).
@@ -224,12 +240,16 @@ func get_spawn_point() -> Vector3:
 
 
 ## The escape pod's frame: origin at the centre of the cabin floor, +Z out through the hatch (which
-## faces the crash site), +Y up. Fixtures inside the pod are placed in this frame.
+## faces the crash site), +Y up out of the floor. Fixtures inside the pod are placed in this frame. On
+## crash-crater terrain (version 3+) the pod lies rolled onto its -X side by config.pod_tilt_deg.
 func get_pod_transform() -> Transform3D:
 	var pod: Vector3 = _pois.get("pod", Vector3.ZERO)
 	var crash: Vector3 = _pois.get("crash_site", Vector3.ZERO)
 	var yaw := atan2(crash.x - pod.x, crash.z - pod.z)
-	return Transform3D(Basis(Vector3.UP, yaw), pod + Vector3.UP * config.pod_floor_height)
+	var basis := Basis(Vector3.UP, yaw)
+	if _crater:
+		basis = basis * Basis(Vector3.BACK, deg_to_rad(config.pod_tilt_deg))
+	return Transform3D(basis, pod + Vector3.UP * config.pod_floor_height)
 
 
 func get_poi(poi_name: String) -> Vector3:
@@ -269,6 +289,11 @@ func get_biome_id(x: float, z: float) -> String:
 ## Blend weights (meadow, grove, badlands, barrens) at x/z.
 func get_biome_weights(x: float, z: float) -> Vector4:
 	return _biomes.weights(x, z)
+
+
+## Height offset of the pod's crash crater and skid furrow at x/z (0 outside it or on older terrain).
+func get_pod_crater(x: float, z: float) -> float:
+	return _pod_crater(x, z) if _crater and _noise != null else 0.0
 
 
 func is_in_pod_air(pos: Vector3) -> bool:
@@ -606,6 +631,53 @@ func _landforms(x: float, z: float) -> float:
 	return h * calm
 
 
+# --- Pod crash crater (terrain version 3+) ---------------------------------------------------------
+
+## Where the pod's skid ends: the crater centre and the pod frame's ground axes (before any height is
+## sampled; the pod POI's height then includes the crater).
+func _setup_pod_crater(pod: Vector3, crash: Vector3) -> void:
+	_crater_centre = Vector2(pod.x, pod.z)
+	_crater_z = Vector2(crash.x - pod.x, crash.z - pod.z).normalized()
+	# Basis(UP, yaw) takes +X to (cos yaw, -sin yaw) on the ground, with +Z = (sin yaw, cos yaw).
+	_crater_x = Vector2(_crater_z.y, -_crater_z.x)
+
+
+## Height offset of the crash site the pod ploughed: a tilted bed under the pod, the skid furrow with
+## soil berms behind it (+X) and a crescent of bulldozed soil ahead of it (-X). Gentle enough to walk.
+func _pod_crater(x: float, z: float) -> float:
+	var c := config
+	var d := Vector2(x, z) - _crater_centre
+	var s := d.dot(_crater_x)
+	var t := d.dot(_crater_z)
+	var reach := maxf(c.pod_bow_berm.y + c.pod_bow_berm.z, c.pod_furrow_width + c.pod_furrow_berm.y * 2.0)
+	if s < -reach or s > c.pod_furrow_length + reach or absf(t) > reach:
+		return 0.0
+	var r := d.length()
+	var outside := 0.0
+	if s > 0.0:
+		var k := s / c.pod_furrow_length
+		var along := (1.0 - smoothstep(0.3, 1.0, k)) * smoothstep(c.pod_furrow_start.x, c.pod_furrow_start.y, s)
+		var width := c.pod_furrow_width * lerpf(1.0, c.pod_furrow_taper, minf(k, 1.0))
+		var at := absf(t)
+		outside -= c.pod_furrow_depth * along * (1.0 - smoothstep(width * 0.35, width, at))
+		outside += c.pod_furrow_berm.x * along * _bump(at, width + c.pod_furrow_berm.y * 0.5, c.pod_furrow_berm.y)
+	var front := 1.0 - smoothstep(-0.95, -0.1, s / maxf(r, 0.001))
+	outside += c.pod_bow_berm.x * front * _bump(r, c.pod_bow_berm.y, c.pod_bow_berm.z)
+	# Ploughed soil is lumpy.
+	var churn := clampf(absf(outside) / c.pod_furrow_berm.x, 0.0, 1.0)
+	if churn > 0.0:
+		outside += _detail.get_noise_2d(x * c.pod_crater_roughness_scale, z * c.pod_crater_roughness_scale) \
+			* c.pod_crater_roughness * churn
+	var bed := -c.pod_crater_depth + s * tan(deg_to_rad(c.pod_tilt_deg))
+	return lerpf(outside, bed, 1.0 - smoothstep(c.pod_crater_radius.x, c.pod_crater_radius.y, r))
+
+
+## 1 at `centre`, falling smoothly to 0 at `half_width` either side.
+static func _bump(v: float, centre: float, half_width: float) -> float:
+	var q := clampf(1.0 - pow((v - centre) / half_width, 2.0), 0.0, 1.0)
+	return q * q
+
+
 ## Smooth staircase: x in 0..tiers -> same range with flat treads and steps `softness` wide (0.5 = ramp).
 static func _terrace(x: float, softness: float) -> float:
 	var f := floorf(x)
@@ -668,6 +740,7 @@ func _place_pois() -> void:
 	var flat: Dictionary = {}
 	flat["crash_site"] = Vector3.ZERO
 	flat["pod"] = config.pod_offset
+	_setup_pod_crater(flat["pod"], flat["crash_site"])
 	for entry: Array in [["grove", config.grove_area], ["ore_field", config.ore_field_area], ["cave", config.cave_area], ["artifact", config.artifact_area]]:
 		var area: Rect2 = entry[1]
 		flat[entry[0]] = Vector3(rng.randf_range(area.position.x, area.end.x), 0.0, rng.randf_range(area.position.y, area.end.y))

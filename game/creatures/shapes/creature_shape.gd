@@ -10,6 +10,14 @@ extends RefCounted
 const FLASH_COLOR := Color(1.0, 0.25, 0.2)
 const FLASH_ENERGY: float = 2.0
 const DEATH_TILT: float = 1.4
+## Death timeline (0..1 of the creature's death_time): collapsed by this point ...
+const DEATH_COLLAPSE_END: float = 0.4
+## ... lies still, then sinks out of sight from here on.
+const DEATH_SINK_START: float = 0.8
+## Share of the hover height a dying creature falls (the body ends up resting on the ground).
+const DEATH_DROP_FRAC: float = 0.8
+const DEATH_SINK_DEPTH: float = 0.6
+const DEATH_MIN_SCALE: float = 0.4
 
 var root: Node3D
 var phase: float = 0.0
@@ -17,6 +25,9 @@ var phase: float = 0.0
 var body_mats: Array[StandardMaterial3D] = []
 ## The loaded model, or null for the procedural placeholder.
 var model: CreatureModel
+## Body-centre height above the ground (the def's params.hover), so a death can drop to the ground.
+var hover: float = 0.0
+var _alive_y: float = 0.0
 
 
 ## model_path: a .glb following the CreatureModel contract ("" or missing = procedural placeholder).
@@ -139,8 +150,14 @@ func flash_bodies(flash: float) -> void:
 		m.emission_energy_multiplier = flash * FLASH_ENERGY
 
 
-## The default death: tip over and shrink away.
+## The default death: collapse onto its side, falling to the ground (floaters drop from their hover),
+## lie still, then sink into the ground just before the body is removed.
 func tip_over(death: float, base_scale: Vector3 = Vector3.ONE) -> void:
-	if death > 0.0:
-		root.rotation.z = death * DEATH_TILT
-		root.scale = base_scale * maxf(0.05, 1.0 - death)
+	if death <= 0.0:
+		_alive_y = root.position.y
+		return
+	var fall := smoothstep(0.0, DEATH_COLLAPSE_END, death)
+	var sink := smoothstep(DEATH_SINK_START, 1.0, death)
+	root.rotation.z = fall * DEATH_TILT
+	root.position.y = _alive_y - hover * DEATH_DROP_FRAC * fall - DEATH_SINK_DEPTH * sink
+	root.scale = base_scale * lerpf(1.0, DEATH_MIN_SCALE, sink)

@@ -299,3 +299,17 @@ func test_swarm_motes_are_bounded_glow_sprites() -> void:
 	vis.animate(1.2, CreatureAI.Anim.IDLE, 1.0, 0.0, 0.0, DT)
 	assert_gt(dusk, day, "brighter at dusk")
 	assert_gt(float(m.get_shader_parameter("energy")), dusk, "brightest at night")
+
+
+func test_dying_creatures_collapse_to_the_ground_instead_of_shrinking() -> void:
+	var vis := _build("drifter")
+	var shape := vis.get_shape()
+	shape.hover = Content.get_creature("drifter").params.get("hover", 0.0)
+	_run(vis, CreatureAI.Anim.IDLE, 10)
+	var alive_y := vis.root.position.y
+	vis.animate(1.0, CreatureAI.Anim.DEAD, 0.0, 0.0, 0.6, DT)
+	assert_almost_eq(vis.root.scale.x, 1.0, 0.01, "full size while it lies there")
+	assert_lt(vis.root.position.y, alive_y - shape.hover * 0.5, "a floater falls toward the ground")
+	assert_gt(absf(vis.root.rotation.z), 1.0, "on its side")
+	vis.animate(1.1, CreatureAI.Anim.DEAD, 0.0, 0.0, 1.0, DT)
+	assert_lt(vis.root.scale.x, 1.0, "sinks away at the very end")

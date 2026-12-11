@@ -52,9 +52,13 @@ decision is made or a big piece of work lands.
   caption, render-scale setting, scannable landmark survey readouts, playtest fixes (glow, crouch,
   walk smoothing, integrated-GPU preset), escape pod remodel as a working first home (you wake up
   inside; locker, workbench, bunk, O2, night lights) and remodelled crash-site wreckage.
-- In progress or next: the `lost_pod` landmark still uses the old lathed shell, better held-tool placeholder models, terrain (hills, mesas, cliffs, rock
-  formations), tools/held items as real models later, first-15-minutes hint chain, death
-  animations that collapse instead of shrinking.
+- Also done: Blender placeholder models for all 33 held items (`tools/blender/held_items.py`;
+  real models replace `assets/models/items/<id>.glb`), creature deaths collapse instead of
+  shrinking.
+- In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
+  TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
+  creature), the `lost_pod` landmark still uses the old lathed shell, first-15-minutes hint chain,
+  co-op view of held items unverified.
 
 ## Branch
 

@@ -8,6 +8,12 @@ const FLORA_GLOW_ENERGY: float = 1.0
 const FLORA_SHADER: String = "res://game/environment/shaders/flora.gdshader"
 const SCORCH_SHADER: String = "res://game/environment/shaders/scorch.gdshader"
 const ROCK_SHADER: String = "res://game/environment/shaders/rock.gdshader"
+const GRASS_SHADER: String = "res://game/environment/shaders/grass.gdshader"
+## Terrain shader uniforms that ground.gdshaderinc shares (copied from terrain.gdshader's defaults so
+## grass and plant bases take exactly the terrain's colours).
+const GROUND_PARAMS: PackedStringArray = ["detail_scale", "macro_scale", "detail_strength", "macro_strength",
+	"height_blend", "moss_color", "moss_dark", "moss_light", "soil_color", "grove_moss", "grove_dark",
+	"badlands_ground", "badlands_dark", "badlands_pale", "barrens_ground", "barrens_dark"]
 const NOISE_SIZE: int = 256
 const NOISE_FREQUENCY: float = 0.045
 ## Black stone of the ancient structures: a dull sheen.
@@ -31,6 +37,13 @@ var warning_glow: StandardMaterial3D
 var crystal: StandardMaterial3D
 
 var _flora_shader: Shader
+## Materials that include ground.gdshaderinc (flora, grass): they get the terrain maps (set_ground_maps).
+var _ground_mats: Array[ShaderMaterial] = []
+## Materials that include wind.gdshaderinc (flora, grass): they follow set_wind.
+var _wind_mats: Array[ShaderMaterial] = []
+var _wind: GrassConfig
+var _wind_scale: float = 1.0
+var _ground_maps: Dictionary = {}
 ## glow floor -> landmark ShaderMaterial (flora shader, rigid).
 var _landmark: Dictionary = {}
 ## [ShaderMaterial, parameter name] pairs that follow the night glow (pool water, ...).
@@ -63,6 +76,11 @@ func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
 		m.set_shader_parameter("sway", s.sway)
 		m.set_shader_parameter("glow_energy", FLORA_GLOW_ENERGY if s.glows else 0.0)
 		m.set_shader_parameter("hue_variation", s.hue_variation)
+		m.set_shader_parameter("base_blend", s.base_blend)
+		m.set_shader_parameter("base_darken", s.base_darken)
+		m.set_shader_parameter("base_height", s.base_height)
+		_follow_ground(m)
+		_follow_wind(m)
 		flora[s.id] = m
 	stone = ShaderMaterial.new()
 	stone.shader = _flora_shader
@@ -77,6 +95,54 @@ func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
 	screen_glow = _emissive(Color(0.3, 1.0, 0.8), 2.0)
 	warning_glow = _emissive(Color(1.0, 0.35, 0.1), 2.5)
 	crystal = _emissive(Color(0.7, 0.35, 1.0), 2.2)
+
+
+## Shared wind of flora and grass (GrassConfig "Wind"); storms scale it with set_wind_storm.
+func setup_wind(cfg: GrassConfig) -> void:
+	_wind = cfg
+	for m: ShaderMaterial in _wind_mats:
+		_apply_wind(m)
+
+
+## 0 = calm weather .. 1 = full dust storm (wind_strength x GrassConfig.storm_wind).
+func set_wind_storm(amount: float) -> void:
+	if _wind == null:
+		return
+	var scale := lerpf(1.0, _wind.storm_wind, clampf(amount, 0.0, 1.0))
+	if is_equal_approx(scale, _wind_scale):
+		return
+	_wind_scale = scale
+	for m: ShaderMaterial in _wind_mats:
+		m.set_shader_parameter("wind_strength", _wind.wind_strength * _wind_scale)
+
+
+## The terrain height grid and grass mask (GrassField) for every ground-following material.
+func set_ground_maps(heights: Texture2D, n: int, cell: float, mask: Texture2D, mask_n: int, mask_cell: float, half: float) -> void:
+	_ground_maps = {"ground_height_map": heights, "ground_n": n, "ground_cell": cell, "ground_mask": mask,
+		"mask_n": mask_n, "mask_cell": mask_cell, "ground_half": half}
+	for m: ShaderMaterial in _ground_mats:
+		for k: String in _ground_maps:
+			m.set_shader_parameter(k, _ground_maps[k])
+
+
+## A ground cover material (grass.gdshader) for `cfg`; follows the ground maps, wind, glow and heartbeat.
+func grass_material(cfg: GrassConfig) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(GRASS_SHADER) as Shader
+	for k: String in ["clump_spread", "root_sink", "fade_fraction", "far_widen", "root_darken", "root_fade",
+			"tip_mix", "push_radius", "push_strength", "frill", "lean", "tip_glow", "height_min", "height_max", "slope_cut", "density_gain"]:
+		m.set_shader_parameter(k, cfg.get(k))
+	m.set_shader_parameter("blade_width", cfg.width)
+	m.set_shader_parameter("blade_wind", cfg.blade_wind)
+	var tips := cfg.tip_colors
+	for i in mini(tips.size(), BiomeMap.IDS.size()):
+		m.set_shader_parameter("tip_" + BiomeMap.IDS[i], tips[i])
+	_follow_ground(m)
+	_follow_wind(m)
+	follow_night_glow(m, "glow")
+	if _heartbeat != null:
+		follow_heartbeat(m, _heartbeat.flora_gain)
+	return m
 
 
 ## Night-time bioluminescence 0..1 (flora + moss speckles + landmarks).
@@ -152,6 +218,31 @@ func set_pulse_time(t: float) -> void:
 func follow_night_glow(material: ShaderMaterial, param: String) -> void:
 	_glow_followers.append([material, param])
 	material.set_shader_parameter(param, _night_glow)
+
+
+func _follow_ground(m: ShaderMaterial) -> void:
+	var terrain_shader := terrain.shader
+	for k: String in GROUND_PARAMS:
+		m.set_shader_parameter(k, RenderingServer.shader_get_parameter_default(terrain_shader.get_rid(), k))
+	m.set_shader_parameter("detail_noise", noise_texture)
+	for k: String in _ground_maps:
+		m.set_shader_parameter(k, _ground_maps[k])
+	_ground_mats.append(m)
+
+
+func _follow_wind(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("wind_noise", noise_texture)
+	_wind_mats.append(m)
+	if _wind != null:
+		_apply_wind(m)
+
+
+func _apply_wind(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("wind_dir", _wind.wind_direction.normalized())
+	m.set_shader_parameter("wind_strength", _wind.wind_strength * _wind_scale)
+	m.set_shader_parameter("wind_gust_strength", _wind.wind_gust_strength)
+	m.set_shader_parameter("wind_gust_frequency", _wind.wind_gust_frequency)
+	m.set_shader_parameter("wind_gust_speed", _wind.wind_gust_speed)
 
 
 func _solid(albedo: Color, rough: float, metal: float) -> StandardMaterial3D:

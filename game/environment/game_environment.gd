@@ -36,6 +36,7 @@ extends Node3D
 ##                                       flora mix and ambience; get_biome_weights() stays the crisp one.
 ##   get_wear(x, z) -> float           - 0..1 trail wear where players walk (GroundWear), on every peer.
 ##                                       Grass/flora thin out with it; signal `wear_changed(area)`.
+##   get_decor_exclusions() -> Array[Vector3] - (x, z, radius) POI clearings kept free of flora / grass.
 ##   pulse_phase() -> float            - 0..1 position in the planet's heartbeat cycle at its origin
 ##                                       (0 = the beat). Signal `heartbeat(beat)` fires on every peer.
 ##   pulse_strength_at(pos) -> float   - 0..1 heartbeat wave strength passing `pos` right now.
@@ -73,6 +74,7 @@ const POD_CRATER_TERRAIN_VERSION: int = 3
 @export var config: EnvironmentConfig
 @export var sky_config: SkyConfig
 @export var heartbeat_config: HeartbeatConfig
+@export var grass_config: GrassConfig
 
 var world_seed: int = 0
 var terrain_version: int = TERRAIN_VERSION
@@ -119,6 +121,7 @@ var _generated: Node3D
 var _mats: EnvMaterials
 var _terrain: TerrainBuilder
 var _flora: FloraScatter
+var _grass: GrassField
 var _sky: SkyDirector
 var _dust: StormDust
 var _particle_density: float = 1.0
@@ -166,6 +169,8 @@ func _ensure_config() -> void:
 		sky_config = load("res://game/environment/sky_config.tres") as SkyConfig
 	if heartbeat_config == null:
 		heartbeat_config = load("res://game/environment/heartbeat_config.tres") as HeartbeatConfig
+	if grass_config == null:
+		grass_config = load("res://game/environment/grass_config.tres") as GrassConfig
 
 
 func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
@@ -188,6 +193,7 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	_mats = EnvMaterials.new(p_seed, config.flora) if visual else null
 	if visual:
 		_mats.setup_heartbeat(heartbeat_config, _pulse_origin)
+		_mats.setup_wind(grass_config)
 	_terrain = TerrainBuilder.new()
 	_terrain.build(self, _generated, _mats.terrain if visual else null)
 	PoiBuilder.new().build(self, _generated, _mats)
@@ -202,6 +208,9 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	if visual:
 		_flora = FloraScatter.new()
 		_flora.build(self, _generated, _mats)
+		_grass = GrassField.new()
+		_grass.setup(self, _terrain.heights, _mats, grass_config, _flora.base_points)
+		_generated.add_child(_grass)
 		if _audio == null:
 			_audio = AudioDirector.new()
 			_audio.name = "AudioDirector"
@@ -381,6 +390,16 @@ static func _spot_hash(x: float, z: float) -> float:
 	return float(hash(Vector2i(roundi(x * 16.0), roundi(z * 16.0))) & 0xffff) / 65535.0
 
 
+## Decor exclusion circles (x, z, radius): POI clearings where no flora grows (crash site first).
+func get_decor_exclusions() -> Array[Vector3]:
+	return _exclusions.duplicate()
+
+
+## The ground cover around the camera (null on headless runs and before build()).
+func get_grass() -> GrassField:
+	return _grass
+
+
 func _path_distance(x: float, z: float) -> float:
 	var best := INF
 	var p := Vector2(x, z)
@@ -530,6 +549,8 @@ func set_time_of_day(t: float) -> void:
 ## Dust storm look: 0 = clear .. 1 = full storm (thicker, dust-tinted fog). Cheap when unchanged.
 func set_storm(amount: float, color: Color, fog_density: float) -> void:
 	storm_amount = amount
+	if _mats != null:
+		_mats.set_wind_storm(amount)
 	if _sky != null:
 		_sky.set_storm(amount, color, fog_density)
 	if _dust == null and amount > 0.0:
@@ -554,6 +575,8 @@ func apply_graphics_preset(preset: String) -> void:
 		_sky.set_sky_quality(data.sky_twinkle, data.sky_radiance_size, data.sky_update_step)
 	if _flora != null:
 		_flora.set_quality(data.flora_density, data.flora_visibility, data.flora_shadows, data.flora_fade)
+	if _grass != null:
+		_grass.set_quality(data.grass_density, data.grass_radius, data.grass_shadows)
 	if _rocks != null:
 		_rocks.set_quality(data.rock_detail_density, data.flora_visibility, data.rock_shadows, data.flora_fade)
 	if _terrain != null:
@@ -597,6 +620,7 @@ func _clear_generated() -> void:
 		_generated.queue_free()
 	_generated = null
 	_flora = null
+	_grass = null
 	_terrain = null
 	_rocks = null
 

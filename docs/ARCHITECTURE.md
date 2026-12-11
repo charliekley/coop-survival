@@ -417,6 +417,19 @@ the sky (`sky_twinkle`: the High-only `sky.gdshader` uses TIME and re-filters th
 Medium use `sky_static.gdshader`, updated every `sky_update_step` of the day). `environment.graphics` holds the
 active preset and `graphics_applied(data)` fires on every change: systems with their own visuals scale with it
 (resource nodes: `GatherConfig.draw_distance` x `flora_visibility`).
+**Ground cover** (`GrassField`, clients only, no collision or networking): a pool of chunk
+`MultiMeshInstance3D`s (`GrassConfig.chunk_size`, one draw call each, frustum-culled) is moved over the
+world-aligned chunk grid around the camera; chunks share a dense (near) and a sparse (far) lattice MultiMesh,
+so blades never swim. `grass.gdshader` jitters each clump from a hash of its lattice point, plants every blade on
+the terrain's exact triangles (height grid texture, `ground.gdshaderinc`), picks the biome look and density from
+the `GrassMask` texture (R density, G/B/A biome weights; baked from biomes, slope, footpaths, rock zones, decor
+exclusions, the crash site and flora bases), fades blades out by distance and bends them in the shared wind
+(`wind.gdshaderinc`, also used by `flora.gdshader`; `EnvMaterials.setup_wind` / `set_wind_storm`). Foundations
+clear the grass via `BuildService.piece_placed/piece_removed`; worn ground thins it through an optional
+`GameEnvironment.get_wear(x, z)` (0..1, polled around the camera). Presets: `grass_density`, `grass_radius`,
+`grass_shadows`; `GrassField.budget()` gives the worst-case clumps/chunks per preset (tested).
+Flora bases blend into the ground colour (`FloraSpec` base_* fields, the same `ground.gdshaderinc`) and are
+planted with `FloraScatter.grounded_transform` (slope lean, tilt jitter, height jitter, sink).
 **Look**: `SkyDirector` drives sun/moons, sky-tinted ambient, exponential fog with aerial perspective and
 sun scatter, volumetric fog (Medium/High), AgX contrast and saturation from `sky_config.tres`. Graphics
 presets also switch the terrain shader's bump/glint detail (`terrain_detail`, off on Low) and scale the

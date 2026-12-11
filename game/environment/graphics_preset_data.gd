@@ -46,6 +46,11 @@ extends Resource
 @export var flora_visibility: float = 1.0
 ## Flora patches dither out over the last fraction of their visibility range instead of popping.
 @export_range(0.0, 0.5, 0.01) var flora_fade: float = 0.0
+## Ground cover (GrassField): share of the full clump density (0 = no grass), how far around the camera
+## it grows (m), and whether the near grass casts shadows.
+@export_range(0.0, 1.0, 0.05) var grass_density: float = 0.7
+@export var grass_radius: float = 32.0
+@export var grass_shadows: bool = false
 ## Viewport.mesh_lod_threshold: higher switches imported models to coarser LODs sooner.
 @export var mesh_lod_threshold: float = 1.0
 @export var terrain_lod_distance: float = 140.0

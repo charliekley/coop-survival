@@ -46,6 +46,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 
 ### F — World, environment, graphics, audio
 - [x] Biome: alien flora (decorative + bioluminescent at night), rocks, crash wreck + pod at crash site, cave, artifact site
+- [x] Ground cover grass around the camera (per-biome, wind, preset-scaled) and flora grounded into the terrain (claude)
 - [x] Sky/day-night polish (alien sun + moon), fog, glow, GI choice (ADR 0008), graphics presets Low/Med/High
 - [x] Audio: ambient loops day/night, footsteps, gather/craft/build SFX, creature sounds (CC0), bus volumes
 - [x] Screenshot tool (day/night) for docs/screenshots

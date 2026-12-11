@@ -14,6 +14,8 @@ var _shadows: Array[bool] = []
 var _biome: FastNoiseLite
 var _pebble_bottom: Color = ProcMeshes.ROCK_BOTTOM
 var _pebble_top: Color = ProcMeshes.ROCK_TOP
+## (x, z, tuft scale) of every plant that wants grass tufts at its base (GrassField / GrassMask).
+var base_points: PackedVector3Array = PackedVector3Array()
 
 
 func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
@@ -66,6 +68,10 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 	var bd := spec.biome_density
 	var max_mod := 2.0 * maxf(1.0, spec.grove_boost) * maxf(maxf(1.0, maxf(bd.x, bd.y)), maxf(bd.z, bd.w))
 	var candidates := int(spec.density_per_1000m2 * area / 1000.0 * max_mod)
+	# Separate stream for the grounding jitter, so plant positions stay what they were.
+	var ground_rng := RandomNumberGenerator.new()
+	ground_rng.seed = hash([env.world_seed, cx, cz, spec.id, "ground"])
+	var tufts := spec.base_tuft > 0.0 and not (spec.kind == FloraSpec.Kind.PEBBLE and spec.mesh_path.is_empty())
 	var per_variant: Array[Array] = []
 	for v in variant_meshes.size():
 		per_variant.append([])
@@ -94,10 +100,12 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 		var h := env.get_height(x, z)
 		if h < spec.height_range.x or h > spec.height_range.y:
 			continue
-		var ny := env.get_normal_y(x, z)
-		if ny < spec.min_normal_y:
+		var n := ground_normal(env, x, z)
+		if n.y < spec.min_normal_y:
 			continue
-		per_variant[v].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), Vector3(x, h - 0.03 * s, z)))
+		per_variant[v].append(grounded_transform(spec, n, yaw, s, Vector3(x, h, z), ground_rng))
+		if tufts:
+			base_points.append(Vector3(x, z, s * spec.base_tuft))
 	for v in variant_meshes.size():
 		var list: Array = per_variant[v]
 		if list.is_empty():
@@ -126,6 +134,26 @@ func _build_cell(env: GameEnvironment, holder: Node3D, mats: EnvMaterials, spec:
 		_counts.append(list.size())
 		_ranges.append(spec.visibility_range)
 		_shadows.append(spec.cast_shadow)
+
+
+## Surface normal at x/z by finite differences of get_height (same samples as get_normal_y).
+static func ground_normal(env: GameEnvironment, x: float, z: float) -> Vector3:
+	var e := 1.0
+	var dx := env.get_height(x - e, z) - env.get_height(x + e, z)
+	var dz := env.get_height(x, z - e) - env.get_height(x, z + e)
+	return Vector3(dx, 2.0 * e, dz).normalized()
+
+
+## A plant planted on ground with normal `n`: leans part-way with the slope plus a random lean, a random
+## height stretch, sunk into the ground far enough that a tilted base has no floating edge.
+static func grounded_transform(spec: FloraSpec, n: Vector3, yaw: float, s: float, pos: Vector3, rng: RandomNumberGenerator) -> Transform3D:
+	var up := Vector3.UP.lerp(n, spec.tilt_follow).normalized()
+	var a := rng.randf() * TAU
+	up = up.rotated(Vector3(cos(a), 0.0, sin(a)), deg_to_rad(spec.tilt_jitter_deg) * rng.randf()).normalized()
+	var sy := s * (1.0 + rng.randf_range(-spec.height_jitter, spec.height_jitter))
+	var basis := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s, sy, s))
+	var gap := sin(up.angle_to(n)) * spec.base_radius * s
+	return Transform3D(basis, pos + Vector3.DOWN * (spec.sink * s + gap))
 
 
 ## Biome-weighted pebble tint (instance colour, multiplied into the vertex colours by the rock material).

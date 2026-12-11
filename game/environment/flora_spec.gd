@@ -37,3 +37,21 @@ enum Kind { BULB_TREE, RIBBON_GRASS, MUSHROOM, CORAL_FAN, GLOW_STALK, PEBBLE }
 ## through trunks and spires. Client-side only, like all flora (players move client-side).
 @export var collision_radius: float = 0.0
 @export var collision_height: float = 0.0
+@export_group("Grounding")
+## How the plant meets the ground: its lowest `base_height` metres (before instance scale) take on the
+## ground colour under it (`base_blend`, 0..1) and darken (`base_darken`, fake contact shadow).
+@export var base_height: float = 0.35
+@export_range(0.0, 1.0, 0.05) var base_blend: float = 0.55
+@export_range(0.0, 1.0, 0.05) var base_darken: float = 0.4
+## Sunk this far (m, times instance scale) into the ground, plus what its tilt lifts off the ground.
+@export var sink: float = 0.06
+## Footprint radius (m, times scale): a tilted base sinks sin(tilt) x this further so no edge floats.
+@export var base_radius: float = 0.25
+## Share of the terrain slope the plant leans with (0 = grows straight up, 1 = perpendicular to the ground).
+@export_range(0.0, 1.0, 0.05) var tilt_follow: float = 0.5
+## Extra random lean (degrees).
+@export var tilt_jitter_deg: float = 6.0
+## Random height stretch (+-fraction) on top of scale_range, so no two look cloned.
+@export_range(0.0, 0.5, 0.01) var height_jitter: float = 0.15
+## Grass tufts at the base (GrassConfig.flora_tuft_*): radius multiplier, 0 = none.
+@export var base_tuft: float = 1.0

@@ -55,6 +55,8 @@ decision is made or a big piece of work lands.
 - Also done: Blender placeholder models for all 33 held items (`tools/blender/held_items.py`;
   real models replace `assets/models/items/<id>.glb`), creature deaths collapse instead of
   shrinking.
+- Done: ground cover grass (`GrassField`, per-biome blades, wind, presets scale it; Low stays light) and
+  flora grounded into the terrain (base colour blend, slope lean, sink, tufts, shared wind).
 - In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
   TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
   creature), the `lost_pod` landmark still uses the old lathed shell, first-15-minutes hint chain,

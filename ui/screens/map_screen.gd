@@ -41,6 +41,10 @@ func _on_open(_data: Dictionary) -> void:
 	var list := ObjectiveList.load_default()
 	var idx := list.current_index(world, _map.player_key) if world != null else list.objectives.size()
 	_map.objective_poi = list.objectives[idx].poi if idx < list.objectives.size() else ""
+	# While the pod directive chain runs, its step leads (same as the HUD compass).
+	var directive := world.story.directives.get_current(_map.player_key) if world != null and world.story != null else null
+	if directive != null:
+		_map.objective_poi = directive.poi
 	if not _map.is_baked():
 		_map.bake()
 		_map.reset_view()

@@ -123,6 +123,7 @@ Automated evidence: 349 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Terrain landforms (hills, mesas/cliffs, canyons, ridges, hummocks, outcrops) + rock formations with collision; old saves keep legacy terrain (agent terrain)
 - [x] Landmark surveys: scanning each landmark gives a scanner readout (PDA Discoveries tab, unread markers, co-op + saves)
 - [x] Render scale setting (FSR 1, 50-100 %, Auto per preset) for integrated GPUs
+- [x] First-15-minutes pod directives (event-driven, per player, saved; HUD line + PDA tab; Show hints setting) (agent hints)
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 
 ## Later (proposed)

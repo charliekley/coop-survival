@@ -26,6 +26,7 @@ var _bars: Dictionary = {}  # key -> StatBar
 var _stamina_bar: StatBar
 var _compass: Compass
 var _objectives: ObjectivePanel
+var _directives: DirectivePanel
 var _stats_box: VBoxContainer
 var _air_label: Label
 var _hotbar: Hotbar
@@ -90,11 +91,16 @@ func _build() -> void:
 	_stamina_bar.setup("Stamina", UiStyle.COLOR_STAMINA)
 	_stamina_bar.visible = false
 
-	# Top-left: guided objective.
+	# Top-left: the pod computer's directive while the first-steps chain runs, then the guided objective.
+	var tl := VBoxContainer.new()
+	tl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	tl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(tl)
+	_directives = DirectivePanel.new()
+	tl.add_child(_directives)
 	_objectives = ObjectivePanel.new()
-	_objectives.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_objectives.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	margin.add_child(_objectives)
+	tl.add_child(_objectives)
 
 	# Bottom-center: hotbar.
 	_hotbar = Hotbar.new()
@@ -223,6 +229,28 @@ func _process(delta: float) -> void:
 		_poll()
 
 
+## Directive line while the pod chain runs (the objective card waits until it is finished); both and
+## their compass marker are hidden with the `show_hints` setting off.
+func _update_guidance() -> void:
+	var key := world.local_player_key()
+	var directive_active := _directives.refresh(world, key)
+	_objectives.refresh(world, key)
+	var hints := bool(Settings.get_value(DirectivePanel.SETTING_KEY, true))
+	if directive_active or not hints:
+		_objectives.visible = false
+	var poi := ""
+	var label := ""
+	if hints and directive_active:
+		var d := world.story.directives.get_current(key)
+		poi = d.poi
+		label = d.poi_label
+	elif hints and _objectives.get_current() != null:
+		poi = _objectives.get_current().poi
+		label = _objectives.get_current().poi_label
+	_compass.objective_poi = poi
+	_compass.objective_label = label if label != "" else poi.capitalize()
+
+
 func _update_stamina() -> void:
 	if player == null or not is_instance_valid(player):
 		_stamina_bar.visible = false
@@ -241,6 +269,10 @@ func get_objective_panel() -> ObjectivePanel:
 	return _objectives
 
 
+func get_directive_panel() -> DirectivePanel:
+	return _directives
+
+
 func get_stamina_bar() -> StatBar:
 	return _stamina_bar
 
@@ -248,10 +280,7 @@ func get_stamina_bar() -> StatBar:
 func _poll() -> void:
 	if world == null:
 		return
-	_objectives.refresh(world, world.local_player_key())
-	var obj := _objectives.get_current()
-	_compass.objective_poi = obj.poi if obj != null else ""
-	_compass.objective_label = (obj.poi_label if obj.poi_label != "" else obj.poi.capitalize()) if obj != null else ""
+	_update_guidance()
 	if world.time_service != null:
 		_clock.text = "Day %d   %s" % [world.time_service.day, world.time_service.get_clock_string()]
 		if world.survival != null and world.survival.is_relaxed():

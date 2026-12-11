@@ -377,6 +377,10 @@ func test_compass_points_at_the_current_objective() -> void:
 	var ui: GameUI = r[1]
 	var key := "local:host"
 	var hud := ui.get_hud()
+	# The pod directive chain points the compass first; finish it so the objective card leads.
+	var directives := host.world.story.directives
+	for d: DirectiveDef in directives.chain:
+		directives.server_complete(key, d.id)
 	host.world.unlocks.server_unlock(key, "bp_automation")
 	hud._poll()
 	var obj := hud.get_objective_panel().get_current()

@@ -6,15 +6,16 @@ extends UiScreen
 ##  - Crafting: the crafting book (CraftingPanel): recipes you know, a page per recipe.
 ##  - Databank: every item you know about, with what it's made from and used in.
 ##  - Discoveries: scanner readouts of the landmarks you surveyed (unread count on the tab).
+##  - Directives: the escape pod computer's first-steps directives (done, current, locked).
 
 const GRID_COLUMNS := 8
 const EQUIP_CAPTIONS: PackedStringArray = ["Tank", "Suit"]
 const PDA_SIZE := Vector2(1120, 620)
-const TABS: PackedStringArray = ["Backpack", "Crafting", "Databank", "Discoveries"]
+const TABS: PackedStringArray = ["Backpack", "Crafting", "Databank", "Discoveries", "Directives"]
 const TAB_WIDTH := 150.0
 const HELP_TEXT := "Click an item to read about it. Click to pick up and click another slot to place; drag and drop works too. Right-click splits a stack, shift-click moves it."
 
-enum Tab { BACKPACK, CRAFTING, DATABANK, DISCOVERIES }
+enum Tab { BACKPACK, CRAFTING, DATABANK, DISCOVERIES, DIRECTIVES }
 
 var actions: InventoryActions
 
@@ -27,6 +28,7 @@ var _btn_drop: Button
 var _crafting: CraftingPanel
 var _databank: DatabankPanel
 var _discoveries: DiscoveriesPanel
+var _directives: DirectivesPanel
 var _pages: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 var _tab: int = Tab.BACKPACK
@@ -64,7 +66,9 @@ func _build_body(body: VBoxContainer) -> void:
 	_discoveries = DiscoveriesPanel.new()
 	_discoveries.unread_changed.connect(_on_unread_changed)
 	_discoveries.setup(world)
-	for page: Control in [backpack, _crafting, _databank, _discoveries]:
+	_directives = DirectivesPanel.new()
+	_directives.setup(world)
+	for page: Control in [backpack, _crafting, _databank, _discoveries, _directives]:
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		stack.add_child(page)
 		_pages.append(page)
@@ -142,6 +146,8 @@ func show_tab(tab: int) -> void:
 		_databank.refresh()
 	elif _tab == Tab.DISCOVERIES:
 		_discoveries.open()
+	elif _tab == Tab.DIRECTIVES:
+		_directives.open()
 
 
 func get_tab() -> int:
@@ -158,6 +164,10 @@ func get_databank() -> DatabankPanel:
 
 func get_discoveries() -> DiscoveriesPanel:
 	return _discoveries
+
+
+func get_directives() -> DirectivesPanel:
+	return _directives
 
 
 func get_tab_button(tab: int) -> Button:

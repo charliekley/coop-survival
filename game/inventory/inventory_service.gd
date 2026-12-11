@@ -18,6 +18,8 @@ signal inventory_changed(inventory_id: String)
 signal items_received(player_key: String, item_id: String, count: int)
 ## Owning client + server: items given to a player didn't fit and fell to the ground beside them.
 signal items_overflowed(player_key: String, item_id: String, count: int)
+## Server: a player ate, drank or used a consumable (after its effects were applied).
+signal item_consumed(player_key: String, item_id: String)
 
 const PLAYER_SLOTS := 32
 const HOTBAR_SLOTS := 8
@@ -779,3 +781,4 @@ func _srv_consume(slot: int) -> void:
 	inv.take_slot(slot, 1)
 	server_changed(inv.inventory_id)
 	world.survival.server_apply_effects(key, def.consume_effects)
+	item_consumed.emit(key, def.id)

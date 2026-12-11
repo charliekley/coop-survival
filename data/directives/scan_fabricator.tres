@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "scan_fabricator"
+display_name = "Wreckage survey"
+description = "Debris field located. Transponder fragments identify it as MERIDIAN hull sections.
+
+One fabricator unit reads intact. A full scan stores its pattern in this pod's databank so it can be rebuilt."
+order = 20
+kind = "blueprint"
+target = "bp_fabricator"
+poi = "crash_site"
+poi_label = "Wreck"
+text = "MERIDIAN WRECKAGE DETECTED NEARBY. FABRICATOR CORE INTACT. RECORD ITS PATTERN WITH THE SCANNER."
+hint = "SELECT THE SCANNER, HOLD [LMB] ON THE FABRICATOR"

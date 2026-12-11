@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "salvage_materials"
+display_name = "Salvage"
+description = "Pod stores hold no raw material. Hull scrap is usable. Local stone and plant fibre are suitable for basic tools.
+
+Required for a field tool: 2 scrap metal, 2 stone, 3 plant fibre."
+order = 30
+kind = "obtain"
+items = {"scrap_metal": 2, "stone": 2, "plant_fiber": 3}
+poi = "crash_site"
+poi_label = "Wreck"
+text = "REPAIR STOCK: NIL. SALVAGE SCRAP METAL FROM DEBRIS, LOOSE STONE AND PLANT FIBER."
+hint = "[LMB] ON DEBRIS, STONES AND PLANTS"

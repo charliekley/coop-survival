@@ -21,6 +21,8 @@ const BOULDER_MODEL := "res://assets/models/flora/boulder.glb"
 ## How far boulders sink into the ground, as a fraction of their scale (procedural / Blender model).
 const BOULDER_SINK: float = 0.2
 const BOULDER_MODEL_SINK: float = 0.15
+## Steepest ground (surface normal Y) a lone boulder may sit on.
+const BOULDER_MIN_NORMAL_Y: float = 0.8
 ## Aft section (second wreck): hull lies along local +X behind the scannables (which sit at z >= 0).
 const AFT_HULL_LENGTH: float = 16.0
 const AFT_HULL_RADIUS: float = 4.6
@@ -473,6 +475,9 @@ func _build_boulders() -> void:
 		var yaw := rng.randf() * TAU
 		var v := rng.randi() % ROCK_VARIANTS
 		if not _env.is_clear_for_decor(x, z, s + _cfg.clear_margin):
+			continue
+		# Not on cliff faces (it would hang in the air on the downhill side).
+		if _env.get_normal_y(x, z) < BOULDER_MIN_NORMAL_Y:
 			continue
 		placed += 1
 		var body := StaticBody3D.new()

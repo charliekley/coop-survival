@@ -25,6 +25,49 @@ extends Resource
 @export var rim_crag: float = 0.6
 ## ... at this noise frequency (1/m).
 @export var rim_crag_frequency: float = 0.012
+@export_group("Terrain features")
+## Landforms layered over the base noise (terrain version >= 2; see GameEnvironment.get_height). Vector4
+## amplitudes are per biome (meadow, grove, badlands, barrens), blended by the biome weights.
+## Soft rolling hills (meters, +-) ...
+@export var hill_amplitude: Vector4 = Vector4(6.0, 2.5, 2.5, 3.5)
+@export var hill_frequency: float = 0.011
+## ... long ridges (ridged noise, meters of rise) ...
+@export var ridge_amplitude: Vector4 = Vector4(5.0, 1.0, 3.0, 9.0)
+@export var ridge_frequency: float = 0.007
+## ... mesas / plateaus: where their noise passes `mesa_threshold` the ground steps up this many meters
+## in `mesa_tiers` terraces. The edge is `mesa_edge.x` (sheer cliff) .. `mesa_edge.y` (walkable ramp)
+## noise units wide, chosen by a second noise squared (so most edges are cliffs, some are ramps up).
+@export var mesa_height: Vector4 = Vector4(6.0, 0.0, 14.0, 8.0)
+@export var mesa_frequency: float = 0.0085
+@export var mesa_threshold: float = 0.12
+@export var mesa_edge: Vector2 = Vector2(0.04, 0.7)
+@export var mesa_ramp_frequency: float = 0.012
+@export var mesa_tiers: int = 2
+## Terrace step sharpness at cliff edges .. at ramps (0.5 = no steps).
+@export var mesa_step_softness: Vector2 = Vector2(0.12, 0.5)
+## ... canyons / ravines: flat-floored cuts this deep (meters) along the zero line of a noise, `canyon_width`
+## (inner, outer) noise units wide. A gate noise fades them out in places, which leaves crossings.
+@export var canyon_depth: Vector4 = Vector4(4.0, 0.0, 10.0, 6.0)
+@export var canyon_frequency: float = 0.0045
+@export var canyon_width: Vector2 = Vector2(0.05, 0.1)
+@export var canyon_gate_frequency: float = 0.006
+## Gate noise band over which a canyon fades in (below x: no canyon, a crossing; above y: full depth).
+@export var canyon_gate: Vector2 = Vector2(-0.15, 0.2)
+## ... hummocks: small round mounds (meters) ...
+@export var hummock_amplitude: Vector4 = Vector4(0.5, 2.2, 0.3, 0.4)
+@export var hummock_frequency: float = 0.06
+## ... and jagged outcrops: sharp ridged spikes (meters) where a patch noise passes `jag_patch`.
+@export var jag_amplitude: Vector4 = Vector4(0.0, 0.0, 1.5, 5.0)
+@export var jag_frequency: float = 0.035
+@export var jag_threshold: float = 0.6
+@export var jag_patch_frequency: float = 0.015
+@export var jag_patch: Vector2 = Vector2(0.1, 0.4)
+## Features fade out (meters) around POIs / landmarks (beyond their pad or clearing) and footpaths,
+## so those stay on calm, walkable ground: zero within x, full beyond y.
+@export var feature_poi_blend: Vector2 = Vector2(6.0, 34.0)
+@export var feature_path_blend: Vector2 = Vector2(5.0, 22.0)
+## Biome weights used by the features are cached on a grid of this cell size (meters) and interpolated.
+@export var feature_biome_cell: float = 8.0
 @export_group("Terrain mesh")
 @export var chunks_per_side: int = 8
 ## Cells between sampled vertices of the distant LOD (relative to cell_size).
@@ -66,6 +109,14 @@ extends Resource
 @export var pebble_color_top: Color = Color(0.5, 0.5, 0.54)
 ## ... tinted per instance by the biome they lie in (meadow, grove, badlands, barrens).
 @export var pebble_biome_tints: PackedColorArray = PackedColorArray([Color(0.8, 0.9, 0.95), Color(0.7, 0.6, 0.85), Color(1.0, 0.72, 0.5), Color(0.92, 0.9, 1.0)])
+@export_group("Rock formations")
+## Boulder fields, outcrops, cliff dressing, scree, slabs and arches (RockScatter; terrain version >= 2).
+@export var rocks: Array[RockSpec] = []
+## Rocks are batched per square cell of this size (meters) so visibility ranges cull whole patches.
+@export var rock_cell_size: float = 64.0
+@export var rock_seed_salt: int = 7717
+## Rock tint per biome (meadow, grove, badlands, barrens), multiplied into the neutral model colours.
+@export var rock_biome_tints: PackedColorArray = PackedColorArray([Color(0.72, 0.8, 0.9), Color(0.55, 0.45, 0.7), Color(1.35, 0.7, 0.4), Color(0.9, 0.88, 1.05)])
 @export_group("Biomes")
 ## Score bonus a biome gets near its home POI (grove, ore field, cave; meadow = crash site).
 @export var biome_home_bonus: float = 0.45

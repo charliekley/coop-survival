@@ -119,6 +119,7 @@ Automated evidence: 349 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Playtest tools: `--cheats` (F6-F9); shift-click bulk crafting
 - [x] Respawn at your sleeping cot; death screen explains the cause; build-menu tooltips; backpack-full toast
 - [x] World polish: badlands colour fix, clearer sky/fog, per-biome terrain detail, resource node models, six seeded landmarks (monolith, ruin ring, fossil, crystal geysers, glow pool, lost pod) (agent world-polish)
+- [x] Terrain landforms (hills, mesas/cliffs, canyons, ridges, hummocks, outcrops) + rock formations with collision; old saves keep legacy terrain (agent terrain)
 - [x] Landmark surveys: scanning each landmark gives a scanner readout (PDA Discoveries tab, unread markers, co-op + saves)
 - [x] Render scale setting (FSR 1, 50-100 %, Auto per preset) for integrated GPUs
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)

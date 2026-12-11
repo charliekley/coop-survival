@@ -5,8 +5,15 @@ extends Node3D
 ## OWNER: agent F (world/environment).
 ##
 ## CONTRACT (other systems rely on these):
-##   build(seed)                       - generate terrain/collision/POIs/flora. Called once by World.configure().
-##   get_height(x, z) -> float         - terrain height (meters) at world x/z. Pure function of the seed.
+##   build(seed, terrain_version)      - generate terrain/collision/POIs/rocks/flora. Called once by
+##                                       World.configure(); terrain_version (world info "terrain_version")
+##                                       keeps old saves on the terrain they were built on (TERRAIN_VERSION).
+##   get_height(x, z) -> float         - terrain height (meters) at world x/z. Pure function of the seed and
+##                                       terrain version; the single source of truth for terrain collision,
+##                                       meshes and everything standing on the ground.
+##   get_normal_y(x, z) -> float       - terrain surface normal Y (1 = flat), from get_height.
+##   get_rock_zones() -> Array[Vector3] - (x, z, radius) of every solid rock formation (keep-outs for
+##                                       resource nodes etc.).
 ##   get_spawn_point() -> Vector3      - default player spawn (just outside the escape pod hatch).
 ##   get_poi(name) -> Vector3          - named points of interest: "crash_site", "pod", "cave",
 ##                                       "artifact", "ore_field", "grove", "aft_section", plus the landmarks
@@ -25,7 +32,8 @@ extends Node3D
 ##                                       (0 = the beat). Signal `heartbeat(beat)` fires on every peer.
 ##   pulse_strength_at(pos) -> float   - 0..1 heartbeat wave strength passing `pos` right now.
 ##   get_world_clock() -> float        - world seconds (TimeService.get_world_seconds()) driving the beat.
-## Collision (terrain, wreck, pod, cave, standing stones, boulders, landmarks) is on physics layer 1, also headless.
+## Collision (terrain, wreck, pod, cave, standing stones, boulders, rock formations, landmarks) is on
+## physics layer 1, also headless.
 ## Everything visual (meshes, flora, sky shader work, audio) is skipped when the display server is headless.
 
 signal built
@@ -41,12 +49,19 @@ signal graphics_applied(data: GraphicsPresetData)
 const GLOW_SIGNAL_STEP: float = 0.01
 ## Ambient particle systems (smoke, geyser plumes) join this group; their amount follows the preset.
 const PARTICLE_GROUP: StringName = &"env_particles"
+## Terrain generator version of new worlds. 1 = gently rolling ground only (worlds saved before the
+## landforms existed keep it, so their bases are not buried); 2 = hills, mesas, canyons, ridges,
+## hummocks, outcrops and rock formations. Saved in the world info; bump it when generation changes
+## in a way that would move the ground under existing saves.
+const TERRAIN_VERSION: int = 2
+const LEGACY_TERRAIN_VERSION: int = 1
 
 @export var config: EnvironmentConfig
 @export var sky_config: SkyConfig
 @export var heartbeat_config: HeartbeatConfig
 
 var world_seed: int = 0
+var terrain_version: int = TERRAIN_VERSION
 var time_of_day: float = 0.3
 var world_size: float:
 	get:
@@ -55,6 +70,23 @@ var world_size: float:
 var _noise: FastNoiseLite
 var _detail: FastNoiseLite
 var _rim: FastNoiseLite
+var _hills: FastNoiseLite
+var _ridge: FastNoiseLite
+var _mesa: FastNoiseLite
+var _mesa_ramp: FastNoiseLite
+var _canyon: FastNoiseLite
+var _canyon_gate: FastNoiseLite
+var _hummock: FastNoiseLite
+var _jag: FastNoiseLite
+var _jag_patch: FastNoiseLite
+## Landforms on (terrain version >= 2).
+var _features: bool = true
+## Areas (x, z, radius) where the landforms fade out: POI pads and clearings.
+var _calm: Array[Vector3] = []
+## Biome weights cached for the landforms (row-major grid, 4 floats per node).
+var _feature_biomes: PackedFloat32Array = PackedFloat32Array()
+var _feature_biome_n: int = 0
+var _rocks: RockScatter
 var _pois: Dictionary = {}
 ## Current dust storm amount (0..1), for effects and tests.
 var storm_amount: float = 0.0
@@ -115,13 +147,14 @@ func _ensure_config() -> void:
 		heartbeat_config = load("res://game/environment/heartbeat_config.tres") as HeartbeatConfig
 
 
-func build(p_seed: int) -> void:
+func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	_ensure_config()
 	world_seed = p_seed
+	terrain_version = p_terrain_version
+	_features = terrain_version >= TERRAIN_VERSION
 	_clear_generated()
 	_setup_noise()
 	_place_pois()
-	_biomes.setup(world_seed, _pois, config)
 	# After the biome map (landmarks seek their biome) and from their own RNG, so the original POIs,
 	# biomes and resource nodes of older worlds stay where they were.
 	_place_landmarks()
@@ -138,6 +171,9 @@ func build(p_seed: int) -> void:
 	PoiBuilder.new().build(self, _generated, _mats)
 	var landmarks := LandmarkBuilder.new()
 	landmarks.build(self, _generated, _mats)
+	_rocks = RockScatter.new()
+	if _features:
+		_rocks.build(self, _generated, _mats, _terrain.heights)
 	_pulse_lights.clear()
 	for l: OmniLight3D in landmarks.lights:
 		_pulse_lights.append([l, l.light_energy])
@@ -166,6 +202,8 @@ func get_height(x: float, z: float) -> float:
 	if _noise == null:
 		return 0.0
 	var h := _raw_height(x, z)
+	if _features:
+		h += _landforms(x, z)
 	for i in _pads.size():
 		var pad := _pads[i]
 		var d := Vector2(x - pad.x, z - pad.y).length()
@@ -266,6 +304,18 @@ func _path_distance(x: float, z: float) -> float:
 		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
 		best = minf(best, p.distance_to(a + ab * t))
 	return best
+
+
+## (x, z, radius) of every solid rock formation (empty on legacy terrain and before build()).
+func get_rock_zones() -> Array[Vector3]:
+	if _rocks == null:
+		return [] as Array[Vector3]
+	return _rocks.zones.duplicate()
+
+
+## Rock formation instance counts per RockSpec id (for tests and budgets).
+func get_rock_counts() -> Dictionary:
+	return _rocks.counts.duplicate() if _rocks != null else {}
 
 
 ## Surface normal Y (1 = flat), by finite differences.
@@ -418,6 +468,8 @@ func apply_graphics_preset(preset: String) -> void:
 		_sky.set_sky_quality(data.sky_twinkle, data.sky_radiance_size, data.sky_update_step)
 	if _flora != null:
 		_flora.set_quality(data.flora_density, data.flora_visibility, data.flora_shadows, data.flora_fade)
+	if _rocks != null:
+		_rocks.set_quality(data.rock_detail_density, data.flora_visibility, data.rock_shadows, data.flora_fade)
 	if _terrain != null:
 		_terrain.set_lod_distance(data.terrain_lod_distance)
 	if _mats != null:
@@ -460,6 +512,7 @@ func _clear_generated() -> void:
 	_generated = null
 	_flora = null
 	_terrain = null
+	_rocks = null
 
 
 func _setup_noise() -> void:
@@ -477,10 +530,129 @@ func _setup_noise() -> void:
 	_rim.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	_rim.fractal_octaves = 3
 	_rim.frequency = config.rim_crag_frequency
+	_hills = _make_noise(21, config.hill_frequency, FastNoiseLite.FRACTAL_FBM, 3)
+	_ridge = _make_noise(22, config.ridge_frequency, FastNoiseLite.FRACTAL_NONE, 1)
+	_mesa = _make_noise(23, config.mesa_frequency, FastNoiseLite.FRACTAL_FBM, 2)
+	_mesa_ramp = _make_noise(24, config.mesa_ramp_frequency, FastNoiseLite.FRACTAL_NONE, 1)
+	_canyon = _make_noise(25, config.canyon_frequency, FastNoiseLite.FRACTAL_FBM, 2)
+	_canyon_gate = _make_noise(26, config.canyon_gate_frequency, FastNoiseLite.FRACTAL_NONE, 1)
+	_hummock = _make_noise(27, config.hummock_frequency, FastNoiseLite.FRACTAL_NONE, 1)
+	_jag = _make_noise(28, config.jag_frequency, FastNoiseLite.FRACTAL_FBM, 2)
+	_jag_patch = _make_noise(29, config.jag_patch_frequency, FastNoiseLite.FRACTAL_NONE, 1)
+
+
+func _make_noise(salt: int, frequency: float, fractal: FastNoiseLite.FractalType, octaves: int) -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.seed = world_seed + salt
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = frequency
+	n.fractal_type = fractal
+	n.fractal_octaves = octaves
+	return n
 
 
 func _raw_height(x: float, z: float) -> float:
 	return _noise.get_noise_2d(x, z) * config.height_scale + _detail.get_noise_2d(x, z) * config.detail_amplitude
+
+
+## The landforms on top of the base noise: per-biome hills, ridges, terraced mesas, canyons, hummocks and
+## jagged outcrops, faded out around POIs and footpaths (so those stay flat and walkable).
+func _landforms(x: float, z: float) -> float:
+	var calm := _calm_factor(x, z)
+	if calm <= 0.0:
+		return 0.0
+	var c := config
+	var w := _feature_weights(x, z)
+	var h := 0.0
+	var amp := w.dot(c.hill_amplitude)
+	if amp > 0.0:
+		h += _hills.get_noise_2d(x, z) * amp
+	amp = w.dot(c.ridge_amplitude)
+	if amp > 0.0:
+		var r := 1.0 - absf(_ridge.get_noise_2d(x, z))
+		h += r * r * amp
+	amp = w.dot(c.mesa_height)
+	if amp > 0.0:
+		var m := _mesa.get_noise_2d(x, z)
+		if m > c.mesa_threshold:
+			# Ramp noise squared: most edges are sheer, a few are long walkable slopes up.
+			var ramp := 0.5 + 0.5 * _mesa_ramp.get_noise_2d(x, z)
+			ramp *= ramp
+			var v := smoothstep(c.mesa_threshold, c.mesa_threshold + lerpf(c.mesa_edge.x, c.mesa_edge.y, ramp), m)
+			h += _terrace(v * c.mesa_tiers, lerpf(c.mesa_step_softness.x, c.mesa_step_softness.y, ramp)) / c.mesa_tiers * amp
+	amp = w.dot(c.canyon_depth)
+	if amp > 0.0:
+		var gate := smoothstep(c.canyon_gate.x, c.canyon_gate.y, _canyon_gate.get_noise_2d(x, z))
+		if gate > 0.0:
+			var cut := 1.0 - smoothstep(c.canyon_width.x, c.canyon_width.y, absf(_canyon.get_noise_2d(x, z)))
+			h -= cut * gate * amp
+	amp = w.dot(c.hummock_amplitude)
+	if amp > 0.0:
+		var hm := maxf(_hummock.get_noise_2d(x, z), 0.0)
+		h += hm * hm * amp
+	amp = w.dot(c.jag_amplitude)
+	if amp > 0.0:
+		var patch := smoothstep(c.jag_patch.x, c.jag_patch.y, _jag_patch.get_noise_2d(x, z))
+		if patch > 0.0:
+			var s := maxf(1.0 - absf(_jag.get_noise_2d(x, z)) - c.jag_threshold, 0.0) / (1.0 - c.jag_threshold)
+			h += s * s * amp * patch
+	return h * calm
+
+
+## Smooth staircase: x in 0..tiers -> same range with flat treads and steps `softness` wide (0.5 = ramp).
+static func _terrace(x: float, softness: float) -> float:
+	var f := floorf(x)
+	return f + smoothstep(0.5 - softness, 0.5 + softness, x - f)
+
+
+## 0 on POI pads, clearings and footpaths, rising to 1 away from them.
+func _calm_factor(x: float, z: float) -> float:
+	var k := smoothstep(config.feature_path_blend.x, config.feature_path_blend.y, _path_distance(x, z))
+	if k <= 0.0:
+		return 0.0
+	for zone in _calm:
+		var d := Vector2(x - zone.x, z - zone.y).length() - zone.z
+		if d < config.feature_poi_blend.y:
+			k = minf(k, smoothstep(config.feature_poi_blend.x, config.feature_poi_blend.y, d))
+			if k <= 0.0:
+				return 0.0
+	return k
+
+
+## Biome weights for the landforms, bilinear from a coarse cached grid (cheap, and the same on every peer).
+func _feature_weights(x: float, z: float) -> Vector4:
+	var n := _feature_biome_n
+	var cell := config.feature_biome_cell
+	var half := config.world_size * 0.5
+	var fx := clampf((x + half) / cell, 0.0, n - 1.001)
+	var fz := clampf((z + half) / cell, 0.0, n - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var tx := fx - i
+	var tz := fz - j
+	var a := _cached_weights(i, j).lerp(_cached_weights(i + 1, j), tx)
+	var b := _cached_weights(i, j + 1).lerp(_cached_weights(i + 1, j + 1), tx)
+	return a.lerp(b, tz)
+
+
+func _cached_weights(i: int, j: int) -> Vector4:
+	var k := (j * _feature_biome_n + i) * 4
+	return Vector4(_feature_biomes[k], _feature_biomes[k + 1], _feature_biomes[k + 2], _feature_biomes[k + 3])
+
+
+func _cache_feature_biomes() -> void:
+	var cell := config.feature_biome_cell
+	var half := config.world_size * 0.5
+	_feature_biome_n = int(ceil(config.world_size / cell)) + 1
+	_feature_biomes.resize(_feature_biome_n * _feature_biome_n * 4)
+	for j in _feature_biome_n:
+		for i in _feature_biome_n:
+			var w := _biomes.weights(-half + i * cell, -half + j * cell)
+			var k := (j * _feature_biome_n + i) * 4
+			_feature_biomes[k] = w.x
+			_feature_biomes[k + 1] = w.y
+			_feature_biomes[k + 2] = w.z
+			_feature_biomes[k + 3] = w.w
 
 
 func _place_pois() -> void:
@@ -495,6 +667,15 @@ func _place_pois() -> void:
 	# Drawn after the original POIs so older worlds keep their layout.
 	var aft := config.aft_area
 	flat["aft_section"] = Vector3(rng.randf_range(aft.position.x, aft.end.x), 0.0, rng.randf_range(aft.position.y, aft.end.y))
+	# The biome map only needs the POIs' x/z; the landforms need it before any height is sampled.
+	_biomes.setup(world_seed, flat, config)
+	_calm.clear()
+	_paths.clear()
+	for k: String in ["grove", "ore_field", "cave", "artifact", "aft_section"]:
+		var fp: Vector3 = flat[k]
+		_paths.append(Vector4(0.0, 0.0, fp.x, fp.z))
+	if _features:
+		_cache_feature_biomes()
 	_pads.clear()
 	_pad_heights.clear()
 	_pads.append(Vector4(0.0, 0.0, config.crash_flat_radius, config.crash_flat_blend))
@@ -509,20 +690,21 @@ func _place_pois() -> void:
 	var aft_p: Vector3 = flat["aft_section"]
 	_pads.append(Vector4(aft_p.x, aft_p.z, config.aft_flat_radius, config.poi_flat_blend))
 	_pad_heights.append(_raw_height(aft_p.x, aft_p.z))
+	_exclusions.clear()
+	_exclusions.append(Vector3(0.0, 0.0, config.crash_flat_radius))
+	var art: Vector3 = flat["artifact"]
+	_exclusions.append(Vector3(art.x, art.z, config.artifact_ring_radius + config.artifact_clear_radius))
+	_exclusions.append(Vector3(cave.x, cave.z, config.cave_ring_radius + 6.0))
+	_exclusions.append(Vector3(aft_p.x, aft_p.z, config.aft_clear_radius))
+	for pad in _pads:
+		_calm.append(Vector3(pad.x, pad.y, pad.z + pad.w))
+	for ex in _exclusions:
+		_calm.append(ex)
+	# Heights last, once every calm zone is known.
 	_pois.clear()
 	for k: String in flat:
 		var p: Vector3 = flat[k]
 		_pois[k] = Vector3(p.x, get_height(p.x, p.z), p.z)
-	_paths.clear()
-	for k: String in ["grove", "ore_field", "cave", "artifact", "aft_section"]:
-		var p: Vector3 = _pois[k]
-		_paths.append(Vector4(0.0, 0.0, p.x, p.z))
-	_exclusions.clear()
-	_exclusions.append(Vector3(0.0, 0.0, config.crash_flat_radius))
-	var art: Vector3 = _pois["artifact"]
-	_exclusions.append(Vector3(art.x, art.z, config.artifact_ring_radius + config.artifact_clear_radius))
-	_exclusions.append(Vector3(cave.x, cave.z, config.cave_ring_radius + 6.0))
-	_exclusions.append(Vector3(aft_p.x, aft_p.z, config.aft_clear_radius))
 
 
 ## Exploration landmarks: each spec gets the spot (in its distance band from the crash site, clear of
@@ -555,9 +737,15 @@ func _place_landmarks() -> void:
 		if spec.flat_radius > 0.0:
 			_pads.append(Vector4(best.x, best.y, spec.flat_radius, spec.flat_blend))
 			_pad_heights.append(_raw_height(best.x, best.y) - spec.pad_depth)
+			_calm.append(Vector3(best.x, best.y, spec.flat_radius + spec.flat_blend))
+		_calm.append(Vector3(best.x, best.y, spec.clear_radius))
 		_pois[spec.id] = Vector3(best.x, get_height(best.x, best.y), best.y)
 		_exclusions.append(Vector3(best.x, best.y, spec.clear_radius))
 		_landmarks.append(spec.id)
+	# A landmark's calm zone also calms the ground under earlier POIs nearby: re-sample them all.
+	for k: String in _pois:
+		var p: Vector3 = _pois[k]
+		_pois[k] = Vector3(p.x, get_height(p.x, p.z), p.z)
 
 
 func _is_free_for_landmark(c: Vector2, spec: LandmarkSpec) -> bool:

@@ -7,6 +7,7 @@ const TERRAIN_SHADER: String = "res://game/environment/shaders/terrain.gdshader"
 const FLORA_GLOW_ENERGY: float = 1.0
 const FLORA_SHADER: String = "res://game/environment/shaders/flora.gdshader"
 const SCORCH_SHADER: String = "res://game/environment/shaders/scorch.gdshader"
+const ROCK_SHADER: String = "res://game/environment/shaders/rock.gdshader"
 const NOISE_SIZE: int = 256
 const NOISE_FREQUENCY: float = 0.045
 ## Black stone of the ancient structures: a dull sheen.
@@ -17,6 +18,8 @@ const IDLE_PULSE_TIME: float = 1000.0
 var noise_texture: ImageTexture
 var terrain: ShaderMaterial
 var scorch: ShaderMaterial
+## Rock formations (RockScatter): vertex colours x per-instance biome tint, height strata.
+var rock_formation: ShaderMaterial
 var stone: ShaderMaterial
 var flora: Dictionary = {}
 var rock: StandardMaterial3D
@@ -48,6 +51,9 @@ func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
 	scorch = ShaderMaterial.new()
 	scorch.shader = load(SCORCH_SHADER) as Shader
 	scorch.set_shader_parameter("noise", noise_texture)
+	rock_formation = ShaderMaterial.new()
+	rock_formation.shader = load(ROCK_SHADER) as Shader
+	rock_formation.set_shader_parameter("detail_noise", noise_texture)
 	_flora_shader = load(FLORA_SHADER) as Shader
 	for s: FloraSpec in specs:
 		if s.kind == FloraSpec.Kind.PEBBLE:

@@ -11,6 +11,7 @@ const DEFAULTS: Dictionary = {
 	"invert_y": false,
 	"fov": 80.0,
 	"camera_motion": true,  # head bob, sprint FOV kick, landing dip
+	"show_hints": true,  # HUD guidance: pod directives and the objective card (progress still tracks)
 	"graphics_preset": "medium",  # "low" | "medium" | "high" (Low on integrated GPUs until chosen)
 	"fullscreen": false,
 	"vol_master": 1.0,

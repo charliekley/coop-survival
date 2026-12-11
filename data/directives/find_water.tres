@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "find_water"
+display_name = "Water source"
+description = "Pod water reserve is finite. Spectral match: the blue bulbs on local stalks hold water, filtered by the plant. Potable.
+
+Bulbstalks regrow after harvest."
+order = 50
+kind = "obtain"
+items = {"water_bulb": 1}
+text = "HYDRATION RESERVE: 2 POUCHES. BULBSTALK PLANTS HOLD POTABLE WATER. HARVEST ONE."
+hint = "[LMB] ON A BLUE BULBSTALK"

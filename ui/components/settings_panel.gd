@@ -14,6 +14,7 @@ var _preset: OptionButton
 var _render_scale: OptionButton
 var _fullscreen: CheckButton
 var _camera_motion: CheckButton
+var _show_hints: CheckButton
 var _invert_y: CheckButton
 var _name_edit: LineEdit
 var _sliders: Dictionary = {}  # key -> HSlider
@@ -47,6 +48,10 @@ func _ready() -> void:
 	_camera_motion.tooltip_text = "Head bob, sprint zoom and landing dip. Turn off if movement makes you queasy."
 	_camera_motion.toggled.connect(func(on: bool) -> void: Settings.set_value("camera_motion", on))
 	add_child(_row("Camera motion", _camera_motion))
+	_show_hints = CheckButton.new()
+	_show_hints.tooltip_text = "Pod system directives and the objective card on the HUD. Off hides them; the PDA still lists directives."
+	_show_hints.toggled.connect(func(on: bool) -> void: Settings.set_value("show_hints", on))
+	add_child(_row("Show hints", _show_hints))
 	for key: String in VOLUME_KEYS:
 		_add_slider(key, str(VOLUME_KEYS[key]), Vector2(0.0, 1.0))
 	_name_edit = LineEdit.new()
@@ -67,6 +72,7 @@ func reload() -> void:
 	_reload_render_scale()
 	_fullscreen.set_pressed_no_signal(bool(Settings.get_value("fullscreen", false)))
 	_camera_motion.set_pressed_no_signal(bool(Settings.get_value("camera_motion", true)))
+	_show_hints.set_pressed_no_signal(bool(Settings.get_value("show_hints", true)))
 	_invert_y.set_pressed_no_signal(bool(Settings.get_value("invert_y", false)))
 	for key: String in _sliders:
 		(_sliders[key] as HSlider).set_value_no_signal(float(Settings.get_value(key, 1.0)))
@@ -113,6 +119,10 @@ func get_invert_y_toggle() -> CheckButton:
 
 func get_camera_motion_toggle() -> CheckButton:
 	return _camera_motion
+
+
+func get_show_hints_toggle() -> CheckButton:
+	return _show_hints
 
 
 func get_slider(key: String) -> HSlider:

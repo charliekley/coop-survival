@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "exit_pod"
+display_name = "Exterior atmosphere"
+description = "Emergency revival complete. Cabin pressure holding. Outside air: nitrogen, argon, trace oxygen. Not breathable.
+
+Suit reserve covers short trips. Return to the cabin to refill it. Do not stay out until the reserve is empty."
+order = 10
+kind = "leave_air"
+text = "OCCUPANT REVIVED. EXTERIOR AIR NOT BREATHABLE. SUIT O2 DRAINS OUTSIDE; CABIN AIR REFILLS IT."
+hint = "EXIT VIA THE HATCH. WATCH THE OXYGEN BAR"

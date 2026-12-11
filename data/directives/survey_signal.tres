@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_signal"
+display_name = "Unknown signal"
+description = "A low-band pulse repeats every 41.0 seconds with zero drift. Not a MERIDIAN beacon code. Not a known transmitter type.
+
+Bearing marked on the compass. Survey the source with the scanner.
+
+Pod systems standing by."
+order = 70
+kind = "log"
+target = "survey_monolith"
+poi = "monolith"
+poi_label = "Signal"
+shared = true
+text = "UNIDENTIFIED SIGNAL. PERIOD 41.0 SECONDS. SOURCE IS NOT MERIDIAN EQUIPMENT. SURVEY IT."
+hint = "FOLLOW THE COMPASS MARKER. HOLD [LMB] ON IT WITH THE SCANNER"

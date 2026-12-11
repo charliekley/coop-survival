@@ -65,8 +65,12 @@ decision is made or a big piece of work lands.
   flora grounded into the terrain (base colour blend, slope lean, sink, tufts, shared wind).
 - In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
   TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
-  creature), the `lost_pod` landmark still uses the old lathed shell, first-15-minutes hint chain,
-  co-op view of held items unverified.
+  creature), the `lost_pod` landmark still uses the old lathed shell, co-op view of held items
+  unverified.
+- First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
+  StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
+  saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder
+  scannable (story beat "the pods landed too softly") as a directive, stocking the pod locker with a kit.
 
 ## Branch
 

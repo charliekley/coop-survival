@@ -11,6 +11,10 @@ extends WorldService
 ##
 ## Survey entries (arc SURVEY_ARC) are scanner readouts granted by scanning a landmark
 ## (ScannableDef "landmark_<id>".grants_log); the PDA lists them under Discoveries.
+##
+## The escape pod's directive chain (the "first 15 minutes" guidance) is `directives`, a
+## DirectiveService child node ("Directives") this service creates, forwards its hooks to and saves
+## under "directives".
 
 signal log_collected(player_key: String, log_id: String)
 ## A player's read markers changed (server and that player's client).
@@ -23,6 +27,7 @@ const PAD_SIZE := Vector3(0.5, 0.08, 0.35)
 const PAD_COLOR := Color(0.18, 0.2, 0.22)
 const SCREEN_COLOR := Color(0.3, 0.95, 0.85)
 const PICKUP_INTERACT_DISTANCE := 3.0
+const SAVE_DIRECTIVES := "directives"
 
 var config: CraftingConfig = CraftingConfig.load_default()
 ## player_key -> Array[String] log ids in collection order (client: local player only).
@@ -31,7 +36,16 @@ var collected: Dictionary = {}
 var read: Dictionary = {}
 ## log_id -> Vector3 world position of its pickup (every peer).
 var pickup_positions: Dictionary = {}
+## The pod computer's directive chain (per-player guidance steps). Same node path on every peer.
+var directives: DirectiveService
 var _root: Node3D
+
+
+func _ready() -> void:
+	directives = DirectiveService.new()
+	directives.name = "Directives"
+	directives.world = world
+	add_child(directives)
 
 
 func get_save_key() -> String:
@@ -39,7 +53,7 @@ func get_save_key() -> String:
 
 
 func serialize() -> Dictionary:
-	return {"logs": collected.duplicate(true), "read": read.duplicate(true)}
+	return {"logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize()}
 
 
 ## Saves from before read markers have no "read": everything collected then counts as read.
@@ -52,6 +66,7 @@ func deserialize(data: Dictionary) -> void:
 	var saved_read: Dictionary = data.get("read", collected)
 	for key: String in saved_read:
 		read[key] = _known_logs(saved_read[key])
+	directives.deserialize(data.get(SAVE_DIRECTIVES, {}))
 
 
 static func _known_logs(ids: Variant) -> Array:
@@ -63,6 +78,7 @@ static func _known_logs(ids: Variant) -> Array:
 
 
 func on_world_configured() -> void:
+	directives.on_world_configured()
 	if _root != null:
 		return
 	_root = Node3D.new()
@@ -86,6 +102,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 	if peer > 0 and peer != multiplayer.get_unique_id():
 		_rpc_snapshot.rpc_id(peer, info.player_key, get_collected_logs(info.player_key),
 			PackedStringArray(read.get(info.player_key, [])))
+	directives.on_peer_ready(info)
 
 
 # --- Queries -------------------------------------------------------------------------------------

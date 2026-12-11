@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "drink_water"
+display_name = "Hydration"
+description = "Hydration and nutrition fall over time and faster with exertion. Low levels reduce health.
+
+Ration bars and water pouches in the survival kit will not last. Local water and food must replace them."
+order = 60
+kind = "consume"
+stat = "thirst"
+text = "DRINK TO RESTORE HYDRATION. RATIONS ARE FINITE. FORAGE BEFORE THEY RUN OUT."
+hint = "SELECT WATER ON THE HOTBAR, [Q] TO DRINK"

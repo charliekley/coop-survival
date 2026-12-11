@@ -144,7 +144,8 @@ Full signatures and doc comments live in the scripts; this is the summary other 
 
 ### Inventory — `world.inventory: InventoryService` (B)
 Ids: `player:<key>` (32 slots, 0..7 hotbar), `equip:<key>` (slots: tank, suit), `container:<entity_id>`,
-`machine:<entity_id>:in|out`. Signals `inventory_changed(inventory_id)`, `items_received(key, item, n)`.
+`machine:<entity_id>:in|out`. Signals `inventory_changed(inventory_id)`, `items_received(key, item, n)`,
+`item_consumed(key, item)` (server, after the effects).
 Read: `get_inventory(id)`, `get_player_inventory(key)`, `get_local_inventory()`, `get_equipment_stat(key, stat)`.
 Server: `server_create_inventory(id, size)`, `server_remove_inventory(id)`, `server_give(key, item, n) -> leftover`,
 `server_take(id, {item: n}) -> bool`, `server_changed(id)`, `server_set_viewer(id, peer, bool)`.
@@ -200,7 +201,23 @@ Logs with `arc == StoryService.SURVEY_ARC` ("survey") are landmark scanner reado
 Discoveries tab (`ui/components/discoveries_panel.gd`). Log pickups are placed from `DataLogDef.spawn_poi/spawn_offset`.
 Guided objectives (`ObjectiveList`, data `data/config/objectives.tres`) are not a service: progress is
 derived on any peer from replicated state (`current_index(world, key)` = one past the furthest met
-objective; kinds `item`/`blueprint`/`piece`/`log`). Nothing is saved or sent.
+objective; kinds `item`/`blueprint`/`piece`/`log`). Nothing is saved or sent. The HUD shows this card only
+once the pod directive chain is finished.
+**Pod directives** (`world.story.directives: DirectiveService`, child node `Directives` of StoryService, which
+forwards its hooks and saves it as `story.directives`): the first-steps chain, data `data/directives/*.tres`
+(`DirectiveDef`, ordered by `order`, loaded by `DirectiveChain.load_dir()`; not in `Content`). Kinds:
+`leave_air`, `blueprint`, `scan`, `obtain` (`items`, counted as max(carried, received while active)), `craft`,
+`consume` (`stat` the item must raise), `log`. Steps are strictly in order and complete only on the server from
+service signals (`survival.stats_changed`, `unlocks.unlocks_changed/scan_completed`, `inventory.items_received/
+inventory_changed/item_consumed`, `crafting.craft_finished`, `story.log_collected`); on each event the current
+step is checked and any following steps already satisfied cascade. Per-player records `{done, progress}` keyed by
+`player_key`; `shared` steps go into `team_done` and count for everyone (online players at once, others on join).
+The owning client gets `_rpc_state(key, effective_done, progress, completed)` on join and on change. API:
+`get_current(key)`, `get_current_index(key)`, `is_done(key, id)`, `is_chain_complete(key)`, `has_record(key)`,
+`get_progress(key, def) -> Vector2i`, `get_item_progress(key, def, item)`, server `server_complete(key, id)`;
+signals `directives_changed(key)`, `directive_completed(key, id)` (server + owning client). UI: `DirectivePanel`
+(HUD line) and `DirectivesPanel` (PDA tab); the `show_hints` setting off hides the HUD line, the objective card
+and their compass marker (the PDA tab still lists the directives). Text rule: the pod computer speaks (upper-case system lines), never the player.
 
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,

@@ -1,0 +1,58 @@
+# Handoff: where the project is and how the owner likes to work
+
+Read this at the start of a new session, after AGENTS.md. Keep it current: update it when a
+decision is made or a big piece of work lands.
+
+## The owner
+
+- Plays and tests on a **laptop with Intel Iris Plus integrated graphics** (i7-1065G7, no NVIDIA
+  GPU). Performance on integrated graphics matters: keep the Low preset light, check triangle
+  budgets, and remember the High preset crashed there once (SDFGI and big shadow maps are now off
+  on integrated GPUs).
+- Not a programmer by trade: give click-by-click steps for Godot, GitHub Desktop and Windows.
+- Works through **GitHub Desktop** on Windows; the project is cloned outside OneDrive.
+- Likes big autonomous pushes: it's fine to fan work out to **parallel agents (use Opus)** in
+  worktrees, then merge, test and send renders. Always show in-game renders of visual work.
+- Wants the **main menu** on F5; Dev Mode is a menu button (debug builds only), not run args.
+
+## Creative direction
+
+- Subnautica / The Forest style: world-driven mystery, **no protagonist dialogue** (no lines,
+  thoughts or radio chatter). Story comes from the world, scanner readouts and crew logs.
+- One story for **1-4 players** (Grounded-style): nothing is locked behind co-op.
+- Story beats: `docs/story/STORY_BEATS.md` (beats only; not fleshed out on purpose).
+- Original designs only; ideas may come from other games, looks must not.
+- Night glow should read as lit-from-inside, never neon.
+- The escape pod is the first home base (live out of it early on).
+
+## Art pipeline (image -> 3D)
+
+- Concept and reference images: Gemini, saved in `docs/concept/` (next free number in
+  `docs/concept/MODEL_PIPELINE.md`). The owner pastes images and `.glb` files into chat.
+- 3D: **TRELLIS on Hugging Face Spaces** (free ZeroGPU quota, a few models a day). Modly and other
+  local tools don't work on the owner's laptop (no NVIDIA GPU).
+- In repo: source mesh in `assets/models/creatures/source/<id>_trellis.glb`, a Blender script
+  `tools/blender/<id>_parts.py` (or `stalker_rig.py` / `maw_parts.py` for skinned ones) turns it
+  into the game model. Pattern: orient + scale, drop debris, decimate to the budget (6000 tris,
+  leviathan 15000), cut into the parts the creature's shape animates with an overlap band at each
+  cut (or skin to bones), bake a glow emission texture from the texture's hue. Generated
+  materials import fully metallic; `CreatureModel.fix_generated_surface` makes them rough skin.
+- `tools/blender/creatures_models.py` only builds placeholders; it skips kinds with a TRELLIS
+  source unless asked with `--only`.
+
+## Status (keep updated)
+
+- Creatures with TRELLIS models: stalker, drifter, wreck crawler, lantern grazer, moss leviathan,
+  burrow maw. **Spire mantis** still a placeholder (reference: Gemini image not yet saved; GLB
+  pending).
+- Done recently: PDA (backpack / crafting book / databank / discoveries), item pictures, hotbar
+  caption, render-scale setting, scannable landmark survey readouts, playtest fixes (glow, crouch,
+  walk smoothing, integrated-GPU preset).
+- In progress or next: escape pod + crash wreckage remodel (pod as a working home with locker,
+  fabricator, O2), better held-tool placeholder models, terrain (hills, mesas, cliffs, rock
+  formations), tools/held items as real models later, first-15-minutes hint chain, death
+  animations that collapse instead of shrinking.
+
+## Branch
+
+Work happens on `claude/clever-mccarthy-6fff6j` (no PRs unless asked).

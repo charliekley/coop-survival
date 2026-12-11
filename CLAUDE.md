@@ -2,6 +2,8 @@
 
 ## Claude-specific notes
 
+- Start each new session by reading `docs/HANDOFF.md` (owner's preferences, art pipeline, current status) and keep it updated.
+
 - Godot 4.7.2 is the only engine version allowed. In a fresh cloud container, install it with
   `tools/install_godot.sh` (puts `godot` on PATH and the export templates in place).
 - Always run `tools/run_tests.sh` before committing; it refreshes the class cache first.

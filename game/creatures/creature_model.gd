@@ -12,7 +12,9 @@ extends RefCounted
 ## - Materials: meshes with an albedo texture keep their own (duplicated per creature; the hit flash
 ##   rides on emission). Otherwise the mesh is drawn with the creature vertex-colour shader: colour =
 ##   albedo, colour alpha = glow mask. Mesh nodes whose name ends in "_Clear" are drawn translucent.
-## Built by tools/blender/creatures_models.py for every kind but the stalker.
+## Generated (TRELLIS) models are cut into these parts by tools/blender/<kind>_parts.py (drifter, crawler,
+## grazer, leviathan) or skinned to a skeleton the shape drives (stalker_rig.py, maw_parts.py); the
+## remaining kinds' placeholders come from tools/blender/creatures_models.py.
 
 const MODEL_DIR := "res://assets/models/creatures/%s.glb"
 const SHADER := "res://game/creatures/shaders/creature.gdshader"
@@ -22,6 +24,8 @@ const FLASH_COLOR := Color(1.0, 0.25, 0.2)
 const FLASH_ENERGY: float = 2.0
 ## Lowest emission energy of a textured model (keeps the flash maths finite).
 const MIN_STD_ENERGY: float = 0.01
+## Lowest roughness of a generated model's skin (see fix_generated_surface).
+const GENERATED_MIN_ROUGHNESS: float = 0.65
 
 ## The instantiated model scene (add it under the creature's visual root).
 var root: Node3D
@@ -70,6 +74,7 @@ func _apply_materials() -> void:
 		if textured != null:
 			if not copies.has(textured):
 				var m := textured.duplicate() as StandardMaterial3D
+				CreatureModel.fix_generated_surface(m)
 				m.emission_enabled = true
 				m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
 				m.emission = Color.BLACK
@@ -95,6 +100,14 @@ static func _textured_material(mi: MeshInstance3D) -> StandardMaterial3D:
 		if m != null and m.albedo_texture != null:
 			return m
 	return null
+
+
+## Image-to-3D models import fully metallic, which renders them near-black under the sky light:
+## creature skin is a rough dielectric.
+static func fix_generated_surface(m: StandardMaterial3D) -> void:
+	m.metallic = 0.0
+	m.metallic_texture = null
+	m.roughness = maxf(m.roughness, GENERATED_MIN_ROUGHNESS)
 
 
 static func _new_material(shader_path: String) -> ShaderMaterial:

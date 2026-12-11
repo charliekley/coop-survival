@@ -3,8 +3,10 @@ extends CreatureShape
 ## Moss leviathan: an enormous body on four pillar legs with a mossy back sprouting a small forest of violet
 ## glowing fungus, a low drooping head with hanging tendrils. Walks with a slow heavy sway. Root origin is
 ## the body centre (hover = its height).
-## Model parts (assets/models/creatures/moss_leviathan.glb): Body (hide, mossy back, fungus forest) with a
-## child Head (neck pivot) whose children are Tendril0..5 (top pivots); Leg0..3 (hip pivots; side from x).
+## Model parts (assets/models/creatures/moss_leviathan.glb, cut from a generated mesh by
+## tools/blender/leviathan_parts.py): Body (hide, mossy back, mushrooms) with a child Head (neck pivot)
+## whose children are Tendril<i> (root pivots); Leg0..3 (hip pivots; side from x) each with a child
+## Leg<i>_Lower (knee pivot). The knees bend while a foot swings forward.
 
 const HIDE := Color(0.27, 0.3, 0.27)
 const MOSS := Color(0.24, 0.42, 0.22)
@@ -20,6 +22,8 @@ const HEAD_SCALE := Vector3(1.2, 1.0, 1.5)
 const HIP_Y: float = -1.3
 const HIPS: Array[Vector2] = [Vector2(2.4, -3.4), Vector2(-2.4, -3.4), Vector2(2.4, 3.4), Vector2(-2.4, 3.4)]
 const LEG_LEN: float = 5.8
+## Placeholder knee: this fraction of the leg down from the hip.
+const KNEE_FRAC: float = 0.5
 const LEG_RADIUS: float = 0.7
 const FUNGI: int = 26
 ## Fungus stem height and cap radius ranges (m).
@@ -30,17 +34,29 @@ const CAP_MAX: float = 0.9
 const TENDRILS: int = 6
 const STEP_SPEED: float = 1.85
 const LEG_SWING: float = 0.22
+## Knee bend (radians, the foot swings back) at the middle of a forward step.
+const KNEE_BEND: float = 0.45
 const BODY_ROLL: float = 0.035
 const BODY_BOB: float = 0.12
 const HEAD_BOB: float = 0.08
 const GLOW_DAY: float = 0.4
 const GLOW_NIGHT: float = 2.8
 const COLLAPSE_DROP: float = 5.0
+const COLLAPSE_SPLAY: float = 1.2
+const COLLAPSE_ROLL: float = 0.35
+## Model: legs splay less and fold at the knee, and the belly settles on the ground (it is lower than
+## the placeholder's); the head turns less so the cut at the neck stays closed.
+const MODEL_COLLAPSE_DROP: float = 1.6
+const MODEL_COLLAPSE_SPLAY: float = 0.45
+const MODEL_COLLAPSE_KNEE: float = 0.9
+const HEAD_YAW: float = 0.25
+const MODEL_HEAD_YAW: float = 0.1
 const TENDRIL_PHASE_STEP: float = 0.9
 
 var _body: Node3D
 var _head: Node3D
 var _legs: Array[Node3D] = []
+var _lowers: Array[Node3D] = []
 var _tendrils: Array[Node3D] = []
 var _glow_mat: StandardMaterial3D
 var _walk: float = 0.0
@@ -53,10 +69,12 @@ func _bind_model() -> void:
 	for i in _tendrils.size():
 		_tendrils[i].set_meta("phase", float(i) * TENDRIL_PHASE_STEP)
 	_legs = model.parts("Leg")
-	for lp in _legs:
+	for i in _legs.size():
+		var lp := _legs[i]
 		# Diagonal pairs move together (a slow trot).
 		var diagonal := signf(lp.position.x) * signf(lp.position.z)
 		lp.set_meta("phase", 0.0 if diagonal < 0.0 else PI)
+		_lowers.append(need("Leg%d_Lower" % i, lp))
 
 
 func _build() -> void:
@@ -97,23 +115,38 @@ func _build() -> void:
 	for i in HIPS.size():
 		var hp := HIPS[i]
 		var lp := pivot(root, Vector3(hp.x, HIP_Y, hp.y))
-		mesh(lp, cylinder(LEG_RADIUS * 0.8, LEG_RADIUS, LEG_LEN, 8), leg_mat, Vector3(0, -LEG_LEN * 0.5, 0))
-		mesh(lp, cylinder(LEG_RADIUS * 1.3, LEG_RADIUS * 1.1, 0.35, 8), leg_mat, Vector3(0, -LEG_LEN + 0.1, 0))
+		var upper := LEG_LEN * KNEE_FRAC
+		var lower := LEG_LEN - upper
+		var knee_r := lerpf(LEG_RADIUS * 0.8, LEG_RADIUS, KNEE_FRAC)
+		mesh(lp, cylinder(LEG_RADIUS * 0.8, knee_r, upper, 8), leg_mat, Vector3(0, -upper * 0.5, 0))
+		mesh(lp, sphere(knee_r, 8), leg_mat, Vector3(0, -upper, 0))
+		var kp := pivot(lp, Vector3(0, -upper, 0))
+		mesh(kp, cylinder(knee_r, LEG_RADIUS, lower, 8), leg_mat, Vector3(0, -lower * 0.5, 0))
+		mesh(kp, cylinder(LEG_RADIUS * 1.3, LEG_RADIUS * 1.1, 0.35, 8), leg_mat, Vector3(0, -lower + 0.1, 0))
 		# Diagonal pairs move together (a slow trot).
 		lp.set_meta("phase", 0.0 if (i == 0 or i == 3) else PI)
 		_legs.append(lp)
+		_lowers.append(kp)
+
+
+## The knee pivots (Leg<i>_Lower), one per leg.
+func get_knees() -> Array[Node3D]:
+	return _lowers
 
 
 func animate(t: float, anim: int, night: float, flash: float, death: float, delta: float) -> void:
 	_walk = smooth(_walk, 1.0 if anim == CreatureAI.Anim.WALK or anim == CreatureAI.Anim.RUN else 0.0, 1.5, delta)
 	var cycle := t * STEP_SPEED
-	for lp in _legs:
+	for i in _legs.size():
+		var lp := _legs[i]
 		var ph: float = lp.get_meta("phase")
 		lp.rotation.x = sin(cycle + ph) * LEG_SWING * _walk
+		# The foot swings forward while cos > 0: lift it by bending the knee.
+		_lowers[i].rotation.x = -maxf(0.0, cos(cycle + ph)) * KNEE_BEND * _walk
 	_body.rotation.z = sin(cycle) * BODY_ROLL * _walk
 	_body.position.y = absf(sin(cycle)) * BODY_BOB * _walk
 	_head.rotation.x = sin(cycle * 2.0) * HEAD_BOB * _walk + sin(t * 0.4 + phase) * HEAD_BOB
-	_head.rotation.y = sin(t * 0.23 + phase) * 0.25
+	_head.rotation.y = sin(t * 0.23 + phase) * (MODEL_HEAD_YAW if model != null else HEAD_YAW)
 	for tp in _tendrils:
 		var ph: float = tp.get_meta("phase")
 		tp.rotation.x = sin(t * 1.1 + ph) * 0.2
@@ -126,7 +159,10 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 	flash_bodies(flash)
 	if death > 0.0:
 		# Legs buckle and the body settles to the ground, rolling onto its side.
-		for lp in _legs:
-			lp.rotation.z = signf(lp.position.x) * death * 1.2
-		root.position.y = -death * COLLAPSE_DROP
-		root.rotation.z = death * 0.35
+		var splay := MODEL_COLLAPSE_SPLAY if model != null else COLLAPSE_SPLAY
+		for i in _legs.size():
+			_legs[i].rotation.z = signf(_legs[i].position.x) * death * splay
+			if model != null:
+				_lowers[i].rotation.x = -death * MODEL_COLLAPSE_KNEE
+		root.position.y = -death * (MODEL_COLLAPSE_DROP if model != null else COLLAPSE_DROP)
+		root.rotation.z = death * COLLAPSE_ROLL

@@ -118,7 +118,9 @@ func _nearby_crates(station_entity_id: int) -> Array[Inventory]:
 	if station == null:
 		return out
 	var here := station.global_position
-	var found: Array[Dictionary] = world.building.get_pieces_of(config.storage_piece_id)
+	var found: Array[Dictionary] = []
+	for piece_id: String in config.storage_piece_ids:
+		found.append_array(world.building.get_pieces_of(piece_id))
 	found = found.filter(func(e: Dictionary) -> bool: return (e["pos"] as Vector3).distance_to(here) <= config.station_storage_radius)
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["pos"] as Vector3).distance_to(here) < (b["pos"] as Vector3).distance_to(here))
 	for e: Dictionary in found:

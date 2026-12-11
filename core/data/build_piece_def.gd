@@ -17,6 +17,9 @@ enum Snap { NONE, GRID_FLOOR, GRID_WALL, FREE }
 ## Build menu group: "structure" (walls, floors...), "utility" (crates, tethers, lamps...), "power", "machine".
 @export var build_category: String = "structure"
 @export var max_health: float = 200.0
+## False for fixtures the game places itself (the escape pod's locker, workbench and bunk): not in the
+## build menu, never placed by players, can't be deconstructed.
+@export var buildable: bool = true
 
 
 func validate(db: Object) -> PackedStringArray:

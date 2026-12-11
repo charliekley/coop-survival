@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pod_workbench"
+display_name = "Pod Workbench"
+description = "The escape pod's field workbench: personal recipes, using what is in the pod locker too."
+behaviour = "fabricator"
+power = 0.0
+station = "hand"

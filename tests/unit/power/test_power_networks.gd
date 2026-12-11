@@ -1,6 +1,10 @@
 extends NetTest
 ## Network grouping, satisfaction, solar daylight, biomass fuel, oxygenator (solo world, no network).
 
+## Clear of the escape pod (its built-in locker and workbench are machines too).
+const FAR := Vector3(0, 0, -60)
+
+
 func _solo() -> Session:
 	var host := await start_host({}, "local:host", true)
 	host.world.power.auto_tick = false
@@ -12,12 +16,12 @@ func _solo() -> Session:
 func test_grouping_by_range_and_pole() -> void:
 	var host := await _solo()
 	var w := host.world
-	var a := PowerTestHelper.spawn(w, "solar_panel", Vector3(0, 0, 0))
-	var b := PowerTestHelper.spawn(w, "smelter", Vector3(6, 0, 0))
-	var c := PowerTestHelper.spawn(w, "smelter", Vector3(30, 0, 0))
+	var a := PowerTestHelper.spawn(w, "solar_panel", FAR + Vector3(0, 0, 0))
+	var b := PowerTestHelper.spawn(w, "smelter", FAR + Vector3(6, 0, 0))
+	var c := PowerTestHelper.spawn(w, "smelter", FAR + Vector3(30, 0, 0))
 	assert_eq(w.power.get_network_stats(a)["machines"], 2, "a+b linked")
 	assert_eq(w.power.get_network_stats(c)["machines"], 1, "c isolated")
-	var pole := PowerTestHelper.spawn(w, "power_pole", Vector3(16, 0, 0))
+	var pole := PowerTestHelper.spawn(w, "power_pole", FAR + Vector3(16, 0, 0))
 	assert_eq(w.power.get_network_stats(pole)["machines"], 4, "pole (14 m) reaches b and c")
 	assert_true(w.power.get_network_machines(a).has(c))
 
@@ -25,10 +29,10 @@ func test_grouping_by_range_and_pole() -> void:
 func test_pole_range_joins_far_machine() -> void:
 	var host := await _solo()
 	var w := host.world
-	var a := PowerTestHelper.spawn(w, "solar_panel", Vector3(0, 0, 0))
-	var c := PowerTestHelper.spawn(w, "smelter", Vector3(13, 0, 0))
+	var a := PowerTestHelper.spawn(w, "solar_panel", FAR + Vector3(0, 0, 0))
+	var c := PowerTestHelper.spawn(w, "smelter", FAR + Vector3(13, 0, 0))
 	assert_eq(w.power.get_network_stats(a)["machines"], 1, "8 m default range too short")
-	var pole := PowerTestHelper.spawn(w, "power_pole", Vector3(6, 0, 0))
+	var pole := PowerTestHelper.spawn(w, "power_pole", FAR + Vector3(6, 0, 0))
 	assert_eq(w.power.get_network_stats(c)["machines"], 3, "pole joins everything")
 	pole.on_removed()
 	pole.queue_free()

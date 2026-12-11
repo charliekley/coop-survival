@@ -35,6 +35,8 @@ func refresh() -> void:
 	var groups: Dictionary = {}
 	for id: String in Content.build_pieces:
 		var def: BuildPieceDef = Content.build_pieces[id]
+		if not def.buildable:
+			continue
 		if not groups.has(def.build_category):
 			groups[def.build_category] = []
 		(groups[def.build_category] as Array).append(def)

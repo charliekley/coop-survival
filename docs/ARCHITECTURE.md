@@ -183,7 +183,8 @@ timed, reach = landmark `clear_radius` + `scan_reach`); its `grants_log` is a `s
 (takes the inputs now, delivers after `craft_time`), `server_craft(key, recipe, station) -> reason` (instant);
 signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved. Tunables: `CraftingConfig`.
 Station crafts take inputs from the backpack first, then from storage crates within `station_storage_radius`
-of the station entity (`get_craft_sources`). The UI asks `request_station_stock(entity_id)` for the crate
+of the station entity (`get_craft_sources`; crate piece ids = `CraftingConfig.storage_piece_ids`, which
+includes the pod locker). The UI asks `request_station_stock(entity_id)` for the crate
 totals (`station_stock`, `station_stock_received`), re-asked every second while a station panel is open.
 **PDA visibility rule (UI only):** the crafting book and databank (`ui/components/pda_catalog.gd`) list only
 *known* recipes: `requires_blueprint == ""` (standard) or `unlocks.is_recipe_unlocked(key, id)`. Locked ones
@@ -215,6 +216,12 @@ air provider, `is_tether_active(id)`), so no extra replication; cables are drawn
 (beacons). `world.survival.get_backpack_positions()` likewise.
 **Piece entity contract** (used by machines): root gets metas `entity_id`, `piece_id`; optional methods
 `on_placed(world, entity_id)`, `serialize_entity() -> Dictionary`, `deserialize_entity(d)`, `on_removed()`.
+**Escape pod fixtures** (the first home): on the first `on_peer_ready` of a world the host calls
+`server_fit_pod()`, which places `BuildConfig.pod_fixtures` (`pod_locker` storage, `pod_workbench` hand-recipe
+station, `pod_bunk` cot) in `environment.get_pod_transform()`'s frame, owned by `pod_owner` ("pod"). They are
+ordinary pieces (spawner replication, saved with the rest; `"pod_fitted"` in the building save so it happens
+once; older saves get them on load). `BuildPieceDef.buildable = false` hides them from the build menu and
+rejects building and deconstructing them. `get_pod_fixtures() -> {piece_id: entity_id}` on every peer.
 
 ### Power & machines — `world.power: PowerService` (E)
 `register_machine(m)`, `unregister_machine(m)`, `get_machines()`, `get_machine(entity_id)`, `is_powered(m)`,
@@ -329,6 +336,16 @@ joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by Surviv
 `ore_field`, `cave`, `artifact`, `aft_section` + the landmarks), `get_poi_names()`, `get_landmarks()`,
 `get_landmark_spec(id)`, `get_night_glow()` + signal `night_glow_changed(amount)`, `set_time_of_day(t)`, `is_in_pod_air(pos)`, `is_in_wreck_air(pos)` (the air provider: pod + aft section pocket), `get_world_size()`,
 `apply_graphics_preset("low"|"medium"|"high")` (also follows the `graphics_preset` setting; see ADR 0008).
+`get_pod_transform()`: the escape pod's frame on its cabin floor (origin on the floor, +Z out of the hatch,
+towards the crash site); `get_spawn_point()` is inside the cabin. Pod sizes live in `environment_config.tres`
+(`pod_inner_radius`, `pod_air_radius`, `pod_floor_height`, `pod_clear_radius`).
+**Hard-surface prop models** (`tools/blender/hardsurface.py`, `pod.py`, `wreckage.py` -> `assets/models/props/`):
+the pod, its fixtures and the crash-site wreck. Contract: vertex colour = sRGB albedo x baked AO (alpha = glow
+mask), UV = (roughness, metallic), UV2.x = weathering (1 outside .. 0 indoors); drawn with
+`shaders/prop.gdshader`, which adds triplanar grime, scratches and height-based scorch scaled by UV2.x. An object
+named `Collision` is a low-poly trimesh used for physics only, `Glass` is drawn with the glass material,
+`V0..Vn` are variants of one kind. `PropModel` loads them (static `load_meshes`, `collision_shape`, `material`)
+and is also a node for piece scenes; `PoiBuilder._prop()` places them in the world (collision on every peer).
 The `render_scale` setting (0 = Auto = the preset's `scaling_scale`, else 0.5..1.0) overrides the preset's 3D
 resolution live (`GraphicsPresets.apply_render_scale`; FSR 1 below native, the UI is never scaled).
 Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.

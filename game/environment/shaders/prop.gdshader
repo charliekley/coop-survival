@@ -1,0 +1,67 @@
+shader_type spatial;
+render_mode cull_back;
+// Hard-surface props from tools/blender (escape pod, wreckage), no textures:
+//   COLOR.rgb = sRGB albedo x baked AO, COLOR.a = glow mask (lights, screens)
+//   UV.x = roughness, UV.y = metallic, UV2.x = weathering (0 indoors .. 1 outer hull)
+// On top, world-space noise adds what vertex colours are too coarse for: mottled grime, soot blooms
+// and scorch that climbs from the ground, fine scratches in the roughness, and panel-to-panel variation.
+
+uniform sampler2D detail_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
+// Noise tiles per metre at the coarse and fine scale.
+uniform float coarse_scale = 0.23;
+uniform float fine_scale = 1.9;
+uniform float grime_strength = 0.22;
+uniform float scorch_strength = 0.6;
+// Scorch fades out between these heights above the ground (m), measured in world space.
+uniform vec2 scorch_height = vec2(0.0, 1.2);
+// Per instance: how high the model origin sits above the ground (props lying on their side, wreck
+// sections whose origin is on their axis).
+instance uniform float ground_offset = 0.0;
+uniform vec3 scorch_color : source_color = vec3(0.035, 0.03, 0.03);
+uniform vec3 grime_color : source_color = vec3(0.23, 0.22, 0.2);
+uniform float scratch_strength = 0.25;
+uniform float glow_energy = 3.0;
+// 0..1 multiplier on the glow (e.g. a prop whose lights are off).
+uniform float glow = 1.0;
+
+varying vec3 v_world;
+varying vec3 v_wnormal;
+varying float v_height;
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_wnormal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_height = v_world.y - MODEL_MATRIX[3].y + ground_offset;
+}
+
+float tri_noise(vec3 p, vec3 n) {
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	return texture(detail_noise, p.yz).r * w.x + texture(detail_noise, p.xz).r * w.y + texture(detail_noise, p.xy).r * w.z;
+}
+
+void fragment() {
+	vec3 c = pow(COLOR.rgb, vec3(2.2)); // authored in sRGB
+	float weather = UV2.x;
+	float coarse = tri_noise(v_world * coarse_scale, v_wnormal);
+	float fine = tri_noise(v_world * fine_scale, v_wnormal);
+	float micro = tri_noise(v_world * fine_scale * 4.7, v_wnormal);
+	// Grime: mottled dirt everywhere (less indoors), heavier in the low areas of the coarse noise.
+	float grime = smoothstep(0.35, 0.75, coarse * 0.7 + fine * 0.3) * grime_strength * (0.35 + 0.65 * weather);
+	c = mix(c, c * grime_color * 2.2, grime);
+	// Scorch: blooms of soot rising from the ground on the outside, ragged edges from the fine noise.
+	float rise = 1.0 - smoothstep(scorch_height.x, scorch_height.y, v_height + (fine - 0.5) * 0.6);
+	float bloom = smoothstep(0.55, 0.8, coarse + (fine - 0.5) * 0.35);
+	float scorch = clamp(rise * 0.8 + bloom * 0.25, 0.0, 1.0) * scorch_strength * weather;
+	c = mix(c, scorch_color, scorch);
+	// Streaks running down vertical faces.
+	float streak = texture(detail_noise, vec2(v_world.x * 3.1 + v_world.z * 2.3, v_world.y * 0.18)).r;
+	float vertical = 1.0 - abs(v_wnormal.y);
+	c *= 1.0 - smoothstep(0.55, 0.8, streak) * 0.2 * vertical * weather;
+	ALBEDO = c * (0.92 + 0.16 * micro);
+	float scratches = smoothstep(0.62, 0.78, micro) * scratch_strength;
+	ROUGHNESS = clamp(UV.x + (fine - 0.5) * 0.25 + scorch * 0.35 - scratches * (1.0 - scorch), 0.04, 1.0);
+	METALLIC = clamp(UV.y * (1.0 - scorch * 0.7), 0.0, 1.0);
+	SPECULAR = 0.5;
+	EMISSION = pow(COLOR.rgb, vec3(2.2)) * COLOR.a * glow_energy * glow;
+}

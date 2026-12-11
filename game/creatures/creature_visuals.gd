@@ -203,6 +203,7 @@ func _build_stalker_model() -> bool:
 			if src == null:
 				continue
 			var m := src.duplicate() as StandardMaterial3D
+			CreatureModel.fix_generated_surface(m)
 			mi.set_surface_override_material(i, m)
 			m.emission_enabled = true
 			m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD

@@ -1,7 +1,7 @@
 class_name WorldMap
 extends Control
 ## Top-down map of the whole world: hill-shaded terrain baked once from the deterministic height
-## function, footpaths, named POIs, placed structures, beacons, backpacks and players (suit colours).
+## function (no pre-made routes: trails only wear into the ground itself), named POIs, placed structures, beacons, backpacks and players (suit colours).
 ## Mouse wheel zooms around the cursor, left-drag pans. Pure presentation; reads the World while visible.
 
 const RESOLUTION := 256
@@ -10,7 +10,6 @@ const ZOOM_STEP := 1.25
 const LABEL_FLIP_GAP := 14.0
 const LOW := Color(0.08, 0.27, 0.3)
 const HIGH := Color(0.62, 0.45, 0.33)
-const PATH_COLOR := Color(0.85, 0.75, 0.55, 0.55)
 const STRUCTURE_COLOR := Color(0.9, 0.92, 0.95)
 const SHADE_STRENGTH := 0.9
 const LIGHT_DIR := Vector2(-0.6, -0.8)
@@ -154,8 +153,6 @@ func _draw() -> void:
 		var px := float(RESOLUTION) / full
 		var origin := view_center - Vector2.ONE * view_span * 0.5 + Vector2.ONE * full * 0.5
 		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), Rect2(origin * px, Vector2.ONE * view_span * px))
-	for seg: Vector4 in env.get_path_segments():
-		draw_line(world_to_map(Vector3(seg.x, 0, seg.y)), world_to_map(Vector3(seg.z, 0, seg.w)), PATH_COLOR, 2.0)
 	if world.building != null:
 		for id: int in world.building.get_pieces():
 			var p := world_to_map(world.building.get_piece_transform(id).origin)

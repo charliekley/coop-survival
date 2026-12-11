@@ -415,8 +415,11 @@ towards worn soil with noisy edges (`wear_visible` range). Saved inside the `tim
 `lost_pod` (anywhere). Each is placed from its own RNG (`hash(seed, landmark_seed_salt)`) *after* the
 original POIs and the biome map, at the spot deepest in its biome within its distance band from the crash
 site, away from other POIs and footpaths; it adds a terrain pad, a POI and a decor exclusion, and collision
-(layer 1, also headless). Append new specs at the end so older worlds keep theirs. The ancient structures
-share a look: black stone with teal light seams that glow brighter at night.
+(layer 1, also headless). Append new specs at the end so older worlds keep theirs. A spec with
+`max_surround_rise` prefers spots the ground around does not tower over (the lost pod, so it is not hidden in a
+hollow); a negative `pad_depth` raises its pad into a low mound. The ancient structures share a look: black
+stone with teal light seams that glow brighter at night. The lost pod is `assets/models/props/lost_pod.glb`
+(`pod.py --only lost_pod`), drawn with the prop shader like the survivors' pod.
 **Heartbeat** (`Heartbeat`, `heartbeat_config.tres`, story motif): every `period_s` (41) seconds of world time a
 glow wave leaves `origin_poi` (the monolith, else the crash site) at `wave_speed`. Timing is a pure function of
 `TimeService.get_world_seconds()` (= (day - 1 + time_of_day) * day_length, replicated with the clock), which

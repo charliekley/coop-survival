@@ -85,10 +85,12 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 ## Built-in pieces the host places inside the escape pod once per world (BuildService.server_fit_pod),
 ## in the pod frame (GameEnvironment.get_pod_transform: origin = cabin floor centre, +Z = out of the
 ## hatch). Each: {"piece": id, "angle_deg": bearing from the hatch round the cabin (the model's wall
-## faces sit every 36 degrees), "distance": from the centre (m), "yaw_deg": turn from facing the centre}.
+## faces sit every 36 degrees), "distance": from the centre (m), "yaw_deg": turn from facing the centre,
+## optional "contents": {item id: count} stocked into its container once, when the world is new}.
 @export var pod_fixtures: Array[Dictionary] = [
 	{"piece": "pod_workbench", "angle_deg": 180.0, "distance": 2.09, "yaw_deg": 0.0},
-	{"piece": "pod_locker", "angle_deg": 216.0, "distance": 2.14, "yaw_deg": 0.0},
+	{"piece": "pod_locker", "angle_deg": 216.0, "distance": 2.14, "yaw_deg": 0.0,
+		"contents": {"ration_bar": 2, "water_pouch": 1}},
 	{"piece": "pod_bunk", "angle_deg": 108.0, "distance": 1.67, "yaw_deg": -90.0},
 ]
 ## Owner key recorded on pod fixtures.

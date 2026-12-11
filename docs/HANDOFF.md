@@ -65,12 +65,15 @@ decision is made or a big piece of work lands.
   flora grounded into the terrain (base colour blend, slope lean, sink, tufts, shared wind).
 - In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
   TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
-  creature), the `lost_pod` landmark still uses the old lathed shell, co-op view of held items
-  unverified.
+  creature), co-op view of held items unverified.
+- Done: the `lost_pod` landmark uses `lost_pod.glb` (`pod.py --only lost_pod`): the same pod long abandoned
+  (moss, faded paint, door gone, cabin empty, lights dead, only the beacon blinks), pitched back and half
+  buried on a low mound, placed away from hollows so terrain doesn't hide it. The world map no longer draws
+  route lines. The pod locker holds a starter kit (2 ration bars, 1 water pouch) on new worlds only.
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder
-  scannable (story beat "the pods landed too softly") as a directive, stocking the pod locker with a kit.
+  scannable (story beat "the pods landed too softly") as a directive.
 
 ## Branch
 

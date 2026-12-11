@@ -311,7 +311,11 @@ crash_distance = Vector2(180, 270)
 min_poi_distance = 70.0
 flat_radius = 12.0
 flat_blend = 26.0
+pad_depth = -1.2
+max_surround_rise = 3.0
 clear_radius = 10.0
+model_path = "res://assets/models/props/lost_pod.glb"
+model_sink = 0.6
 solid = true
 
 [sub_resource type="Resource" id="r0"]

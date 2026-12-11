@@ -11,6 +11,8 @@ Writes:
   ground: "ShieldChunk" (a broken-off slab of heat shield), "ChuteLid" (the jettisoned parachute bay
   cover), "Panel" (a torn hull panel), "WorkLight" (a portable lamp knocked onto the dirt), "FusedGlass"
   (a puddle of glassy fused sand) and "Clods" (thrown soil and stones).
+- lost_pod.glb: the "lost_pod" landmark (game/environment/landmark_builder.gd), a second pod from the same
+  ship, long abandoned: same objects as escape_pod.glb, the door gone, the cabin empty, moss-grown.
 - pod_locker.glb, pod_workbench.glb, pod_bunk.glb: the functional fixtures. They are build pieces the
   host places inside the pod (BuildConfig.pod_fixtures), so they replicate and save like any other
   piece; each exports one object with its origin on the floor at its centre and its front at -Y.
@@ -537,9 +539,9 @@ def ramp_patch():
     return corner
 
 
-def hatch():
+def hatch(door=True):
     """Doorway frame with hazard stripes (one jamb bent in), the hatch door slumped crookedly onto the
-    dirt as a ramp, one strut snapped and dangling."""
+    dirt as a ramp, one strut snapped and dangling. door=False: the frame only (the door is gone)."""
     parts = []
     r0, t0 = radial(0), tangent(0)
     out = AP + 0.03
@@ -573,6 +575,14 @@ def hatch():
     c = r0 * (AP - depth * 0.5 + 0.02) + Vector((0, 0, FLOOR_Z - 0.01))
     parts.append(P(box(c, (2 * HATCH_HALF, depth + 0.1, 0.04), rot=(0, 0, ang(0) + math.pi * 0.5), bev=0.008),
                    hs.HULL_DARK, hs.METAL))
+    # Grab handles beside the doorway.
+    for side in (-1, 1):
+        base = r0 * (AP + 0.02) + t0 * side * (HATCH_HALF + 0.32)
+        pts = [base + Vector((0, 0, 1.1)), base + r0 * 0.1 + Vector((0, 0, 1.15)), base + r0 * 0.1 + Vector((0, 0, 1.85)),
+               base + Vector((0, 0, 1.9))]
+        parts.append(P(cable(pts, 0.018, verts=6, steps=4), hs.ORANGE, hs.PAINT_WORN))
+    if not door:
+        return parts
     # The slumped door.
     corner = ramp_patch()
     us = [0.0, 0.25, 0.5, 0.75, 1.0]
@@ -617,12 +627,6 @@ def hatch():
     parts.append(P(tube(p_wall, snap, 0.035, verts=8), hs.GUNMETAL, hs.METAL))
     rod_a = corner(0.97, 0.5) + Vector((0, 0, 0.03))
     parts.append(P(tube(rod_a, rod_a + t0 * 0.15 - r0 * 0.45, 0.022, verts=8), (0.75, 0.75, 0.72), (0.2, 0.95)))
-    # Grab handles beside the doorway.
-    for side in (-1, 1):
-        base = r0 * (AP + 0.02) + t0 * side * (HATCH_HALF + 0.32)
-        pts = [base + Vector((0, 0, 1.1)), base + r0 * 0.1 + Vector((0, 0, 1.15)), base + r0 * 0.1 + Vector((0, 0, 1.85)),
-               base + Vector((0, 0, 1.9))]
-        parts.append(P(cable(pts, 0.018, verts=6, steps=4), hs.ORANGE, hs.PAINT_WORN))
     return parts
 
 
@@ -1093,9 +1097,10 @@ def cargo_net(m):
 
 # --- collision ----------------------------------------------------------------------------------------
 
-def collision():
+def collision(door=True):
     """Low-poly collision: outer and inner wall prisms with the doorway, floor, ceiling, roof, ramp,
-    heat-shield skirt and blocks for the built-in furniture (the fixtures carry their own)."""
+    heat-shield skirt and blocks for the built-in furniture (the fixtures carry their own).
+    door=False (the lost pod): the shell only, no ramp, soil heaps or furniture blocks."""
     bm = bmesh.new()
 
     def quad(a, b, c, d):
@@ -1134,6 +1139,8 @@ def collision():
                  wall_point(k, 0.0, Z0 + 0.1, 2.85))
             quad(wall_point(k, 0.0, Z0 + 0.1, 2.85), wall_point(k, 1.0, Z0 + 0.1, 2.85), wall_point(k, 1.0, Z0 + 0.1, AP),
                  wall_point(k, 0.0, Z0 + 0.1, AP))
+    if not door:
+        return hs.plain([hs.obj_from_bm(bm, "collision_shell")], "Collision")
     # The slumped door (its top surface, following the kink, and skirts down into the dirt).
     corner = ramp_patch()
     vs = (0.0, 0.25, 0.5, 0.75, 1.0)
@@ -1403,6 +1410,81 @@ def build_pod():
     return [pod, glass_obj, col]
 
 
+# --- lost pod -------------------------------------------------------------------------------------------
+
+MOSS = (0.13, 0.3, 0.25)       # alien moss creeping over the hull (teal-green, like the grove floor)
+LICHEN = (0.42, 0.47, 0.3)     # pale crusts on the paint
+STAIN = (0.3, 0.24, 0.19)      # rust and mud runs
+ABANDON_WEATHER = 0.5          # the game shader's grime and soot (the old scorch has mostly weathered off)
+
+
+def abandon(parts, seed=0.0):
+    """Long-abandoned look over painted parts: faded, stained paint, moss on up-facing surfaces and
+    climbing the lower hull, lichen crusts, every light dead (glow 0) and at least ABANDON_WEATHER shader weathering."""
+    off = Vector((seed * 5.3, seed * 2.9, seed * 8.1))
+    for obj in parts:
+        me = obj.data
+        col = me.color_attributes.get("Col")
+        uv2 = me.uv_layers.get("UVWeather")
+        if col is None:
+            continue
+        mw = obj.matrix_world
+        nm = mw.to_3x3()
+        for poly in me.polygons:
+            n = (nm @ poly.normal).normalized()
+            for li in poly.loop_indices:
+                co = mw @ me.vertices[me.loops[li].vertex_index].co
+                r, g, b, _glow = col.data[li].color
+                c = (r, g, b)
+                lum = r * 0.3 + g * 0.55 + b * 0.15
+                c = lerp3(c, (lum * 0.9, lum * 0.88, lum * 0.8), 0.4)
+                c = (c[0] * 0.92, c[1] * 0.92, c[2] * 0.92)
+                runs = max(0.0, noise.noise(Vector((co.x * 3.0, co.y * 3.0, co.z * 0.3)) + off))
+                c = lerp3(c, STAIN, min(1.0, runs * 1.4) * (1.0 - abs(n.z)) * 0.45)
+                patch = noise.noise(co * 0.9 + off) * 0.6 + noise.noise(co * 3.7 + off) * 0.3
+                up = max(0.0, n.z - 0.15) * 1.5
+                low = max(0.0, 1.0 - co.z / 1.6)
+                moss = max(0.0, min(1.0, (patch + 0.3) * 2.5)) * min(1.0, up * 1.3 + low)
+                c = lerp3(c, MOSS, min(0.95, moss))
+                crust = max(0.0, noise.noise(co * 6.0 + off * 2.0) - 0.25) * 2.5
+                c = lerp3(c, LICHEN, min(0.6, crust) * (1.0 - moss))
+                col.data[li].color = (*c, 0.0)
+                if uv2 is not None:
+                    uv2.data[li].uv = (max(uv2.data[li].uv[0], ABANDON_WEATHER), 1.0)
+    return parts
+
+
+def build_lost_pod():
+    """A second pod from the Meridian, down long before the survivors': the same shell with the hatch
+    door gone (the doorway gapes open), its cabin stripped to the bare liner and two empty crash seats
+    (no ceiling lights, console, lockers or supplies), every light dead, paint faded under moss and
+    lichen. No soil heaps: the game sinks it into the ground and the terrain buries it."""
+    lib.reset()
+    hs.setup_materials()
+    ext = []
+    glass = []
+
+    def windows():
+        parts, panes = portholes()
+        glass.extend(panes)
+        return parts
+    groups = (
+        ("walls", outer_walls), ("roof", roof), ("ribs", corner_ribs), ("shield", heat_shield),
+        ("hatch", lambda: hatch(door=False)), ("windows", windows), ("greebles", greebles),
+        ("floor", floor), ("liner", liner),
+        ("seats", lambda: crash_seat(frame(1, LINER - 0.36, FLOOR_Z)) + crash_seat(frame(9, LINER - 0.36, FLOOR_Z))),
+    )
+    for label, builder in groups:
+        hs.CTX["weather"] = 0.3
+        group = abandon(builder(), seed=len(label))
+        print("LOST POD part %s tris: %d" % (label, hs.tri_count(group)))
+        ext += group
+    pod = hs.finish(ext, "Pod", ao_distance=0.5, samples=24)
+    glass_obj = hs.plain(glass, "Glass")
+    col = collision(door=False)
+    return [pod, glass_obj, col]
+
+
 def render_preview(objs, out_dir, name, cam, target, lens=35, interior_light=False, sun=3.0):
     hs.preview_material()
     lib.setup_render(1000, 620, samples=40)
@@ -1443,6 +1525,16 @@ def main():
             render_preview(objs, renders, "pod_ext_b.png", (8.5, 6.0, 4.0), (0, 0, 1.4))
             render_preview(objs, renders, "pod_int.png", (0.0, -3.6, 1.95), (0, 1.5, 1.2), lens=16, interior_light=True,
                            sun=1.0)
+    if not only or only == "lost_pod":
+        objs = build_lost_pod()
+        print("LOST POD tris: pod=%d collision=%d" % (hs.tri_count([objs[0]]), hs.tri_count([objs[2]])))
+        if out:
+            lib.export_glb(os.path.join(out, "lost_pod.glb"))
+        if renders:
+            os.makedirs(renders, exist_ok=True)
+            render_preview(objs, renders, "lost_pod_ext.png", (6.5, -8.5, 3.6), (0, 0, 1.6))
+            render_preview(objs, renders, "lost_pod_int.png", (0.0, -3.6, 1.95), (0, 1.5, 1.2), lens=16,
+                           interior_light=True, sun=1.0)
     if not only or only == "pod_debris":
         objs = build_debris()
         if out:

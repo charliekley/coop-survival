@@ -3,9 +3,13 @@ extends GutTest
 ## move the original POIs of older worlds.
 
 const ENV_SCENE: String = "res://game/environment/environment.tscn"
-const SEEDS: Array[int] = [3, 1234, 90210]
+const SEEDS: Array[int] = [3, 1234, 90210, 7, 42, 2024]
 const ORIGINAL_POIS: Array[String] = ["crash_site", "pod", "grove", "ore_field", "cave", "artifact", "aft_section"]
 const EXPECTED: Array[String] = ["monolith", "ruin_ring", "fossil", "geyser_field", "glow_pool", "lost_pod"]
+## The lost pod must rise at least this far (m) above the ground, near and far terrain alike.
+const LOST_POD_MIN_HEIGHT: float = 2.5
+## Nor sit in a hollow: the ground around it rises at most this far (m) above it.
+const LOST_POD_MAX_SURROUND: float = 4.0
 
 
 func _make_env(world_seed: int, cfg: EnvironmentConfig = null) -> GameEnvironment:
@@ -78,3 +82,56 @@ func test_landmarks_collide_headless() -> void:
 		assert_false(hit.is_empty(), "%s collides" % id)
 		if not hit.is_empty():
 			assert_gt((hit["position"] as Vector3).y, p.y + 0.2, "%s stands above the ground" % id)
+
+
+## Terrain height as the distant (coarse LOD) terrain mesh draws it: the two triangles of its grid cell.
+func _lod_height(env: GameEnvironment, x: float, z: float) -> float:
+	var cfg := env.config
+	var half := cfg.world_size * 0.5
+	var step := cfg.cell_size * cfg.lod_step
+	var gx := floorf((x + half) / step) * step - half
+	var gz := floorf((z + half) / step) * step - half
+	var fx := (x - gx) / step
+	var fz := (z - gz) / step
+	var h00 := env.get_height(gx, gz)
+	var h10 := env.get_height(gx + step, gz)
+	var h01 := env.get_height(gx, gz + step)
+	var h11 := env.get_height(gx + step, gz + step)
+	# Triangles (a, a+1, a+side) and (a+1, a+side+1, a+side), as TerrainBuilder.chunk_arrays.
+	if fx + fz <= 1.0:
+		return h00 + (h10 - h00) * fx + (h01 - h00) * fz
+	return h11 + (h01 - h11) * (1.0 - fx) + (h10 - h11) * (1.0 - fz)
+
+
+func test_lost_pod_uses_the_pod_model_and_stands_clear_of_the_terrain() -> void:
+	var spec: LandmarkSpec = null
+	for s: LandmarkSpec in (load("res://game/environment/environment_config.tres") as EnvironmentConfig).landmarks:
+		if s.id == "lost_pod":
+			spec = s
+	assert_not_null(spec)
+	assert_true(ResourceLoader.exists(spec.model_path), "lost pod model exists")
+	var meshes := PropModel.load_meshes(spec.model_path)
+	assert_true(meshes.has("Pod") and meshes.has(PropModel.COLLISION_MESH), "pod.py model with its collision")
+	for world_seed: int in SEEDS:
+		var env := _make_env(world_seed)
+		var p := env.get_poi("lost_pod")
+		var holder := env.find_child(LandmarkBuilder.HOLDER_PREFIX + "lost_pod", true, false) as Node3D
+		var body := holder.get_node("Body") as StaticBody3D
+		var shape := (body.get_child(0) as CollisionShape3D).shape as ConcavePolygonShape3D
+		var top := -INF
+		for v: Vector3 in shape.get_faces():
+			top = maxf(top, (body.global_transform * v).y)
+		var lod := -INF
+		for r: float in [0.0, 4.0, 8.0]:
+			for i in 8:
+				var a := TAU * i / 8.0
+				lod = maxf(lod, _lod_height(env, p.x + cos(a) * r, p.z + sin(a) * r))
+		var rise := -INF
+		for r: float in [14.0, 20.0, 26.0, 32.0, 38.0]:
+			for i in 16:
+				var a := TAU * i / 16.0
+				rise = maxf(rise, env.get_height(p.x + cos(a) * r, p.z + sin(a) * r) - p.y)
+		gut.p("seed %d: pod top %.2f above ground, %.2f above far terrain, ring rise %.2f" % [world_seed, top - p.y, top - lod, rise])
+		assert_gt(top - p.y, LOST_POD_MIN_HEIGHT, "seed %d: the pod stands out of the ground" % world_seed)
+		assert_gt(top - lod, LOST_POD_MIN_HEIGHT, "seed %d: the far terrain mesh does not swallow it" % world_seed)
+		assert_lt(rise, LOST_POD_MAX_SURROUND, "seed %d: not hidden in a hollow" % world_seed)

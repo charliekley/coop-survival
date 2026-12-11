@@ -522,7 +522,23 @@ func server_fit_pod() -> void:
 		var angle := deg_to_rad(float(f.get("angle_deg", 0.0)))
 		var local := Transform3D(Basis(Vector3.UP, angle + PI + deg_to_rad(float(f.get("yaw_deg", 0.0)))),
 			Basis(Vector3.UP, angle) * Vector3.BACK * float(f.get("distance", 0.0)))
-		server_place(str(f.get("piece", "")), pod * local, config.pod_owner)
+		var id := server_place(str(f.get("piece", "")), pod * local, config.pod_owner)
+		_stock_fixture(id, f.get("contents", {}))
+
+
+## Server: the starter kit in a pod fixture's container (only when the pod is fitted, so once per world;
+## from then on it saves and loads like any container's contents).
+func _stock_fixture(entity_id: int, contents: Dictionary) -> void:
+	if entity_id <= 0 or contents.is_empty() or world.inventory == null:
+		return
+	var inv: Inventory = world.inventory.get_inventory(InventoryService.container_inv_id(entity_id))
+	if inv == null:
+		push_warning("BuildService: pod fixture %d has no container for its contents" % entity_id)
+		return
+	for item_id: Variant in contents:
+		if Content.has_item(str(item_id)):
+			inv.add(str(item_id), int(contents[item_id]))
+	world.inventory.server_changed(inv.inventory_id)
 
 
 ## Entity ids of the escape pod's fixtures, piece id -> entity id (every peer).

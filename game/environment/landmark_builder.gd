@@ -1,8 +1,8 @@
 class_name LandmarkBuilder
 extends RefCounted
 ## Builds the exploration landmarks GameEnvironment placed (see LandmarkSpec): ancient black-stone
-## structures with teal light seams, a titanic fossil, crystal geysers, a glowing pool and a second
-## escape pod. Collision (layer 1) is always built so the host and headless runs agree; meshes, lights,
+## structures with teal light seams, a titanic fossil, crystal geysers, a glowing pool and a second,
+## long-abandoned escape pod. Collision (layer 1) is always built so the host and headless runs agree; meshes, lights,
 ## water and particles only on clients. Everything is a pure function of the seed and the spec.
 
 ## Each landmark's holder node is named HOLDER_PREFIX + id (other systems attach to its bodies, e.g.
@@ -15,12 +15,13 @@ const PLUME_AMOUNT: int = 24
 const PLUME_HEIGHT: float = 9.0
 const PLUME_SIZE: Vector2 = Vector2(1.2, 3.5)
 const PLUME_COLOR: Color = Color(0.75, 0.9, 1.0, 0.35)
-## Lost pod: lathe profile radii / heights (same shape as the survivors' pod, see PoiBuilder).
-const POD_RADII: Array[float] = [0.0, 1.0, 1.3, 1.38, 1.38, 1.25, 0.9, 0.0]
-const POD_YS: Array[float] = [0.0, 0.08, 0.7, 1.4, 2.0, 2.7, 3.3, 3.6]
-const POD_TILT_DEG: float = 36.0
-const POD_SINK: float = 0.5
-const POD_GAP_DEG: float = 95.0
+## Lost pod (model: spec.model_path, tools/blender/pod.py lost_pod.glb; origin on the ground under the
+## cabin floor centre, hatch at +Z, sunk spec.model_sink into the ground): pitched back so the open hatch
+## faces up out of the dirt and the far side is buried, plus a small roll.
+const POD_PITCH_DEG: float = 24.0
+const POD_ROLL_DEG: float = 7.0
+## Height of the roof crown above the model origin (pod.py CROWN_Z): the beacon mast stands on it.
+const POD_CROWN_HEIGHT: float = 4.05
 const POD_BEACON_COLOR: Color = Color(1.0, 0.3, 0.15)
 const POD_BEACON_ENERGY: float = 2.5
 const POD_BEACON_RANGE: float = 9.0
@@ -32,39 +33,25 @@ const POD_BLINK: Vector3 = Vector3(0.6, 0.15, 0.5)
 const POD_MAST_HEIGHT: float = 2.6
 const POD_MAST_RADIUS: float = 0.035
 const POD_MAST_SEGMENTS: int = 6
-## Scorched furrow behind the pod: from START to LENGTH meters back, width near -> far end (m),
-## sideways wander, quad overlap factor, height above the ground and per-quad layering (no z-fight).
-const POD_TRAIL_START: float = 1.0
-const POD_TRAIL_LENGTH: float = 30.0
-const POD_TRAIL_SEGMENTS: int = 8
-const POD_TRAIL_WIDTH: Vector2 = Vector2(6.0, 2.4)
-const POD_TRAIL_WANDER: float = 0.5
-const POD_TRAIL_OVERLAP: float = 1.6
-const POD_TRAIL_LIFT: float = 0.05
-const POD_TRAIL_LAYER: float = 0.003
-const POD_FRAGMENTS: int = 7
+## Weathered hull plates and grown-over soil mounds strewn behind it, from START to REACH meters back,
+## within SPREAD meters either side.
+const POD_TRAIL_START: float = 3.5
+const POD_TRAIL_REACH: float = 22.0
+const POD_TRAIL_SPREAD: float = 3.0
+const POD_FRAGMENTS: int = 6
 const POD_FRAGMENT_SIZE: Vector2 = Vector2(0.4, 1.3)
 const POD_FRAGMENT_THICKNESS: float = 0.06
 const POD_FRAGMENT_TILT: float = 0.3
+const POD_FRAGMENT_SINK: float = 0.08
 const POD_FRAGMENT_SEED: int = 700
-## A thin smoke thread from the torn hatch, visible from far away.
-const POD_SMOKE_SCALE: float = 1.1
-const POD_SMOKE_LIFT: float = 0.3
-const POD_SMOKE_COLOR: Color = Color(0.24, 0.22, 0.26, 0.6)
-## The furrow is darker than the crash site's scorch patches (scorch.gdshader strength).
-const POD_TRAIL_STRENGTH: float = 1.0
-## Ploughed-up dirt along both edges of the furrow's first stretch: count, reach (m), lump radius (m),
-## squash (height / width) and soil colours (underside -> top).
-const POD_BERMS: int = 14
-const POD_BERM_REACH: float = 16.0
-const POD_BERM_RADIUS: Vector2 = Vector2(0.45, 0.95)
-const POD_BERM_SQUASH: float = 0.45
-const POD_BERM_BOTTOM: Color = Color(0.12, 0.1, 0.1)
-const POD_BERM_TOP: Color = Color(0.3, 0.24, 0.22)
+## Soil mounds: count, lump radius (m), squash (height / width) and soil colours (underside -> top).
+const POD_BERMS: int = 10
+const POD_BERM_RADIUS: Vector2 = Vector2(0.6, 1.3)
+const POD_BERM_SQUASH: float = 0.4
+const POD_BERM_BOTTOM: Color = Color(0.1, 0.16, 0.14)
+const POD_BERM_TOP: Color = Color(0.16, 0.3, 0.24)
 const POD_BERM_SEED: int = 760
 const POD_BERM_LUMPINESS: float = 0.3
-## Lumps sit between these fractions of the furrow's half width from its centre line.
-const POD_BERM_JITTER: Vector2 = Vector2(0.8, 1.15)
 
 var _env: GameEnvironment
 var _parent: Node3D
@@ -240,50 +227,49 @@ static func water_disc(radius: float, segments: int) -> ProcMesh:
 	return disc
 
 
-## A second escape pod from the Meridian: nose-down in the dirt, hatch torn open, beacon still blinking.
+## A second escape pod from the Meridian, down long before the survivors': half buried and grown over,
+## hatch gaping open, the cabin empty; only its beacon still blinks.
 func _lost_pod(holder: Node3D, spec: LandmarkSpec, rng: RandomNumberGenerator) -> void:
-	var prof := PackedVector2Array()
-	var cols := PackedColorArray()
-	var band: Array[Color] = [Color(0.2, 0.2, 0.24), Color(0.2, 0.2, 0.24), Color(0.6, 0.66, 0.7),
-		Color(0.8, 0.42, 0.18), Color(0.6, 0.66, 0.7), Color(0.55, 0.6, 0.65), Color(0.3, 0.28, 0.3), Color(0.15, 0.13, 0.14)]
-	for i in POD_RADII.size():
-		prof.append(Vector2(POD_RADII[i], POD_YS[i]))
-		cols.append(band[i])
-	var gap := deg_to_rad(POD_GAP_DEG)
-	var open := rng.randf() * TAU
-	var shell := ProcMeshes.lathe(prof, cols, 16, Vector2(open + gap * 0.5, open + TAU - gap * 0.5), true, null, 0.0, 1.0, _env.world_seed + 9)
 	var yaw := rng.randf() * TAU
-	var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, deg_to_rad(POD_TILT_DEG))
+	var tilt := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, deg_to_rad(POD_ROLL_DEG)) * Basis(Vector3.RIGHT, -deg_to_rad(POD_PITCH_DEG))
 	var ground := _env.get_height(holder.position.x, holder.position.z) - holder.position.y
-	var xf := Transform3D(basis, Vector3(0.0, ground - POD_SINK, 0.0))
-	var world_pm := ProcMesh.new()
-	world_pm.append(shell, xf)
+	var xf := Transform3D(tilt.scaled(Vector3.ONE * spec.model_scale), Vector3(0.0, ground - spec.model_sink, 0.0))
+	var shape := PropModel.collision_shape(spec.model_path)
+	if shape == null:
+		push_warning("LandmarkBuilder: no lost pod model at %s" % spec.model_path)
+		return
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
 	body.collision_mask = 0
-	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(world_pm.faces())
-	shape.backface_collision = true
+	body.transform = xf
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	body.add_child(cs)
 	holder.add_child(body)
 	if not _visual:
 		return
-	var mi := MeshInstance3D.new()
-	mi.name = "PodShell"
-	mi.mesh = world_pm.to_mesh()
-	mi.material_override = _mats.hull
-	holder.add_child(mi)
-	# The way it came in: a long scorched furrow behind it, hull fragments along it, smoke, a beacon mast.
+	var meshes := PropModel.load_meshes(spec.model_path)
+	for mesh_name: String in meshes:
+		if mesh_name == PropModel.COLLISION_MESH:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = "Pod" + mesh_name
+		mi.mesh = meshes[mesh_name]
+		mi.transform = xf
+		if mesh_name == PropModel.GLASS_MESH:
+			mi.material_override = PropModel.glass_material()
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			mi.material_override = PropModel.material()
+			mi.set_instance_shader_parameter(PropModel.GROUND_OFFSET_PARAM, -spec.model_sink)
+		holder.add_child(mi)
+	# Behind it, where it skidded in long ago: grown-over soil mounds and a few weathered hull plates.
 	var back := Basis(Vector3.UP, yaw) * Vector3.LEFT
-	holder.add_child(_pod_trail(holder.position, back, rng))
 	_pod_fragments(holder, back, rng)
 	_pod_berms(holder, back, rng)
-	var top := xf * Vector3(0.0, POD_YS[POD_YS.size() - 1], 0.0)
-	holder.add_child(_plume(top + Vector3.UP * POD_SMOKE_LIFT, POD_SMOKE_SCALE, "Smoke", POD_SMOKE_COLOR))
-	# Antenna mast with the blinking beacon: a thin vertical line that reads from far away.
+	var top := xf * (Vector3.UP * POD_CROWN_HEIGHT)
+	# Antenna mast with the blinking beacon (still on its own battery): reads from far away.
 	var mast := MeshInstance3D.new()
 	mast.name = "Mast"
 	var rod := CylinderMesh.new()
@@ -328,58 +314,20 @@ func _lost_pod(holder: Node3D, spec: LandmarkSpec, rng: RandomNumberGenerator) -
 	blink.tween_interval(POD_BLINK.z)
 
 
-## One mesh of scorch quads (UV 0..1 each, for scorch.gdshader) laid on the terrain from the pod back
-## along `back`: wide where the pod came to rest, narrowing toward where it first touched down.
-func _pod_trail(origin: Vector3, back: Vector3, rng: RandomNumberGenerator) -> MeshInstance3D:
+## A point `back` of the pod, between the trail's start and reach, scattered sideways, on the ground.
+func _trail_spot(holder: Node3D, back: Vector3, rng: RandomNumberGenerator, sink: float) -> Vector3:
 	var side := back.cross(Vector3.UP).normalized()
-	var verts := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var normals := PackedVector3Array()
-	var indices := PackedInt32Array()
-	var step := POD_TRAIL_LENGTH / float(POD_TRAIL_SEGMENTS)
-	# Each quad is longer than its step so the soft-edged patches overlap into one furrow.
-	var half_l := step * POD_TRAIL_OVERLAP * 0.5
-	for i in POD_TRAIL_SEGMENTS:
-		var f := float(i) / float(POD_TRAIL_SEGMENTS - 1)
-		var center := back * (POD_TRAIL_START + step * float(i)) + side * rng.randf_range(-1.0, 1.0) * POD_TRAIL_WANDER
-		var half_w := lerpf(POD_TRAIL_WIDTH.x, POD_TRAIL_WIDTH.y, f) * 0.5
-		var base := verts.size()
-		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			var p := center + back * c.x * half_l + side * c.y * half_w
-			var w := origin + p
-			verts.append(Vector3(p.x, _env.get_height(w.x, w.z) - origin.y + POD_TRAIL_LIFT + float(i) * POD_TRAIL_LAYER, p.z))
-			uvs.append(Vector2(c.x * 0.5 + 0.5, c.y * 0.5 + 0.5))
-			normals.append(Vector3.UP)
-		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mi := MeshInstance3D.new()
-	mi.name = "Trail"
-	mi.mesh = mesh
-	var mat := _mats.scorch.duplicate() as ShaderMaterial
-	mat.set_shader_parameter("strength", POD_TRAIL_STRENGTH)
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
+	var p := back * rng.randf_range(POD_TRAIL_START, POD_TRAIL_REACH) + side * rng.randf_range(-1.0, 1.0) * POD_TRAIL_SPREAD
+	var w := holder.position + p
+	p.y = _env.get_height(w.x, w.z) - holder.position.y - sink
+	return p
 
 
-## Dark soil lumps thrown up along both edges of the furrow (one mesh, visual only).
+## Grown-over soil mounds the pod ploughed up behind it (one mesh, visual only).
 func _pod_berms(holder: Node3D, back: Vector3, rng: RandomNumberGenerator) -> void:
-	var side := back.cross(Vector3.UP).normalized()
 	var pm := ProcMesh.new()
 	for i in POD_BERMS:
-		var d := rng.randf_range(POD_TRAIL_START, POD_BERM_REACH)
-		var f := d / POD_TRAIL_LENGTH
-		var edge := lerpf(POD_TRAIL_WIDTH.x, POD_TRAIL_WIDTH.y, f) * 0.5 * (1.0 if i % 2 == 0 else -1.0)
-		var p := back * d + side * edge * rng.randf_range(POD_BERM_JITTER.x, POD_BERM_JITTER.y)
-		var w := holder.position + p
-		p.y = _env.get_height(w.x, w.z) - holder.position.y
+		var p := _trail_spot(holder, back, rng, 0.0)
 		var r := rng.randf_range(POD_BERM_RADIUS.x, POD_BERM_RADIUS.y)
 		var lump := ProcMeshes.rock(_env.world_seed + POD_BERM_SEED + i, r, POD_BERM_LUMPINESS, POD_BERM_BOTTOM, POD_BERM_TOP)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, POD_BERM_SQUASH, 1.0))
@@ -391,15 +339,11 @@ func _pod_berms(holder: Node3D, back: Vector3, rng: RandomNumberGenerator) -> vo
 	holder.add_child(mi)
 
 
-## Torn hull plates strewn along the furrow (visual only; too small to block anyone).
+## Weathered hull plates half sunk along the old skid (visual only; too small to block anyone).
 func _pod_fragments(holder: Node3D, back: Vector3, rng: RandomNumberGenerator) -> void:
-	var side := back.cross(Vector3.UP).normalized()
 	var pm := ProcMesh.new()
 	for i in POD_FRAGMENTS:
-		var d := rng.randf_range(POD_TRAIL_START, POD_TRAIL_LENGTH)
-		var p := back * d + side * rng.randf_range(-1.0, 1.0) * POD_TRAIL_WIDTH.x
-		var w := holder.position + p
-		p.y = _env.get_height(w.x, w.z) - holder.position.y
+		var p := _trail_spot(holder, back, rng, POD_FRAGMENT_SINK)
 		var size := Vector2(rng.randf_range(POD_FRAGMENT_SIZE.x, POD_FRAGMENT_SIZE.y), rng.randf_range(POD_FRAGMENT_SIZE.x, POD_FRAGMENT_SIZE.y))
 		var plate := ProcMeshes.panel(size, POD_FRAGMENT_THICKNESS, _env.world_seed + POD_FRAGMENT_SEED + i)
 		var tilt := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-POD_FRAGMENT_TILT, POD_FRAGMENT_TILT))

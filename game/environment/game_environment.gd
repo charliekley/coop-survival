@@ -60,6 +60,9 @@ signal wear_changed(area: Rect2)
 const GLOW_SIGNAL_STEP: float = 0.01
 ## Ambient particle systems (smoke, geyser plumes) join this group; their amount follows the preset.
 const PARTICLE_GROUP: StringName = &"env_particles"
+## LandmarkSpec.max_surround_rise sampling: rings out to the radius, samples per ring.
+const SURROUND_RINGS: int = 3
+const SURROUND_SAMPLES: int = 12
 ## Terrain generator version of new worlds. 1 = gently rolling ground only (worlds saved before the
 ## landforms existed keep it, so their bases are not buried); 2 = hills, mesas, canyons, ridges,
 ## hummocks, outcrops and rock formations; 3 = the escape pod lies tilted in a crash crater at the end
@@ -865,6 +868,18 @@ func _place_pois() -> void:
 		_pois[k] = Vector3(p.x, get_height(p.x, p.z), p.z)
 
 
+## How far the natural ground rises above `c` within `radius` (sampled on rings).
+func _surround_rise(c: Vector2, radius: float) -> float:
+	var h := _raw_height(c.x, c.y)
+	var rise := 0.0
+	for ring in SURROUND_RINGS:
+		var r := radius * float(ring + 1) / float(SURROUND_RINGS)
+		for i in SURROUND_SAMPLES:
+			var a := TAU * float(i) / float(SURROUND_SAMPLES)
+			rise = maxf(rise, _raw_height(c.x + cos(a) * r, c.y + sin(a) * r) - h)
+	return rise
+
+
 ## Exploration landmarks: each spec gets the spot (in its distance band from the crash site, clear of
 ## other POIs and footpaths) that lies deepest in its biome. Adds a terrain pad, a POI and a decor
 ## exclusion per landmark.
@@ -875,7 +890,7 @@ func _place_landmarks() -> void:
 	var limit := config.world_size * 0.5 - config.rim_margin
 	for spec: LandmarkSpec in config.landmarks:
 		var best := Vector2.ZERO
-		var best_score := -1.0
+		var best_score := -INF
 		var biome := BiomeMap.IDS.find(spec.biome)
 		for attempt in config.landmark_attempts:
 			var a := rng.randf() * TAU
@@ -885,12 +900,14 @@ func _place_landmarks() -> void:
 			if not _is_free_for_landmark(c, spec):
 				continue
 			var score := 1.0 if biome < 0 else _biomes.weights(c.x, c.y)[biome]
+			if spec.max_surround_rise > 0.0 and _surround_rise(c, spec.flat_radius + spec.flat_blend) > spec.max_surround_rise:
+				score -= 1.0  # in a hollow: only if no open spot turns up
 			if score > best_score:
 				best = c
 				best_score = score
 			if score >= config.landmark_biome_accept:
 				break
-		if best_score < 0.0:
+		if best_score == -INF:
 			continue
 		if spec.flat_radius > 0.0:
 			_pads.append(Vector4(best.x, best.y, spec.flat_radius, spec.flat_blend))

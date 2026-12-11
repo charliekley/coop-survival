@@ -69,7 +69,10 @@ func test_client_stores_in_locker_crafts_at_workbench_and_sleeps_in_bunk() -> vo
 	var bench: int = fixtures["pod_workbench"]
 	var bunk: int = fixtures["pod_bunk"]
 	await _move_client(host, client, w.environment.get_spawn_point())
-	# Deposit fibre into the pod locker.
+	# Empty the starter kit out of the locker, then deposit fibre into it.
+	var locker_inv := w.inventory.get_inventory(InventoryService.container_inv_id(locker))
+	locker_inv.clear()
+	w.inventory.server_changed(locker_inv.inventory_id)
 	w.inventory.server_give(CLIENT_KEY, "plant_fiber", 3)
 	await eventually(func() -> bool:
 		return client.world.inventory.get_local_inventory().count_of("plant_fiber") == 3)
@@ -83,7 +86,6 @@ func test_client_stores_in_locker_crafts_at_workbench_and_sleeps_in_bunk() -> vo
 			slot = i
 	assert_gt(slot, -1)
 	client.world.inventory.request_move(InventoryService.player_inv_id(CLIENT_KEY), slot, locker_inv_id, 0)
-	var locker_inv := w.inventory.get_inventory(locker_inv_id)
 	assert_true(await eventually(func() -> bool: return locker_inv.count_of("plant_fiber") == 3), "stored in locker")
 	assert_eq(w.inventory.get_player_inventory(CLIENT_KEY).count_of("plant_fiber"), 0)
 	client.world.inventory.request_close(locker_inv_id)
@@ -97,3 +99,45 @@ func test_client_stores_in_locker_crafts_at_workbench_and_sleeps_in_bunk() -> vo
 	assert_true(w.time_service.config.is_cot("pod_bunk"))
 	client.world.survival.request_set_respawn(bunk)
 	assert_true(await eventually(func() -> bool: return w.survival.get_respawn_cot(CLIENT_KEY) == bunk), "respawn set at the bunk")
+
+
+func test_locker_holds_the_starter_kit_once() -> void:
+	var host := await start_host()
+	var client := await join_client(host, CLIENT_KEY)
+	var w := host.world
+	var locker: int = w.building.get_pod_fixtures()["pod_locker"]
+	var inv_id := InventoryService.container_inv_id(locker)
+	var kit: Dictionary = {}
+	for f: Dictionary in w.building.config.pod_fixtures:
+		if str(f["piece"]) == "pod_locker":
+			kit = f.get("contents", {})
+	assert_false(kit.is_empty(), "the locker has a starter kit")
+	assert_true(kit.has("water_pouch"), "the kit has water (the drink directive)")
+	var locker_inv := w.inventory.get_inventory(inv_id)
+	for item_id: String in kit:
+		assert_eq(locker_inv.count_of(item_id), int(kit[item_id]), "%s in the locker on a new world" % item_id)
+	# A joining player does not add another kit.
+	await join_client(host, "local:second")
+	await wait_physics_frames(3)
+	for item_id: String in kit:
+		assert_eq(locker_inv.count_of(item_id), int(kit[item_id]), "%s not duplicated by joins" % item_id)
+	# The client sees it when it opens the locker.
+	client.world.inventory.request_open(inv_id)
+	assert_true(await eventually(func() -> bool:
+		var seen := client.world.inventory.get_inventory(inv_id)
+		return seen != null and seen.count_of("water_pouch") == int(kit["water_pouch"])), "client sees the kit")
+	# Players take most of it; a reload brings back what was saved, not a fresh kit.
+	locker_inv.clear()
+	locker_inv.add("ration_bar", 1)
+	w.inventory.server_changed(inv_id)
+	assert_eq(w.save_service.save_now(), OK)
+	host.shutdown(false)
+	await wait_physics_frames(5)
+	var host2 := await start_host({"new": false})
+	var w2 := host2.world
+	assert_eq(w2.building.get_pod_fixtures()["pod_locker"], locker, "same locker after load")
+	var loaded := w2.inventory.get_inventory(inv_id)
+	assert_not_null(loaded)
+	if loaded != null:
+		assert_eq(loaded.count_of("ration_bar"), 1, "saved contents, no second kit")
+		assert_eq(loaded.count_of("water_pouch"), 0, "the kit is not restocked on load")

@@ -22,8 +22,11 @@ enum Kind {
 ## Terrain pad: flat within flat_radius, blending out over flat_blend (0 = keep the natural ground).
 @export var flat_radius: float = 0.0
 @export var flat_blend: float = 12.0
-## Pad height below the natural ground (a basin, e.g. for the pool).
+## Pad height below the natural ground (a basin, e.g. for the pool; negative = a low mound).
 @export var pad_depth: float = 0.0
+## Placement prefers spots where the ground within flat_radius + flat_blend rises at most this far (m)
+## above the spot, so a low landmark is not hidden in a hollow from afar (0 = any spot).
+@export var max_surround_rise: float = 0.0
 ## Flora and boulders keep this far away.
 @export var clear_radius: float = 12.0
 @export_file("*.glb") var model_path: String = ""

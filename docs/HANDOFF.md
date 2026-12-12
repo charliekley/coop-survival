@@ -101,8 +101,11 @@ decision is made or a big piece of work lands.
 
 - Done: raw resource ladder (TECH_TREE.md): 11 raw items + 9 resource nodes placed by biome danger, thermal vent
   fields in the badlands (heat damage, `environment.is_near_vent`), barrens thin air (O2 x1.6), chitin/gland creature
-  drops. Not done: a heat-shield suit mod (`heat_resist` equipment stat is already read), recipes that use the new
-  materials (machines agent), a scannable for tender relics. Lumen cap patches and spore shrooms drop `lumen_spore` / `shroom_spore` (30 %).
+  drops. Since done: heat gear in a new equipment **layer** slot (heat-shield weave 60 %, Tender mantle 95 % +
+  thin-air relief), thermal tonic + oxygen candle at the chem lab, scannable relics with 3 readouts (Discoveries >
+  Tender relics); every raw has a recipe use. Vent scorch is now drawn by the terrain shader (`scorch_map` from
+  `VentFields.build_scorch_image`; the old overlay mesh never rendered). Lumen caps glow brighter at night
+  (`GatherConfig.model_shader_params`). Lumen cap patches and spore shrooms drop `lumen_spore` / `shroom_spore` (30 %).
 - Done: T1 farming (tech tree): water collector (unpowered, biome/night rates, drink/bottle), filtered collector, growbed
   small/large, grow light, seeds from wild plants (`bonus_drops`). See ARCHITECTURE "Farming". Still to hook up by others:
   `lumen_cap`/`spore_sac`/`fertilizer` items + lumen/spore resource nodes (add `lumen_spore`/`shroom_spore` bonus drops),

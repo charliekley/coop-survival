@@ -18,10 +18,7 @@ const NO_USE_YET: Dictionary = {
 }
 ## Obtainable items with no use that need a DESIGN decision (id -> what is needed). Reported with pending()
 ## instead of failing; delete the entry when the use lands.
-const PENDING_USE: Dictionary = {
-	"stalker_gland": "design: a chem lab 'stimulant' recipe/item (item text promises it)",
-	"tender_relic": "design: endgame research use (being added by the relic/lithium work)",
-}
+const PENDING_USE: Dictionary = {}
 
 var _sim: ProgressionSim
 
@@ -203,7 +200,11 @@ func test_generated_worlds_place_every_scan_source() -> void:
 		var pois: Dictionary = {}
 		for n: String in names:
 			pois[n] = env.get_poi(n)
-		var groups := {"vent_fields": env.get_vent_fields(), "landmarks": []}
+		var landmark_sites: Array[Vector3] = []
+		for id: String in env.get_landmarks():
+			landmark_sites.append(env.get_poi(id))
+		# Same groups as GatherService (relic nodes lie at landmarks).
+		var groups := {"vent_fields": env.get_vent_fields(), "landmarks": landmark_sites}
 		for p: Dictionary in NodePlacer.generate(world_seed, pois, env.get_world_size(), env.get_height, cfg, env.get_biome_id, groups):
 			var sid := Content.get_resource_node(str(p["def"])).scannable_id
 			if sid != "":

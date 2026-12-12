@@ -25,6 +25,9 @@ const DIFFICULTY_RELAXED := "relaxed"
 ## Hazard ids in a stats snapshot's "hazards" (and death cause "heat").
 const HAZARD_HEAT := "heat"
 const HAZARD_THIN_AIR := "thin_air"
+## Stats snapshot key: the player's current heat resistance (0..1, see get_heat_resist).
+const STAT_HEAT_RESIST := "heat_resist"
+const PERCENT := 100.0
 
 var config: SurvivalConfig
 ## Server-only: multiplies simulated time (tests / debugging).
@@ -61,7 +64,8 @@ func serialize() -> Dictionary:
 	for k: String in _stats:
 		var s: Dictionary = _stats[k]
 		stats[k] = {"health": s["health"], "oxygen": s["oxygen"], "hunger": s["hunger"],
-			"thirst": s["thirst"], "dead": s["dead"], "cause": s["cause"], "well_fed": float(s.get("well_fed", 0.0))}
+			"thirst": s["thirst"], "dead": s["dead"], "cause": s["cause"], "well_fed": float(s.get("well_fed", 0.0)),
+			SurvivalModel.HEAT_GUARD: float(s.get(SurvivalModel.HEAT_GUARD, 0.0))}
 	var packs: Array = []
 	for id: int in _backpacks:
 		packs.append({"id": id, "pos": Codec.v3(_backpacks[id])})
@@ -84,6 +88,7 @@ func deserialize(data: Dictionary) -> void:
 			"hunger": float(d.get("hunger", config.max_hunger)), "thirst": float(d.get("thirst", config.max_thirst)),
 			"dead": bool(d.get("dead", false)), "cause": str(d.get("cause", "")),
 			"well_fed": float(d.get("well_fed", 0.0)),
+			SurvivalModel.HEAT_GUARD: float(d.get(SurvivalModel.HEAT_GUARD, 0.0)),
 		}
 	for b: Variant in data.get("backpacks", []):
 		var bd: Dictionary = b
@@ -151,7 +156,26 @@ func _snapshot(player_key: String) -> Dictionary:
 	var s: Dictionary = (_stats[player_key] as Dictionary).duplicate()
 	s["max_health"] = config.max_health
 	s["max_oxygen"] = get_max_oxygen(player_key)
+	s[STAT_HEAT_RESIST] = get_heat_resist(player_key)
 	return s
+
+
+## Server (and the owner's mirror via snapshots): fraction of vent heat damage this player shrugs off
+## (0..1): suit layer gear (equipment stat `heat_resist`) and a thermal tonic, stacked multiplicatively.
+func get_heat_resist(player_key: String) -> float:
+	var gear := 0.0
+	if world != null and world.inventory != null:
+		gear = clampf(world.inventory.get_equipment_stat(player_key, config.heat_resist_stat), 0.0, 1.0)
+	var s: Dictionary = _stats.get(player_key, {})
+	var tonic := clampf(config.heat_guard_resist, 0.0, 1.0) if float(s.get(SurvivalModel.HEAT_GUARD, 0.0)) > 0.0 else 0.0
+	return 1.0 - (1.0 - gear) * (1.0 - tonic)
+
+
+## Fraction (0..1) of the barrens' extra oxygen drain this player's gear cancels.
+func get_thin_air_resist(player_key: String) -> float:
+	if world == null or world.inventory == null:
+		return 0.0
+	return clampf(world.inventory.get_equipment_stat(player_key, config.thin_air_resist_stat), 0.0, 1.0)
 
 
 # --- Server simulation ----------------------------------------------------------------------------
@@ -184,7 +208,7 @@ func server_tick(delta: float) -> void:
 		var breathable := world.is_breathable(pos)
 		var hazards := get_hazards_at(pos, breathable)
 		if hazards.has(HAZARD_THIN_AIR):
-			o2_mult *= config.thin_air_o2_drain_mult
+			o2_mult *= lerpf(config.thin_air_o2_drain_mult, 1.0, get_thin_air_resist(key))
 		s["hazards"] = hazards
 		var died := SurvivalModel.step(s, delta, breathable, max_o2, config, o2_mult, needs_mult)
 		_dirty[key] = true
@@ -192,9 +216,7 @@ func server_tick(delta: float) -> void:
 			_kill(key, SurvivalModel.dominant_cause(s))
 			continue
 		if hazards.has(HAZARD_HEAT):
-			var resist := clampf(world.inventory.get_equipment_stat(key, config.heat_resist_stat), 0.0, 1.0) \
-					if world.inventory != null else 0.0
-			if SurvivalModel.damage(s, config.vent_heat_damage_per_s * (1.0 - resist) * delta):
+			if SurvivalModel.damage(s, config.vent_heat_damage_per_s * (1.0 - get_heat_resist(key)) * delta):
 				_kill(key, HAZARD_HEAT)
 
 
@@ -211,11 +233,15 @@ func get_hazards_at(pos: Vector3, breathable: bool) -> PackedStringArray:
 	return out
 
 
-## Everyone: HUD lines for the hazards in a stats snapshot (the local player's on clients).
+## Everyone: HUD lines for the hazards in a stats snapshot (the local player's on clients). Heat still
+## shows while shielded, with how much of it the gear takes ("Extreme heat (60% shielded)").
 func hazard_lines(stats: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for h: String in (stats.get("hazards", PackedStringArray()) as PackedStringArray):
-		out.append(str(config.hazard_labels.get(h, h)))
+		var label := str(config.hazard_labels.get(h, h))
+		var resist := float(stats.get(STAT_HEAT_RESIST, 0.0)) if h == HAZARD_HEAT else 0.0
+		var pct := roundi(resist * PERCENT)
+		out.append(config.hazard_resist_format % [label, pct] if pct > 0 else label)
 	return out
 
 

@@ -225,6 +225,8 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 		_rocks.build(self, _generated, _mats, _terrain.heights)
 	if visual:
 		_vents.build_visuals(self, _generated)
+		_mats.set_scorch_map(_vents.build_scorch_texture(self), _vents.scorch_corner(self), get_world_size(),
+				vent_config.scorch_color)
 	_pulse_lights.clear()
 	for l: OmniLight3D in landmarks.lights:
 		_pulse_lights.append([l, l.light_energy])

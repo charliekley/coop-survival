@@ -5,7 +5,8 @@ extends WorldService
 ##
 ## A blueprint unlocks recipes and/or build pieces (BlueprintDef). Recipes/pieces with an empty
 ## `requires_blueprint` are always available. Scanning a ScannableDef grants its blueprints once
-## `scans_required` distinct instances have been scanned.
+## `scans_required` distinct instances have been scanned. `log_sequence` readouts are granted one per
+## distinct instance scanned (1st instance -> 1st readout, ...).
 
 signal unlocks_changed(player_key: String)
 ## Fired on server and on the scanning client.
@@ -181,6 +182,9 @@ func server_register_scan(player_key: String, scannable_id: String, instance_key
 				unlocked.append(bp)
 		if def.grants_log != "":
 			world.story.server_grant_log(player_key, def.grants_log)
+	var nth := int(counts[scannable_id]) - 1
+	if nth < def.log_sequence.size():
+		world.story.server_grant_log(player_key, def.log_sequence[nth])
 	_push(player_key)
 	scan_completed.emit(player_key, scannable_id, unlocked)
 	var peer := peer_for_key(player_key)

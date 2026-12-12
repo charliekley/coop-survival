@@ -8,9 +8,13 @@ const TEXT_WIDTH := 330.0
 ## ItemDef.consume_effects / stats keys -> readable names.
 const EFFECT_NAMES: Dictionary = {
 	"hunger": "Food", "thirst": "Water", "health": "Health", "oxygen": "Oxygen", "stamina": "Stamina",
-	"well_fed_time": "Well fed (s)",
+	"well_fed_time": "Well fed (s)", "heat_guard": "Heat guard (s)",
 }
-const STAT_NAMES: Dictionary = {"o2_capacity": "Oxygen capacity"}
+const STAT_NAMES: Dictionary = {"o2_capacity": "Oxygen capacity", "heat_resist": "Heat shielding",
+	"thin_air_resist": "Thin-air relief", "thrust": "Thrust"}
+## Stats stored as 0..1 fractions, shown as percentages.
+const PERCENT_STATS: PackedStringArray = ["heat_resist", "thin_air_resist"]
+const PERCENT := 100.0
 
 var _picture: ItemIconView
 var _name: Label
@@ -103,7 +107,11 @@ static func facts_text(def: ItemDef) -> String:
 		if v != 0.0:
 			parts.append("%s %s%d" % [str(EFFECT_NAMES.get(str(k), str(k).capitalize())), "+" if v > 0.0 else "", int(v)])
 	for k: Variant in def.stats:
-		parts.append("%s %d" % [str(STAT_NAMES.get(str(k), str(k).capitalize())), int(float(def.stats[k]))])
+		var stat_name := str(STAT_NAMES.get(str(k), str(k).capitalize()))
+		if PERCENT_STATS.has(str(k)):
+			parts.append("%s %d%%" % [stat_name, roundi(float(def.stats[k]) * PERCENT)])
+		else:
+			parts.append("%s %d" % [stat_name, int(float(def.stats[k]))])
 	if def.max_stack > 1:
 		parts.append("Stacks to %d" % def.max_stack)
 	return "  ·  ".join(parts)

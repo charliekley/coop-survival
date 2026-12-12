@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tender_mantle"
+display_name = "Tender Mantle"
+description = "The heat-shield weave rebuilt round a Tender relic. The relic's seams pulse with the planet's beat and the heat slides off; it even keeps a thin pocket of air close round you."
+usage = "Equip it in the Layer slot. Vent heat barely reaches you and thin air drains oxygen more slowly."
+icon_path = "res://assets/icons/items/tender_mantle.png"
+category = 4
+color = Color(0.3, 0.95, 0.85, 1)
+max_stack = 1
+equip_slot = "layer"
+stats = {"heat_resist": 0.95, "thin_air_resist": 0.5}

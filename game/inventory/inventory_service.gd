@@ -25,7 +25,9 @@ signal item_consumed(player_key: String, item_id: String)
 const STARTING_ITEMS: Array[String] = ["scanner", "ration_bar", "water_pouch"]
 const PLAYER_SLOTS := 32
 const HOTBAR_SLOTS := 8
-const EQUIP_SLOTS: PackedStringArray = ["tank", "suit"]
+## Equipment slot ids in slot order: tank (O2), suit (thruster pack), layer (heat-shield weave / mantle).
+## New slots go at the end; older saves' equipment inventories grow to fit in on_peer_ready.
+const EQUIP_SLOTS: PackedStringArray = ["tank", "suit", "layer"]
 
 ## Max distance (m) between a player and a container/machine position (see register_container_locator).
 @export var container_reach: float = 6.0
@@ -114,8 +116,11 @@ func on_peer_ready(info: PlayerInfo) -> void:
 	if not inventories.has(inv_id):
 		server_create_inventory(inv_id, PLAYER_SLOTS)
 		_give_starting_items(info.player_key)
-	if not inventories.has(equip_inv_id(info.player_key)):
+	var eq := get_inventory(equip_inv_id(info.player_key))
+	if eq == null:
 		server_create_inventory(equip_inv_id(info.player_key), EQUIP_SLOTS.size())
+	elif eq.size() < EQUIP_SLOTS.size():
+		eq.resize(EQUIP_SLOTS.size())
 	_send(inv_id)
 	_send(equip_inv_id(info.player_key))
 

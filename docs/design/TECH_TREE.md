@@ -42,13 +42,13 @@ multiplier, the deep cave is dark. Gear counters them later (heat-shield suit mo
 | sulfur | badlands, vent fields (rich) | pickaxe | battery acid, explosives, chemistry |
 | titanium_ore | badlands canyon walls | mining drill (tier 2) | titanium (hull, advanced tools) |
 | magmatite | vent fields only | mining drill | heat cores, geothermal |
-| lithium_salt | barrens salt crusts | pickaxe | batteries, power cells |
+| lithium_salt | barrens salt crusts | pickaxe | batteries, power cells, oxygen candles |
 | glow_crystal | barrens, crystal geysers | pickaxe | power cells, lasers, scanner upgrades |
 | umbral_ore | deep cave | mining drill (tier 2) | late-game alloys |
-| chitin_shard | creature drop | knife | composite plating |
-| stalker_gland | creature drop | knife | chemistry (stimulants) |
+| chitin_shard | creature drop | knife | composite plating (heat-shield weave) |
+| stalker_gland | creature drop | knife | chemistry (thermal tonic) |
 | alien_alloy | ruins salvage (also craftable late) | hand | Tender-tech |
-| tender_relic | landmarks, very rare | hand | endgame research |
+| tender_relic | landmarks, very rare | hand | scan for lore + mantle blueprint; Tender mantle (optional) |
 
 ## Processed materials
 
@@ -129,3 +129,14 @@ pops into your inventory (or into the machine's output tray if full). Uses the i
 - The assembler draws from crates within 5 m ("linked storage") and pushes output to the nearest crate;
   transfer links connect any two machines/crates within 8 m (player-picked ends; a new link auto-picks).
 - Build menu groups: Structure, Storage, Power, Processing, Life support, Automation, Utility.
+- Heat gear (Dec 2026): a third equipment slot, **layer** (after tank and suit, so the thruster pack and heat
+  gear don't compete). `heat_shield_weave` (heat_resist 0.6; fabricator, titanium plate x2 + composite plate x2 +
+  heat core; `bp_geothermal`, from the badlands survey probe) and its upgrade `tender_mantle` (heat_resist 0.95,
+  thin_air_resist 0.5; fabricator, weave + umbral alloy x2 + tender relic; `bp_tender_mantle`, unlocked by
+  scanning any Tender relic node). The relic is only ever needed for this optional upgrade.
+- Chem lab extras (`bp_chemistry`): `thermal_tonic` (stalker gland + lumen cap x2 + filtered water; 120 s of
+  half heat damage, stacks multiplicatively with the layer) and `oxygen_candle` (lithium salt x2 + sulfur;
+  +90 O2 at once, for barrens trips). Every raw resource now has at least one recipe use
+  (`tests/unit/crafting/test_badlands_gear.gd` also checks every recipe is reachable).
+- Relic lore: each distinct relic node scanned gives the next of 3 short readouts (`data/logs/relic_readout_*`,
+  arc `relic`), shown under Discoveries > Tender relics.

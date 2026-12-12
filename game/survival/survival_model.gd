@@ -2,7 +2,11 @@ class_name SurvivalModel
 extends RefCounted
 ## Pure stat math (no nodes, no networking) so it can be unit tested.
 ## A stats dictionary holds {health, oxygen, hunger, thirst, dead, cause} and optionally
-## well_fed (seconds left of halved hunger/thirst drain, from cooked meals).
+## well_fed (seconds left of halved hunger/thirst drain, from cooked meals) and heat_guard (seconds left
+## of a thermal tonic's heat resistance).
+
+## Stats key / consume effect: seconds of thermal-tonic heat resistance left.
+const HEAT_GUARD := "heat_guard"
 
 
 static func new_stats(cfg: SurvivalConfig, max_oxygen: float) -> Dictionary:
@@ -28,6 +32,9 @@ static func step(s: Dictionary, delta: float, breathable: bool, max_oxygen: floa
 	var need_mult := (cfg.well_fed_drain_mult if fed > 0.0 else 1.0) * needs_drain_mult
 	if fed > 0.0:
 		s["well_fed"] = maxf(0.0, fed - delta)
+	var guard := float(s.get(HEAT_GUARD, 0.0))
+	if guard > 0.0:
+		s[HEAT_GUARD] = maxf(0.0, guard - delta)
 	s["hunger"] = maxf(0.0, float(s["hunger"]) - cfg.hunger_drain_per_s() * need_mult * delta)
 	s["thirst"] = maxf(0.0, float(s["thirst"]) - cfg.thirst_drain_per_s() * need_mult * delta)
 	var dmg := 0.0
@@ -66,7 +73,7 @@ static func damage(s: Dictionary, amount: float) -> bool:
 
 
 ## Apply {health, oxygen, hunger, thirst} deltas, clamped to [0, max]; "well_fed" (seconds) extends
-## the well-fed timer up to that value. Negative health effects are clamped at 0; the service handles death.
+## the well-fed timer up to that value, "heat_guard" (seconds) the thermal-tonic timer. Negative health effects are clamped at 0; the service handles death.
 static func apply_effects(s: Dictionary, effects: Dictionary, max_oxygen: float, cfg: SurvivalConfig) -> void:
 	if bool(s["dead"]):
 		return
@@ -76,3 +83,5 @@ static func apply_effects(s: Dictionary, effects: Dictionary, max_oxygen: float,
 			s[k] = clampf(float(s[k]) + float(effects[k]), 0.0, float(maxes[k]))
 	if effects.has("well_fed"):
 		s["well_fed"] = maxf(float(s.get("well_fed", 0.0)), float(effects["well_fed"]))
+	if effects.has(HEAT_GUARD):
+		s[HEAT_GUARD] = maxf(float(s.get(HEAT_GUARD, 0.0)), float(effects[HEAT_GUARD]))

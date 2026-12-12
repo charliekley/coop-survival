@@ -143,7 +143,7 @@ Full signatures and doc comments live in the scripts; this is the summary other 
 `has_*`, `recipes_for_station(station)`, `item_name(id)`, `validate_all()`. Cross-references are string ids.
 
 ### Inventory — `world.inventory: InventoryService` (B)
-Ids: `player:<key>` (32 slots, 0..7 hotbar), `equip:<key>` (slots: tank, suit), `container:<entity_id>`,
+Ids: `player:<key>` (32 slots, 0..7 hotbar), `equip:<key>` (slots: tank, suit, layer; older 2-slot equipment inventories are grown in `on_peer_ready`), `container:<entity_id>`,
 `machine:<entity_id>:in|out`. Signals `inventory_changed(inventory_id)`, `items_received(key, item, n)`,
 `item_consumed(key, item)` (server, after the effects).
 Read: `get_inventory(id)`, `get_player_inventory(key)`, `get_local_inventory()`, `get_equipment_stat(key, stat)`.
@@ -214,7 +214,10 @@ Every item has a picture (`icon_path`, drawn by `tools/icons/item_icons.py`) and
 signal `log_collected(key, log)`. Read markers: `is_log_read(key, log)`, `get_unread_logs(key, arc="")`,
 `request_mark_read(log)` (server checks the player has it), signal `logs_read_changed(key)`; saved as
 `story.read` and sent with the join snapshot. `get_collected_in_arc(key, arc)`, `count_in_arc(arc)`.
-Logs with `arc == StoryService.SURVEY_ARC` ("survey") are landmark scanner readouts, listed in the PDA's
+Logs with `arc == StoryService.SURVEY_ARC` ("survey") are landmark scanner readouts and `RELIC_ARC` ("relic")
+Tender relic readouts; both (`StoryService.DISCOVERY_ARCS`) are listed in the PDA's Discoveries tab. A
+`ScannableDef.log_sequence` grants its Nth log for the Nth distinct instance a player scans (relic nodes:
+`ResourceNodeDef.scannable_id = "tender_relic"`, instance `node_<id>`; scanning also unlocks `bp_tender_mantle`). The
 Discoveries tab (`ui/components/discoveries_panel.gd`). Log pickups are placed from `DataLogDef.spawn_poi/spawn_offset`.
 Guided objectives (`ObjectiveList`, data `data/config/objectives.tres`) are not a service: progress is
 derived on any peer from replicated state (`current_index(world, key)` = one past the furthest met
@@ -372,10 +375,12 @@ leviathan's moan and footfalls, plus the library's hit/growl/chirp.
 client `request_respawn()`; signals `stats_changed(key, stats)`, `player_died(key, cause)`, `player_respawned(key)`, `respawn_point_set(key, cot_id)` (owner + server). `anyone_died(key, cause)` fires on every peer. World difficulty: `world.info["difficulty"]` ("normal" | "relaxed", set at creation); `is_relaxed()`, server `creature_damage(amount)`, `oxygen_seconds(o2)` (HUD).
 Also `request_recover(backpack_entity_id)`, server `server_respawn(key)`, `server_tick(delta)`/`time_scale` (tests), `get_backpack_ids()`; `request_set_respawn(cot_id)` (must stand by the cot) and server `get_respawn_position(key)` (beside that cot while it stands, else the pod; saved as `spawn_cots`); tunables in `data/config/survival.tres`. Oxygen drains unless `world.is_breathable(pos)`; capacity = base + `inventory.get_equipment_stat(key, "o2_capacity")`.
 **Hazard zones** (server, in `server_tick`): within `vent_heat_radius` of a thermal vent (`environment.is_near_vent`)
-health drains `vent_heat_damage_per_s` (reduced by equipment stat `heat_resist`, death cause `"heat"`); outside
-breathable air in a `thin_air_biomes` biome (barrens) oxygen drains `thin_air_o2_drain_mult` faster. Active hazard
-ids ride in the owner's stats snapshot (`"hazards"`, not saved); the HUD shows `hazard_lines(stats)`
-("Extreme heat", "Thin air").
+health drains `vent_heat_damage_per_s` x (1 - `get_heat_resist(key)`), death cause `"heat"`. Heat resist =
+1 - (1 - equipment stat `heat_resist`, clamped 0..1) x (1 - `heat_guard_resist` while the stats timer `heat_guard`
+from a thermal tonic runs; saved). Outside breathable air in a `thin_air_biomes` biome (barrens) oxygen drains
+`thin_air_o2_drain_mult` faster, eased toward 1x by equipment stat `thin_air_resist`. Active hazard ids ride in
+the owner's stats snapshot (`"hazards"`, not saved) with `"heat_resist"`; the HUD shows `hazard_lines(stats)`
+("Extreme heat", "Extreme heat (60% shielded)", "Thin air").
 
 ### Players — `world.players: PlayerService` (A)
 `get_local_player()`, `get_player_node(peer)`, `get_player_by_key(key)`, `get_all_players()`,

@@ -36,3 +36,18 @@ func test_vents_deterministic_and_queries() -> void:
 	assert_eq(a.get_vent_sites(), b.get_vent_sites(), "same seed -> same vents")
 	assert_false(a.is_near_vent(a.get_poi("pod"), 4.0), "no heat at the pod")
 	assert_false(a.is_near_vent(a.get_poi("crash_site"), 4.0), "no heat at the crash site")
+
+
+## The scorched ground is a world-space map the terrain shader samples: dark at every vent, clean far away.
+func test_scorch_map_is_dark_at_vents_and_clean_elsewhere() -> void:
+	var env := _make_env(1234)
+	var vents: VentFields = env._vents
+	var img := vents.build_scorch_image(env)
+	var cell := env.vent_config.scorch_cell
+	assert_eq(img.get_width(), int(ceil(env.get_world_size() / cell)), "covers the world")
+	var corner := vents.scorch_corner(env)
+	for s: Vector3 in env.get_vent_sites():
+		var px := Vector2i(int((s.x - corner.x) / cell), int((s.z - corner.y) / cell))
+		assert_gt(img.get_pixelv(px).r, 0.8, "charred at a vent")
+	var pod := env.get_poi("pod")
+	assert_eq(img.get_pixelv(Vector2i(int((pod.x - corner.x) / cell), int((pod.z - corner.y) / cell))).r, 0.0, "clean at the pod")

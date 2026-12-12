@@ -96,6 +96,13 @@ uniform float wear_warp = 1.6;
 uniform float wear_edge_noise = 0.7;
 // How far fully worn ground goes towards worn_soil (keeps a hint of the biome's own colour).
 uniform float worn_strength = 0.85;
+// Scorched ground round thermal vents: R8 texture over the world (VentFields.build_scorch_texture),
+// scorch_rect like wear_rect. The ground goes towards scorch_color (charred, keeps a hint of the biome).
+uniform sampler2D scorch_map : filter_linear, repeat_disable, hint_default_black;
+uniform vec3 scorch_rect = vec3(-320.0, -320.0, 0.0015625);
+uniform vec3 scorch_color : source_color = vec3(0.07, 0.05, 0.045);
+uniform float scorch_strength = 0.92;
+uniform float scorch_warp = 0.8;
 
 #include "res://game/environment/shaders/heartbeat.gdshaderinc"
 
@@ -246,6 +253,10 @@ void fragment() {
 	worn *= 1.0 - rock_t;
 	vec3 trodden = mix(ground, worn_soil * (0.8 + 0.4 * fine), 0.75);
 	ground = mix(ground, trodden, worn * worn_strength);
+	vec2 scorch_uv = (w_pos.xz + (vec2(fine, coarse) - 0.5) * 2.0 * scorch_warp - scorch_rect.xy) * scorch_rect.z;
+	float scorch = texture(scorch_map, scorch_uv).r * (0.9 + 0.3 * coarse);
+	scorch = clamp(scorch, 0.0, 1.0) * scorch_strength;
+	ground = mix(ground, scorch_color * (0.75 + 0.5 * fine), scorch);
 	ground *= 1.0 + (fine - 0.5) * 2.0 * detail_strength;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
 
@@ -291,7 +302,7 @@ void fragment() {
 	// Bioluminescent moss speckles (only on flat, low ground).
 	float cluster = smoothstep(0.45, 0.7, coarse);
 	float speck = smoothstep(0.74, 0.82, fine * 0.6 + texture(detail_noise, w_pos.xz * detail_scale * 2.7).r * 0.45) * cluster;
-	float flat_mask = (1.0 - rock_t) * (1.0 - worn);
+	float flat_mask = (1.0 - rock_t) * (1.0 - worn) * (1.0 - scorch);
 	float moss_mask = (1.0 - height_t) * flat_mask;
 	vec3 glow_col = night_glow_color * moss_mask * w_meadow
 		+ mix(night_glow_color, grove_glow, step(0.5, fine)) * flat_mask * w_grove * 1.8

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "oxygen_candle"
+display_name = "Oxygen Candle"
+description = "A lithium salt and sulfur charge that burns down into breathable oxygen. Bulky, but it fills a tank."
+usage = "Select it and press Q to refill a lot of oxygen at once, e.g. out on the barrens."
+icon_path = "res://assets/icons/items/oxygen_candle.png"
+category = 3
+color = Color(0.95, 0.9, 0.75, 1)
+max_stack = 5
+consume_effects = {"oxygen": 90.0}

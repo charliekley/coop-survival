@@ -21,6 +21,8 @@ signal items_overflowed(player_key: String, item_id: String, count: int)
 ## Server: a player ate, drank or used a consumable (after its effects were applied).
 signal item_consumed(player_key: String, item_id: String)
 
+## Every new player starts with these (scanner x1, the rest x2); the audit in tests/unit/progression reads it.
+const STARTING_ITEMS: Array[String] = ["scanner", "ration_bar", "water_pouch"]
 const PLAYER_SLOTS := 32
 const HOTBAR_SLOTS := 8
 ## Equipment slot ids in slot order: tank (O2), suit (thruster pack), layer (heat-shield weave / mantle).
@@ -131,7 +133,7 @@ func on_peer_left(info: PlayerInfo) -> void:
 
 func _give_starting_items(player_key: String) -> void:
 	var inv: Inventory = inventories[player_inv_id(player_key)]
-	for item_id: String in ["scanner", "ration_bar", "water_pouch"]:
+	for item_id: String in STARTING_ITEMS:
 		if Content.has_item(item_id):
 			inv.add(item_id, 1 if item_id == "scanner" else 2)
 

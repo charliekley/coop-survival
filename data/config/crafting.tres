@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CraftingConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/crafting/crafting_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_queue = 5
+station_reach = 5.0
+scan_reach = 6.0
+scan_time_tolerance = 0.75
+log_reach = 4.0
+max_batch = 10
+scan_pending_timeout = 2.0

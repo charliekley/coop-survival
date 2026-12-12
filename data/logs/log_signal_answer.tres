@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_signal_answer"
+display_name = "Signal Sent"
+author = "NAV (ship AI fragment)"
+timestamp = "Now"
+body = "TRANSMISSION COMPLETE. Distress call relayed on all Meridian rescue bands.\n\nREPLY RECEIVED: 0.4 seconds after transmission. Origin: not orbital. Origin: grid 7-Kappa, depth 2.1 km.\n\nThe reply is our own call, played back. Then the heartbeat changes rhythm: 41 seconds, then 40, then 39.\n\nSomething down there heard us.\n\n[End of Act 1. Thanks for playing Landfall. Your world keeps running: keep building, or go looking for what answered.]"
+arc = "finale"
+order = 1
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)
+auto_open = true

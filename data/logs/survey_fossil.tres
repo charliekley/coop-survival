@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_fossil"
+display_name = "Giant Bones"
+description = "Scanner readout: Giant Bones."
+author = "Survey scanner"
+timestamp = "Field survey, Rust Badlands"
+body = "SURVEY 03: SKELETAL REMAINS
+
+Length: 61 m. Vertebrae: 212. Limbs: 6.
+
+The bone is mineralised. The marrow channels hold a conductive filament identical to monolith seam material.
+
+Filament growth pattern is native to the bone, not implanted. The animal grew around it, or it grew into the animal.
+
+No skull present.
+
+Cause of death: not determined. Scavenger marks: none. Nothing here has eaten it."
+arc = "survey"
+order = 3
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_ruin_ring"
+display_name = "Stone Ring"
+description = "Scanner readout: Stone Ring."
+author = "Survey scanner"
+timestamp = "Field survey, Crystal Barrens"
+body = "SURVEY 02: STONE RING
+
+Standing stones: 9, two fallen. Spacing regular to within 4 cm.
+
+Each stone carries one seam segment. The segments align end to end. The circuit is incomplete.
+
+Erosion dating: 40,000 to 60,000 local years. Seam material shows no erosion at all.
+
+The ground inside the ring is worn into a path one stride wide, clockwise. The wear pattern suggests many walkers, all in step.
+
+Classification: assembly site. Purpose: unknown."
+arc = "survey"
+order = 2
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

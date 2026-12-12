@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "signal_array"
+display_name = "Signal Array"
+behaviour = "signal_array"
+power = -60.0
+params = {"charge_time": 90.0, "grants_log": "log_signal_answer", "grant_interval": 1.0}

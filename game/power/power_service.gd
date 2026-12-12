@@ -1,0 +1,243 @@
+class_name PowerService
+extends WorldService
+## Power networks and machine simulation. Machines are build pieces whose root script extends
+## Machine (game/power/machine.gd). Networks = connected components of machines within link range
+## (two machines link when closer than max(a.link_range, b.link_range)).
+## The server ticks all machines every physics frame (they keep working while players are elsewhere,
+## as long as the world is running); clients only mirror state and draw link visuals.
+
+signal networks_changed
+
+const CONFIG_PATH := "res://data/config/power.tres"
+const LINK_MATERIAL := "res://assets/materials/power/link.tres"
+const RADIAL_SEGMENTS := 6
+## Float slack when batteries cover a shortfall exactly.
+const BATTERY_EPSILON := 0.0001
+
+var config: PowerConfig
+## Tests set this false and call tick() manually.
+var auto_tick: bool = true
+
+var _machines: Array[Machine] = []
+## Array of Array[Machine]; machines sorted by entity id inside, networks sorted by first id.
+var _networks: Array = []
+var _net_of: Dictionary = {}
+var _link_edges: Array = []
+var _link_root: Node3D
+var _air_registered: bool = false
+
+
+func _init() -> void:
+	config = load(CONFIG_PATH) as PowerConfig
+	if config == null:
+		config = PowerConfig.new()
+
+
+func on_world_configured() -> void:
+	if not _air_registered:
+		_air_registered = true
+		world.register_air_provider(_is_oxygenated)
+
+
+func _exit_tree() -> void:
+	if _link_root != null and is_instance_valid(_link_root):
+		_link_root.queue_free()
+
+
+# --- Registry ------------------------------------------------------------------------------------
+
+func register_machine(m: Machine) -> void:
+	if _machines.has(m):
+		return
+	_machines.append(m)
+	_machines.sort_custom(func(a: Machine, b: Machine) -> bool: return a.entity_id < b.entity_id)
+	_recompute()
+
+
+func unregister_machine(m: Machine) -> void:
+	if not _machines.has(m):
+		return
+	_machines.erase(m)
+	_recompute()
+
+
+## All registered machines sorted by entity id.
+func get_machines() -> Array[Machine]:
+	return _machines
+
+
+func get_machine(entity_id: int) -> Machine:
+	for m: Machine in _machines:
+		if m.entity_id == entity_id:
+			return m
+	return null
+
+
+func is_powered(m: Machine) -> bool:
+	return m != null and m.powered
+
+
+## {"produced", "consumed", "machines", "satisfied"} for the network containing m.
+func get_network_stats(m: Machine) -> Dictionary:
+	var stats := {"produced": 0.0, "consumed": 0.0, "machines": 0, "satisfied": false}
+	if not _net_of.has(m):
+		return stats
+	var net: Array = _networks[int(_net_of[m])]
+	for n: Machine in net:
+		stats["produced"] = float(stats["produced"]) + n.output_now
+		stats["consumed"] = float(stats["consumed"]) + n.demand_now
+	stats["machines"] = net.size()
+	stats["satisfied"] = float(stats["produced"]) > 0.0 and float(stats["produced"]) >= float(stats["consumed"])
+	return stats
+
+
+## Machines in the same network as m (including m).
+func get_network_machines(m: Machine) -> Array:
+	return _networks[int(_net_of[m])] if _net_of.has(m) else []
+
+
+func _is_oxygenated(pos: Vector3) -> bool:
+	for m: Machine in _machines:
+		if m.provides_air_at(pos):
+			return true
+	return false
+
+
+# --- Networks ------------------------------------------------------------------------------------
+
+func _recompute() -> void:
+	var count := _machines.size()
+	var parent: Array[int] = []
+	for i in count:
+		parent.append(i)
+	var edges: Array = []
+	for i in count:
+		for j in range(i + 1, count):
+			var a := _machines[i]
+			var b := _machines[j]
+			var d := a.global_position.distance_to(b.global_position)
+			if d <= maxf(a.get_link_range(), b.get_link_range()):
+				edges.append([d, i, j])
+	edges.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	_link_edges.clear()
+	for e: Array in edges:
+		var ra := _find(parent, int(e[1]))
+		var rb := _find(parent, int(e[2]))
+		if ra != rb:
+			parent[ra] = rb
+			_link_edges.append([_machines[int(e[1])], _machines[int(e[2])]])
+	var groups: Dictionary = {}
+	for i in count:
+		var root := _find(parent, i)
+		if not groups.has(root):
+			groups[root] = []
+		(groups[root] as Array).append(_machines[i])
+	_networks = groups.values()
+	_networks.sort_custom(func(x: Array, y: Array) -> bool:
+		return (x[0] as Machine).entity_id < (y[0] as Machine).entity_id)
+	_net_of.clear()
+	for n in _networks.size():
+		for m: Machine in _networks[n]:
+			_net_of[m] = n
+	_rebuild_links()
+	networks_changed.emit()
+
+
+static func _find(parent: Array[int], i: int) -> int:
+	while parent[i] != i:
+		parent[i] = parent[parent[i]]
+		i = parent[i]
+	return i
+
+
+# --- Simulation (server) ---------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if auto_tick and world != null and world.is_configured():
+		tick(delta)
+
+
+## Server: advance every machine by `delta` seconds (tests call this directly with big steps).
+func tick(delta: float) -> void:
+	if not is_server():
+		return
+	for m: Machine in _machines:
+		if m.machine_def != null:
+			m.pre_tick(delta)
+	for net: Array in _networks:
+		var produced := 0.0
+		var consumed := 0.0
+		var batteries: Array[BatteryMachine] = []
+		for m: Machine in net:
+			m.output_now = m.get_power_output()
+			m.demand_now = m.get_power_demand()
+			produced += m.output_now
+			consumed += m.demand_now
+			if m is BatteryMachine:
+				batteries.append(m as BatteryMachine)
+		var satisfied := produced > 0.0 and produced >= consumed
+		if not batteries.is_empty():
+			satisfied = _balance_batteries(batteries, produced, consumed, delta)
+		for m: Machine in net:
+			m.powered = m.compute_powered(satisfied)
+	for m: Machine in _machines:
+		if m.machine_def != null:
+			m.machine_tick(delta)
+
+
+## Surplus charges the batteries; a shortfall is covered by them if they can cover all of it.
+## Returns whether the network counts as powered.
+static func _balance_batteries(batteries: Array[BatteryMachine], produced: float, consumed: float, delta: float) -> bool:
+	if produced >= consumed:
+		var surplus := produced - consumed
+		for b: BatteryMachine in batteries:
+			surplus -= b.charge(surplus, delta)
+		return produced > 0.0
+	var deficit := consumed - produced
+	var available := 0.0
+	for b: BatteryMachine in batteries:
+		available += b.max_discharge(delta)
+	if available + BATTERY_EPSILON < deficit:
+		return false
+	for b: BatteryMachine in batteries:
+		var w := minf(b.max_discharge(delta), deficit)
+		b.discharge(w, delta)
+		deficit -= w
+	return true
+
+
+# --- Visuals (client side, skipped headless) -----------------------------------------------------
+
+func _rebuild_links() -> void:
+	if DisplayServer.get_name() == "headless" or world == null:
+		return
+	if _link_root == null or not is_instance_valid(_link_root):
+		_link_root = Node3D.new()
+		_link_root.name = "PowerLinks"
+		world.entities.add_child(_link_root)
+	for c: Node in _link_root.get_children():
+		c.queue_free()
+	var mat := load(LINK_MATERIAL) as Material
+	var up := Vector3.UP * config.link_anchor_height
+	for e: Array in _link_edges:
+		var a: Vector3 = (e[0] as Machine).global_position + up
+		var b: Vector3 = (e[1] as Machine).global_position + up
+		var length := a.distance_to(b)
+		if length < 0.01:
+			continue
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = config.link_visual_radius
+		cyl.bottom_radius = config.link_visual_radius
+		cyl.height = length
+		cyl.radial_segments = RADIAL_SEGMENTS
+		cyl.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cyl
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var y_axis := (b - a) / length
+		var ref := Vector3.RIGHT if absf(y_axis.dot(Vector3.UP)) > 0.99 else Vector3.UP
+		var x_axis := y_axis.cross(ref).normalized()
+		var z_axis := x_axis.cross(y_axis)
+		mi.transform = Transform3D(Basis(x_axis, y_axis, z_axis), (a + b) * 0.5)
+		_link_root.add_child(mi)

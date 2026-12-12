@@ -1,0 +1,204 @@
+[gd_resource type="Resource" script_class="GatherConfig" load_steps=30 format=3]
+
+[ext_resource type="Script" path="res://game/gathering/gather_config.gd" id="1"]
+[ext_resource type="Script" path="res://game/gathering/node_spawn_rule.gd" id="2"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2")
+node_id = "crash_debris"
+count = 22
+poi = "crash_site"
+radius_min = 10.0
+radius_max = 50.0
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("2")
+node_id = "fiber_plant"
+count = 30
+poi = "pod"
+radius_min = 10.0
+radius_max = 60.0
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("2")
+node_id = "fiber_plant"
+count = 25
+poi = ""
+radius_min = 0.0
+radius_max = 0.0
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("2")
+node_id = "resin_pod"
+count = 12
+poi = "pod"
+radius_min = 12.0
+radius_max = 70.0
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("2")
+node_id = "resin_pod"
+count = 12
+poi = ""
+radius_min = 0.0
+radius_max = 0.0
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("2")
+node_id = "water_bulb_plant"
+count = 12
+poi = "pod"
+radius_min = 12.0
+radius_max = 70.0
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("2")
+node_id = "water_bulb_plant"
+count = 10
+poi = ""
+radius_min = 0.0
+radius_max = 0.0
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("2")
+node_id = "loose_stones"
+count = 25
+poi = "crash_site"
+radius_min = 8.0
+radius_max = 70.0
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("2")
+node_id = "loose_stones"
+count = 25
+poi = ""
+radius_min = 0.0
+radius_max = 0.0
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("2")
+node_id = "mender_frond"
+count = 22
+poi = "grove"
+radius_min = 0.0
+radius_max = 40.0
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("2")
+node_id = "mender_frond"
+count = 5
+poi = ""
+radius_min = 0.0
+radius_max = 0.0
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("2")
+node_id = "rock"
+count = 10
+poi = "crash_site"
+radius_min = 15.0
+radius_max = 80.0
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("2")
+node_id = "rock"
+count = 70
+poi = ""
+radius_min = 0.0
+radius_max = 0.0
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("2")
+node_id = "copper_vein"
+count = 14
+poi = "ore_field"
+radius_min = 0.0
+radius_max = 35.0
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("2")
+node_id = "copper_vein"
+count = 5
+poi = "crash_site"
+radius_min = 40.0
+radius_max = 90.0
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("2")
+node_id = "iron_vein"
+count = 16
+poi = "ore_field"
+radius_min = 0.0
+radius_max = 35.0
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("2")
+node_id = "glow_crystal_node"
+count = 8
+poi = "cave"
+radius_min = 0.0
+radius_max = 20.0
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("2")
+node_id = "iron_vein"
+count = 14
+biome = "badlands"
+
+[sub_resource type="Resource" id="r18"]
+script = ExtResource("2")
+node_id = "copper_vein"
+count = 8
+biome = "badlands"
+
+[sub_resource type="Resource" id="r19"]
+script = ExtResource("2")
+node_id = "rock"
+count = 25
+biome = "badlands"
+
+[sub_resource type="Resource" id="r20"]
+script = ExtResource("2")
+node_id = "glow_crystal_node"
+count = 10
+biome = "barrens"
+
+[sub_resource type="Resource" id="r21"]
+script = ExtResource("2")
+node_id = "loose_stones"
+count = 14
+biome = "barrens"
+
+[sub_resource type="Resource" id="r22"]
+script = ExtResource("2")
+node_id = "resin_pod"
+count = 12
+biome = "grove"
+
+[sub_resource type="Resource" id="r23"]
+script = ExtResource("2")
+node_id = "water_bulb_plant"
+count = 10
+biome = "grove"
+
+[sub_resource type="Resource" id="r24"]
+script = ExtResource("2")
+node_id = "mender_frond"
+count = 8
+biome = "grove"
+
+[sub_resource type="Resource" id="r25"]
+script = ExtResource("2")
+node_id = "fiber_plant"
+count = 16
+biome = "meadow"
+
+[sub_resource type="Resource" id="r26"]
+script = ExtResource("2")
+node_id = "water_bulb_plant"
+count = 6
+biome = "meadow"
+
+[resource]
+script = ExtResource("1")
+rules = Array[ExtResource("2")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24"), SubResource("r25"), SubResource("r26")])

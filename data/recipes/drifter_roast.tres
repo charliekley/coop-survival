@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "drifter_roast"
+display_name = "Drifter Roast"
+inputs = {"drifter_meat": 2}
+outputs = {"drifter_roast": 1}
+station = "cooker"
+craft_time = 8.0
+requires_blueprint = ""

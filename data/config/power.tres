@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PowerConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/power/power_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+transfer_interval = 1.0
+transfer_range = 4.5
+solar_peak_time = 0.5
+rescan_interval = 2.0
+link_visual_radius = 0.03
+link_anchor_height = 1.6
+link_color = Color(0.2, 0.9, 0.85, 1)

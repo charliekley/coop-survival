@@ -1,0 +1,338 @@
+class_name CraftingService
+extends WorldService
+## Recipes: personal ("hand") crafting and station crafting (fabricator, smelter...).
+## OWNER: agent C (crafting/unlocks).
+##
+## Per-player craft queue on the server. Inputs are taken when a craft is queued, outputs are given
+## after `craft_time` (jobs run one after another). A finished job whose outputs do not fit waits at
+## the head of the queue until there is room. Queues are saved. Owners get a mirror of their queue
+## (`get_queue`) and the three signals; the server emits the signals for every player.
+##
+## Signals: `craft_started` = a craft was accepted into the queue (duration = craft_time),
+## `craft_finished` = outputs were delivered, `craft_failed` = a request was refused (reason text).
+##
+## Station crafts (fabricator...) draw inputs from the backpack first, then from storage crates within
+## `config.station_storage_radius` of the station. Clients see those crate totals through
+## `request_station_stock(entity_id)` -> `station_stock` / `station_stock_received`.
+
+signal craft_started(player_key: String, recipe_id: String, duration: float)
+signal craft_finished(player_key: String, recipe_id: String)
+signal craft_failed(player_key: String, recipe_id: String, reason: String)
+## Owner (and server): the queue of `player_key` changed.
+signal queue_changed(player_key: String)
+## Requesting peer: item totals in the storage crates around station `entity_id` (and how many crates).
+signal station_stock_received(entity_id: int, counts: Dictionary, crates: int)
+
+const EVENT_STARTED := "started"
+const EVENT_FINISHED := "finished"
+const EVENT_FAILED := "failed"
+const HAND_STATION := "hand"
+
+var config: CraftingConfig = CraftingConfig.load_default()
+## player_key -> Array[Dictionary] {"recipe": String, "duration": float, "remaining": float}.
+## Authoritative on the server; on clients only the local player's queue (mirror).
+var queues: Dictionary = {}
+## Client mirror of the last stock answer: {"entity_id": int, "counts": {item: n}, "crates": int}.
+var station_stock: Dictionary = {}
+
+
+func get_save_key() -> String:
+	return "crafting"
+
+
+func serialize() -> Dictionary:
+	return {"queues": queues.duplicate(true)}
+
+
+func deserialize(data: Dictionary) -> void:
+	queues.clear()
+	var saved: Dictionary = data.get("queues", {})
+	for key: String in saved:
+		var jobs: Array = []
+		for j: Variant in saved[key]:
+			var d: Dictionary = j
+			if Content.has_recipe(str(d.get("recipe", ""))):
+				jobs.append({"recipe": str(d["recipe"]), "duration": float(d.get("duration", 1.0)),
+					"remaining": float(d.get("remaining", 0.0))})
+		if not jobs.is_empty():
+			queues[key] = jobs
+
+
+func on_peer_ready(info: PlayerInfo) -> void:
+	_send_queue(info.player_key)
+
+
+# --- Queries -------------------------------------------------------------------------------------
+
+## The queued jobs of a player (server: any player, client: the local player only).
+func get_queue(player_key: String) -> Array:
+	return queues.get(player_key, [])
+
+
+## Recipes for a station that this player has unlocked.
+func get_available_recipes(player_key: String, station: String) -> Array[RecipeDef]:
+	var out: Array[RecipeDef] = []
+	for r: RecipeDef in Content.recipes_for_station(station):
+		if world.unlocks.is_recipe_unlocked(player_key, r.id):
+			out.append(r)
+	return out
+
+
+## Works on server and on the owning client (uses mirrors). "" = OK, else a reason.
+## `station` is the station id of where the player crafts ("hand", "fabricator"...).
+func check_craft(player_key: String, recipe_id: String, station: String = HAND_STATION, station_entity_id: int = 0) -> String:
+	var recipe := Content.get_recipe(recipe_id)
+	if recipe == null:
+		return "Unknown recipe"
+	if not world.unlocks.is_recipe_unlocked(player_key, recipe_id):
+		return "Recipe locked"
+	if recipe.station != station:
+		return "Needs a %s" % recipe.station
+	if get_queue(player_key).size() >= config.max_queue:
+		return "Craft queue full"
+	if world.inventory.get_player_inventory(player_key) == null:
+		return "Missing materials"
+	var sources := get_craft_sources(player_key, station_entity_id)
+	for k: Variant in recipe.inputs:
+		if _count_in(sources, str(k)) < int(recipe.inputs[k]):
+			return "Missing materials"
+	return ""
+
+
+## Server: inventories a craft may draw from: the backpack first, then (for a station entity) the
+## storage crates within `config.station_storage_radius` of it, nearest first.
+func get_craft_sources(player_key: String, station_entity_id: int = 0) -> Array[Inventory]:
+	var out: Array[Inventory] = []
+	var inv := world.inventory.get_player_inventory(player_key)
+	if inv != null:
+		out.append(inv)
+	out.append_array(_nearby_crates(station_entity_id))
+	return out
+
+
+func _nearby_crates(station_entity_id: int) -> Array[Inventory]:
+	var out: Array[Inventory] = []
+	if station_entity_id <= 0 or world.building == null:
+		return out
+	var station := world.building.get_piece_node(station_entity_id)
+	if station == null:
+		return out
+	var here := station.global_position
+	var found: Array[Dictionary] = []
+	for piece_id: String in config.storage_piece_ids:
+		found.append_array(world.building.get_pieces_of(piece_id))
+	found = found.filter(func(e: Dictionary) -> bool: return (e["pos"] as Vector3).distance_to(here) <= config.station_storage_radius)
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["pos"] as Vector3).distance_to(here) < (b["pos"] as Vector3).distance_to(here))
+	for e: Dictionary in found:
+		var crate := world.inventory.get_inventory(InventoryService.container_inv_id(int(e["id"])))
+		if crate != null:
+			out.append(crate)
+	return out
+
+
+static func _count_in(sources: Array[Inventory], item_id: String) -> int:
+	var n := 0
+	for inv: Inventory in sources:
+		n += inv.count_of(item_id)
+	return n
+
+
+## Server: takes `items` from `sources` in order (all or nothing). False if they don't add up.
+func _take_from(sources: Array[Inventory], items: Dictionary) -> bool:
+	for k: Variant in items:
+		if _count_in(sources, str(k)) < int(items[k]):
+			return false
+	for k: Variant in items:
+		var left := int(items[k])
+		for inv: Inventory in sources:
+			if left <= 0:
+				break
+			var took := inv.remove(str(k), left)
+			if took > 0:
+				left -= took
+				world.inventory.server_changed(inv.inventory_id)
+	return true
+
+
+# --- Client requests ------------------------------------------------------------------------------
+
+## Client: craft a recipe `count` times. station_entity_id = 0 for hand crafting.
+func request_craft(recipe_id: String, station_entity_id: int = 0, count: int = 1) -> void:
+	_srv_craft.rpc_id(1, recipe_id, station_entity_id, count)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_craft(recipe_id: String, station_entity_id: int, count: int) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	if key == "":
+		return
+	var station := _resolve_station(key, recipe_id, station_entity_id)
+	if station.begins_with("!"):
+		_emit_event(key, EVENT_FAILED, recipe_id, station.substr(1))
+		return
+	for i: int in clampi(count, 1, config.max_batch):
+		var reason := server_enqueue(key, recipe_id, station, station_entity_id)
+		if reason != "":
+			_emit_event(key, EVENT_FAILED, recipe_id, reason)
+			return
+
+
+## Client: ask for the item totals in the storage crates around station `entity_id` (crafting UI).
+func request_station_stock(entity_id: int) -> void:
+	_srv_station_stock.rpc_id(1, entity_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_station_stock(entity_id: int) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	if key == "" or _resolve_station(key, "", entity_id).begins_with("!"):
+		return
+	var counts: Dictionary = {}
+	var crates := _nearby_crates(entity_id)
+	for inv: Inventory in crates:
+		var c := inv.to_counts()
+		for k: String in c:
+			counts[k] = int(counts.get(k, 0)) + int(c[k])
+	var peer := sender_peer()
+	if peer != multiplayer.get_unique_id():
+		_rpc_station_stock.rpc_id(peer, entity_id, counts, crates.size())
+	else:
+		_rpc_station_stock(entity_id, counts, crates.size())
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_station_stock(entity_id: int, counts: Dictionary, crates: int) -> void:
+	station_stock = {"entity_id": entity_id, "counts": counts, "crates": crates}
+	station_stock_received.emit(entity_id, counts, crates)
+
+
+## Client: last known crate total of `item_id` around station `entity_id` (0 if unknown).
+func get_station_stock(entity_id: int, item_id: String) -> int:
+	if entity_id <= 0 or int(station_stock.get("entity_id", 0)) != entity_id:
+		return 0
+	return int((station_stock.get("counts", {}) as Dictionary).get(item_id, 0))
+
+
+## Station id for a request, or "!<reason>" if the station entity is invalid / out of reach.
+func _resolve_station(key: String, recipe_id: String, station_entity_id: int) -> String:
+	if station_entity_id == 0:
+		return HAND_STATION
+	var node: Node3D = world.building.get_piece_node(station_entity_id)
+	if node == null:
+		return "!Station not found"
+	var piece := Content.get_build_piece(str(node.get_meta("piece_id", "")))
+	var machine := Content.get_machine(piece.machine_id) if piece else null
+	if machine == null or machine.station == "":
+		return "!Not a crafting station"
+	var player := world.players.get_player_by_key(key)
+	if player == null or player.global_position.distance_to(node.global_position) > config.station_reach:
+		return "!Too far from the station"
+	var recipe := Content.get_recipe(recipe_id)
+	if recipe != null and recipe.station != machine.station:
+		return "!Wrong station"
+	return machine.station
+
+
+# --- Server API ----------------------------------------------------------------------------------
+
+## Server: validate and queue a craft (takes the inputs now). Returns "" on success.
+func server_enqueue(player_key: String, recipe_id: String, station: String, station_entity_id: int = 0) -> String:
+	var reason := check_craft(player_key, recipe_id, station, station_entity_id)
+	if reason != "":
+		return reason
+	var recipe := Content.get_recipe(recipe_id)
+	if not _take_from(get_craft_sources(player_key, station_entity_id), recipe.inputs):
+		return "Missing materials"
+	var jobs: Array = queues.get(player_key, [])
+	jobs.append({"recipe": recipe_id, "duration": recipe.craft_time, "remaining": recipe.craft_time})
+	queues[player_key] = jobs
+	_emit_event(player_key, EVENT_STARTED, recipe_id, "", recipe.craft_time)
+	_send_queue(player_key)
+	return ""
+
+
+## Server: craft without a request or station entity, instantly (tests, bots). "" on success.
+func server_craft(player_key: String, recipe_id: String, station: String = HAND_STATION) -> String:
+	var reason := check_craft(player_key, recipe_id, station)
+	if reason != "":
+		return reason
+	var recipe := Content.get_recipe(recipe_id)
+	var inv := world.inventory.get_player_inventory(player_key)
+	var after := inv.duplicate_inventory()
+	after.remove_all(recipe.inputs)
+	if not after.can_add_all(recipe.outputs):
+		return "Inventory full"
+	world.inventory.server_take(InventoryService.player_inv_id(player_key), recipe.inputs)
+	_deliver(player_key, recipe)
+	return ""
+
+
+func _deliver(player_key: String, recipe: RecipeDef) -> void:
+	for item_id: String in recipe.outputs:
+		world.inventory.server_give(player_key, item_id, int(recipe.outputs[item_id]))
+	_emit_event(player_key, EVENT_FINISHED, recipe.id)
+
+
+func _physics_process(delta: float) -> void:
+	if not is_server() or queues.is_empty():
+		return
+	for key: String in queues.keys():
+		var jobs: Array = queues[key]
+		if jobs.is_empty():
+			queues.erase(key)
+			continue
+		var job: Dictionary = jobs[0]
+		job["remaining"] = maxf(0.0, float(job["remaining"]) - delta)
+		if float(job["remaining"]) > 0.0:
+			continue
+		var recipe := Content.get_recipe(str(job["recipe"]))
+		var inv := world.inventory.get_player_inventory(key)
+		if recipe != null and inv != null and not inv.can_add_all(recipe.outputs):
+			continue  # no room: wait at the head of the queue
+		jobs.pop_front()
+		if jobs.is_empty():
+			queues.erase(key)
+		if recipe != null:
+			_deliver(key, recipe)
+		_send_queue(key)
+
+
+# --- Replication ---------------------------------------------------------------------------------
+
+func _emit_event(player_key: String, kind: String, recipe_id: String, reason: String = "", duration: float = 0.0) -> void:
+	_apply_event(player_key, kind, recipe_id, reason, duration)
+	var peer := peer_for_key(player_key)
+	if peer > 0 and peer != multiplayer.get_unique_id():
+		_rpc_event.rpc_id(peer, player_key, kind, recipe_id, reason, duration)
+
+
+func _apply_event(player_key: String, kind: String, recipe_id: String, reason: String, duration: float) -> void:
+	match kind:
+		EVENT_STARTED:
+			craft_started.emit(player_key, recipe_id, duration)
+		EVENT_FINISHED:
+			craft_finished.emit(player_key, recipe_id)
+		EVENT_FAILED:
+			craft_failed.emit(player_key, recipe_id, reason)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_event(player_key: String, kind: String, recipe_id: String, reason: String, duration: float) -> void:
+	_apply_event(player_key, kind, recipe_id, reason, duration)
+
+
+func _send_queue(player_key: String) -> void:
+	queue_changed.emit(player_key)
+	var peer := peer_for_key(player_key)
+	if peer > 0 and peer != multiplayer.get_unique_id():
+		_rpc_queue.rpc_id(peer, player_key, get_queue(player_key))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_queue(player_key: String, jobs: Array) -> void:
+	queues[player_key] = jobs
+	queue_changed.emit(player_key)

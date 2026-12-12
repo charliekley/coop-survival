@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="ObjectiveList" load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://game/story/objective_list.gd" id="1"]
+[ext_resource type="Script" path="res://game/story/objective_def.gd" id="2"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2")
+kind = "item"
+target = "pickaxe"
+text = "Gather scrap, stones and plant fiber, twist fiber into Rope, then craft a Pickaxe (Tab)"
+
+[sub_resource type="Resource" id="o1"]
+script = ExtResource("2")
+kind = "item"
+target = "build_tool"
+text = "Craft a Builder (3 scrap, 2 rope) and hold it to build"
+
+[sub_resource type="Resource" id="o2"]
+script = ExtResource("2")
+kind = "piece"
+target = "o2_tether"
+text = "Air is short. Hold the Builder, press B and place an O2 Tether near the pod; chain more to explore"
+
+[sub_resource type="Resource" id="o3"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_fabricator"
+text = "Select the scanner and hold left-click on the crashed fabricator at the wreck"
+poi = "crash_site"
+poi_label = "Wreck"
+
+[sub_resource type="Resource" id="o4"]
+script = ExtResource("2")
+kind = "piece"
+target = "fabricator"
+text = "Build the Fabricator (B)"
+
+[sub_resource type="Resource" id="o5"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_o2_tank"
+text = "Scan 2 oxygen tank fragments around the crash site"
+poi = "crash_site"
+poi_label = "Wreck"
+
+[sub_resource type="Resource" id="o6"]
+script = ExtResource("2")
+kind = "item"
+target = "o2_tank"
+text = "Craft an O2 Tank at the fabricator and equip it (Tab)"
+
+[sub_resource type="Resource" id="o7"]
+script = ExtResource("2")
+kind = "piece"
+target = "roof"
+text = "Build a shelter: foundation, walls, a door wall and a roof. Sealed rooms have air"
+
+[sub_resource type="Resource" id="o7b"]
+script = ExtResource("2")
+kind = "piece"
+target = "sleeping_cot"
+text = "Build a Sleeping Cot in your base and press E on it: you respawn there, and sleeping skips the night"
+
+[sub_resource type="Resource" id="o8"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_power"
+text = "Scan the solar array wreck near the crash site"
+poi = "crash_site"
+poi_label = "Wreck"
+
+[sub_resource type="Resource" id="o9"]
+script = ExtResource("2")
+kind = "piece"
+target = "solar_panel"
+text = "Build a Solar Panel to power machines"
+
+[sub_resource type="Resource" id="o10"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_automation"
+text = "Scan 2 auto-extractor fragments around the wreck"
+poi = "crash_site"
+poi_label = "Wreck"
+
+[sub_resource type="Resource" id="o11"]
+script = ExtResource("2")
+kind = "piece"
+target = "auto_extractor"
+text = "Build an Auto-Extractor next to an ore vein"
+poi = "ore_field"
+poi_label = "Ore field"
+
+[sub_resource type="Resource" id="o12"]
+script = ExtResource("2")
+kind = "log"
+target = "log_aft_pilot"
+text = "Follow the red distress signal north to the aft section (watch for crawlers)"
+
+[sub_resource type="Resource" id="o13"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_life_support"
+text = "Scan both life-support condensers at the aft section"
+
+[sub_resource type="Resource" id="o14"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_alien_alloy"
+text = "Scan the alien artifact inside the ring of standing stones"
+poi = "artifact"
+poi_label = "Standing stones"
+
+[sub_resource type="Resource" id="o15"]
+script = ExtResource("2")
+kind = "item"
+target = "alien_alloy"
+text = "Forge alien alloy at the fabricator (iron ingots + glow crystals from the cave)"
+poi = "cave"
+poi_label = "Crystal cave"
+
+[sub_resource type="Resource" id="o16"]
+script = ExtResource("2")
+kind = "log"
+target = "log_signal_answer"
+text = "Build a Signal Array and keep it powered (60 W) until it transmits"
+
+[resource]
+script = ExtResource("1")
+objectives = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o7b"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13"), SubResource("o14"), SubResource("o15"), SubResource("o16")])

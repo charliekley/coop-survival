@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_trail_grove"
+display_name = "Field Note: The Lights Breathe"
+author = "Chief Eng. Tomas Reyes"
+timestamp = "Day 2, 19:40 local"
+body = "Sat in the grove after dark and counted. The glow in the caps brightens every 41 seconds, same as the gravimeter pulse. The plants are keeping time with it.\n\nI don't think they evolved to do that. I think something taught them."
+arc = "trail"
+order = 1
+spawn_poi = "grove"
+spawn_offset = Vector3(3, 0, -4)

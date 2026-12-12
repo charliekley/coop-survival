@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_artifact_echo"
+display_name = "Artifact Resonance"
+author = "Your scanner"
+timestamp = "Now"
+body = "The scanner's display fills with symbols, then resolves into something like a star map. One point pulses in time with the gravimetric heartbeat the engineer described.\n\nThe artifact isn't a ruin. It's a receiver. And it was waiting."
+arc = "crash"
+order = 4
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

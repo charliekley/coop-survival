@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/creature_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spire_mantis"
+display_name = "Spire Mantis"
+description = "A tall, thin ambush predator that stands perfectly still in the badlands, folded up like a pale rock spire. Walk too close and it unfolds its scythe arms and strikes; it guards its patch, chases you a little way, then goes back to being a rock."
+behaviour = "ambusher"
+max_health = 90.0
+move_speed = 2.5
+run_speed = 6.5
+damage = 22.0
+attack_interval = 1.6
+aggro_range = 16.0
+drops = {"stone": 3, "iron_ore": 2, "glow_crystal": 1}
+spawn = {"time": "any", "max_alive": 2, "min_dist_from_players": 35.0, "biomes": ["badlands"], "attempts": 16}
+params = {"hover": 1.6, "body_radius": 0.6, "collider_w": 0.9, "collider_h": 3.2, "collider_d": 0.9, "strike_range": 5.0, "sense_range": 5.0, "unfold_time": 0.7, "unfold_lunge": 2.5, "bite_range": 3.0, "chase_time": 4.0, "leash": 18.0, "rehide_time": 3.0, "arrive_dist": 1.0, "hidden_prompt": "Mine", "spawn_max_dist": 75.0, "spawn_batch": 1, "persist": 0, "max_slope": 1.0, "ray_height": 0.0, "ray_dist": 2.0, "lookahead": 1.2, "decision_interval": 0.1, "knockback": 0.0, "death_time": 2.0, "turn_rate": 8.0}

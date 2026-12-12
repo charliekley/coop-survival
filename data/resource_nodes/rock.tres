@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rock"
+display_name = "Rock Outcrop"
+tool_kind = "pickaxe"
+required_tier = 1
+hits_to_break = 4
+drops = {"stone": 3}
+respawn_time = 300.0
+placement = "rock"
+color = Color(0.5, 0.48, 0.5, 1)
+scannable_id = ""

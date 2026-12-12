@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_trail_cave"
+display_name = "Reyes: Last Entry"
+author = "Chief Eng. Tomas Reyes"
+timestamp = "Day 4, time unknown"
+body = "The crystals down here hum when the pulse hits. Put my glove on one and felt it in my teeth. The tunnel keeps going down, warm air coming up.\n\nIf you're reading this, you made it off the ship. Don't follow me yet. Get a signal out first. Somebody should know what's down here."
+arc = "trail"
+order = 3
+spawn_poi = "cave"
+spawn_offset = Vector3(2, 0, 3)

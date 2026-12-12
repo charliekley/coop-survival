@@ -17,6 +17,9 @@ const BATTERY_EPSILON := 0.0001
 var config: PowerConfig
 ## Tests set this false and call tick() manually.
 var auto_tick: bool = true
+## Optional override `func(pos: Vector3, radius: float) -> bool` for thermal vents (tests); default is
+## the environment's is_near_vent (MachinePlacement.is_on_vent).
+var vent_provider: Callable
 
 var _machines: Array[Machine] = []
 ## Array of Array[Machine]; machines sorted by entity id inside, networks sorted by first id.
@@ -101,6 +104,29 @@ func _is_oxygenated(pos: Vector3) -> bool:
 		if m.provides_air_at(pos):
 			return true
 	return false
+
+
+# --- Configuration (assembler recipe, transfer link ends, sorter filters) ---------------------------
+
+## Local client: ask the server to configure machine `entity_id` (see Machine.validate_settings).
+func request_configure(entity_id: int, data: Dictionary) -> void:
+	_srv_configure.rpc_id(1, entity_id, data)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_configure(entity_id: int, data: Dictionary) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	var player := world.players.get_player_by_key(key) if key != "" else null
+	var m := get_machine(entity_id)
+	if player == null or m == null:
+		return
+	if player.global_position.distance_to(m.global_position) > config.configure_range:
+		return
+	var reason := m.server_configure(key, data)
+	if reason != "":
+		push_warning("PowerService: configure %d refused: %s" % [entity_id, reason])
 
 
 # --- Networks ------------------------------------------------------------------------------------

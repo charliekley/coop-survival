@@ -90,6 +90,10 @@ decision is made or a big piece of work lands.
   small/large, grow light, seeds from wild plants (`bonus_drops`). See ARCHITECTURE "Farming". Still to hook up by others:
   `lumen_cap`/`spore_sac`/`fertilizer` items + lumen/spore resource nodes (add `lumen_spore`/`shroom_spore` bonus drops),
   blueprint lists for the new pieces, seed item icons.
+- Base-building tech T2/T3 done (Dec 2026): processed materials, bioreactor / chem lab / arc furnace / wind /
+  geothermal / power cell charger / assembler / transfer link / auto sorter, new blueprints from grove, badlands
+  and cave fragments (see `docs/design/TECH_TREE.md` "As built"). Machine models: `tools/blender/machines.py`
+  (hard-surface, pod style). Geothermal needs the resources agent's `environment.is_near_vent`.
 
 ## Performance budget (Low preset, owner's Iris Plus)
 

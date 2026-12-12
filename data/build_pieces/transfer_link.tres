@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "transfer_link"
+display_name = "Transfer Link"
+description = "Moves items from one machine or crate to another, about one a second. Pick where from and where to."
+cost = {"titanium_plate": 1, "polymer": 1, "copper_wire": 1}
+snap = 3
+requires_blueprint = "bp_logistics"
+machine_id = "transfer_link"
+build_category = "automation"
+max_health = 250.0
+scene_path = "res://assets/models/power/transfer_link.tscn"

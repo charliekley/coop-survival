@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "auto_sorter"
+display_name = "Auto Sorter"
+behaviour = "sorter"
+power = -8.0
+input_slots = 8
+work_time = 0.5
+params = {"reach": 6.0, "max_rules": 6}

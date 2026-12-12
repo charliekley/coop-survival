@@ -416,7 +416,14 @@ def shroom_spore(p, c):
         p.ellipse((x - 5, y - 5, x + 5, y + 5), shade(c, -0.2))
 
 
+def _merge_processed():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import item_icons_processed
+    globals().update(item_icons_processed.drawings(sys.modules[__name__]))
+
+
 def main():
+    _merge_processed()
     os.makedirs(OUT_DIR, exist_ok=True)
     wanted = sys.argv[1:]
     ids = sorted(f[:-5] for f in os.listdir(ITEMS_DIR) if f.endswith(".tres"))

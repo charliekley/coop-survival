@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+build_category = "life_support"
 id = "hydro_bed"
 display_name = "Growbed"
 behaviour = "growbed"

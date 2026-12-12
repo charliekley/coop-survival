@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "circuit_board"
 display_name = "Circuit Board"
-inputs = {"copper_wire": 2, "glow_crystal": 1}
+inputs = {"copper_wire": 2, "silicon": 1}
 outputs = {"circuit_board": 1}
 station = "fabricator"
 craft_time = 3.0

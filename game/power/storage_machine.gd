@@ -40,3 +40,11 @@ func _on_interacted(_player: Player) -> void:
 		return
 	world.inventory.request_open(get_input_inventory_id())
 	world.request_ui("container", {"inventory_id": get_input_inventory_id(), "title": machine_def.display_name})
+
+
+func link_input_for(item_id: String) -> String:
+	return accepts_from(null, item_id)
+
+
+func link_output_id() -> String:
+	return get_input_inventory_id()

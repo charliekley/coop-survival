@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+build_category = "life_support"
 id = "filtered_collector"
 display_name = "Filtered Water Collector"
 behaviour = "collector"

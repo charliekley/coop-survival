@@ -11,6 +11,6 @@ cost = {"metal_plate": 2, "resin": 2}
 snap = 3
 requires_blueprint = "bp_power"
 machine_id = "oxygenator"
-build_category = "machine"
+build_category = "life_support"
 max_health = 200.0
 scene_path = "res://assets/models/power/oxygenator.tscn"

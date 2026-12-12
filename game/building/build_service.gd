@@ -402,7 +402,7 @@ func check_place(player_key: String, piece_id: String, xform: Transform3D) -> St
 		return "Blocked by a player"
 	if def.snap == BuildPieceDef.Snap.FREE and _overlaps(piece_id, t, config.structure_mask):
 		return "Blocked by a structure"
-	return ""
+	return MachinePlacement.check(world, def, t)
 
 
 func _overlaps(piece_id: String, t: Transform3D, mask: int) -> bool:

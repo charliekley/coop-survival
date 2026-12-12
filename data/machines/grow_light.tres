@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+build_category = "life_support"
 id = "grow_light"
 display_name = "Grow Light"
 behaviour = "grow_light"

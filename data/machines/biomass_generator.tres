@@ -11,4 +11,4 @@ power = 45.0
 input_slots = 4
 work_time = 30.0
 item_id = "plant_fiber"
-params = {"fuels": {"plant_fiber": 30.0, "resin": 60.0}}
+params = {"fuels": {"plant_fiber": 30.0, "resin": 60.0, "biofuel": 90.0}}

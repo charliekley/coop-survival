@@ -42,3 +42,7 @@ func accepts_from(_src: Machine, item_id: String) -> String:
 		return ""
 	var inv := _inv(get_input_inventory_id())
 	return get_input_inventory_id() if inv != null and inv.space_for(item_id) > 0 else ""
+
+
+func link_input_for(item_id: String) -> String:
+	return accepts_from(null, item_id)

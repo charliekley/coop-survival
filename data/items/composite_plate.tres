@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "composite_plate"
+display_name = "Composite Plate"
+description = "Chitin bonded in resin: light armour plating."
+usage = "Building material for tough machines. Made at the fabricator."
+icon_path = "res://assets/icons/items/composite_plate.png"
+category = 1
+color = Color(0.55, 0.42, 0.62, 1)

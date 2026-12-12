@@ -468,9 +468,11 @@ func _rebuild_held_mesh() -> void:
 	if _held_mesh:
 		_held_mesh.queue_free()
 		_held_mesh = null
+	var held_def: ItemDef = Content.get_item(held_item_id) if held_item_id != "" else null
+	if _avatar != null:
+		_avatar.set_holding(held_item_id != "", HeldItemModels.grip_tilt(held_def))
 	if held_item_id == "":
 		return
-	var held_def: ItemDef = Content.get_item(held_item_id)
 	_held_mesh = HeldItemModels.build(held_def)
 	if is_local():
 		_held_rest_rotation = held_view_rotation + HeldItemModels.view_tilt(held_def)
@@ -478,8 +480,16 @@ func _rebuild_held_mesh() -> void:
 		_held_mesh.rotation = _held_rest_rotation
 		_held_mesh.scale = Vector3.ONE * HeldItemModels.view_scale(held_def)
 		camera.add_child(_held_mesh)
+	elif _avatar != null and _avatar.get_hand() != null:
+		_avatar.get_hand().add_child(_held_mesh)
 	else:
 		hand.add_child(_held_mesh)
+
+
+## The held item model currently shown (first-person on the local player, in the avatar's hand on
+## others); null when nothing is held.
+func get_held_model() -> Node3D:
+	return _held_mesh
 
 
 ## Quick downward swing of the first-person held model (local feedback for gathering/fighting).

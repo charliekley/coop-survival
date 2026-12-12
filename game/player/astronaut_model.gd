@@ -17,6 +17,9 @@ const FLAME := Color(0.45, 0.85, 1.0)
 
 @export var limb_swing: float = 0.6
 @export var arm_swing: float = 0.45
+## Right arm raised forward (radians) while something is held, and the share of the walk swing it keeps.
+@export var hold_arm_raise: float = 0.85
+@export var hold_swing_scale: float = 0.25
 
 var suit_color: Color = SUIT_COLORS[0]
 var _helmet: Node3D
@@ -25,6 +28,8 @@ var _arm_r: Node3D
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _flames: Array[MeshInstance3D] = []
+var _hand: Node3D
+var _holding: bool = false
 
 
 static func color_for_key(player_key: String) -> Color:
@@ -58,6 +63,9 @@ func _build() -> void:
 	_arm_r = _pivot(Vector3(0.38, 1.4, 0.0))
 	_capsule(_arm_r, 0.09, 0.62, Vector3(0, -0.3, 0), suit)
 	_sphere(_arm_r, 0.1, Vector3(0, -0.62, 0), trim)
+	# Held items hang off the right glove; the socket counters the arm raise so items keep their pose.
+	_hand = _pivot(Vector3(0, -0.62, 0), _arm_r)
+	_hand.name = "HandSocket"
 	# Backpack with two O2 tanks.
 	_box(self, Vector3(0.46, 0.55, 0.2), Vector3(0, 1.2, 0.3), dark)
 	for x: float in [-0.12, 0.12]:
@@ -91,6 +99,25 @@ func set_thrusting(on: bool) -> void:
 		f.visible = on
 
 
+## Raises the right arm and poses the hand socket for a held item: `grip_tilt` turns the item
+## (pointing along -Z, grip at the origin) in the forearm frame, e.g. upright for swung tools.
+func set_holding(on: bool, grip_tilt: Vector3 = Vector3.ZERO) -> void:
+	_holding = on
+	if _hand == null:
+		return
+	_hand.rotation = Vector3(-hold_arm_raise, 0.0, 0.0) + grip_tilt
+	_arm_r.rotation.x = hold_arm_raise if on else 0.0
+
+
+func is_holding() -> bool:
+	return _holding
+
+
+## Where held items attach (end of the right arm). Null before setup().
+func get_hand() -> Node3D:
+	return _hand
+
+
 func is_thrusting() -> bool:
 	return not _flames.is_empty() and _flames[0].visible
 
@@ -103,7 +130,7 @@ func animate(phase: float, amount: float, pitch: float) -> void:
 	_leg_l.rotation.x = s * limb_swing
 	_leg_r.rotation.x = -s * limb_swing
 	_arm_l.rotation.x = -s * arm_swing
-	_arm_r.rotation.x = s * arm_swing
+	_arm_r.rotation.x = hold_arm_raise + s * arm_swing * hold_swing_scale if _holding else s * arm_swing
 	_helmet.rotation.x = clampf(pitch, -0.6, 0.6)
 
 
@@ -111,10 +138,10 @@ func get_helmet() -> Node3D:
 	return _helmet
 
 
-func _pivot(pos: Vector3) -> Node3D:
+func _pivot(pos: Vector3, parent: Node3D = null) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
-	add_child(n)
+	(parent if parent != null else self).add_child(n)
 	return n
 
 

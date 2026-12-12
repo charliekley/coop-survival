@@ -190,8 +190,9 @@ func test_hotbar_shows_item_after_give() -> void:
 	var host: Session = r[0]
 	var ui: GameUI = r[1]
 	var key := host.local_player_key()
-	var item_id: String = Content.items.keys()[0]
-	var left := host.world.inventory.server_give(key, item_id, 3)
+	var item_id := "pickaxe"  # tools go to the hotbar; materials fill the backpack first
+	host.world.inventory.get_player_inventory(key).clear()
+	var left := host.world.inventory.server_give(key, item_id, 1)
 	assert_eq(left, 0)
 	await wait_physics_frames(2)
 	var found := false

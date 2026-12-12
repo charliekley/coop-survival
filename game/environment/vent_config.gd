@@ -34,6 +34,8 @@ extends Resource
 @export var scorch_color: Color = Color(0.07, 0.05, 0.045, 0.92)
 ## Faint scorched tint over the whole field (alpha at the centre).
 @export var field_scorch_alpha: float = 0.55
+## How much the scorch edges wobble (fraction of the distance).
+@export var scorch_edge_ripple: float = 0.2
 ## Meters per texel of the scorch image.
 @export var scorch_cell: float = 1.0
 ## Vent mouths sink this far into the ground.

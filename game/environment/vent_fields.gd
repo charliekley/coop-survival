@@ -136,12 +136,13 @@ func build_scorch_image(env: GameEnvironment) -> Image:
 			for i in range(i0, i1 + 1):
 				var x := corner.x + (i + 0.5) * cell
 				var z := corner.y + (j + 0.5) * cell
-				var a := (1.0 - smoothstep(0.0, half, Vector2(x - c.x, z - c.z).length())) * _cfg.field_scorch_alpha
+				# Ragged edges: distances are stretched a little by a ripple so nothing reads as a perfect disc,
+				# while the ground right at a vent stays fully charred.
+				var ripple := 1.0 + _cfg.scorch_edge_ripple * sin(x * 1.7 + z * 2.3)
+				var a := (1.0 - smoothstep(0.0, half, Vector2(x - c.x, z - c.z).length() * ripple)) * _cfg.field_scorch_alpha
 				for s: Vector3 in sites:
-					var d := Vector2(s.x - x, s.z - z).length()
+					var d := Vector2(s.x - x, s.z - z).length() * ripple
 					a = maxf(a, (1.0 - smoothstep(_cfg.scorch_radius * 0.3, _cfg.scorch_radius, d)) * _cfg.scorch_color.a)
-				# Break the edge up a little so the scorch doesn't read as a perfect disc.
-				a *= 0.75 + 0.25 * sin(x * 1.7 + z * 2.3)
 				a = maxf(a, img.get_pixel(i, j).r)
 				img.set_pixel(i, j, Color(a, a, a))
 	return img

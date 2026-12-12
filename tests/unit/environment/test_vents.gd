@@ -48,6 +48,6 @@ func test_scorch_map_is_dark_at_vents_and_clean_elsewhere() -> void:
 	var corner := vents.scorch_corner(env)
 	for s: Vector3 in env.get_vent_sites():
 		var px := Vector2i(int((s.x - corner.x) / cell), int((s.z - corner.y) / cell))
-		assert_gt(img.get_pixelv(px).r, 0.4, "charred at a vent")
+		assert_gt(img.get_pixelv(px).r, 0.8, "charred at a vent")
 	var pod := env.get_poi("pod")
 	assert_eq(img.get_pixelv(Vector2i(int((pod.x - corner.x) / cell), int((pod.z - corner.y) / cell))).r, 0.0, "clean at the pod")

@@ -254,7 +254,7 @@ void fragment() {
 	vec3 trodden = mix(ground, worn_soil * (0.8 + 0.4 * fine), 0.75);
 	ground = mix(ground, trodden, worn * worn_strength);
 	vec2 scorch_uv = (w_pos.xz + (vec2(fine, coarse) - 0.5) * 2.0 * scorch_warp - scorch_rect.xy) * scorch_rect.z;
-	float scorch = texture(scorch_map, scorch_uv).r * (0.8 + 0.4 * coarse);
+	float scorch = texture(scorch_map, scorch_uv).r * (0.9 + 0.3 * coarse);
 	scorch = clamp(scorch, 0.0, 1.0) * scorch_strength;
 	ground = mix(ground, scorch_color * (0.75 + 0.5 * fine), scorch);
 	ground *= 1.0 + (fine - 0.5) * 2.0 * detail_strength;

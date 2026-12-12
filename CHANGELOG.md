@@ -58,7 +58,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
   charring is now drawn by the terrain shader from a small scorch map built from the vent sites (lit and shadowed
   like the ground, moss speckles burnt off).
 - **Lumen caps glow properly at night**: brighter, lit-through glow on lumen cap patches (per-node
-  `model_glow_energy` / `model_face_glow` in `data/config/gathering.tres`), still a tint, not neon.
+  `model_shader_params` in `GatherConfig`), still a tint, not neon.
 - Integrated graphics (Intel Iris Plus) lost the GPU device ("Vulkan device was lost", last pass SKY_PASS) on High: every preset there now uses the static sky (no per-frame radiance re-filtering), a 64 px radiance map, a volumetric fog grid capped at 48 and half-size SSAO.
 - **Other players hold their items in their hand**: the third-person held model (same `assets/models/items/<id>.glb` as first person) now sits in the avatar's right glove with the arm raised, follows the walk swing, holds pickaxes and knives upright and is scaled up a little to read at a distance; before it floated in front of the chest. The astronaut's visor was buried inside the helmet and is now visible. NetTest covers the remote model swapping when a client changes hotbar slot.
 - **HUD at 1280x720**: the pod directive card overlapped the compass and the stat bars touched the hotbar. The compass now narrows (to 420 px) on small windows, then the directive card and stat bars shrink to keep a gap; 1600x900 and up are unchanged.

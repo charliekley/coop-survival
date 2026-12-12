@@ -105,10 +105,9 @@ func _model_material(id: String) -> ShaderMaterial:
 	m.set_shader_parameter("glow", _night_glow)
 	m.set_shader_parameter("glow_floor", float(_config.model_glow_floor.get(id, _config.model_glow_floor_default)))
 	m.set_shader_parameter("roughness", float(_config.model_roughness.get(id, _config.model_roughness_default)))
-	if _config.model_glow_energy.has(id):
-		m.set_shader_parameter("glow_energy", float(_config.model_glow_energy[id]))
-	if _config.model_face_glow.has(id):
-		m.set_shader_parameter("face_glow", float(_config.model_face_glow[id]))
+	var extra: Dictionary = _config.model_shader_params.get(id, {})
+	for k: String in extra:
+		m.set_shader_parameter(k, extra[k])
 	_model_mats[id] = m
 	return m
 

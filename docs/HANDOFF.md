@@ -104,7 +104,7 @@ decision is made or a big piece of work lands.
   thin-air relief), thermal tonic + oxygen candle at the chem lab, scannable relics with 3 readouts (Discoveries >
   Tender relics); every raw has a recipe use. Vent scorch is now drawn by the terrain shader (`scorch_map` from
   `VentFields.build_scorch_image`; the old overlay mesh never rendered). Lumen caps glow brighter at night
-  (`GatherConfig.model_glow_energy`). Lumen cap patches and spore shrooms drop `lumen_spore` / `shroom_spore` (30 %).
+  (`GatherConfig.model_shader_params`). Lumen cap patches and spore shrooms drop `lumen_spore` / `shroom_spore` (30 %).
 - Done: T1 farming (tech tree): water collector (unpowered, biome/night rates, drink/bottle), filtered collector, growbed
   small/large, grow light, seeds from wild plants (`bonus_drops`). See ARCHITECTURE "Farming". Still to hook up by others:
   `lumen_cap`/`spore_sac`/`fertilizer` items + lumen/spore resource nodes (add `lumen_spore`/`shroom_spore` bonus drops),

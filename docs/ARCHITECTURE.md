@@ -193,6 +193,11 @@ timed, reach = landmark `clear_radius` + `scan_reach`); its `grants_log` is a `s
 `get_available_recipes(key, station)`, `get_queue(key)`; server `server_enqueue(key, recipe, station, station_entity_id=0) -> reason`
 (takes the inputs now, delivers after `craft_time`), `server_craft(key, recipe, station) -> reason` (instant);
 signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved. Tunables: `CraftingConfig`.
+**Fabrication prints:** the head job of a queue ordered at a station entity is announced by the host
+(`_rpc_print`: station entity, recipe, player, duration, elapsed) to all peers and kept in `crafting.prints`
+(`get_print_progress(entity_id)`, signals `print_started/print_finished`; clocks run locally from `elapsed`).
+`FabricationPrint` (child `PrintBed` of `FabricatorMachine`, offset `print_bed_offset`) only draws it; delivery is
+unchanged. Late joiners get running prints in `on_peer_ready`. One print per station at a time.
 Station crafts take inputs from the backpack first, then from storage crates within `station_storage_radius`
 of the station entity (`get_craft_sources`; crate piece ids = `CraftingConfig.storage_piece_ids`, which
 includes the pod locker). The UI asks `request_station_stock(entity_id)` for the crate
@@ -263,6 +268,16 @@ them only if they can cover all of it (`_balance_batteries`); charge is `progres
 `SignalArrayMachine` (the Act 1 finale) charges `progress` while powered; at 1.0 it stops drawing power and
 grants `params.grants_log` to every online player each `params.grant_interval` (so late joiners get it).
 Logs with `DataLogDef.auto_open` open the reader on the receiving client.
+
+### Farming — `game/farming/` (machines under PowerService, no service of their own)
+`FarmMachine` (extends `Machine`) is the base of `CollectorMachine` (water collector, no power), `GrowbedMachine` and
+`GrowLightMachine` (the only powered one). Tunables: `data/config/farming.tres` (`FarmConfig`, `CropDef` per seed);
+per-machine capacity/plots in `MachineDef.params`. The host simulates in `machine_tick`; replicated through the Machine
+`StateSync` (`Machine._sync_props()` lets subclasses add properties: `water_pct`, `plots_view` = `"seed|stage"` per plot,
+`lit`, `fed`). Requests are RPCs on the machine node itself (`request_collect`, `request_use(held_item)` ->
+`_srv_*` -> `server_collect/server_use`, validating reach and that the item is in the caller's inventory). Dynamic prompts via
+`FarmInteractable`. Saved by `serialize_entity` (`water`, `plots`, `fert_left`). Growth needs water > 0 and light
+(grow light in range, else sky ray free of structures and sun >= `min_sun`).
 
 ### Creatures — `world.creatures: CreatureService` (G)
 `request_attack(entity_id, item_id)`, server `server_damage(entity_id, amount, source_key)`,

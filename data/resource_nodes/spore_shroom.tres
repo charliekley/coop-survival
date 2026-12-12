@@ -14,3 +14,4 @@ respawn_time = 420.0
 placement = "flora"
 color = Color(0.72, 0.42, 0.85, 1)
 scannable_id = ""
+bonus_drops = {"shroom_spore": 0.3}

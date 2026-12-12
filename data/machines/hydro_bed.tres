@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "hydro_bed"
-display_name = "Hydroponic Bed"
-behaviour = "extractor"
-power = -8.0
-output_slots = 2
-work_time = 40.0
-item_id = "bio_paste"
+display_name = "Growbed"
+behaviour = "growbed"
+power = 0.0
+link_range = 0.0
+params = {"plots": 1, "capacity": 60.0}

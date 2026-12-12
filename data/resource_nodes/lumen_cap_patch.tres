@@ -14,3 +14,4 @@ respawn_time = 360.0
 placement = "flora"
 color = Color(0.4, 0.95, 0.82, 1)
 scannable_id = ""
+bonus_drops = {"lumen_spore": 0.3}

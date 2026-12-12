@@ -11,6 +11,11 @@ extends WorldService
 ## Signals: `craft_started` = a craft was accepted into the queue (duration = craft_time),
 ## `craft_finished` = outputs were delivered, `craft_failed` = a request was refused (reason text).
 ##
+## Fabrication prints: while the head job of a queue was ordered at a station entity (fabricator, pod
+## workbench) the host announces it to every peer as a print (`prints`: station entity -> recipe, player,
+## duration, elapsed). The station draws the item being printed (FabricationPrint); late joiners get the
+## running prints in `on_peer_ready`. Delivery stays exactly as above: the job completes host-side.
+##
 ## Station crafts (fabricator...) draw inputs from the backpack first, then from storage crates within
 ## `config.station_storage_radius` of the station. Clients see those crate totals through
 ## `request_station_stock(entity_id)` -> `station_stock` / `station_stock_received`.
@@ -23,10 +28,16 @@ signal queue_changed(player_key: String)
 ## Requesting peer: item totals in the storage crates around station `entity_id` (and how many crates).
 signal station_stock_received(entity_id: int, counts: Dictionary, crates: int)
 
+## A station started printing the head job of a queue (`recipe_id`, seconds); `print_finished` = it was
+## delivered (the print pops). Emitted on every peer.
+signal print_started(station_entity_id: int, recipe_id: String)
+signal print_finished(station_entity_id: int, recipe_id: String)
+
 const EVENT_STARTED := "started"
 const EVENT_FINISHED := "finished"
 const EVENT_FAILED := "failed"
 const HAND_STATION := "hand"
+const MSEC_PER_S := 1000.0
 
 var config: CraftingConfig = CraftingConfig.load_default()
 ## player_key -> Array[Dictionary] {"recipe": String, "duration": float, "remaining": float}.
@@ -34,6 +45,9 @@ var config: CraftingConfig = CraftingConfig.load_default()
 var queues: Dictionary = {}
 ## Client mirror of the last stock answer: {"entity_id": int, "counts": {item: n}, "crates": int}.
 var station_stock: Dictionary = {}
+## station entity id -> {"recipe": String, "player_key": String, "duration": float, "elapsed": float,
+## "at": int (local msec when `elapsed` was true)}. Same on host and clients.
+var prints: Dictionary = {}
 
 
 func get_save_key() -> String:
@@ -53,13 +67,37 @@ func deserialize(data: Dictionary) -> void:
 			var d: Dictionary = j
 			if Content.has_recipe(str(d.get("recipe", ""))):
 				jobs.append({"recipe": str(d["recipe"]), "duration": float(d.get("duration", 1.0)),
-					"remaining": float(d.get("remaining", 0.0))})
+					"remaining": float(d.get("remaining", 0.0)),
+					"station_entity": int(d.get("station_entity", 0))})
 		if not jobs.is_empty():
 			queues[key] = jobs
 
 
 func on_peer_ready(info: PlayerInfo) -> void:
 	_send_queue(info.player_key)
+	if info.peer_id != multiplayer.get_unique_id():
+		for station_id: int in prints:
+			var pr: Dictionary = prints[station_id]
+			_rpc_print.rpc_id(info.peer_id, station_id, str(pr["recipe"]), str(pr["player_key"]),
+				float(pr["duration"]), get_print_elapsed(station_id))
+
+
+## Seconds the print at a station has been running (0 if none).
+func get_print_elapsed(station_entity_id: int) -> float:
+	var pr: Dictionary = prints.get(station_entity_id, {})
+	if pr.is_empty():
+		return 0.0
+	var run := float(pr["elapsed"]) + float(Time.get_ticks_msec() - int(pr["at"])) / MSEC_PER_S
+	return clampf(run, 0.0, float(pr["duration"]))
+
+
+## 0..1 progress of the print at a station, -1 when it prints nothing.
+func get_print_progress(station_entity_id: int) -> float:
+	var pr: Dictionary = prints.get(station_entity_id, {})
+	if pr.is_empty():
+		return -1.0
+	var d := float(pr["duration"])
+	return 1.0 if d <= 0.0 else get_print_elapsed(station_entity_id) / d
 
 
 # --- Queries -------------------------------------------------------------------------------------
@@ -248,7 +286,8 @@ func server_enqueue(player_key: String, recipe_id: String, station: String, stat
 	if not _take_from(get_craft_sources(player_key, station_entity_id), recipe.inputs):
 		return "Missing materials"
 	var jobs: Array = queues.get(player_key, [])
-	jobs.append({"recipe": recipe_id, "duration": recipe.craft_time, "remaining": recipe.craft_time})
+	jobs.append({"recipe": recipe_id, "duration": recipe.craft_time, "remaining": recipe.craft_time,
+		"station_entity": station_entity_id})
 	queues[player_key] = jobs
 	_emit_event(player_key, EVENT_STARTED, recipe_id, "", recipe.craft_time)
 	_send_queue(player_key)
@@ -286,6 +325,7 @@ func _physics_process(delta: float) -> void:
 			queues.erase(key)
 			continue
 		var job: Dictionary = jobs[0]
+		_announce_print(key, job)
 		job["remaining"] = maxf(0.0, float(job["remaining"]) - delta)
 		if float(job["remaining"]) > 0.0:
 			continue
@@ -294,11 +334,48 @@ func _physics_process(delta: float) -> void:
 		if recipe != null and inv != null and not inv.can_add_all(recipe.outputs):
 			continue  # no room: wait at the head of the queue
 		jobs.pop_front()
+		_end_print(key, job)
 		if jobs.is_empty():
 			queues.erase(key)
 		if recipe != null:
 			_deliver(key, recipe)
 		_send_queue(key)
+
+
+## Server: the head job of `key` starts printing at its station (once; a station prints one thing).
+func _announce_print(key: String, job: Dictionary) -> void:
+	var station_id := int(job.get("station_entity", 0))
+	if station_id <= 0 or job.get("printing", false) or prints.has(station_id):
+		return
+	job["printing"] = true
+	var done := float(job["duration"]) - float(job["remaining"])
+	_apply_print(station_id, str(job["recipe"]), key, float(job["duration"]), done)
+	_rpc_print.rpc(station_id, str(job["recipe"]), key, float(job["duration"]), done)
+
+
+## Server: the head job was delivered, its print pops.
+func _end_print(key: String, job: Dictionary) -> void:
+	var station_id := int(job.get("station_entity", 0))
+	if not job.get("printing", false) or not prints.has(station_id):
+		return
+	var recipe_id := str(job["recipe"])
+	_apply_print(station_id, recipe_id, key, 0.0, 0.0)
+	_rpc_print.rpc(station_id, recipe_id, key, 0.0, 0.0)
+
+
+func _apply_print(station_id: int, recipe_id: String, key: String, duration: float, elapsed: float) -> void:
+	if duration > 0.0:
+		prints[station_id] = {"recipe": recipe_id, "player_key": key, "duration": duration,
+			"elapsed": elapsed, "at": Time.get_ticks_msec()}
+		print_started.emit(station_id, recipe_id)
+	else:
+		prints.erase(station_id)
+		print_finished.emit(station_id, recipe_id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_print(station_id: int, recipe_id: String, key: String, duration: float, elapsed: float) -> void:
+	_apply_print(station_id, recipe_id, key, duration, elapsed)
 
 
 # --- Replication ---------------------------------------------------------------------------------

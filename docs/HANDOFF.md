@@ -45,6 +45,7 @@ decision is made or a big piece of work lands.
 
 ## Status (keep updated)
 
+- Fabrication presentation done: stations print a hologram of the crafted item (`game/crafting/fabrication_print.gd`, shader `fabrication_print.gdshader`), replicated via `CraftingService.prints`; crafting book shows queue progress. No output tray exists (full backpack = job waits). Pod workbench uses the default `print_bed_offset` (tune in `pod_workbench.tscn` if the bed moves).
 - All 7 creatures have TRELLIS models: stalker, drifter, wreck crawler, lantern grazer, moss leviathan,
   burrow maw and spire mantis (`mantis_parts.py`: rigid parts, legs posed by IK in `MantisShape`). A hidden
   mantis draws only the real badlands rock spire (the environment's own rock spire material via
@@ -88,7 +89,10 @@ decision is made or a big piece of work lands.
 - Done: raw resource ladder (TECH_TREE.md): 11 raw items + 9 resource nodes placed by biome danger, thermal vent
   fields in the badlands (heat damage, `environment.is_near_vent`), barrens thin air (O2 x1.6), chitin/gland creature
   drops. Not done: a heat-shield suit mod (`heat_resist` equipment stat is already read), recipes that use the new
-  materials (machines agent), a scannable for tender relics.
+  materials (machines agent), a scannable for tender relics. Lumen cap patches and spore shrooms drop `lumen_spore` / `shroom_spore` (30 %).
+- Done: T1 farming (tech tree): water collector (unpowered, biome/night rates, drink/bottle), filtered collector, growbed
+  small/large, grow light, seeds from wild plants (`bonus_drops`). See ARCHITECTURE "Farming". Still to hook up by others:
+  `fertilizer` item, blueprint lists for the new pieces, seed item icons.
 
 ## Performance budget (Low preset, owner's Iris Plus)
 

@@ -482,6 +482,42 @@ def thruster_pack(p, c):
     p.rect((46, 34, 82, 40), shade(c, 0.5), radius=2, line=False)
 
 
+def _seed_pile(p, c):
+    for (x, y) in [(40, 96), (62, 104), (84, 94), (52, 82), (74, 84)]:
+        p.ellipse((x - 9, y - 7, x + 9, y + 7), shade(c, -0.2))
+        p.ellipse((x - 5, y - 5, x - 1, y - 2), shade(c, 0.5), line=False)
+
+
+def bulbstalk_seed(p, c):
+    p.ellipse((44, 26, 84, 78), c[:3] + (230,))
+    p.ellipse((52, 34, 62, 46), (255, 255, 255, 200), line=False)
+    _seed_pile(p, (110, 160, 90, 255))
+
+
+def fiber_sprout(p, c):
+    p.line([(64, 92), (64, 40)], shade(c, -0.3), 6)
+    p.poly([(64, 56), (36, 36), (50, 62)], c)
+    p.poly([(64, 50), (92, 30), (78, 58)], shade(c, 0.15))
+    p.ellipse((38, 88, 90, 110), (110, 80, 55, 255))
+
+
+def lumen_spore(p, c):
+    p.halo((20, 20, 108, 108), c, 120)
+    p.ellipse((34, 30, 94, 70), c)
+    p.rect((56, 64, 72, 96), shade(c, -0.3), radius=3)
+    for (x, y) in [(30, 90), (98, 86), (64, 106)]:
+        p.ellipse((x - 5, y - 5, x + 5, y + 5), shade(c, 0.5), line=False)
+
+
+def shroom_spore(p, c):
+    p.ellipse((30, 28, 98, 72), c)
+    p.rect((54, 62, 74, 98), (225, 215, 195, 255), radius=3)
+    for (x, y) in [(46, 46), (66, 40), (82, 52)]:
+        p.ellipse((x - 5, y - 4, x + 5, y + 4), shade(c, 0.5), line=False)
+    for (x, y) in [(34, 100), (96, 96)]:
+        p.ellipse((x - 5, y - 5, x + 5, y + 5), shade(c, -0.2))
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     wanted = sys.argv[1:]

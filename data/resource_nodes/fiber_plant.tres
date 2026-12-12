@@ -10,6 +10,7 @@ tool_kind = ""
 required_tier = 0
 hits_to_break = 2
 drops = {"plant_fiber": 3}
+bonus_drops = {"fiber_sprout": 0.2}
 respawn_time = 300.0
 placement = "flora"
 color = Color(0.35, 0.8, 0.45, 1)

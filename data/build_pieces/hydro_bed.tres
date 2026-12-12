@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = "hydro_bed"
-display_name = "Hydroponic Bed"
-description = "Grows bio-paste while powered."
-cost = {"iron_ingot": 2, "plant_fiber": 6, "resin": 2}
+display_name = "Growbed"
+description = "Plant one seed. Keep it watered and lit and it grows over time. Hold a seed, water or fertilizer and press E."
+cost = {"stone": 4, "plant_fiber": 4, "resin": 1}
 snap = 3
-requires_blueprint = "bp_life_support"
+requires_blueprint = ""
 machine_id = "hydro_bed"
 build_category = "machine"
-max_health = 150.0
+max_health = 120
 scene_path = "res://assets/models/power/hydro_bed.tscn"

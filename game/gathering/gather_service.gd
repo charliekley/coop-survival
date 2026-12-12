@@ -320,10 +320,15 @@ func server_hit(key: String, node_id: int, item_id: String) -> bool:
 	_apply_alive(node_id, false, true)
 	for item: String in def.drops:
 		world.inventory.server_give(key, item, int(def.drops[item]))
-	harvested.emit(key, node_id, def.drops)
+	var all_drops: Dictionary = def.drops.duplicate()
+	for bonus: String in def.bonus_drops:
+		if randf() < float(def.bonus_drops[bonus]):
+			world.inventory.server_give(key, bonus, 1)
+			all_drops[bonus] = int(all_drops.get(bonus, 0)) + 1
+	harvested.emit(key, node_id, all_drops)
 	var peer := peer_for_key(key)
 	if peer > 0 and peer != multiplayer.get_unique_id():
-		_rpc_harvested.rpc_id(peer, key, node_id, def.drops)
+		_rpc_harvested.rpc_id(peer, key, node_id, all_drops)
 	return true
 
 

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bulbstalk_seed"
+display_name = "Bulbstalk Seed"
+description = "A pod of seeds from a bulbstalk. Grows water bulbs."
+usage = "Hold it and press E on a growbed with a free plot to plant it."
+icon_path = "res://assets/icons/items/bulbstalk_seed.png"
+category = 0
+max_stack = 50
+color = Color(0.45, 0.7, 1.0, 1)

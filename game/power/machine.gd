@@ -52,7 +52,7 @@ func _ready() -> void:
 	collision_layer = LAYER_STRUCTURE | LAYER_INTERACTABLE
 	collision_mask = 0
 	_setup_sync()
-	_interactable = Interactable.new()
+	_interactable = _make_interactable()
 	_interactable.name = "Interactable"
 	_interactable.prompt = "Open"
 	add_child(_interactable)
@@ -65,9 +65,19 @@ func _ready() -> void:
 		_mat_off = load(LIGHT_MATERIAL_OFF)
 
 
+## Override to add replicated properties (subclasses return SYNC_PROPS + their own).
+func _sync_props() -> PackedStringArray:
+	return SYNC_PROPS
+
+
+## Override for machines with a custom (dynamic prompt) Interactable, e.g. the farming machines.
+func _make_interactable() -> Interactable:
+	return Interactable.new()
+
+
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in SYNC_PROPS:
+	for prop: String in _sync_props():
 		var path := NodePath(".:" + prop)
 		cfg.add_property(path)
 		cfg.property_set_spawn(path, true)

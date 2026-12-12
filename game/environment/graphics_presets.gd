@@ -20,6 +20,11 @@ const SSAO_FADEOUT: Vector2 = Vector2(50.0, 300.0)
 ## Integrated graphics share system RAM and can lose the GPU device under SDFGI and 4K shadow maps, so
 ## on those adapters every preset drops SDFGI and caps shadow atlases (High keeps its other features).
 const INTEGRATED_MAX_SHADOW_SIZE: int = 2048
+## Integrated graphics also lost the device in the sky pass on High (owner's Iris Plus, Vulkan TDR):
+## a twinkling sky re-renders and re-filters its radiance map every frame. They get the static sky,
+## a radiance map no bigger than this (Sky.RADIANCE_SIZE_64) and a volumetric fog grid capped below.
+const INTEGRATED_MAX_SKY_RADIANCE: int = 1
+const INTEGRATED_MAX_FOG_GRID: int = 48
 ## `render_scale` setting value meaning "use the preset's own scale" (Low 75 %, Medium/High 100 %).
 const RENDER_SCALE_AUTO: float = 0.0
 ## Render scales offered in the settings screen (fraction of the window resolution for the 3D world;
@@ -44,6 +49,11 @@ static func for_adapter(data: GraphicsPresetData, adapter_type: int) -> Graphics
 	safe.sdfgi = false
 	safe.directional_shadow_size = mini(safe.directional_shadow_size, INTEGRATED_MAX_SHADOW_SIZE)
 	safe.positional_shadow_atlas_size = mini(safe.positional_shadow_atlas_size, INTEGRATED_MAX_SHADOW_SIZE)
+	safe.sky_twinkle = false
+	safe.sky_radiance_size = mini(safe.sky_radiance_size, INTEGRATED_MAX_SKY_RADIANCE)
+	safe.volumetric_fog_size = mini(safe.volumetric_fog_size, INTEGRATED_MAX_FOG_GRID)
+	safe.volumetric_fog_depth = mini(safe.volumetric_fog_depth, INTEGRATED_MAX_FOG_GRID)
+	safe.ssao_half_size = true
 	return safe
 
 

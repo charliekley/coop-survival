@@ -153,6 +153,8 @@ Client: `request_move(from_id, from_slot, to_id, to_slot, count=-1)`, `request_o
 `request_consume(slot)`, `request_equip(slot)`, `request_unequip(equip_idx)`, `request_drop(inv_id, slot, count=-1)`,
 `request_split(inv_id, slot)`, `request_quick_move(inv_id, slot)`, `request_transfer_all(container_id, "take_all"|"deposit")`, `request_sort(inv_id)` (backpack minus hotbar, or an open storage container), `request_pickup(entity_id)`; server `register_container_locator(prefix, fn(inv_id)->Vector3)`,
 `server_spawn_pickup(item, n, pos)`; `server_give(key, item, n, allow_overflow_drop=true)` drops overflow as a pickup.
+`server_give` puts tools in the hotbar first (moving a material stack to the backpack if the hotbar is full) and
+raw/refined materials in the backpack first; `Inventory.add(item, n, empty_order)` takes the empty-slot order.
 `Inventory` (core): `add/remove/remove_all/has_items/count_of/space_for/can_add_all/to_counts/to_data/load_data`.
 
 ### Gathering — `world.gathering: GatherService` (B)

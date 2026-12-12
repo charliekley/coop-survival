@@ -181,7 +181,7 @@ func server_give(player_key: String, item_id: String, count: int, allow_overflow
 	var inv := get_player_inventory(player_key)
 	if inv == null:
 		return count
-	var left := inv.add(item_id, count)
+	var left := inv.add(item_id, count, _give_order(inv, item_id))
 	if left < count:
 		server_changed(inv.inventory_id)
 		var peer := peer_for_key(player_key)
@@ -191,6 +191,61 @@ func server_give(player_key: String, item_id: String, count: int, allow_overflow
 	if left > 0 and allow_overflow_drop and drop_overflow:
 		left = _drop_overflow(player_key, item_id, left)
 	return left
+
+
+## Tools go to the hotbar first (moving a raw or refined material stack out of the hotbar into the
+## backpack if the hotbar is full); raw and refined materials go to the backpack first so the hotbar
+## stays free for tools. Everything else keeps the plain slot order.
+func _give_order(inv: Inventory, item_id: String) -> PackedInt32Array:
+	var hot := mini(hotbar_slots, inv.size())
+	var hotbar := PackedInt32Array(range(hot))
+	var backpack := PackedInt32Array(range(hot, inv.size()))
+	if is_hotbar_tool(item_id):
+		if not _has_open_stack(inv, item_id):
+			_free_hotbar_slot(inv, hot)
+		return hotbar + backpack
+	if _is_material(item_id):
+		return backpack + hotbar
+	return PackedInt32Array()
+
+
+## Items that belong on the hotbar when picked up or crafted.
+static func is_hotbar_tool(item_id: String) -> bool:
+	var def := Content.get_item(item_id)
+	return def != null and (def.category == ItemDef.Category.TOOL or not def.tool_kind.is_empty())
+
+
+static func _is_material(item_id: String) -> bool:
+	var def := Content.get_item(item_id)
+	return def != null and def.category in [ItemDef.Category.RESOURCE, ItemDef.Category.REFINED]
+
+
+static func _has_open_stack(inv: Inventory, item_id: String) -> bool:
+	var def := Content.get_item(item_id)
+	var stack := def.max_stack if def != null else 1
+	for i in inv.size():
+		var s := inv.get_slot(i)
+		if not s.is_empty() and str(s["id"]) == item_id and int(s["count"]) < stack:
+			return true
+	return false
+
+
+## With no empty hotbar slot, moves the last material stack in the hotbar to an empty backpack slot.
+func _free_hotbar_slot(inv: Inventory, hot: int) -> void:
+	for i in hot:
+		if inv.is_slot_empty(i):
+			return
+	var free := -1
+	for i in range(hot, inv.size()):
+		if inv.is_slot_empty(i):
+			free = i
+			break
+	if free < 0:
+		return
+	for i in range(hot - 1, -1, -1):
+		if _is_material(str(inv.get_slot(i).get("id", ""))):
+			inv.swap_slots(i, free)
+			return
 
 
 func _drop_overflow(player_key: String, item_id: String, count: int) -> int:

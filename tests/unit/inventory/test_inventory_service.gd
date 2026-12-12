@@ -271,3 +271,41 @@ func test_sort_backpack_and_container() -> void:
 	assert_true(svc.server_sort(1, cid))
 	assert_eq(box.get_slot(0), {"id": "stone", "count": 1})
 	assert_false(svc.server_sort(1, InventoryService.equip_inv_id(HOST_KEY)), "equipment is never sorted")
+
+
+func test_tools_go_to_the_hotbar_and_materials_to_the_backpack() -> void:
+	var s := await _solo()
+	var svc := s.world.inventory
+	var inv := _clear(s)
+	var hot := svc.hotbar_slots
+	assert_eq(svc.server_give(HOST_KEY, "stone", 3), 0)
+	assert_eq(inv.get_slot(hot).get("id", ""), "stone", "materials land in the first backpack slot")
+	for i in hot:
+		assert_true(inv.is_slot_empty(i), "hotbar left free")
+	assert_eq(svc.server_give(HOST_KEY, "pickaxe", 1), 0)
+	assert_eq(inv.get_slot(0).get("id", ""), "pickaxe", "tools land in the first hotbar slot")
+
+
+func test_a_new_tool_moves_a_material_out_of_a_full_hotbar() -> void:
+	var s := await _solo()
+	var svc := s.world.inventory
+	var inv := _clear(s)
+	var hot := svc.hotbar_slots
+	for i in hot:
+		inv.set_slot(i, "pickaxe" if i < hot - 1 else "stone", 1 if i < hot - 1 else 7)
+	assert_eq(svc.server_give(HOST_KEY, "survival_knife", 1), 0)
+	assert_eq(inv.get_slot(hot - 1).get("id", ""), "survival_knife", "the tool takes the material's hotbar slot")
+	assert_eq(inv.count_of("stone"), 7, "the material moved to the backpack, not lost")
+	for i in hot:
+		assert_ne(inv.get_slot(i).get("id", ""), "stone")
+
+
+func test_a_tool_falls_back_to_the_backpack_when_the_hotbar_is_all_tools() -> void:
+	var s := await _solo()
+	var svc := s.world.inventory
+	var inv := _clear(s)
+	var hot := svc.hotbar_slots
+	for i in hot:
+		inv.set_slot(i, "pickaxe", 1)
+	assert_eq(svc.server_give(HOST_KEY, "survival_knife", 1), 0)
+	assert_eq(inv.get_slot(hot).get("id", ""), "survival_knife")

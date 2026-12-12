@@ -82,7 +82,9 @@ func can_add_all(items: Dictionary) -> bool:
 
 
 ## Adds items, filling existing stacks first. Returns the amount that did NOT fit.
-func add(item_id: String, count: int) -> int:
+## `empty_order` lists the slot indices to try, in order, once existing stacks are full
+## (empty = every slot from 0); slots it leaves out are not used.
+func add(item_id: String, count: int, empty_order: PackedInt32Array = PackedInt32Array()) -> int:
 	if count <= 0 or item_id.is_empty():
 		return 0
 	var stack := _max_stack(item_id)
@@ -94,10 +96,13 @@ func add(item_id: String, count: int) -> int:
 			var n := mini(left, stack - int(s["count"]))
 			s["count"] = int(s["count"]) + n
 			left -= n
-	for i in slots.size():
+	var order := empty_order
+	if order.is_empty():
+		order = PackedInt32Array(range(slots.size()))
+	for i: int in order:
 		if left == 0:
 			break
-		if slots[i].is_empty():
+		if i >= 0 and i < slots.size() and slots[i].is_empty():
 			var n := mini(left, stack)
 			slots[i] = {"id": item_id, "count": n}
 			left -= n

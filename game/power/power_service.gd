@@ -115,6 +115,9 @@ func _recompute() -> void:
 		for j in range(i + 1, count):
 			var a := _machines[i]
 			var b := _machines[j]
+			# Unpowered farm machines (collector, growbeds) are not on the grid: no links, no bridging.
+			if a is FarmMachine or b is FarmMachine:
+				continue
 			var d := a.global_position.distance_to(b.global_position)
 			if d <= maxf(a.get_link_range(), b.get_link_range()):
 				edges.append([d, i, j])

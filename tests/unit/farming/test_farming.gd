@@ -349,3 +349,14 @@ func test_late_joiner_sees_growbed_and_collector() -> void:
 		return b != null and c != null and b.plots_view.size() > 0 and b.plots_view[0] == "bulbstalk_seed|2" \
 			and b.water_pct == 50 and c.water_pct == 50, 6.0)
 	assert_true(ok, "late joiner sees the stage, the bed water and the collector level")
+
+
+func test_farm_machines_stay_off_the_power_grid() -> void:
+	var host := await _solo()
+	var w := host.world
+	var lamp := PowerTestHelper.spawn(w, "grow_light", FAR) as GrowLightMachine
+	var bed := PowerTestHelper.spawn(w, "hydro_bed", FAR + Vector3(2, 0, 0))
+	var col := PowerTestHelper.spawn(w, "water_condenser", FAR + Vector3(4, 0, 0))
+	assert_eq(w.power.get_network_stats(lamp)["machines"], 1, "lamp is alone")
+	assert_eq(w.power.get_network_stats(bed)["machines"], 1)
+	assert_eq(w.power.get_network_stats(col)["machines"], 1)

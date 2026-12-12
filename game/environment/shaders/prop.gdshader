@@ -27,9 +27,12 @@ uniform float glow = 1.0;
 // light it went grey. A faint warm self-light on bright, non-metal, weathered (exterior) surfaces, in
 // proportion to the albedo, so lit faces barely change and nothing looks unlit.
 uniform vec3 paint_shade_tint : source_color = vec3(1.0, 0.93, 0.82);
-uniform float paint_shade_lift = 0.24;
-// Pale paint is satin, not glossy: less specular, so it mirrors less of the violet sky in shade.
-uniform float paint_specular = 0.3;
+uniform float paint_shade_lift = 0.42;
+// Pale paint is rough satin, not glossy: less specular and a roughness floor, so it does not mirror the
+// violet sky like polished metal; streaks and micro mottling are mostly left off it (paint_clean).
+uniform float paint_specular = 0.2;
+uniform float paint_roughness = 0.7;
+uniform float paint_clean = 0.7;
 // Albedo luminance (linear) over which a surface counts as pale paint, and the weathering band that
 // marks the outside of a hull.
 uniform vec2 paint_luma = vec2(0.35, 0.6);
@@ -57,26 +60,31 @@ void fragment() {
 	float coarse = tri_noise(v_world * coarse_scale, v_wnormal);
 	float fine = tri_noise(v_world * fine_scale, v_wnormal);
 	float micro = tri_noise(v_world * fine_scale * 4.7, v_wnormal);
+	// Pale exterior paint (the pod's ivory): albedo luminance over paint_luma on weathered, non-metal faces.
+	float paint = smoothstep(paint_luma.x, paint_luma.y, dot(c, vec3(0.2126, 0.7152, 0.0722)))
+		* smoothstep(paint_weather.x, paint_weather.y, weather) * (1.0 - smoothstep(0.1, 0.4, UV.y));
+	float clean = 1.0 - paint * paint_clean;
 	// Grime: mottled dirt everywhere (less indoors), heavier in the low areas of the coarse noise.
 	float grime = smoothstep(0.35, 0.75, coarse * 0.7 + fine * 0.3) * grime_strength * (0.35 + 0.65 * weather);
+	grime *= mix(1.0, clean, 0.5);
 	c = mix(c, c * grime_color * 2.2, grime);
 	// Scorch: blooms of soot rising from the ground on the outside, ragged edges from the fine noise.
 	float rise = 1.0 - smoothstep(scorch_height.x, scorch_height.y, v_height + (fine - 0.5) * 0.6);
 	float bloom = smoothstep(0.55, 0.8, coarse + (fine - 0.5) * 0.35);
 	float scorch = clamp(rise * 0.8 + bloom * 0.25, 0.0, 1.0) * scorch_strength * weather;
 	c = mix(c, scorch_color, scorch);
-	// Streaks running down vertical faces.
+	float pale = paint * (1.0 - scorch);
+	// Streaks running down vertical faces (fainter on paint, which stays clean apart from the scorch).
 	float streak = texture(detail_noise, vec2(v_world.x * 3.1 + v_world.z * 2.3, v_world.y * 0.18)).r;
 	float vertical = 1.0 - abs(v_wnormal.y);
-	c *= 1.0 - smoothstep(0.55, 0.8, streak) * 0.2 * vertical * weather;
-	ALBEDO = c * (0.92 + 0.16 * micro);
-	float scratches = smoothstep(0.62, 0.78, micro) * scratch_strength;
-	ROUGHNESS = clamp(UV.x + (fine - 0.5) * 0.25 + scorch * 0.35 - scratches * (1.0 - scorch), 0.04, 1.0);
+	c *= 1.0 - smoothstep(0.55, 0.8, streak) * 0.2 * vertical * weather * clean;
+	ALBEDO = c * (1.0 + (micro - 0.5) * 0.16 * clean);
+	// Bright scratches belong to bare metal: on paint they read as polished aluminium.
+	float scratches = smoothstep(0.62, 0.78, micro) * scratch_strength * (1.0 - pale);
+	float rough = clamp(UV.x + (fine - 0.5) * 0.25 + scorch * 0.35 - scratches * (1.0 - scorch), 0.04, 1.0);
+	ROUGHNESS = mix(rough, max(rough, paint_roughness), pale);
 	METALLIC = clamp(UV.y * (1.0 - scorch * 0.7), 0.0, 1.0);
 	EMISSION = pow(COLOR.rgb, vec3(2.2)) * COLOR.a * glow_energy * glow;
-	float luma = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
-	float pale = smoothstep(paint_luma.x, paint_luma.y, luma) * smoothstep(paint_weather.x, paint_weather.y, weather)
-		* (1.0 - METALLIC) * (1.0 - scorch);
 	EMISSION += ALBEDO * paint_shade_tint * paint_shade_lift * pale;
 	SPECULAR = mix(0.5, paint_specular, pale);
 }

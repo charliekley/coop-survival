@@ -176,9 +176,10 @@ def cuts_for(apothem, half):
     return [0.0, 0.5 - half / w, 0.5 + half / w, 1.0]
 
 
-IVORY = (0.91, 0.90, 0.86)
-IVORY_SHADE = (0.83, 0.83, 0.81)
-HULL_PAINT = (0.5, 0.0)       # spacecraft paint: dielectric, satin
+# Warm ivory, not neutral white: neutral pale grey under the violet sky light read as bare aluminium.
+IVORY = (0.92, 0.89, 0.81)
+IVORY_SHADE = (0.87, 0.84, 0.77)   # panel-to-panel variation stays subtle (a strong one reads as metal plates)
+HULL_PAINT = (0.72, 0.0)      # spacecraft paint: dielectric, rough satin (0.5 mirrored the sky like metal)
 SHIELD_BLACK = (0.07, 0.07, 0.075)
 SHIELD_CHAR = (0.17, 0.16, 0.16)
 # Dents (face, u, z, radius, depth) and the crumpled panel (face, u, z, radius) of the outer walls.
@@ -198,7 +199,7 @@ def streaks(co, seed=0.0):
     z = co.z - Z0
     # Streak lanes: noise across the lane coordinate, slanted back toward +X as they rise.
     lane = a * 5.0 + z * 0.55 * (1.0 if co.y < 0 else -1.0) * max(0.0, co.x / R)
-    lanes = max(0.0, noise.noise(Vector((lane, seed * 0.3, 0.5))) + 0.05)
+    lanes = max(0.0, noise.noise(Vector((lane, seed * 0.3, 0.5))) - 0.1)   # few, narrow lanes
     reach = 0.35 + 1.4 * max(0.0, noise.noise(Vector((a * 2.3, 1.7, seed))) + 0.2)
     rise = max(0.0, 1.0 - z / reach)
     base = max(0.0, 1.0 - z / 0.38)
@@ -215,7 +216,7 @@ def hull_paint(seed=0.0):
         if BAND_Z[0] <= ctr.z <= BAND_Z[1] and abs(n.z) < 0.7:
             c = hs.ORANGE
         burn = streaks(co, seed)
-        c = lerp3(c, hs.SOOT, min(1.0, burn * 1.4) * 0.5)
+        c = lerp3(c, hs.SOOT, min(1.0, burn * 1.4) * 0.35)
         c = lerp3(c, hs.SCORCH, max(0.0, burn - 0.35) * 1.4)
         if n.z > 0.6:
             c = lerp3(c, hs.DUST, 0.18)

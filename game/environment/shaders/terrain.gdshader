@@ -49,6 +49,15 @@ uniform vec2 cliff_blend = vec2(0.45, 0.7);
 uniform float cliff_strata_contrast = 0.55;
 uniform float cliff_streak_strength = 0.35;
 uniform float cliff_darken = 0.18;
+// Streak noise: tiles per meter along the wall, and the vertical stretch (smaller = longer streaks).
+uniform float cliff_streak_scale = 0.35;
+uniform float cliff_streak_stretch = 0.08;
+// Relief of the thick rock layers on cliffs (bump height, meters).
+uniform float cliff_layer_relief = 0.5;
+// Largest bump tilt (surface gradient length; 1 = 45 degrees).
+uniform float bump_max_tilt = 0.8;
+// Fine bump fades where the view grazes the surface (|N.V| range): sub-pixel grain flickers there.
+uniform vec2 graze_fade = vec2(0.08, 0.35);
 // Layers, seams and streaks fade out over this distance (meters): far mountain walls would stripe.
 uniform vec2 cliff_detail_fade = vec2(90.0, 220.0);
 uniform sampler2D detail_noise : filter_linear_mipmap, repeat_enable;
@@ -100,12 +109,25 @@ void vertex() {
 	v_pulse = heartbeat_pulse(w_pos);
 }
 
+// One noise tap with a C2-smooth reconstruction (quintic warp inside each texel, mip choice from the
+// unwarped uv). Plain bilinear filtering has a gradient that jumps at every texel edge, and the bump
+// below turns those jumps into a faceted grid; magnified on cliff faces at a grazing angle the grids of
+// the two side projections crossed into a woven, burlap-like pattern. Same tap count, a little ALU.
+float smooth_tap(vec2 uv) {
+	vec2 res = vec2(textureSize(detail_noise, 0));
+	vec2 t = uv * res + 0.5;
+	vec2 i = floor(t);
+	vec2 f = t - i;
+	f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	return textureGrad(detail_noise, (i + f - 0.5) / res, dFdx(uv), dFdy(uv)).r;
+}
+
 float triplanar(vec3 p, vec3 n, float s) {
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= (w.x + w.y + w.z);
-	float x = texture(detail_noise, p.yz * s).r;
-	float y = texture(detail_noise, p.xz * s).r;
-	float z = texture(detail_noise, p.xy * s).r;
+	float x = smooth_tap(p.yz * s);
+	float y = smooth_tap(p.xz * s);
+	float z = smooth_tap(p.xy * s);
 	return x * w.x + y * w.y + z * w.z;
 }
 
@@ -121,16 +143,24 @@ float band_aa(float ph) {
 }
 
 // Bump mapping from a scalar height via screen-space derivatives (Mikkelsen's surface gradient).
+// The gradient is resolved against the true face plane (from the position derivatives), not the smooth
+// vertex normal: on heightfield cliffs the two differ a lot, the determinant became ill-conditioned and
+// the bump turned into a woven moire with black flipped normals. The resulting tilt is then applied to the
+// smooth normal and capped (bump_max_tilt) so it never flips a normal away from the viewer.
 vec3 bump(vec3 n, vec3 pos, float h) {
 	vec3 dpdx = dFdx(pos);
 	vec3 dpdy = dFdy(pos);
+	vec3 nf = normalize(cross(dpdx, dpdy));
+	nf *= sign(dot(nf, n) + 1e-6);
 	float dhx = dFdx(h);
 	float dhy = dFdy(h);
-	vec3 r1 = cross(dpdy, n);
-	vec3 r2 = cross(n, dpdx);
+	vec3 r1 = cross(dpdy, nf);
+	vec3 r2 = cross(nf, dpdx);
 	float det = dot(dpdx, r1);
-	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-	return normalize(abs(det) * n - grad);
+	vec3 grad = (dhx * r1 + dhy * r2) / max(abs(det), 1e-8) * sign(det);
+	float gl = length(grad);
+	grad *= min(1.0, bump_max_tilt / max(gl, 1e-6));
+	return normalize(n - grad);
 }
 
 void fragment() {
@@ -197,7 +227,12 @@ void fragment() {
 	float cliff_t = smoothstep(cliff_blend.x, cliff_blend.y, slope + (coarse - 0.5) * 0.1);
 	float layer = 0.5 + 0.5 * sin(ph * 0.5 + coarse * 4.0) * band_aa(ph * 0.5);
 	float seam = smoothstep(0.9, 0.98, strata_fine) * band_aa(ph_fine);
-	float streak = texture(detail_noise, vec2(w_pos.x + w_pos.z, w_pos.y * 0.08) * 0.35).r;
+	// Streaks run along the wall: sampled with the wall's horizontal axis (z on x-facing walls, x on
+	// z-facing ones), so they do not smear sideways where a single x + z axis lies across the face.
+	float wx = abs(n.x) / max(abs(n.x) + abs(n.z), 1e-4);
+	float streak = mix(texture(detail_noise, vec2(w_pos.x, w_pos.y * cliff_streak_stretch) * cliff_streak_scale).r,
+		texture(detail_noise, vec2(w_pos.z, w_pos.y * cliff_streak_stretch) * cliff_streak_scale + vec2(0.37, 0.61)).r,
+		smoothstep(0.3, 0.7, wx));
 	float cliff_near = 1.0 - smoothstep(cliff_detail_fade.x, cliff_detail_fade.y, dist);
 	vec3 cliff = ground * (1.0 - cliff_darken) * (1.0 + (layer - 0.5) * 2.0 * cliff_strata_contrast * cliff_near);
 	cliff *= 1.0 - seam * 0.35 * cliff_near;
@@ -219,9 +254,22 @@ void fragment() {
 	float fine_fade = 1.0 - smoothstep(25.0, 70.0, dist);
 	if (high_detail) {
 		float far_fade = 1.0 - smoothstep(60.0, 220.0, dist) * 0.8;
-		float bump_h = coarse * bump_coarse * far_fade + fine * bump_fine * fine_fade - crack * w_bad * 0.04 * fine_fade;
+		float graze = smoothstep(graze_fade.x, graze_fade.y, abs(dot(normalize(NORMAL), VIEW)));
+		float grain = fine_fade * graze;
+		// Screen-space bump of the noise lumps; it fades out on cliffs, where (stretched across steep
+		// faces at a grazing view) its derivatives broke into a woven, burlap-like moire.
+		float noise_h = coarse * bump_coarse * far_fade + fine * bump_fine * grain;
+		float bump_h = noise_h * (1.0 - cliff_t) - crack * w_bad * 0.04 * grain;
 		bump_h *= 1.0 - worn * 0.7;
 		NORMAL = bump(NORMAL, VERTEX, bump_h);
+		// Cliffs get their relief from the rock layers instead: an analytic slope of the thick layers
+		// along world up (no derivatives, so no moire), faded with the bands' anti-aliasing.
+		float dlayer = 0.5 * cos(ph * 0.5 + coarse * 4.0) * band_aa(ph * 0.5) * rock_strata * 3.1416;
+		float dh_dy = dlayer * cliff_layer_relief * cliff_t * cliff_near;
+		vec3 g = (VIEW_MATRIX * vec4(0.0, dh_dy, 0.0, 0.0)).xyz;
+		g -= NORMAL * dot(NORMAL, g);
+		g *= min(1.0, bump_max_tilt / max(length(g), 1e-6));
+		NORMAL = normalize(NORMAL - g);
 	}
 
 	ALBEDO = ground;

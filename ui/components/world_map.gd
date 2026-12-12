@@ -158,7 +158,7 @@ func _draw() -> void:
 			var p := world_to_map(world.building.get_piece_transform(id).origin)
 			draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), STRUCTURE_COLOR)
 		for b: Dictionary in world.building.get_pieces_of(world.building.config.beacon_piece_id):
-			_diamond(world_to_map(b["pos"]), AstronautModel.color_for_key(str(b["owner"])), 6.0)
+			_diamond(world_to_map(b["pos"]), _color_of(str(b["owner"])), 6.0)
 	for poi: String in POI_LABELS:
 		if env.get_poi_names().has(poi):
 			var p := world_to_map(env.get_poi(poi))
@@ -178,8 +178,8 @@ func _draw() -> void:
 	if world.players != null:
 		for pl: Player in world.players.get_all_players():
 			if is_instance_valid(pl):
-				_arrow(world_to_map(pl.global_position), pl.rotation.y, AstronautModel.color_for_key(pl.player_key), pl.player_key == player_key)
-				_label(pl.display_name, world_to_map(pl.global_position) + Vector2(9, -6), AstronautModel.color_for_key(pl.player_key))
+				_arrow(world_to_map(pl.global_position), pl.rotation.y, _color_of(pl.player_key), pl.player_key == player_key)
+				_label(pl.display_name, world_to_map(pl.global_position) + Vector2(9, -6), _color_of(pl.player_key))
 
 
 func _diamond(p: Vector2, color: Color, r: float) -> void:
@@ -216,3 +216,9 @@ func _label(t: String, at: Vector2, color: Color) -> void:
 	at = Vector2(rect.position.x, rect.position.y + sz.y * 0.75)
 	draw_string_outline(_font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 3, Color(0, 0, 0, 0.7))
 	draw_string(_font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
+
+
+## A player's chosen suit colour (a stable per-key colour without a player service).
+func _color_of(player_key: String) -> Color:
+	return world.players.color_of(player_key) if world != null and world.players != null \
+		else AstronautModel.color_for_key(player_key)

@@ -150,8 +150,20 @@ func _ready() -> void:
 		if not _is_headless():
 			_avatar = AstronautModel.new()
 			_avatar.name = "Astronaut"
-			_avatar.setup(player_key)
+			_avatar.setup(player_key, _world.players.get_suit_color(player_key) if _world and _world.players else SuitPalette.DEFAULT_ID)
 			body_mesh.add_child(_avatar)
+			if _world and _world.players:
+				_world.players.suit_color_changed.connect(_on_suit_color_changed)
+
+
+func _on_suit_color_changed(key: String, color_id: String) -> void:
+	if key == player_key and _avatar != null:
+		_avatar.set_suit_color(color_id)
+
+
+## The avatar other players see (null on the local player and headless).
+func get_avatar() -> AstronautModel:
+	return _avatar
 
 
 func is_local() -> bool:

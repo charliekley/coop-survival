@@ -9,6 +9,7 @@ const SENSITIVITY_RANGE := Vector2(0.1, 3.0)
 const FOV_RANGE := Vector2(60.0, 110.0)
 const VOLUME_KEYS: Dictionary = {"vol_master": "Master volume", "vol_music": "Music volume", "vol_sfx": "SFX volume", "vol_ambient": "Ambient volume"}
 const LABEL_WIDTH := 200.0
+const SWATCH_SIZE := 14
 
 var _preset: OptionButton
 var _render_scale: OptionButton
@@ -17,6 +18,7 @@ var _camera_motion: CheckButton
 var _show_hints: CheckButton
 var _invert_y: CheckButton
 var _name_edit: LineEdit
+var _suit_color: OptionButton
 var _sliders: Dictionary = {}  # key -> HSlider
 
 
@@ -61,6 +63,12 @@ func _ready() -> void:
 	_name_edit.text_submitted.connect(func(t: String) -> void: Settings.set_value("player_name", t.strip_edges()))
 	_name_edit.focus_exited.connect(func() -> void: Settings.set_value("player_name", _name_edit.text.strip_edges()))
 	add_child(_row("Player name", _name_edit))
+	_suit_color = OptionButton.new()
+	_suit_color.tooltip_text = "The colour of your suit's bands, as other players see it."
+	for id: String in SuitPalette.IDS:
+		_suit_color.add_icon_item(_swatch(SuitPalette.color(id)), SuitPalette.display_name(id))
+	_suit_color.item_selected.connect(func(i: int) -> void: Settings.set_value("suit_color", SuitPalette.IDS[i]))
+	add_child(_row("Suit colour", _suit_color))
 	reload()
 
 
@@ -77,6 +85,7 @@ func reload() -> void:
 	for key: String in _sliders:
 		(_sliders[key] as HSlider).set_value_no_signal(float(Settings.get_value(key, 1.0)))
 	_name_edit.text = str(Settings.get_value("player_name", ""))
+	_suit_color.select(maxi(SuitPalette.IDS.find(str(Settings.get_value("suit_color", SuitPalette.DEFAULT_ID))), 0))
 
 
 func get_render_scale_option() -> OptionButton:
@@ -111,6 +120,16 @@ func _reload_render_scale() -> void:
 
 static func _percent(scale: float) -> String:
 	return "%d %%" % roundi(scale * 100.0)
+
+
+func get_suit_color_option() -> OptionButton:
+	return _suit_color
+
+
+static func _swatch(color: Color) -> ImageTexture:
+	var img := Image.create(SWATCH_SIZE, SWATCH_SIZE, false, Image.FORMAT_RGBA8)
+	img.fill(color)
+	return ImageTexture.create_from_image(img)
 
 
 func get_invert_y_toggle() -> CheckButton:

@@ -14,6 +14,7 @@ var alive: bool = true
 var _visual: Node3D
 var _collision: CollisionShape3D
 var _solid: bool = false
+var _casts_shadows: bool = false
 var _punch_tween: Tween
 var _punch_duration: float = 0.16
 var _punch_scale: float = 0.86
@@ -36,9 +37,8 @@ func setup(p_id: int, p_def: ResourceNodeDef, pos: Vector3, yaw: float, node_sca
 
 	_visual = visuals.build(p_def, rng)
 	add_child(_visual)
-	var shadows := config.shadow_placements.has(p_def.placement)
-	for g: Node in _visual.find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_casts_shadows = config.shadow_placements.has(p_def.placement)
+	set_shadows(true)
 
 	var size := visuals.collision_size(p_def)
 	var shape := CylinderShape3D.new()
@@ -77,6 +77,15 @@ func set_draw_distance(distance: float) -> void:
 		return
 	for g: Node in _visual.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).visibility_range_end = distance
+
+
+## Graphics preset switch for shadows; only placements in GatherConfig.shadow_placements ever cast them.
+func set_shadows(enabled: bool) -> void:
+	if _visual == null:
+		return
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled and _casts_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for g: Node in _visual.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = mode
 
 
 func set_alive(value: bool) -> void:

@@ -48,6 +48,7 @@ static func build_all(world: World, unlocks: UnlockService) -> Node3D:
 		root.add_child(prop)
 		unlocks.register_scannable_instance(str(entry["key"]), pos, str(entry["id"]))
 	attach_landmarks(world, unlocks)
+	DetailCulling.follow_preset(world, [root])
 	return root
 
 

@@ -481,6 +481,7 @@ func _rebuild_held_mesh() -> void:
 		_held_mesh.scale = Vector3.ONE * HeldItemModels.view_scale(held_def)
 		camera.add_child(_held_mesh)
 	elif _avatar != null and _avatar.get_hand() != null:
+		_held_mesh.scale = Vector3.ONE * HeldItemModels.THIRD_PERSON_SCALE
 		_avatar.get_hand().add_child(_held_mesh)
 	else:
 		hand.add_child(_held_mesh)

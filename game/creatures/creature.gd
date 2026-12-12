@@ -14,6 +14,8 @@ const SYNC_PROPS: Array[String] = ["net_pos", "net_yaw", "anim", "health", "hit_
 const ATTACK_ANIM_TIME: float = 0.3
 const SMOOTH_RATE: float = 12.0
 const FLASH_TIME: float = 0.25
+## Metres past the draw distance where animation still runs (covers the fade and camera motion).
+const ANIMATE_MARGIN: float = 10.0
 const BOUNDS_MARGIN: float = 20.0
 const BASE_COLLIDER_RADIUS: float = 0.6
 const STALKER_BOX := Vector3(0.9, 0.9, 1.9)
@@ -82,6 +84,9 @@ var _anim_clock: float = 0.0
 var _flash: float = 0.0
 var _seen_hit_seq: int = 0
 var _death_progress: float = 0.0
+## Client: size-based draw distance from the graphics preset (DetailCulling; 0 = always drawn). Beyond
+## it (plus ANIMATE_MARGIN) the creature is invisible, so its per-frame pose update is skipped.
+var _draw_distance: float = 0.0
 
 
 func p(key: String, fallback: float = 0.0) -> float:
@@ -102,6 +107,7 @@ func _ready() -> void:
 	_pivot.add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id, CreatureModel.path_for(def.id, def.params)))
 	if _visuals.get_shape() != null:
 		_visuals.get_shape().hover = float(def.params.get("hover", 0.0))
+	_follow_graphics()
 	_snap_ticks()
 	_sounds = CreatureSounds.new(self)
 	rng.seed = entity_id * 7919 + 13
@@ -109,6 +115,32 @@ func _ready() -> void:
 		home = position
 		brain = CreatureBrain.for_behaviour(def.behaviour)
 		brain.start(self)
+
+
+## Size-based draw distance (DetailCulling) that follows the graphics preset; client look only.
+func _follow_graphics() -> void:
+	var env := world.environment
+	if env == null or not world.wants_visuals():
+		return
+	env.graphics_applied.connect(_apply_graphics)
+	if env.graphics != null:
+		_apply_graphics(env.graphics)
+
+
+func _apply_graphics(data: GraphicsPresetData) -> void:
+	var roots: Array[Node] = [_pivot]
+	_draw_distance = DetailCulling.apply(roots, data)
+
+
+## False when the creature is past its draw distance from the active camera (nothing to animate).
+func _is_drawn() -> bool:
+	if _draw_distance <= 0.0 or not is_inside_tree():
+		return true
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var reach := _draw_distance + ANIMATE_MARGIN
+	return cam.global_position.distance_squared_to(global_position) < reach * reach
 
 
 func _build_collider() -> void:
@@ -190,6 +222,8 @@ func _process(delta: float) -> void:
 	_interactable.use_prompt = str(def.params.get("hidden_prompt", ATTACK_PROMPT)) \
 		if anim == CreatureAI.Anim.HIDDEN else ATTACK_PROMPT
 	_anim_clock += delta
+	if anim != CreatureAI.Anim.DEAD and not _is_drawn():
+		return
 	_visuals.animate(_anim_clock, anim, _night_amount(), _flash / FLASH_TIME, _death_progress, delta)
 
 

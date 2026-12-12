@@ -18,6 +18,8 @@ const DRILL_VIEW_SCALE := 0.85
 ## Third-person grip on another player's avatar: swung tools stand up out of the fist (head up,
 ## leaning forward); everything else points ahead like the first-person view.
 const SWUNG_GRIP_TILT := Vector3(1.25, 0.0, 0.0)
+## Third-person scale: the chunky suit's gloves would swallow true-size tools at a distance.
+const THIRD_PERSON_SCALE := 1.3
 
 
 ## Extra first-person tilt per tool: swung tools are held upright and turned so their side profile

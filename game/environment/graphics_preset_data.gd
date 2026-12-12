@@ -51,6 +51,14 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var grass_density: float = 0.7
 @export var grass_radius: float = 32.0
 @export var grass_shadows: bool = false
+## Small decor (debris, crystals, scannable props, log pickups, creatures) stops drawing beyond its
+## bounding radius times this many metres (DetailCulling); 0 = never culled by size.
+@export var detail_range_per_metre: float = 0.0
+## Nearest and furthest size-based draw distances (anything that would pass the max stays unlimited).
+@export var detail_range_min: float = 30.0
+@export var detail_range_max: float = 400.0
+## Harvestable resource nodes cast shadows (rocks, ore, debris; small plants never do).
+@export var node_shadows: bool = true
 ## Viewport.mesh_lod_threshold: higher switches imported models to coarser LODs sooner.
 @export var mesh_lod_threshold: float = 1.0
 @export var terrain_lod_distance: float = 140.0

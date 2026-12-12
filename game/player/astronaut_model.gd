@@ -14,6 +14,7 @@ const TRIM := Color(0.88, 0.9, 0.92)
 const DARK := Color(0.22, 0.24, 0.28)
 const VISOR := Color(0.2, 0.85, 0.95)
 const FLAME := Color(0.45, 0.85, 1.0)
+const VISOR_FORWARD := 0.15
 
 @export var limb_swing: float = 0.6
 @export var arm_swing: float = 0.45
@@ -88,7 +89,8 @@ func _build() -> void:
 	# Helmet pivots at the neck so it can follow the look pitch.
 	_helmet = _pivot(Vector3(0, 1.58, 0))
 	_sphere(_helmet, 0.26, Vector3(0, 0.16, 0), trim)
-	var visor := _sphere(_helmet, 0.2, Vector3(0, 0.17, -0.1), _mat(VISOR, true))
+	# Far enough forward that the squashed visor pokes out of the helmet shell (it was buried inside).
+	var visor := _sphere(_helmet, 0.2, Vector3(0, 0.17, -VISOR_FORWARD), _mat(VISOR, true))
 	visor.scale = Vector3(1.0, 0.75, 0.75)
 	visor.name = "Visor"
 	_box(_helmet, Vector3(0.04, 0.16, 0.04), Vector3(0.18, 0.42, 0.05), dark)  # antenna

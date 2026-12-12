@@ -6,6 +6,8 @@ extends PanelContainer
 ## Progress itself comes from server events (DirectiveService); this only displays it.
 
 const WIDTH := 400.0
+## Panel padding + accent edge around the wrapped text.
+const TEXT_INSET := 24.0
 const DONE_FLASH_S := 3.0
 const REVEAL_S := 0.9
 const BG := Color(0.03, 0.06, 0.08, 0.62)
@@ -49,7 +51,7 @@ func _init() -> void:
 	v.add_child(_title)
 	_text = UiStyle.label("")
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size = Vector2(WIDTH - 24.0, 0)
+	_text.custom_minimum_size = Vector2(WIDTH - TEXT_INSET, 0)
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	v.add_child(_text)
 	_progress = UiStyle.label("", UiStyle.VARIATION_SMALL)
@@ -58,9 +60,18 @@ func _init() -> void:
 	_hint = UiStyle.label("", UiStyle.VARIATION_SMALL)
 	_hint.add_theme_color_override(&"font_color", UiStyle.COLOR_DIM)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.custom_minimum_size = Vector2(WIDTH - 24.0, 0)
+	_hint.custom_minimum_size = Vector2(WIDTH - TEXT_INSET, 0)
 	v.add_child(_hint)
 	visible = false
+
+
+## Narrows (or restores) the panel so it fits beside the compass on small windows (max WIDTH).
+func set_panel_width(width: float) -> void:
+	var w := minf(width, WIDTH)
+	custom_minimum_size.x = w
+	_text.custom_minimum_size.x = w - TEXT_INSET
+	_hint.custom_minimum_size.x = w - TEXT_INSET
+	size.x = w
 
 
 ## Re-reads the directive state for `player_key`. Returns true while a directive is current (the HUD

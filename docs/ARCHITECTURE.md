@@ -436,7 +436,12 @@ shadows/fade, `mesh_lod_threshold` (imported models have auto LODs), SSAO qualit
 the sky (`sky_twinkle`: the High-only `sky.gdshader` uses TIME and re-filters the radiance map every frame; Low and
 Medium use `sky_static.gdshader`, updated every `sky_update_step` of the day). `environment.graphics` holds the
 active preset and `graphics_applied(data)` fires on every change: systems with their own visuals scale with it
-(resource nodes: `GatherConfig.draw_distance` x `flora_visibility`).
+(resource nodes: `GatherConfig.draw_distance` x `flora_visibility`, shadows by `node_shadows`).
+**Size-based culling** (`DetailCulling`): small decor stops drawing beyond bounding radius x
+`detail_range_per_metre` (clamped to `detail_range_min`, unlimited past `detail_range_max`; 0 = off, High). Used
+for POI decor (`PoiBuilder`), scannable props, log pickups and creatures (which also skip their per-frame pose
+update while out of range). Call `DetailCulling.follow_preset(world, roots)` for new client-side decor; nodes
+that set their own `visibility_range_end` (MultiMesh flora/rocks) are left alone.
 **Ground cover** (`GrassField`, clients only, no collision or networking): a pool of chunk
 `MultiMeshInstance3D`s (`GrassConfig.chunk_size`, one draw call each, frustum-culled) is moved over the
 world-aligned chunk grid around the camera; chunks share a dense (near) and a sparse (far) lattice MultiMesh,

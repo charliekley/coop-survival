@@ -94,7 +94,7 @@ func _draw() -> void:
 			_marker(world.environment.get_poi(objective_poi), objective_label, OBJECTIVE_COLOR, yaw, here, w)
 	if world.building != null:
 		for b: Dictionary in world.building.get_pieces_of(world.building.config.beacon_piece_id):
-			_marker(b["pos"], "Beacon", AstronautModel.color_for_key(str(b["owner"])), yaw, here, w)
+			_marker(b["pos"], "Beacon", _color_of(str(b["owner"])), yaw, here, w)
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_marker(pos, "Backpack", BACKPACK_COLOR, yaw, here, w)
@@ -105,10 +105,10 @@ func _draw() -> void:
 		for pg: Dictionary in world.players.get_active_pings():
 			var who := world.players.get_player_by_key(str(pg["key"]))
 			var nm := who.display_name if who != null else "Ping"
-			_marker(pg["pos"], "%s ping" % nm, AstronautModel.color_for_key(str(pg["key"])), yaw, here, w)
+			_marker(pg["pos"], "%s ping" % nm, _color_of(str(pg["key"])), yaw, here, w)
 		for p: Player in world.players.get_all_players():
 			if p != player and is_instance_valid(p):
-				_marker(p.global_position, p.display_name, AstronautModel.color_for_key(p.player_key), yaw, here, w)
+				_marker(p.global_position, p.display_name, _color_of(p.player_key), yaw, here, w)
 	_draw_labels()
 
 
@@ -149,3 +149,9 @@ func _text(t: String, at: Vector2, color: Color, font_size: int, centered: bool 
 	var tw := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var p := at - Vector2(tw * 0.5, 0) if centered else at
 	draw_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+## A player's chosen suit colour (a stable per-key colour without a player service).
+func _color_of(player_key: String) -> Color:
+	return world.players.color_of(player_key) if world != null and world.players != null \
+		else AstronautModel.color_for_key(player_key)

@@ -381,6 +381,12 @@ ids ride in the owner's stats snapshot (`"hazards"`, not saved); the HUD shows `
 Pings (T): `request_ping(pos)` → server `server_ping(key, pos)` (alive, within `ping_max_distance`, rate
 limit) → `_rpc_ping` to all peers → `pings` / `get_active_pings()` (transient, not saved; expire after
 `ping_lifetime_s`), signal `pinged(key, pos)`; the compass and a local beam show them.
+Suit colour (a networked per-player *setting*, not world state): the profile's `Settings` "suit_color"
+(a `SuitPalette` id) is sent by `request_suit_color(id)` when the local player spawns and whenever the
+setting changes → server `server_set_suit_color(key, id)` (palette ids only) → `_rpc_suit_color` to all;
+`on_peer_ready` sends the whole `suit_colors` dict to the joiner. Not saved with the world (each player's
+profile re-sends it). `get_suit_color(key)` / `color_of(key)` (stable per-key fallback until known), signal
+`suit_color_changed(key, id)`; remote avatars (`AstronautModel.set_suit_color`), compass, map and pings use it.
 `Player`: `peer_id`, `player_key`, `display_name`, `is_local()`, `held_item_id`, `selected_slot`,
 `input_locked`, `get_aim_target()`, `get_aim_origin/direction()`, `use_primary()`, `move_with_input(...)`;
 signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`, `footstep(surface)`; local `stamina`, `crouching`.

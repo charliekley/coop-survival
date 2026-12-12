@@ -8,11 +8,14 @@ signal local_player_spawned(player: Player)
 signal player_despawned(player_key: String)
 ## Every peer: a player marked a spot (T). One ping per player; a new one replaces the old.
 signal pinged(player_key: String, pos: Vector3)
+## Every peer: a player's suit accent colour (SuitPalette id) is known or changed.
+signal suit_color_changed(player_key: String, color_id: String)
 
 const PLAYER_SCENE := "res://game/player/player.tscn"
 const PING_BEAM_HEIGHT := 6.0
 const PING_BEAM_RADIUS := 0.06
 const PING_HEAD_RADIUS := 0.25
+const SUIT_COLOR_SETTING := "suit_color"
 
 ## Pings: how long they show, how far from the pinging player they may be, and the per-player rate limit.
 @export var ping_lifetime_s: float = 30.0
@@ -26,10 +29,15 @@ var container: Node3D
 var pings: Dictionary = {}
 var _last_ping_s: Dictionary = {}
 var _ping_markers: Dictionary = {}
+## player_key -> SuitPalette id, on every peer. Not saved with the world: each player's choice lives in
+## their own profile settings and is sent again on join.
+var suit_colors: Dictionary = {}
 
 
 func _ready() -> void:
 	container = world.make_entity_container("Players", _spawn_player)
+	local_player_spawned.connect(func(_p: Player) -> void: request_suit_color(local_suit_color_setting()))
+	Settings.changed.connect(_on_setting_changed)
 
 
 func get_save_key() -> String:
@@ -57,6 +65,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 		"pos": Codec.v3(pos),
 		"yaw": float(rec.get("yaw", 0.0)),
 	})
+	_rpc_suit_colors.rpc_id(info.peer_id, suit_colors)
 
 
 func on_peer_left(info: PlayerInfo) -> void:
@@ -112,6 +121,64 @@ func get_all_players() -> Array[Player]:
 	return out
 
 
+# --- Suit colour ----------------------------------------------------------------------------------
+
+## The suit colour id this PC's profile asks for (falls back to the default for bad values).
+static func local_suit_color_setting() -> String:
+	var id := str(Settings.get_value(SUIT_COLOR_SETTING, SuitPalette.DEFAULT_ID))
+	return id if SuitPalette.is_valid(id) else SuitPalette.DEFAULT_ID
+
+
+## A player's suit colour id (a stable per-key colour until their choice arrives).
+func get_suit_color(player_key: String) -> String:
+	return str(suit_colors.get(player_key, SuitPalette.id_for_key(player_key)))
+
+
+## A player's suit colour (markers, pings and the avatar's accent bands).
+func color_of(player_key: String) -> Color:
+	return SuitPalette.color(get_suit_color(player_key))
+
+
+func request_suit_color(color_id: String) -> void:
+	if multiplayer.has_multiplayer_peer():
+		_srv_suit_color.rpc_id(1, color_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_suit_color(color_id: String) -> void:
+	if not is_server():
+		return
+	server_set_suit_color(sender_key(), color_id)
+
+
+## Server: validate and broadcast a player's suit colour. Returns whether it was accepted.
+func server_set_suit_color(player_key: String, color_id: String) -> bool:
+	if player_key == "" or not SuitPalette.is_valid(color_id):
+		return false
+	_rpc_suit_color.rpc(player_key, color_id)
+	return true
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_suit_color(player_key: String, color_id: String) -> void:
+	suit_colors[player_key] = color_id
+	suit_color_changed.emit(player_key, color_id)
+
+
+## Server -> a joining peer: everyone's colours so far.
+@rpc("authority", "call_local", "reliable")
+func _rpc_suit_colors(colors: Dictionary) -> void:
+	for key: String in colors:
+		if SuitPalette.is_valid(str(colors[key])):
+			suit_colors[key] = str(colors[key])
+			suit_color_changed.emit(key, str(colors[key]))
+
+
+func _on_setting_changed(key: String, _value: Variant) -> void:
+	if key == SUIT_COLOR_SETTING and get_local_player() != null:
+		request_suit_color(local_suit_color_setting())
+
+
 # --- Pings --------------------------------------------------------------------------------------
 
 func request_ping(pos: Vector3) -> void:
@@ -165,7 +232,7 @@ func _show_ping_marker(player_key: String, pos: Vector3) -> void:
 	_clear_ping_marker(player_key)
 	if DisplayServer.get_name() == "headless":
 		return
-	var color := AstronautModel.color_for_key(player_key)
+	var color := color_of(player_key)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

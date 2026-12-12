@@ -81,6 +81,11 @@ decision is made or a big piece of work lands.
   route lines. The pod locker holds a starter kit (2 ration bars, 1 water pouch) on new worlds only.
 - Co-op held items verified: other players see the same `assets/models/items/<id>.glb` in the avatar's right
   glove (arm raised, swung tools upright, 1.3x scale); NetTest `test_held_items_coop`. HUD fits 1280x720.
+- Player avatar (what other players see) is the owner's TRELLIS spacesuit (`docs/concept/26`), rigged by
+  `tools/blender/suit_rig.py` (A-pose rest; `AstronautModel` lowers the arms and animates the bones in code),
+  accent bands recoloured live from a hue mask (`suit.gdshader`); Settings > Suit colour, networked per player,
+  saved in the profile. Held items follow the Grip_R bone. The TRELLIS texture's back (backpack, back of the
+  legs) is dark brown, unlike the off-white front; a regenerated mesh or a texture touch-up would fix it.
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder

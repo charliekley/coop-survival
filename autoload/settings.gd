@@ -7,6 +7,7 @@ signal changed(key: String, value: Variant)
 
 const DEFAULTS: Dictionary = {
 	"player_name": "",
+	"suit_color": "orange",  # SuitPalette id; your accent colour as other players see it
 	"mouse_sensitivity": 1.0,
 	"invert_y": false,
 	"fov": 80.0,

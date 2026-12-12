@@ -45,4 +45,7 @@ glow map, and wires the animation and AI into the game.
 | 7 | Tools: pickaxe, scanner, build tool | `06_tools_sheet.jpeg` | one tool per image, product-shot style |
 | 8 | Alien monolith / ruin pieces | `01_mood_board.jpeg` or a new one | black stone, teal seams |
 
-The next free image number is **26**. Glimmer Swarm doesn't need a model (it's particles).
+Player spacesuit: `26_suit_reference.jpg` -> `assets/models/player/source/suit_trellis.glb`, rigged by
+`tools/blender/suit_rig.py` (done, in game as the remote player avatar).
+
+The next free image number is **27**. Glimmer Swarm doesn't need a model (it's particles).

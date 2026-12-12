@@ -19,10 +19,13 @@ func test_astronaut_model_builds_and_animates() -> void:
 	var m := AstronautModel.new()
 	add_child_autofree(m)
 	m.setup("local:someone")
-	assert_eq(m.suit_color, AstronautModel.color_for_key("local:someone"), "colour is stable per key")
-	assert_gt(m.get_child_count(), 5, "suit parts built")
+	assert_eq(m.suit_color_id, SuitPalette.DEFAULT_ID, "default accent colour")
 	m.animate(PI * 0.5, 1.0, 0.3)
-	assert_almost_eq(m.get_helmet().rotation.x, 0.3, 0.001, "helmet follows look pitch")
+	assert_almost_eq(m.get_head_pitch(), 0.3 * m.head_pitch_share, 0.001, "head follows look pitch")
+	var sk := m.get_skeleton()
+	var head := sk.find_bone("Head")
+	var tilted := sk.get_bone_global_pose(head).basis.y
+	assert_gt(tilted.z, 0.05, "looking up tips the top of the helmet back (+Z)")
 
 
 func test_held_item_models_exist_for_every_item() -> void:

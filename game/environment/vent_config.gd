@@ -28,11 +28,15 @@ extends Resource
 @export var decor_clear_radius: float = 13.0
 
 @export_group("Look")
+## Charred ground (drawn by the terrain shader from VentFields.build_scorch_image): dark within this radius
+## (m) of each vent; colour rgb = charred ground, alpha = darkness at a vent.
 @export var scorch_radius: float = 4.5
 @export var scorch_color: Color = Color(0.07, 0.05, 0.045, 0.92)
 ## Faint scorched tint over the whole field (alpha at the centre).
 @export var field_scorch_alpha: float = 0.55
+## Meters per texel of the scorch image.
 @export var scorch_cell: float = 1.0
+## Vent mouths sink this far into the ground.
 @export var scorch_lift: float = 0.2
 @export var mouth_radius: Vector2 = Vector2(0.4, 1.0)
 @export var mouth_height: float = 0.5

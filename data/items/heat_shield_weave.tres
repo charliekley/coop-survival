@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "heat_shield_weave"
+display_name = "Heat-Shield Weave"
+description = "A mesh of titanium and chitin composite wrapped round a heat core that pulls vent heat away from the suit. Takes most of the burn, not all of it."
+usage = "Equip it in the Layer slot (backpack, Equip) to walk the vent fields for longer."
+icon_path = "res://assets/icons/items/heat_shield_weave.png"
+category = 4
+color = Color(1, 0.55, 0.2, 1)
+max_stack = 1
+equip_slot = "layer"
+stats = {"heat_resist": 0.6}

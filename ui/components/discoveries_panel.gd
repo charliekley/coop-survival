@@ -1,7 +1,7 @@
 class_name DiscoveriesPanel
 extends HBoxContainer
-## PDA Discoveries: the scanner readouts of the landmarks you have surveyed (StoryService.SURVEY_ARC),
-## with how many sites are left, a NEW marker on entries you haven't opened and a reader page.
+## PDA Discoveries: the scanner readouts of the landmarks you have surveyed (StoryService.SURVEY_ARC)
+## and of the Tender relics you have scanned (RELIC_ARC, under their own heading), with how many are left, a NEW marker on entries you haven't opened and a reader page.
 ## Opening an entry marks it read (StoryService.request_mark_read); `unread_changed` lets the PDA
 ## show the count on its tab.
 
@@ -12,6 +12,7 @@ const LIST_MIN_HEIGHT := 300.0
 const ROW_HEIGHT := 44.0
 const READER_TEXT_WIDTH := 520.0
 const NEW_TAG := "NEW"
+const RELIC_HEADER := "Tender relics"
 const EMPTY_HINT := "Nothing surveyed yet. Strange places stand out in every biome: hold the scanner on one to survey it."
 
 var _world: World
@@ -85,17 +86,40 @@ func _on_story_changed(key: String) -> void:
 		refresh()
 
 
-## Found entries in survey order.
+## Found entries: landmark surveys in survey order, then relic readouts.
 func get_entries() -> Array[DataLogDef]:
+	var out: Array[DataLogDef] = []
 	var story := _story()
 	if story == null:
-		return []
-	return story.get_collected_in_arc(_key(), StoryService.SURVEY_ARC)
+		return out
+	for arc: String in StoryService.DISCOVERY_ARCS:
+		out.append_array(story.get_collected_in_arc(_key(), arc))
+	return out
+
+
+func _unread_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	var story := _story()
+	if story == null:
+		return out
+	for arc: String in StoryService.DISCOVERY_ARCS:
+		out.append_array(story.get_unread_logs(_key(), arc))
+	return out
 
 
 func get_unread_count() -> int:
-	var story := _story()
-	return story.get_unread_logs(_key(), StoryService.SURVEY_ARC).size() if story != null else 0
+	return _unread_ids().size()
+
+
+func _count_text(entries: Array[DataLogDef]) -> String:
+	var relics := 0
+	for def: DataLogDef in entries:
+		if def.arc == StoryService.RELIC_ARC:
+			relics += 1
+	var text := "%d of %d sites surveyed" % [entries.size() - relics, StoryService.count_in_arc(StoryService.SURVEY_ARC)]
+	if relics > 0:
+		text += "  ·  %d of %d relics read" % [relics, StoryService.count_in_arc(StoryService.RELIC_ARC)]
+	return text
 
 
 func get_selected_id() -> String:
@@ -108,9 +132,13 @@ func refresh() -> void:
 	UiStyle.clear_children(_list)
 	_rows.clear()
 	var entries := get_entries()
-	_count_lbl.text = "%d of %d sites surveyed" % [entries.size(), StoryService.count_in_arc(StoryService.SURVEY_ARC)]
+	_count_lbl.text = _count_text(entries)
 	var ids: Array[String] = []
+	var relic_header := false
 	for def: DataLogDef in entries:
+		if def.arc == StoryService.RELIC_ARC and not relic_header:
+			relic_header = true
+			_list.add_child(UiStyle.label(RELIC_HEADER, UiStyle.VARIATION_DIM))
 		ids.append(def.id)
 		_list.add_child(_make_row(def))
 	if entries.is_empty():
@@ -127,7 +155,7 @@ func refresh() -> void:
 ## The tab was opened: show the first unread entry (else the current one) and mark it read.
 func open() -> void:
 	refresh()
-	var unread := _story().get_unread_logs(_key(), StoryService.SURVEY_ARC) if _story() != null else PackedStringArray()
+	var unread := _unread_ids()
 	if _selected != "":
 		select_entry(unread[0] if not unread.is_empty() else _selected)
 

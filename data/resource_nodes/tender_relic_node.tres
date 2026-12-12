@@ -13,4 +13,4 @@ drops = {"tender_relic": 1}
 respawn_time = -1.0
 placement = "relic"
 color = Color(0.3, 0.95, 0.85, 1)
-scannable_id = ""
+scannable_id = "tender_relic"

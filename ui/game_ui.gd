@@ -255,7 +255,7 @@ func _on_craft_failed(key: String, recipe_id: String, reason: String) -> void:
 func _on_log_collected(key: String, log_id: String) -> void:
 	if _is_local(key):
 		var def := Content.get_log(log_id)
-		if def != null and def.arc == StoryService.SURVEY_ARC:
+		if def != null and StoryService.DISCOVERY_ARCS.has(def.arc):
 			_toasts.push("New discovery: %s (PDA > Discoveries)" % def.display_name, ToastHost.Kind.GOOD)
 			return
 		_toasts.push("Log collected: %s" % (def.display_name if def != null and def.display_name != "" else log_id), ToastHost.Kind.INFO)

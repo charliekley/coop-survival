@@ -9,6 +9,9 @@ extends ContentDef
 @export var scan_time: float = 3.0
 ## Optional data log granted on completion.
 @export var grants_log: String = ""
+## Optional readouts that change with every distinct instance scanned: the Nth instance a player scans
+## grants log_sequence[N-1] (later instances repeat nothing new). Used by Tender relics.
+@export var log_sequence: PackedStringArray = []
 
 
 func validate(db: Object) -> PackedStringArray:
@@ -18,4 +21,7 @@ func validate(db: Object) -> PackedStringArray:
 			errs.append("scannable %s unlocks unknown blueprint '%s'" % [id, b])
 	if grants_log != "" and not db.call("has_log", grants_log):
 		errs.append("scannable %s grants unknown log '%s'" % [id, grants_log])
+	for l: String in log_sequence:
+		if not db.call("has_log", l):
+			errs.append("scannable %s log_sequence has unknown log '%s'" % [id, l])
 	return errs

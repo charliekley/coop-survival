@@ -2,7 +2,8 @@ class_name VentFields
 extends RefCounted
 ## Thermal vent fields in the badlands: deterministic from the seed (own RNG, so nothing else moves),
 ## kept clear of POIs, landmarks and routes. `place` is pure data (host and headless runs agree);
-## `build_visuals` adds scorched ground, vent mouths with a molten glow and steam plumes on clients.
+## `build_visuals` adds vent mouths with a molten glow and steam plumes on clients;
+## `build_scorch_image` the charred ground the terrain shader draws.
 ## No collision and no terrain height change: players can walk in (and get burned, see SurvivalService).
 
 ## Field centres and individual vents (on the ground).
@@ -101,19 +102,6 @@ func build_visuals(env: GameEnvironment, parent: Node3D) -> void:
 	glow.radial_segments = 10
 	glow.rings = 1
 	glow.material = glow_mat
-	var scorch_mat := StandardMaterial3D.new()
-	scorch_mat.vertex_color_use_as_albedo = true
-	scorch_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	scorch_mat.roughness = 1.0
-	scorch_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for fi in fields.size():
-		var c := fields[fi]
-		var ground := MeshInstance3D.new()
-		ground.name = "Scorch_%d" % fi
-		ground.mesh = _scorch_mesh(env, c)
-		ground.material_override = scorch_mat
-		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(ground)
 	for i in sites.size():
 		var s := sites[i]
 		var m := MeshInstance3D.new()
@@ -130,40 +118,43 @@ func build_visuals(env: GameEnvironment, parent: Node3D) -> void:
 		root.add_child(_steam(s + Vector3.UP * _cfg.mouth_height, "Steam_%d" % i))
 
 
-## A terrain-hugging grid over the field, dark where the ground is scorched (alpha fades out).
-func _scorch_mesh(env: GameEnvironment, c: Vector3) -> ArrayMesh:
+## Charred ground as an R8 image over the whole world, `scorch_cell` m per texel (0 = clean, 1 = black):
+## a faint tint over each field, dark round every vent, edges broken up. The terrain shader samples it
+## (EnvMaterials.set_scorch_map), so the scorch lies in the ground itself: lit, shadowed, no z-fighting.
+func build_scorch_image(env: GameEnvironment) -> Image:
+	var cell := maxf(_cfg.scorch_cell, 0.1)
+	var n := int(ceil(env.get_world_size() / cell))
+	var corner := scorch_corner(env)
+	var img := Image.create(n, n, false, Image.FORMAT_L8)
 	var half := _cfg.field_radius + _cfg.scorch_radius
-	var n := int(ceil(half * 2.0 / _cfg.scorch_cell)) + 1
-	var verts := PackedVector3Array()
-	var cols := PackedColorArray()
-	var norms := PackedVector3Array()
-	for j in n:
-		for i in n:
-			var x := c.x - half + i * _cfg.scorch_cell
-			var z := c.z - half + j * _cfg.scorch_cell
-			verts.append(Vector3(x, env.get_height(x, z) + _cfg.scorch_lift, z))
-			norms.append(Vector3.UP)
-			var a := (1.0 - smoothstep(0.0, half, Vector2(x - c.x, z - c.z).length())) * _cfg.field_scorch_alpha
-			for s: Vector3 in sites:
-				var d := Vector2(s.x - x, s.z - z).length()
-				a = maxf(a, (1.0 - smoothstep(_cfg.scorch_radius * 0.3, _cfg.scorch_radius, d)) * _cfg.scorch_color.a)
-			# Break the edge up a little so the scorch doesn't read as a perfect disc.
-			a *= 0.75 + 0.25 * sin(x * 1.7 + z * 2.3)
-			cols.append(Color(_cfg.scorch_color, a))
-	var idx := PackedInt32Array()
-	for j in n - 1:
-		for i in n - 1:
-			var k := j * n + i
-			idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = norms
-	arrays[Mesh.ARRAY_COLOR] = cols
-	arrays[Mesh.ARRAY_INDEX] = idx
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	for c: Vector3 in fields:
+		var i0 := clampi(int(floor((c.x - half - corner.x) / cell)), 0, n - 1)
+		var i1 := clampi(int(ceil((c.x + half - corner.x) / cell)), 0, n - 1)
+		var j0 := clampi(int(floor((c.z - half - corner.y) / cell)), 0, n - 1)
+		var j1 := clampi(int(ceil((c.z + half - corner.y) / cell)), 0, n - 1)
+		for j in range(j0, j1 + 1):
+			for i in range(i0, i1 + 1):
+				var x := corner.x + (i + 0.5) * cell
+				var z := corner.y + (j + 0.5) * cell
+				var a := (1.0 - smoothstep(0.0, half, Vector2(x - c.x, z - c.z).length())) * _cfg.field_scorch_alpha
+				for s: Vector3 in sites:
+					var d := Vector2(s.x - x, s.z - z).length()
+					a = maxf(a, (1.0 - smoothstep(_cfg.scorch_radius * 0.3, _cfg.scorch_radius, d)) * _cfg.scorch_color.a)
+				# Break the edge up a little so the scorch doesn't read as a perfect disc.
+				a *= 0.75 + 0.25 * sin(x * 1.7 + z * 2.3)
+				a = maxf(a, img.get_pixel(i, j).r)
+				img.set_pixel(i, j, Color(a, a, a))
+	return img
+
+
+func build_scorch_texture(env: GameEnvironment) -> ImageTexture:
+	return ImageTexture.create_from_image(build_scorch_image(env))
+
+
+## World x/z of the scorch image's first texel corner.
+func scorch_corner(env: GameEnvironment) -> Vector2:
+	var h := env.get_world_size() * 0.5
+	return Vector2(-h, -h)
 
 
 ## Steam rising from a vent (cheap billboards; trimmed by the particle preset via PARTICLE_GROUP).

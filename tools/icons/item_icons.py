@@ -522,6 +522,8 @@ def _merge_processed():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import item_icons_processed
     globals().update(item_icons_processed.drawings(sys.modules[__name__]))
+    import item_icons_gear
+    globals().update(item_icons_gear.drawings(sys.modules[__name__]))
 
 
 def main():

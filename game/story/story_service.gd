@@ -10,7 +10,8 @@ extends WorldService
 ## read (the PDA's unread markers).
 ##
 ## Survey entries (arc SURVEY_ARC) are scanner readouts granted by scanning a landmark
-## (ScannableDef "landmark_<id>".grants_log); the PDA lists them under Discoveries.
+## (ScannableDef "landmark_<id>".grants_log); the PDA lists them under Discoveries, with the Tender
+## relic readouts (arc RELIC_ARC).
 ##
 ## The escape pod's directive chain (the "first 15 minutes" guidance) is `directives`, a
 ## DirectiveService child node ("Directives") this service creates, forwards its hooks to and saves
@@ -22,6 +23,10 @@ signal logs_read_changed(player_key: String)
 
 ## DataLogDef.arc of the landmark scanner readouts.
 const SURVEY_ARC := "survey"
+## Tender relic readouts (ScannableDef "tender_relic".log_sequence), also listed under Discoveries.
+const RELIC_ARC := "relic"
+## Arcs the PDA Discoveries tab lists, in display order.
+const DISCOVERY_ARCS: PackedStringArray = [SURVEY_ARC, RELIC_ARC]
 
 const PAD_SIZE := Vector3(0.5, 0.08, 0.35)
 const PAD_COLOR := Color(0.18, 0.2, 0.22)

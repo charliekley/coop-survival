@@ -29,13 +29,20 @@ extends Resource
 ## Thermal vents (GameEnvironment.is_near_vent): health drains within this radius (m) ...
 @export var vent_heat_radius: float = 4.0
 @export var vent_heat_damage_per_s: float = 4.0
-## ... reduced by this equipment stat (0..1, e.g. a heat-shield suit mod).
+## ... reduced by this equipment stat (0..1, the suit layer: heat-shield weave, Tender mantle) ...
 @export var heat_resist_stat: String = "heat_resist"
+## ... and by this much (0..1) while a thermal tonic lasts (stats "heat_guard" seconds). Resistances
+## stack multiplicatively: damage x (1 - suit) x (1 - tonic).
+@export var heat_guard_resist: float = 0.5
+## Equipment stat (0..1) that takes this fraction off the thin-air extra oxygen drain.
+@export var thin_air_resist_stat: String = "thin_air_resist"
 ## Thin, cold air: oxygen drains this much faster outside in these biomes.
 @export var thin_air_biomes: PackedStringArray = PackedStringArray(["barrens"])
 @export var thin_air_o2_drain_mult: float = 1.6
 ## HUD line per active hazard id (SurvivalService.HAZARD_*).
 @export var hazard_labels: Dictionary = {"heat": "Extreme heat", "thin_air": "Thin air"}
+## Appended to a hazard's HUD line while gear resists it (percent resisted).
+@export var hazard_resist_format: String = "%s (%d%% shielded)"
 
 @export_group("Respawn")
 ## "Relaxed" world difficulty (chosen when the world is created): multipliers on oxygen drain outside,

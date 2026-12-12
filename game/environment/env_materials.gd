@@ -166,6 +166,14 @@ func set_wear_map(tex: Texture2D, corner: Vector2, extent: float) -> void:
 	terrain.set_shader_parameter("wear_rect", Vector3(corner.x, corner.y, 1.0 / maxf(extent, 0.001)))
 
 
+## Scorched ground under the vent fields (VentFields.build_scorch_texture, R8 over the whole world);
+## `corner` is the world x/z of its first texel's corner and `extent` the meters it spans.
+func set_scorch_map(tex: Texture2D, corner: Vector2, extent: float, color: Color) -> void:
+	terrain.set_shader_parameter("scorch_map", tex)
+	terrain.set_shader_parameter("scorch_color", Color(color, 1.0))
+	terrain.set_shader_parameter("scorch_rect", Vector3(corner.x, corner.y, 1.0 / maxf(extent, 0.001)))
+
+
 ## Shared material of the landmark models (Blender vertex colours, flora shader without sway).
 func landmark_material(glow_floor: float) -> ShaderMaterial:
 	if _landmark.has(glow_floor):

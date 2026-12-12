@@ -20,6 +20,8 @@ const DISCOVER_HINT := "%d more recipe%s to discover. Scan wreckage and alien te
 const BULK_COUNT := 5
 ## How often (s) an open station panel re-asks the server for the nearby crate totals.
 const STOCK_REFRESH_S := 1.0
+const QUEUE_BAR_HEIGHT := 10.0
+const MSEC_PER_S := 1000.0
 
 var station: String = "hand"
 var station_entity_id: int = 0
@@ -30,6 +32,10 @@ var _page: VBoxContainer
 var _dirty: bool = false
 var _title: Label
 var _footer: Label
+var _queue_label: Label
+var _queue_bar: ProgressBar
+var _seen_remaining: float = -1.0
+var _seen_msec: int = 0
 var _stock_accum: float = 0.0
 var _selected_id: String = ""
 var _tiles: Dictionary = {}  # recipe id -> Button
@@ -71,6 +77,15 @@ func _build() -> void:
 	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_footer.custom_minimum_size.x = INDEX_WIDTH
 	index.add_child(_footer)
+	_queue_label = UiStyle.label("", UiStyle.VARIATION_DIM)
+	_queue_label.visible = false
+	index.add_child(_queue_label)
+	_queue_bar = ProgressBar.new()
+	_queue_bar.max_value = 1.0
+	_queue_bar.show_percentage = false
+	_queue_bar.custom_minimum_size.y = QUEUE_BAR_HEIGHT
+	_queue_bar.visible = false
+	index.add_child(_queue_bar)
 	var page_panel := PanelContainer.new()
 	page_panel.theme_type_variation = &"InnerPanel"
 	page_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -104,12 +119,41 @@ func _on_changed(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> 
 
 
 func _process(delta: float) -> void:
+	_update_queue_bar()
 	if station_entity_id <= 0 or not is_visible_in_tree():
 		return
 	_stock_accum += delta
 	if _stock_accum >= STOCK_REFRESH_S:
 		_stock_accum = 0.0
 		_request_stock()
+
+
+## Progress of the local player's craft queue: the job being made, how many wait behind it.
+func _update_queue_bar() -> void:
+	if _queue_bar == null or _world == null or _world.crafting == null or not is_visible_in_tree():
+		return
+	var jobs: Array = _world.crafting.get_queue(_world.session.local_player_key())
+	_queue_bar.visible = not jobs.is_empty()
+	_queue_label.visible = _queue_bar.visible
+	if jobs.is_empty():
+		return
+	var job: Dictionary = jobs[0]
+	var r := Content.get_recipe(str(job["recipe"]))
+	var dur := float(job["duration"])
+	var station_id := int(job.get("station_entity", 0))
+	var p := _world.crafting.get_print_progress(station_id) if station_id > 0 else -1.0
+	if p < 0.0:
+		# Hand crafts: the client mirror only changes when the queue does, so run the clock locally.
+		var rem := float(job["remaining"])
+		if not is_equal_approx(rem, _seen_remaining):
+			_seen_remaining = rem
+			_seen_msec = Time.get_ticks_msec()
+		var left := maxf(0.0, rem - float(Time.get_ticks_msec() - _seen_msec) / MSEC_PER_S)
+		p = 1.0 if dur <= 0.0 else 1.0 - left / dur
+	_queue_bar.value = clampf(p, 0.0, 1.0)
+	var behind := jobs.size() - 1
+	_queue_label.text = "%s %s  %d%%%s" % ["Printing" if station_id > 0 else "Making",
+		PdaCatalog.recipe_title(r) if r != null else "", int(p * 100.0), ("  (+%d queued)" % behind) if behind > 0 else ""]
 
 
 func _request_stock() -> void:

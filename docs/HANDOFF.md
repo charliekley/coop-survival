@@ -45,6 +45,7 @@ decision is made or a big piece of work lands.
 
 ## Status (keep updated)
 
+- Fabrication presentation done: stations print a hologram of the crafted item (`game/crafting/fabrication_print.gd`, shader `fabrication_print.gdshader`), replicated via `CraftingService.prints`; crafting book shows queue progress. No output tray exists (full backpack = job waits). Pod workbench uses the default `print_bed_offset` (tune in `pod_workbench.tscn` if the bed moves).
 - All 7 creatures have TRELLIS models: stalker, drifter, wreck crawler, lantern grazer, moss leviathan,
   burrow maw and spire mantis (`mantis_parts.py`: rigid parts, legs posed by IK in `MantisShape`). A hidden
   mantis draws only the real badlands rock spire (the environment's own rock spire material via

@@ -1,6 +1,18 @@
 class_name FabricatorMachine
 extends Machine
-## Fabricator: no simulation, just the crafting station (CraftingService handles recipes).
+## Fabricator / pod workbench: no simulation, just the crafting station (CraftingService handles recipes).
+## Shows the hologram print of what it is making (FabricationPrint) on its print bed.
+
+## Where the print stands, relative to the station.
+@export var print_bed_offset: Vector3 = Vector3(0.0, 1.03, 0.0)
+
+
+func _ready() -> void:
+	super._ready()
+	var bed := FabricationPrint.new()
+	bed.name = "PrintBed"
+	bed.position = print_bed_offset
+	add_child(bed)
 
 
 func machine_tick(_delta: float) -> void:

@@ -15,11 +15,19 @@ const MODELS := {
 	"drifter": ["DrifterShape", ["Bell_Clear", "Core", "Fin0", "Fin1", "Tail", "Tendril0", "Tendril5", "Tendril0_Tip"]],
 	"wreck_crawler": ["CrawlerShape", ["Body", "Claw0", "Claw1", "Claw0_Pincer", "Leg0", "Leg3", "Leg3_Lower"]],
 	"lantern_grazer": ["GrazerShape", ["Body", "Head", "Stalk", "Tail", "Leg0", "Leg5"]],
-	"spire_mantis": ["MantisShape", ["Body", "Head", "Arm0", "Arm1", "Arm1_Blade", "Leg0", "Leg3", "Rubble"]],
+	"spire_mantis": ["MantisShape", ["Body", "Head", "Abdomen", "Arm0", "Arm1", "Arm1_Blade", "Leg0", "Leg3", "Leg3_Lower", "Leg3_Foot"]],
 	"burrow_maw": ["MawShape", ["Mound", "Seg0", "Seg3", "Mouth", "Feeler0", "Feeler8"]],
 	"moss_leviathan": ["LeviathanShape", ["Body", "Head", "Tendril0", "Tendril5", "Leg0", "Leg3", "Leg0_Lower", "Leg3_Lower"]],
 }
 const MISSING_MODEL := "res://assets/models/creatures/does_not_exist.glb"
+
+
+## Stand-in for GameEnvironment's flora materials.
+class FakeEnvironment extends Node:
+	var spire := ShaderMaterial.new()
+
+	func get_flora_material(id: String) -> Material:
+		return spire if id == MantisShape.SPIRE_FLORA_ID else null
 
 
 func _build(def_id: String, model_path: String = "") -> CreatureVisuals:
@@ -53,7 +61,7 @@ func test_every_kind_loads_its_model_with_named_parts_in_budget() -> void:
 		var tris := shape.model.triangle_count()
 		assert_gt(tris, 500, "%s has real geometry" % id)
 		assert_lt(tris, LEVIATHAN_BUDGET if id == "moss_leviathan" else BUDGET, "%s within its triangle budget" % id)
-		for mi: MeshInstance3D in vis.root.find_children("*", "MeshInstance3D", true, false):
+		for mi: MeshInstance3D in shape.model.root.find_children("*", "MeshInstance3D", true, false):
 			var textured := mi.material_override is StandardMaterial3D \
 				and (mi.material_override as StandardMaterial3D).albedo_texture != null
 			assert_true(mi.material_override is ShaderMaterial or textured,
@@ -272,16 +280,92 @@ func test_grazer_model_is_cut_into_six_legs_and_its_bulb_glows_at_night() -> voi
 	assert_ne(tail.rotation.y, 0.0, "tail wags")
 
 
-func test_mantis_hidden_is_the_rock_spire() -> void:
+func test_mantis_hidden_is_a_real_rock_spire_and_bursts_out_on_ambush() -> void:
 	var vis := _build("spire_mantis")
 	var shape := vis.get_shape() as MantisShape
-	_run(vis, CreatureAI.Anim.HIDDEN, 40)
-	var mat := shape.model.get_materials()[0] as ShaderMaterial
-	assert_almost_eq(float(mat.get_shader_parameter("glow_energy")), 0.0, 0.01, "eyes dark while disguised")
-	var body := _part(vis, "Body")
-	assert_almost_eq(body.rotation.x, 0.0, 0.02, "standing straight like a spire")
-	var spire := FloraScatter.load_model_meshes("res://assets/models/flora/rock_spire.glb")
-	assert_eq(spire.size(), 3, "the badlands spire model the mantis body is made from")
+	var t := _run(vis, CreatureAI.Anim.HIDDEN, 40)
+	var spire := shape.get_spire()
+	var real := FloraScatter.load_model_meshes(MantisShape.SPIRE_MODEL)
+	assert_true(shape.is_disguised(), "hidden: disguised")
+	assert_true(spire.visible, "the rock spire shows")
+	assert_false(shape.model.root.visible, "the creature model is hidden")
+	assert_eq(spire.mesh, real[MantisShape.SPIRE_VARIANT], "the same mesh as the badlands rock spires")
+	assert_between(spire.scale.y, MantisShape.SPIRE_SCALE.x, MantisShape.SPIRE_SCALE.y, "as big as the smallest real spires")
+	assert_eq(shape.get_live_chunks(), 0, "no rubble while it waits")
+	t = _run(vis, CreatureAI.Anim.EMERGE, 2, t)
+	assert_false(shape.is_disguised(), "ambush: the disguise breaks")
+	assert_false(spire.visible, "the spire is gone")
+	assert_true(shape.model.root.visible, "the creature shows")
+	assert_eq(shape.get_live_chunks(), MantisShape.CHUNKS, "rock chunks fall away")
+	assert_lt(shape.get_unfold(), 0.5, "still rising from its crouch")
+	t = _run(vis, CreatureAI.Anim.EMERGE, 30, t)
+	assert_gt(shape.get_unfold(), 0.9, "standing")
+	var mat := shape.model.get_materials()[0] as StandardMaterial3D
+	assert_gt(mat.emission_energy_multiplier, 1.0, "eyes lit")
+	t = _run(vis, CreatureAI.Anim.IDLE, 90, t)
+	assert_eq(shape.get_live_chunks(), 0, "the chunks are gone again")
+	_run(vis, CreatureAI.Anim.HIDDEN, 60, t)
+	assert_true(shape.is_disguised(), "settled back into a rock")
+	assert_true(spire.visible, "the spire returns")
+	assert_false(shape.model.root.visible)
+
+
+func test_mantis_disguise_uses_the_environment_rock_spire_material() -> void:
+	var vis := _build("spire_mantis")
+	var shape := vis.get_shape() as MantisShape
+	assert_eq((shape.get_spire().material_override as ShaderMaterial).shader.resource_path, MantisShape.FLORA_SHADER,
+		"without an environment: its own flora-shader stone")
+	var env := FakeEnvironment.new()
+	add_child_autofree(env)
+	shape.use_environment(env)
+	assert_eq(shape.get_spire().material_override, env.spire, "the real rock spires' shared material")
+
+
+func test_a_mantis_seen_mid_fight_does_not_burst() -> void:
+	# A late joiner whose first replicated anim is a chase sees the creature, not a burst.
+	var vis := _build("spire_mantis")
+	var shape := vis.get_shape() as MantisShape
+	_run(vis, CreatureAI.Anim.RUN, 2)
+	assert_false(shape.is_disguised())
+	assert_eq(shape.get_live_chunks(), 0)
+	assert_gt(shape.get_unfold(), 0.9)
+
+
+func test_mantis_walks_raises_and_strikes_with_its_scythes_feet_planted() -> void:
+	var vis := _build("spire_mantis")
+	var shape := vis.get_shape() as MantisShape
+	var t := _run(vis, CreatureAI.Anim.IDLE, 60)
+	for i in 4:
+		assert_lt(shape.get_foot_position(i).distance_to(shape.get_foot_rest(i)), 0.05, "foot %d planted standing" % i)
+	var idle_arm := shape.get_arm_angle()
+	t = _run(vis, CreatureAI.Anim.EMERGE, 30, t)
+	var raised := shape.get_arm_angle()
+	assert_gt(raised, idle_arm + 0.4, "scythes raised")
+	t = _run(vis, CreatureAI.Anim.ATTACK, 8, t)
+	assert_lt(shape.get_arm_angle(), raised - 1.0, "scythes slash down")
+	var knee := _part(vis, "Leg0_Lower")
+	var bends := {}
+	for i in 16:
+		t = _run(vis, CreatureAI.Anim.WALK, 2, t)
+		bends[snappedf(knee.rotation.length(), 0.02)] = true
+	assert_gt(bends.size(), 3, "knees bend as it walks")
+	# Crouched (hiding), the body is low but the feet stay on the ground.
+	_run(vis, CreatureAI.Anim.HIDDEN, 6, t)
+	assert_lt(_part(vis, "Body").position.y, -0.2, "crouching")
+	for i in 4:
+		assert_lt(shape.get_foot_position(i).distance_to(shape.get_foot_rest(i)), 0.05, "foot %d planted crouched" % i)
+
+
+func test_mantis_dies_collapsed_on_its_belly() -> void:
+	var vis := _build("spire_mantis")
+	var shape := vis.get_shape() as MantisShape
+	var t := _run(vis, CreatureAI.Anim.IDLE, 20)
+	vis.animate(t, CreatureAI.Anim.DEAD, 0.0, 0.0, 0.6, DT)
+	assert_lt(_part(vis, "Body").position.y, -MantisShape.DEATH_DROP * 0.9, "dropped to the ground")
+	assert_false(shape.is_disguised(), "a dead mantis never turns back into a rock")
+	for i in 4:
+		assert_gt(absf(shape.get_foot_position(i).x), absf(shape.get_foot_rest(i).x), "foot %d splayed out" % i)
+	assert_almost_eq(shape.get_foot_position(0).y, shape.get_foot_rest(0).y, 0.05, "feet still on the ground")
 
 
 func test_swarm_motes_are_bounded_glow_sprites() -> void:

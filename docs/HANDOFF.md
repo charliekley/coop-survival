@@ -45,9 +45,10 @@ decision is made or a big piece of work lands.
 
 ## Status (keep updated)
 
-- Creatures with TRELLIS models: stalker, drifter, wreck crawler, lantern grazer, moss leviathan,
-  burrow maw. **Spire mantis** still a placeholder (reference: Gemini image not yet saved; GLB
-  pending).
+- All 7 creatures have TRELLIS models: stalker, drifter, wreck crawler, lantern grazer, moss leviathan,
+  burrow maw and spire mantis (`mantis_parts.py`: rigid parts, legs posed by IK in `MantisShape`). A hidden
+  mantis draws only the real badlands rock spire (the environment's own rock spire material via
+  `GameEnvironment.get_flora_material`); on ambush the spire bursts into chunks + dust and the model rises.
 - Done recently: PDA (backpack / crafting book / databank / discoveries), item pictures, hotbar
   caption, render-scale setting, scannable landmark survey readouts, playtest fixes (glow, crouch,
   walk smoothing, integrated-GPU preset), escape pod remodel as a working first home (you wake up
@@ -72,6 +73,7 @@ decision is made or a big piece of work lands.
 - In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
   TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
   creature).
+- In progress or next: co-op view of held items unverified.
 - Done: the `lost_pod` landmark uses `lost_pod.glb` (`pod.py --only lost_pod`): the same pod long abandoned
   (moss, faded paint, door gone, cabin empty, lights dead, only the beacon blinks), pitched back and half
   buried on a low mound, placed away from hollows so terrain doesn't hide it. The world map no longer draws

@@ -314,8 +314,9 @@ textured meshes (an image-to-3D replacement) keep their material. The wreck craw
 cut into parts by `tools/blender/crawler_parts.py` (legs found from the mesh, overlapping faces at each cut,
 baked vent glow map). Missing parts get empty stand-ins, and a
 missing model falls back to the shape's procedural placeholder, so any .glb can be dropped in. One material
-per creature (`creature.gdshader`) carries the night glow and the hit flash. The spire mantis's folded body
-is the badlands rock spire mesh. Glimmer swarm motes are one MultiMesh of additive camera-facing quads whose
+per creature (`creature.gdshader`) carries the night glow and the hit flash. A hidden spire mantis draws only
+the badlands rock spire (flora mesh + the environment's shared material, `CreatureShape.use_environment` ->
+`GameEnvironment.get_flora_material`) and bursts out of it when its replicated anim leaves HIDDEN. Glimmer swarm motes are one MultiMesh of additive camera-facing quads whose
 on-screen size is clamped (`swarm_mote.gdshader`: readable far away at dusk, bounded overdraw up close).
 `night` passed to the visuals ramps through twilight (sun elevation), not just day/night. Disguised ambushers show
 `params.hidden_prompt` instead of "Attack". `CreatureSounds` gives each creature a voice (`params.voice` or by

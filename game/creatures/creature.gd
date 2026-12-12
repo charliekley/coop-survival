@@ -107,6 +107,7 @@ func _ready() -> void:
 	_pivot.add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id, CreatureModel.path_for(def.id, def.params)))
 	if _visuals.get_shape() != null:
 		_visuals.get_shape().hover = float(def.params.get("hover", 0.0))
+		_visuals.get_shape().use_environment(world.environment)
 	_follow_graphics()
 	_snap_ticks()
 	_sounds = CreatureSounds.new(self)

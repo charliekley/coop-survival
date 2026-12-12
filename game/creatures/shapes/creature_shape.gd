@@ -46,6 +46,12 @@ func has_model() -> bool:
 	return model != null
 
 
+## The creature's environment (client visuals; GameEnvironment or null), for shapes that borrow its
+## materials (the spire mantis disguises itself with the real rock spire's).
+func use_environment(_env: Node) -> void:
+	pass
+
+
 ## Procedural placeholder.
 func _build() -> void:
 	pass

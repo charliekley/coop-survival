@@ -58,12 +58,6 @@ const THRUST_SOUND := "thruster_loop"
 @export var land_recover_speed: float = 9.0
 ## Remote players are rendered through a smoothed body that chases the synced position.
 @export var remote_smooth_rate: float = 14.0
-@export_group("Held item")
-@export var held_view_offset: Vector3 = Vector3(0.32, -0.28, -0.55)
-## First-person held model tilt (radians) and the swing played on each use.
-@export var held_view_rotation: Vector3 = Vector3(0.1, 0.15, 0.0)
-@export var held_swing_angle: float = 0.6
-@export var held_swing_time: float = 0.16
 
 var peer_id: int = 1
 var player_key: String = ""
@@ -109,8 +103,15 @@ var _shown_held_id: String = "<unset>"
 var _held_mesh: Node3D
 var _avatar: AstronautModel
 var _avatar_walk: float = 0.0
-var _swing_tween: Tween
-var _held_rest_rotation: Vector3 = Vector3.ZERO
+## Local only: first-person hands holding the item (Viewmodel, under the camera).
+var _viewmodel: Viewmodel
+## A use whose effect lands when the hands' strike does (pickaxe, knife): seconds left, item, and the
+## consume equivalent (food reaches the visor).
+var _pending_use: float = -1.0
+var _pending_use_item: String = ""
+var _pending_consume: float = -1.0
+var _pending_consume_slot: int = -1
+var _scanning: bool = false
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -139,6 +140,13 @@ func _ready() -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if _world and _world.inventory:
 			_world.inventory.inventory_changed.connect(_on_inventory_changed)
+		_viewmodel = Viewmodel.new()
+		camera.add_child(_viewmodel)
+		if _world and _world.players:
+			_viewmodel.set_suit_color(SuitPalette.color(_world.players.get_suit_color(player_key)))
+			_world.players.suit_color_changed.connect(_on_suit_color_changed)
+		if _world and _world.unlocks:
+			_world.unlocks.scan_progress.connect(func(_id: String, fraction: float) -> void: _scanning = fraction >= 0.0)
 		selected_slot_changed.connect(func(_i: int) -> void: _refresh_held_item())
 		_refresh_held_item()
 	else:
@@ -157,8 +165,17 @@ func _ready() -> void:
 
 
 func _on_suit_color_changed(key: String, color_id: String) -> void:
-	if key == player_key and _avatar != null:
+	if key != player_key:
+		return
+	if _avatar != null:
 		_avatar.set_suit_color(color_id)
+	if _viewmodel != null:
+		_viewmodel.set_suit_color(SuitPalette.color(color_id))
+
+
+## The local player's first-person hands (null on other players).
+func get_viewmodel() -> Viewmodel:
+	return _viewmodel
 
 
 ## The avatar other players see (null on the local player and headless).
@@ -189,6 +206,8 @@ func apply_look(relative: Vector2) -> void:
 	var pitch_sign := -1.0 if bool(Settings.get_value("invert_y", false)) else 1.0
 	head_pitch = clampf(head_pitch - relative.y * sens * pitch_sign, deg_to_rad(-89), deg_to_rad(89))
 	head.rotation.x = head_pitch
+	if _viewmodel != null:
+		_viewmodel.add_look(relative)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -199,7 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact") and _aim:
 		_aim.interact(self)
 	elif event.is_action_pressed("consume") and _world and _world.inventory:
-		_world.inventory.request_consume(selected_slot)
+		consume_selected()
 	elif event.is_action_pressed("flashlight"):
 		flashlight_on = not flashlight_on
 	elif event.is_action_pressed("ping") and _world and _world.players:
@@ -251,6 +270,7 @@ func _physics_process(delta: float) -> void:
 		wants_crouch = Input.is_action_pressed("crouch")
 	move_with_input(input_dir, wants_jump, sprinting, delta, wants_crouch, wants_thrust)
 	_update_aim()
+	_update_pending(delta)
 	_update_use(delta)
 
 
@@ -352,16 +372,52 @@ func _update_use(delta: float) -> void:
 	use_primary()
 
 
-## Use the held item on whatever we aim at. Returns true if something received the use.
+## Use the held item on whatever we aim at. The first-person hands play the item's use motion; a
+## swung tool's effect lands when its strike does (after the profile's hit delay), otherwise at once.
+## Returns true if something is aimed at (and receives the use now or when the strike lands).
 func use_primary() -> bool:
 	var item_def: ItemDef = Content.get_item(held_item_id)
 	_use_cooldown = item_def.use_interval if item_def else 0.5
-	if item_def != null and item_def.tool_kind != "" and item_def.tool_kind != "scanner":
-		_swing_held()
+	var delay := _viewmodel.play_use() if _viewmodel != null else 0.0
+	if delay > 0.0:
+		_pending_use = delay
+		_pending_use_item = held_item_id
+		return _aim != null
+	return _apply_use(held_item_id)
+
+
+func _apply_use(item_id: String) -> bool:
 	if _aim:
-		_aim.use(self, held_item_id)
+		_aim.use(self, item_id)
 		return true
 	return false
+
+
+## Eat/drink/use the selected hotbar item. The hands bring it to the visor first; the request goes to
+## the server when it gets there.
+func consume_selected() -> void:
+	var delay := _viewmodel.play_consume() if _viewmodel != null else 0.0
+	if delay > 0.0:
+		_pending_consume = delay
+		_pending_consume_slot = selected_slot
+	elif _world and _world.inventory:
+		_world.inventory.request_consume(selected_slot)
+
+
+## True while a strike or a bite is on its way (its effect not yet applied).
+func has_pending_use() -> bool:
+	return _pending_use >= 0.0 or _pending_consume >= 0.0
+
+
+func _update_pending(delta: float) -> void:
+	if _pending_use >= 0.0:
+		_pending_use -= delta
+		if _pending_use < 0.0 and _pending_use_item == held_item_id and not is_input_blocked():
+			_apply_use(_pending_use_item)
+	if _pending_consume >= 0.0:
+		_pending_consume -= delta
+		if _pending_consume < 0.0 and _world and _world.inventory and not is_input_blocked():
+			_world.inventory.request_consume(_pending_consume_slot)
 
 
 func get_aim_target() -> Interactable:
@@ -448,6 +504,20 @@ func _update_locomotion(delta: float) -> void:
 			_base_fov = float(Settings.get_value("fov", camera.fov))
 			var target_fov := _base_fov + (sprint_fov_boost * motion if _sprint_view else 0.0)
 			camera.fov = lerpf(camera.fov, target_fov, clampf(fov_blend_speed * delta, 0.0, 1.0))
+		_update_viewmodel(motion)
+
+
+## Feeds the first-person hands this frame's walk, sprint, button and aim state.
+func _update_viewmodel(motion: float) -> void:
+	if _viewmodel == null:
+		return
+	var blocked := is_input_blocked()
+	var primary := not blocked and not _is_headless() and Input.is_action_pressed("primary")
+	_viewmodel.set_motion(_bob, _bob_amount, _sprint_view, motion)
+	_viewmodel.primary_held = primary
+	_viewmodel.placing = _world != null and _world.building != null and _world.building.is_placing()
+	_viewmodel.working = _scanning or (primary and _aim != null)
+	_viewmodel.aim_point = aim_ray.get_collision_point() if aim_ray.is_colliding() else Vector3.INF
 
 
 func _floor_surface() -> String:
@@ -478,20 +548,19 @@ func _refresh_held_item() -> void:
 func _rebuild_held_mesh() -> void:
 	_shown_held_id = held_item_id
 	if _held_mesh:
-		_held_mesh.queue_free()
+		if _viewmodel == null:
+			_held_mesh.queue_free()
 		_held_mesh = null
+	if _viewmodel != null and held_item_id == "":
+		_viewmodel.set_item(null, null)
 	var held_def: ItemDef = Content.get_item(held_item_id) if held_item_id != "" else null
 	if _avatar != null:
 		_avatar.set_holding(held_item_id != "", HeldItemModels.grip_tilt(held_def))
 	if held_item_id == "":
 		return
 	_held_mesh = HeldItemModels.build(held_def)
-	if is_local():
-		_held_rest_rotation = held_view_rotation + HeldItemModels.view_tilt(held_def)
-		_held_mesh.position = held_view_offset
-		_held_mesh.rotation = _held_rest_rotation
-		_held_mesh.scale = Vector3.ONE * HeldItemModels.view_scale(held_def)
-		camera.add_child(_held_mesh)
+	if _viewmodel != null:
+		_viewmodel.set_item(held_def, _held_mesh)
 	elif _avatar != null and _avatar.get_hand() != null:
 		_held_mesh.scale = Vector3.ONE * HeldItemModels.THIRD_PERSON_SCALE
 		_avatar.get_hand().add_child(_held_mesh)
@@ -504,14 +573,3 @@ func _rebuild_held_mesh() -> void:
 func get_held_model() -> Node3D:
 	return _held_mesh
 
-
-## Quick downward swing of the first-person held model (local feedback for gathering/fighting).
-func _swing_held() -> void:
-	if _held_mesh == null or not is_local():
-		return
-	if _swing_tween != null:
-		_swing_tween.kill()
-	_held_mesh.rotation = _held_rest_rotation
-	_swing_tween = create_tween()
-	_swing_tween.tween_property(_held_mesh, "rotation:x", _held_rest_rotation.x - held_swing_angle, held_swing_time * 0.4)
-	_swing_tween.tween_property(_held_mesh, "rotation:x", _held_rest_rotation.x, held_swing_time * 0.6)

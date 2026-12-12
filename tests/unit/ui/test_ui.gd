@@ -427,9 +427,9 @@ func test_station_panel_counts_nearby_crates() -> void:
 
 
 func test_build_menu_sections_are_ordered() -> void:
-	var cats: Array = ["machine", "zzz", "power", "structure", "utility"]
+	var cats: Array = ["machine", "zzz", "automation", "power", "structure", "processing", "utility", "storage", "life_support"]
 	cats.sort_custom(BuildMenuScreen.category_before)
-	assert_eq(cats, ["structure", "utility", "power", "machine", "zzz"])
+	assert_eq(cats, ["structure", "storage", "power", "processing", "life_support", "automation", "utility", "machine", "zzz"])
 	for id: String in Content.build_pieces:
 		var def := Content.build_pieces[id] as BuildPieceDef
 		if not def.buildable:

@@ -85,6 +85,11 @@ decision is made or a big piece of work lands.
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder
   scannable (story beat "the pods landed too softly") as a directive.
 
+- Base-building tech T2/T3 done (Dec 2026): processed materials, bioreactor / chem lab / arc furnace / wind /
+  geothermal / power cell charger / assembler / transfer link / auto sorter, new blueprints from grove, badlands
+  and cave fragments (see `docs/design/TECH_TREE.md` "As built"). Machine models: `tools/blender/machines.py`
+  (hard-surface, pod style). Geothermal needs the resources agent's `environment.is_near_vent`.
+
 ## Performance budget (Low preset, owner's Iris Plus)
 
 Measured with a capture under xvfb (software GL, so frame times there are meaningless; counts are what

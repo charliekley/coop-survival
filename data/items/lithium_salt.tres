@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lithium_salt"
+display_name = "Lithium Salt"
+description = "Pale salt crust from the barrens."
+usage = "Needed for battery cells."
+icon_path = "res://assets/icons/items/stone.png"
+category = 0
+color = Color(0.9, 0.9, 0.95, 1)

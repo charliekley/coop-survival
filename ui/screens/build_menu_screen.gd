@@ -6,8 +6,13 @@ extends UiScreen
 const CARD_WIDTH := 226.0
 const LIST_HEIGHT := 500.0
 ## Build menu sections in this order (any other category follows, alphabetically) and their headings.
-const CATEGORY_ORDER: Array[String] = ["structure", "utility", "power", "machine"]
-const CATEGORY_TITLES: Dictionary = {"structure": "Structure", "utility": "Utility", "power": "Power", "machine": "Machines"}
+const CATEGORY_ORDER: Array[String] = [
+	"structure", "storage", "power", "processing", "life_support", "automation", "utility", "machine",
+]
+const CATEGORY_TITLES: Dictionary = {
+	"structure": "Structure", "storage": "Storage", "power": "Power", "processing": "Processing",
+	"life_support": "Life support", "automation": "Automation", "utility": "Utility", "machine": "Other machines",
+}
 
 var _list: VBoxContainer
 

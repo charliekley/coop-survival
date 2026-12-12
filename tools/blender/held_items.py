@@ -825,6 +825,9 @@ BUILDERS = {
     "copper_wire": copper_wire, "rope": rope, "circuit_board": circuit_board,
 }
 
+import held_items_processed  # noqa: E402
+BUILDERS.update(held_items_processed.builders(sys.modules[__name__]))
+
 
 def build(item_id):
     lib.reset()

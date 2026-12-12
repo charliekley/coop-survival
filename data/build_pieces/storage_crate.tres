@@ -11,6 +11,6 @@ cost = {"scrap_metal": 2, "rope": 1}
 snap = 3
 requires_blueprint = "bp_survival_basics"
 machine_id = "storage_crate"
-build_category = "utility"
+build_category = "storage"
 max_health = 200.0
 scene_path = "res://assets/models/power/storage_crate.tscn"

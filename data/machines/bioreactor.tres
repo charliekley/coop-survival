@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bioreactor"
+display_name = "Bioreactor"
+behaviour = "processor"
+power = -15.0
+station = "bioreactor"
+input_slots = 3
+output_slots = 3
+work_time = 1.0

@@ -116,3 +116,16 @@ pops into your inventory (or into the machine's output tray if full). Uses the i
 1. Early: passive machines that work while you're away (water collector, growbeds, solar + battery).
 2. Mid: powered processors with input/output slots you fill by hand; auto extractor on nodes.
 3. Late: assembler + conveyors + sorter chain machines together; geothermal and power cells.
+
+## As built (Dec 2026)
+
+- Blueprints: `bp_chemistry` (bioreactor, chem lab; scan `chem_lab_fragment` x2 in the grove),
+  `bp_metallurgy` (arc furnace, wind turbine, titanium + composite plate; `arc_furnace_fragment` x2 at the
+  badlands ore field), `bp_geothermal` (geothermal tap, power cell charger, heat core, battery/power cells;
+  `geothermal_probe` in the badlands), `bp_logistics` (assembler, transfer link, auto sorter, umbral alloy;
+  `assembler_fragment` x2 in the cave). Glass and silicon are standard smelter recipes (meadow quartz).
+- Power cells: the charger is a battery made of the cells in its slots (`power_cell` / `power_cell_empty`);
+  fabricated cells start charged. Tools/vehicles that drain cells are future work.
+- The assembler draws from crates within 5 m ("linked storage") and pushes output to the nearest crate;
+  transfer links connect any two machines/crates within 8 m (player-picked ends; a new link auto-picks).
+- Build menu groups: Structure, Storage, Power, Processing, Life support, Automation, Utility.

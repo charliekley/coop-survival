@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "power_cell_charger"
+display_name = "Power Cell Charger"
+description = "Charges power cells from the network's surplus and feeds the network from charged cells when it runs short."
+cost = {"titanium_plate": 2, "circuit_board": 2, "battery_cell": 1}
+snap = 3
+requires_blueprint = "bp_geothermal"
+machine_id = "power_cell_charger"
+build_category = "power"
+max_health = 250.0
+scene_path = "res://assets/models/power/power_cell_charger.tscn"

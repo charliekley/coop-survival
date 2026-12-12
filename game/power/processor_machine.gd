@@ -82,3 +82,13 @@ func accepts_from(src: Machine, item_id: String) -> String:
 		if r.inputs.has(item_id):
 			return get_input_inventory_id()
 	return ""
+
+
+func link_input_for(item_id: String) -> String:
+	var inv := _inv(get_input_inventory_id())
+	if inv == null or inv.space_for(item_id) <= 0:
+		return ""
+	for r: RecipeDef in Content.recipes_for_station(machine_def.station):
+		if r.inputs.has(item_id):
+			return get_input_inventory_id()
+	return ""

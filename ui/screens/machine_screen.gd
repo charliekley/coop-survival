@@ -25,6 +25,8 @@ var _out_box: VBoxContainer
 var _in_grid: InventoryGrid
 var _out_grid: InventoryGrid
 var _player_grid: InventoryGrid
+var _config: MachineConfigPanel
+var _config_text: String = ""
 var _accum: float = 0.0
 
 
@@ -50,6 +52,10 @@ func _build_body(body: VBoxContainer) -> void:
 	_progress.max_value = 1.0
 	_progress.custom_minimum_size.y = 22
 	body.add_child(_progress)
+	_config = MachineConfigPanel.new()
+	_config.name = "Config"
+	_config.setup(world)
+	body.add_child(_config)
 	var row := HBoxContainer.new()
 	body.add_child(row)
 	_in_box = VBoxContainer.new()
@@ -106,6 +112,8 @@ func _on_open(p_data: Dictionary) -> void:
 	_player_grid.bind_inventory(local)
 	_in_box.visible = _in_id != ""
 	_out_box.visible = _out_id != ""
+	_config.show_machine(_node)
+	_config_text = str(_node.get("settings_text")) if _node != null else ""
 	_update_info()
 
 
@@ -145,6 +153,10 @@ func _update_info() -> void:
 		_net.text = ""
 		_progress.visible = false
 		return
+	var settings := str(_node.get("settings_text"))
+	if settings != _config_text:
+		_config_text = settings
+		_config.show_machine(_node)
 	var powered := bool(_node.get("powered"))
 	var text := str(_node.get("status_text"))
 	_status.text = "Status: " + (text if text != "" else "idle")

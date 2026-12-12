@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "umbral_ore"
+display_name = "Umbral Ore"
+description = "Black ore from the deep cave."
+usage = "Late-game alloys."
+icon_path = "res://assets/icons/items/iron_ore.png"
+category = 0
+color = Color(0.2, 0.15, 0.3, 1)

@@ -253,6 +253,21 @@ them only if they can cover all of it (`_balance_batteries`); charge is `progres
 `SignalArrayMachine` (the Act 1 finale) charges `progress` while powered; at 1.0 it stops drawing power and
 grants `params.grants_log` to every online player each `params.grant_interval` (so late joiners get it).
 Logs with `DataLogDef.auto_open` open the reader on the receiving client.
+Base-building tech (docs/design/TECH_TREE.md): processors (`ProcessorMachine`: smelter, bioreactor,
+chem lab, arc furnace) pick the first ready recipe of their `station`; `WindMachine` (height x biome x
+`PowerConfig.wind_gust_curve` x storm), `GeothermalMachine` (only on a vent), `ChargerMachine` (a
+`BatteryMachine` whose capacity is the power cells in its slots; whole cells flip `power_cell_empty` <->
+`power_cell`). **Configurable machines**: `Machine.settings_text` (JSON, synced + saved as `settings`) holds
+player choices; clients call `world.power.request_configure(entity_id, data)` -> `_srv_configure` (range
+`PowerConfig.configure_range`) -> `Machine.server_configure(key, data)` -> `validate_settings()` (returns the
+clean dict or `{"error"}`). Used by `AssemblerMachine` (`{"recipe"}`; ingredients from its input + crates
+within `params.storage_radius`), `TransferLinkMachine` (`{"from", "to", "item"}` entity ids within
+`params.reach`; moves `link_output_id()` -> `link_input_for(item)` at `params.items_per_second`) and
+`SorterMachine` (`{"rules": [{"crate", "filter"}]}`, filter = item id / `cat:<n>` / `*`). The machine screen
+shows these through `MachineConfigPanel`. Placement rules: `BuildService.check_place` ends with
+`MachinePlacement.check` (geothermal needs `environment.is_near_vent(pos, radius)`; tests set
+`world.power.vent_provider`). Models: `tools/blender/machines.py` -> `assets/models/power/<id>.glb`
+("Model" + moving parts), animated by `MachineFx` (spin + glow while powered).
 
 ### Creatures — `world.creatures: CreatureService` (G)
 `request_attack(entity_id, item_id)`, server `server_damage(entity_id, amount, source_key)`,

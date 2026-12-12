@@ -11,6 +11,6 @@ cost = {"alien_alloy": 4, "circuit_board": 3, "copper_wire": 4, "metal_plate": 4
 snap = 3
 requires_blueprint = "bp_alien_alloy"
 machine_id = "signal_array"
-build_category = "machine"
+build_category = "utility"
 max_health = 300.0
 scene_path = "res://assets/models/power/signal_array.tscn"

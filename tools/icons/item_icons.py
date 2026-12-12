@@ -380,7 +380,14 @@ def thruster_pack(p, c):
     p.rect((46, 34, 82, 40), shade(c, 0.5), radius=2, line=False)
 
 
+def _merge_processed():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import item_icons_processed
+    globals().update(item_icons_processed.drawings(sys.modules[__name__]))
+
+
 def main():
+    _merge_processed()
     os.makedirs(OUT_DIR, exist_ok=True)
     wanted = sys.argv[1:]
     ids = sorted(f[:-5] for f in os.listdir(ITEMS_DIR) if f.endswith(".tres"))

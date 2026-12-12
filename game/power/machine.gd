@@ -10,6 +10,7 @@ extends StaticBody3D
 
 const SYNC_PROPS: PackedStringArray = [
 	"powered", "progress", "status_text", "fuel_left", "output_now", "demand_now", "resource_item",
+	"settings_text",
 ]
 const LIGHT_MATERIAL_ON := "res://assets/materials/power/light_on.tres"
 const LIGHT_MATERIAL_OFF := "res://assets/materials/power/light_off.tres"
@@ -36,6 +37,9 @@ var output_now: float = 0.0
 var demand_now: float = 0.0
 ## Item an extractor produces ("" = none found).
 var resource_item: String = ""
+## Player-chosen configuration (assembler recipe, transfer link ends, sorter rules), as JSON so it
+## replicates as one property. Server writes it through server_configure(); read with get_settings().
+var settings_text: String = ""
 
 var _wants_power: bool = false
 var _transfer_timer: float = 0.0
@@ -140,12 +144,60 @@ func on_removed() -> void:
 
 
 func serialize_entity() -> Dictionary:
-	return {"progress": progress, "fuel_left": fuel_left}
+	var d := {"progress": progress, "fuel_left": fuel_left}
+	if settings_text != "":
+		d["settings"] = get_settings()
+	return d
 
 
 func deserialize_entity(data: Dictionary) -> void:
 	progress = float(data.get("progress", 0.0))
 	fuel_left = float(data.get("fuel_left", 0.0))
+	var s: Variant = data.get("settings", {})
+	if s is Dictionary and not (s as Dictionary).is_empty():
+		_apply_settings(s as Dictionary)
+
+
+# --- Configuration (assembler, transfer link, sorter) --------------------------------------------
+
+## The replicated configuration (empty when none). Every peer.
+func get_settings() -> Dictionary:
+	if settings_text == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(settings_text)
+	return parsed if parsed is Dictionary else {}
+
+
+## Whether players can configure this machine (PowerService.request_configure).
+func is_configurable() -> bool:
+	return false
+
+
+## Server: validate a player's configuration request and apply it. Returns "" or a refusal reason.
+## Subclasses override validate_settings(); everything JSON-safe.
+func server_configure(player_key: String, data: Dictionary) -> String:
+	if not is_configurable():
+		return "Nothing to configure"
+	var clean := validate_settings(player_key, data)
+	if clean.has("error"):
+		return str(clean["error"])
+	_apply_settings(clean)
+	return ""
+
+
+## Server: the cleaned settings for `data`, or {"error": reason}.
+func validate_settings(_player_key: String, _data: Dictionary) -> Dictionary:
+	return {"error": "Nothing to configure"}
+
+
+## Server (and loading): store settings and replicate them.
+func _apply_settings(data: Dictionary) -> void:
+	settings_text = JSON.stringify(data) if not data.is_empty() else ""
+	_on_settings_changed()
+
+
+func _on_settings_changed() -> void:
+	pass
 
 
 # --- Inventories ---------------------------------------------------------------------------------
@@ -257,6 +309,39 @@ func accepts_from(_src: Machine, _item_id: String) -> String:
 	return ""
 
 
+## Inventory id a transfer link may put `item_id` into ("" = refuses). Default: the input buffer
+## when it has room (processors, assemblers and generators narrow this to what they can use).
+func link_input_for(item_id: String) -> String:
+	if machine_def == null or machine_def.input_slots <= 0:
+		return ""
+	var inv := _inv(get_input_inventory_id())
+	return get_input_inventory_id() if inv != null and inv.space_for(item_id) > 0 else ""
+
+
+## Inventory id a transfer link pulls from ("" = none): the output buffer.
+func link_output_id() -> String:
+	if machine_def == null or machine_def.output_slots <= 0:
+		return ""
+	return get_output_inventory_id()
+
+
+## Server: move `count` of `item_id` from inventory `from_id` to `to_id` (both server inventories).
+## Returns how many moved.
+func _move_items(from_id: String, to_id: String, item_id: String, count: int) -> int:
+	var src := _inv(from_id)
+	var dst := _inv(to_id)
+	if src == null or dst == null or count <= 0:
+		return 0
+	var n := mini(count, mini(src.count_of(item_id), dst.space_for(item_id)))
+	if n <= 0:
+		return 0
+	n = src.remove(item_id, n)
+	dst.add(item_id, n)
+	world.inventory.server_changed(from_id)
+	world.inventory.server_changed(to_id)
+	return n
+
+
 func _auto_transfer(delta: float) -> void:
 	if not is_transfer_source():
 		return
@@ -302,3 +387,9 @@ func _on_interacted(_player: Player) -> void:
 	for id: String in get_inventory_ids():
 		world.inventory.request_open(id)
 	world.request_ui("machine", {"entity_id": entity_id})
+
+
+## Display name of an item id (the id itself when unknown).
+static func item_label(item_id: String) -> String:
+	var def := Content.get_item(item_id) if Content.has_item(item_id) else null
+	return def.display_name if def != null and def.display_name != "" else item_id

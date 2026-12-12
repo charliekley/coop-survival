@@ -27,7 +27,7 @@ uniform float glow = 1.0;
 // light it went grey. A faint warm self-light on bright, non-metal, weathered (exterior) surfaces, in
 // proportion to the albedo, so lit faces barely change and nothing looks unlit.
 uniform vec3 paint_shade_tint : source_color = vec3(1.0, 0.93, 0.82);
-uniform float paint_shade_lift = 0.42;
+uniform float paint_shade_lift = 0.85;
 // Pale paint is rough satin, not glossy: less specular and a roughness floor, so it does not mirror the
 // violet sky like polished metal; streaks and micro mottling are mostly left off it (paint_clean).
 uniform float paint_specular = 0.2;
@@ -35,7 +35,7 @@ uniform float paint_roughness = 0.7;
 uniform float paint_clean = 0.7;
 // Albedo luminance (linear) over which a surface counts as pale paint, and the weathering band that
 // marks the outside of a hull.
-uniform vec2 paint_luma = vec2(0.35, 0.6);
+uniform vec2 paint_luma = vec2(0.22, 0.42);
 uniform vec2 paint_weather = vec2(0.12, 0.25);
 
 varying vec3 v_world;

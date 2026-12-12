@@ -96,3 +96,30 @@ func test_settings_panel_suit_colour_option() -> void:
 	assert_eq(str(Settings.get_value("suit_color")), "purple")
 	assert_eq(PlayerService.local_suit_color_setting(), "purple")
 	Settings.set_value("suit_color", old)
+
+
+func _hand_pos(m: AstronautModel) -> Vector3:
+	return m.get_hand().position
+
+
+func test_use_animations_move_the_right_arm() -> void:
+	var m := _model()
+	m.set_holding(true)
+	var rest := _hand_pos(m)
+	m.set_use("strike", 0.42)
+	assert_eq(m.get_use_kind(), "strike")
+	assert_gt(_hand_pos(m).y, rest.y + 0.3, "overhead strike lifts the hand above the held pose")
+	m.set_use("strike", 0.58)
+	assert_lt(_hand_pos(m).y, _hand_pos(m).y + 1.0)
+	var low := _hand_pos(m)
+	m.set_use("slash", 0.55)
+	assert_ne(_hand_pos(m), low, "slash sweeps elsewhere")
+	m.set_use("consume", 0.5)
+	var visor := _hand_pos(m)
+	assert_gt(visor.y, rest.y, "consume raises the hand toward the helmet")
+	m.set_use("hold", 0.0)
+	assert_eq(m.get_use_kind(), "hold")
+	assert_lt(_hand_pos(m).z, rest.z, "held-out tool is further forward")
+	m.set_use("", 0.0)
+	assert_eq(m.get_use_kind(), "", "back to idle")
+	assert_almost_eq(_hand_pos(m).distance_to(rest), 0.0, 0.001)

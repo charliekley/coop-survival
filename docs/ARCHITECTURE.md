@@ -378,7 +378,10 @@ the crash site connects to every POI on walkable ground (tested by a slope-limit
 biome weights come from a coarse cached grid, so get_height stays cheap. Version 3 adds the pod's crash site
 (`_pod_crater`, config `pod_crater_*`, `pod_furrow_*`, `pod_bow_berm`): a tilted bed under the pod, a skid
 furrow with soil berms behind it and a crescent of bulldozed soil ahead; `tools/blender/pod.py` mirrors those
-numbers to seat its soil heaps and slumped ramp. Changing generation in a way that moves
+numbers to seat its soil heaps and slumped ramp. Version 4 (`PLATEAU_TERRAIN_VERSION`) shapes each mesa tier by
+distance in from its own noise contour (noise above the tier level over the noise gradient, `_mesa_profile`,
+config `mesa_cliff_width`, `mesa_tier_step`, `mesa_rim_profile`), so tops are flat plateaus with crisp rims and
+cliffs are an even width whatever the noise does; v3 saves keep the noise-valued terraces. Changing generation in a way that moves
 the ground under saves means bumping `TERRAIN_VERSION` (and keeping the old path).
 **Rock formations** (`RockSpec` list in `environment_config.tres`, built by `RockScatter` after the landmarks):
 FIELD clusters, CLIFF dressing on steep faces, SCREE at their feet, LANDMARK arches. Solid kinds get collision

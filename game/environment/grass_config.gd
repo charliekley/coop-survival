@@ -67,7 +67,7 @@ extends Resource
 @export var frill: Vector4 = Vector4(0.0, 0.035, 0.0, 0.0)
 ## Tip colour per biome (sRGB): blades start at the ground colour and lighten toward this.
 @export var tip_colors: PackedColorArray = PackedColorArray([
-	Color(0.28, 0.68, 0.52), Color(0.68, 0.42, 0.92), Color(0.82, 0.5, 0.26), Color(0.8, 0.82, 0.9)])
+	Color(0.14, 0.56, 0.52), Color(0.68, 0.42, 0.92), Color(0.82, 0.5, 0.26), Color(0.8, 0.82, 0.9)])
 ## Ground colour multiplier at the root (fake ambient occlusion) and how far up (0..1) it fades.
 @export_range(0.0, 1.0, 0.05) var root_darken: float = 0.45
 @export_range(0.05, 1.0, 0.05) var root_fade: float = 0.45
@@ -90,5 +90,15 @@ extends Resource
 ## Grass tip offset in a normal breeze (m per m of blade height).
 @export var blade_wind: float = 0.35
 ## Blades bend away from the camera (the player's feet) within this radius (m), this far (m at the tip).
-@export var push_radius: float = 1.1
-@export var push_strength: float = 0.35
+@export var push_radius: float = 0.75
+@export var push_strength: float = 0.2
+## Blades within `near_widen_radius` (m) of the camera are up to `near_widen` x wider, so the grass right
+## at the player's feet reads as a lush carpet rather than a few thin strands (no extra blades).
+@export var near_widen: float = 1.25
+@export var near_widen_radius: float = 3.0
+## Within `near_fill_radius.x` (m) of the camera the density mask counts `near_fill` x (fading back to
+## 1 by `.y`), so thin patches fill in underfoot. Same instance lattice: no extra draw cost on any preset.
+@export var near_fill: float = 1.6
+@export var near_fill_radius: Vector2 = Vector2(4.0, 9.0)
+## Blade specular (low: a strong sheen washed sunlit meadow tips out to cream).
+@export_range(0.0, 1.0, 0.05) var blade_specular: float = 0.12

@@ -38,7 +38,7 @@ uniform vec4 blade_width = vec4(0.03, 0.055, 0.03, 0.012);
 uniform vec4 lean = vec4(0.35, 0.55, 0.5, 0.25);
 uniform vec4 frill = vec4(0.0, 0.035, 0.0, 0.0);
 uniform vec4 tip_glow = vec4(0.12, 0.35, 0.0, 0.15);
-uniform vec3 tip_meadow : source_color = vec3(0.28, 0.68, 0.52);
+uniform vec3 tip_meadow : source_color = vec3(0.14, 0.56, 0.52);
 uniform vec3 tip_grove : source_color = vec3(0.68, 0.42, 0.92);
 uniform vec3 tip_badlands : source_color = vec3(0.82, 0.5, 0.26);
 uniform vec3 tip_barrens : source_color = vec3(0.8, 0.82, 0.9);
@@ -47,8 +47,15 @@ uniform float root_fade = 0.45;
 uniform float tip_mix = 0.65;
 // Tip offset (m per m of blade height) per unit of wind_bend().
 uniform float blade_wind = 0.35;
-uniform float push_radius = 1.1;
-uniform float push_strength = 0.35;
+uniform float push_radius = 0.75;
+uniform float push_strength = 0.2;
+// Blades near the camera are widened up to this factor within this radius (m): a lush carpet underfoot.
+uniform float near_widen = 1.25;
+uniform float near_widen_radius = 3.0;
+// The density mask counts this much more near the camera (thin patches fill in underfoot).
+uniform float near_fill = 1.6;
+uniform vec2 near_fill_radius = vec2(4.0, 9.0);
+uniform float blade_specular = 0.12;
 uniform float glow = 0.0;
 uniform float roughness = 0.8;
 uniform float backlight = 0.2;
@@ -80,7 +87,8 @@ void vertex() {
 	// Dense chunks thin out to the sparse lattice's density (and widen to match) across the LOD band.
 	float lod_t = sparse ? 1.0 : smoothstep(lod_radius - lod_band, lod_radius, dist);
 	float keep = mix(1.0, 1.0 / (sparse_factor * sparse_factor), lod_t);
-	float grow = clamp((m.r * density_gain - h3) / 0.2, 0.0, 1.0) * step(h4, keep);
+	float fill = mix(near_fill, 1.0, smoothstep(near_fill_radius.x, near_fill_radius.y, dist));
+	float grow = clamp((m.r * density_gain * fill - h3) / 0.2, 0.0, 1.0) * step(h4, keep);
 	float fade = 1.0 - smoothstep(radius * (1.0 - fade_fraction), radius, dist);
 	if (grow <= 0.0 || fade <= 0.0) {
 		VERTEX = vec3(0.0); // degenerate: nothing is rasterised
@@ -106,6 +114,7 @@ void vertex() {
 		vec2 out_dir = length(local) > 0.01 ? normalize(local) : vec2(-face_dir.y, face_dir.x);
 		float w = blade_width[b] * (0.7 + 0.6 * UV2.y) * mix(1.0, sparse_factor, lod_t);
 		w *= mix(1.0, far_widen, smoothstep(0.0, radius, dist));
+		w *= mix(near_widen, 1.0, smoothstep(0.0, near_widen_radius, distance(broot, view_origin.xz)));
 		// Never thinner than about a pixel (thin far blades shimmer).
 		w = max(w, pixel_angle * dist * 0.8);
 		w *= 1.0 - t * t * 0.85 - t * 0.15;
@@ -142,7 +151,7 @@ void fragment() {
 	ALBEDO = v_col;
 	NORMAL = normalize(v_up * 0.8 + v_face * (FRONT_FACING ? 0.3 : -0.3));
 	ROUGHNESS = roughness;
-	SPECULAR = 0.3;
+	SPECULAR = blade_specular;
 	BACKLIGHT = v_col * backlight * v_t;
 	EMISSION = v_glow;
 }

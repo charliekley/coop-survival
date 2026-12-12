@@ -63,9 +63,12 @@ decision is made or a big piece of work lands.
   ~35 m (`get_biome_blend`). Grass/flora should thin on worn ground via `environment.get_wear(x, z)`.
 - Done: ground cover grass (`GrassField`, per-biome blades, wind, presets scale it; Low stays light) and
   flora grounded into the terrain (base colour blend, slope lean, sink, tufts, shared wind).
-- In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
-  TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
-  creature), co-op view of held items unverified.
+- Terrain is done: hills, mesas, canyons, cliffs, rock formations (terrain version 2), pod crash crater (3),
+  flat-topped plateau mesas with crisp rims (4). Bump `TERRAIN_VERSION` for any change that moves the ground.
+- Polish pass done: chunky broken soil clods round the pod, ivory hull stays off-white in shade, meadow grass
+  fuller underfoot with teal tips (worth an in-game look on the laptop).
+- In progress or next: spire mantis TRELLIS model (hidden it should show the real badlands spire mesh,
+  then burst out as the stone creature), co-op view of held items unverified.
 - Done: the `lost_pod` landmark uses `lost_pod.glb` (`pod.py --only lost_pod`): the same pod long abandoned
   (moss, faded paint, door gone, cabin empty, lights dead, only the beacon blinks), pitched back and half
   buried on a low mound, placed away from hollows so terrain doesn't hide it. The world map no longer draws

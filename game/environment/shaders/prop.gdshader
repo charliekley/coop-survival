@@ -23,6 +23,17 @@ uniform float scratch_strength = 0.25;
 uniform float glow_energy = 3.0;
 // 0..1 multiplier on the glow (e.g. a prop whose lights are off).
 uniform float glow = 1.0;
+// Pale paint on the outside (the pod's ivory) keeps reading as off-white in shade: under the violet sky
+// light it went grey. A faint warm self-light on bright, non-metal, weathered (exterior) surfaces, in
+// proportion to the albedo, so lit faces barely change and nothing looks unlit.
+uniform vec3 paint_shade_tint : source_color = vec3(1.0, 0.93, 0.82);
+uniform float paint_shade_lift = 0.24;
+// Pale paint is satin, not glossy: less specular, so it mirrors less of the violet sky in shade.
+uniform float paint_specular = 0.3;
+// Albedo luminance (linear) over which a surface counts as pale paint, and the weathering band that
+// marks the outside of a hull.
+uniform vec2 paint_luma = vec2(0.35, 0.6);
+uniform vec2 paint_weather = vec2(0.12, 0.25);
 
 varying vec3 v_world;
 varying vec3 v_wnormal;
@@ -62,6 +73,10 @@ void fragment() {
 	float scratches = smoothstep(0.62, 0.78, micro) * scratch_strength;
 	ROUGHNESS = clamp(UV.x + (fine - 0.5) * 0.25 + scorch * 0.35 - scratches * (1.0 - scorch), 0.04, 1.0);
 	METALLIC = clamp(UV.y * (1.0 - scorch * 0.7), 0.0, 1.0);
-	SPECULAR = 0.5;
 	EMISSION = pow(COLOR.rgb, vec3(2.2)) * COLOR.a * glow_energy * glow;
+	float luma = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
+	float pale = smoothstep(paint_luma.x, paint_luma.y, luma) * smoothstep(paint_weather.x, paint_weather.y, weather)
+		* (1.0 - METALLIC) * (1.0 - scorch);
+	EMISSION += ALBEDO * paint_shade_tint * paint_shade_lift * pale;
+	SPECULAR = mix(0.5, paint_specular, pale);
 }

@@ -130,7 +130,8 @@ func grass_material(cfg: GrassConfig) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(GRASS_SHADER) as Shader
 	for k: String in ["clump_spread", "root_sink", "fade_fraction", "far_widen", "root_darken", "root_fade",
-			"tip_mix", "push_radius", "push_strength", "frill", "lean", "tip_glow", "height_min", "height_max", "slope_cut", "density_gain"]:
+			"tip_mix", "push_radius", "push_strength", "frill", "lean", "tip_glow", "height_min", "height_max", "slope_cut", "density_gain",
+			"near_widen", "near_widen_radius", "near_fill", "near_fill_radius", "blade_specular"]:
 		m.set_shader_parameter(k, cfg.get(k))
 	m.set_shader_parameter("blade_width", cfg.width)
 	m.set_shader_parameter("blade_wind", cfg.blade_wind)

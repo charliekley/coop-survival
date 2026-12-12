@@ -66,13 +66,16 @@ const SURROUND_SAMPLES: int = 12
 ## Terrain generator version of new worlds. 1 = gently rolling ground only (worlds saved before the
 ## landforms existed keep it, so their bases are not buried); 2 = hills, mesas, canyons, ridges,
 ## hummocks, outcrops and rock formations; 3 = the escape pod lies tilted in a crash crater at the end
-## of a skid furrow. Saved in the world info; bump it when generation changes in a way that would move
-## the ground under existing saves.
-const TERRAIN_VERSION: int = 3
+## of a skid furrow; 4 = mesas have flat plateau tops with crisp rims and cliffs of even width (shaped
+## by distance in from each tier's edge, _mesa_profile). Saved in the world info; bump it when generation
+## changes in a way that would move the ground under existing saves.
+const TERRAIN_VERSION: int = 4
 const LEGACY_TERRAIN_VERSION: int = 1
 ## First versions with the landforms / with the pod's crash crater.
 const LANDFORMS_TERRAIN_VERSION: int = 2
 const POD_CRATER_TERRAIN_VERSION: int = 3
+## First version with flat-topped, distance-shaped mesas.
+const PLATEAU_TERRAIN_VERSION: int = 4
 
 @export var config: EnvironmentConfig
 @export var sky_config: SkyConfig
@@ -103,6 +106,8 @@ var _features: bool = true
 ## Pod crash crater on (terrain version >= 3): centre (x, z), the pod frame's +X (furrow) and +Z (hatch)
 ## directions on the ground.
 var _crater: bool = true
+## Distance-shaped plateau mesas on (terrain version >= 4).
+var _plateaus: bool = true
 var _crater_centre: Vector2 = Vector2.ZERO
 var _crater_x: Vector2 = Vector2.RIGHT
 var _crater_z: Vector2 = Vector2.DOWN
@@ -182,6 +187,7 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	terrain_version = p_terrain_version
 	_features = terrain_version >= LANDFORMS_TERRAIN_VERSION
 	_crater = terrain_version >= POD_CRATER_TERRAIN_VERSION
+	_plateaus = terrain_version >= PLATEAU_TERRAIN_VERSION
 	_clear_generated()
 	_setup_noise()
 	_place_pois()
@@ -685,7 +691,13 @@ func _landforms(x: float, z: float) -> float:
 		var r := 1.0 - absf(_ridge.get_noise_2d(x, z))
 		h += r * r * amp
 	amp = w.dot(c.mesa_height)
-	if amp > 0.0:
+	if amp > 0.0 and _plateaus:
+		var m := _mesa.get_noise_2d(x, z)
+		if m > c.mesa_threshold:
+			var top := _mesa_profile(x, z, m)
+			# Plateau tops lose most of the rolling hills under them: flat, not domed.
+			h = h * (1.0 - top * c.mesa_top_calm) + top * amp
+	elif amp > 0.0:
 		var m := _mesa.get_noise_2d(x, z)
 		if m > c.mesa_threshold:
 			# Ramp noise squared: most edges are sheer, a few are long walkable slopes up.
@@ -751,6 +763,27 @@ func _pod_crater(x: float, z: float) -> float:
 			* c.pod_crater_roughness * churn
 	var bed := -c.pod_crater_depth + s * tan(deg_to_rad(c.pod_tilt_deg))
 	return lerpf(outside, bed, 1.0 - smoothstep(c.pod_crater_radius.x, c.pod_crater_radius.y, r))
+
+
+## Terrain version 4+ mesa: 0 at the noise contour rising to 1 on the top tier. Tier k rises over an
+## even width (m) in from the contour where the noise passes threshold + k * mesa_tier_step (distance =
+## noise above that level over the noise gradient): a steep rim, a flat ledge or top behind it.
+## `m` = mesa noise at (x, z), above the threshold.
+func _mesa_profile(x: float, z: float, m: float) -> float:
+	var c := config
+	var e := c.mesa_gradient_step
+	var g := Vector2(_mesa.get_noise_2d(x + e, z) - m, _mesa.get_noise_2d(x, z + e) - m).length() / e
+	g = maxf(g, c.mesa_min_gradient)
+	var ramp := 0.5 + 0.5 * _mesa_ramp.get_noise_2d(x, z)
+	ramp *= ramp
+	var width := lerpf(c.mesa_cliff_width.x, c.mesa_cliff_width.y, ramp)
+	var tiers := maxi(c.mesa_tiers, 1)
+	var a := c.mesa_rim_profile
+	var sum := 0.0
+	for k in tiers:
+		var t := clampf((m - c.mesa_threshold - k * c.mesa_tier_step) / g / width, 0.0, 1.0)
+		sum += t * t * ((1.0 + a) - a * t)
+	return sum / tiers
 
 
 ## 1 at `centre`, falling smoothly to 0 at `half_width` either side.

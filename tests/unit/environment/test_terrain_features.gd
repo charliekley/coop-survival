@@ -18,6 +18,13 @@ const MIN_SOLID_ROCKS: int = 80
 const MIN_STEEP_SHARE: float = 0.01
 ## ... and the most of it that may be (it stays explorable).
 const MAX_STEEP_SHARE: float = 0.2
+## Plateau tops (terrain version 4+): sample spacing (m) of the scan, how far (m) in from the rim a top
+## counts as "deep", and the share of deep top samples that must be nearly flat (normal Y; canyons and
+## outcrops still cut through some tops).
+const PLATEAU_SCAN_STEP: float = 6.0
+const PLATEAU_PROBE: float = 4.0
+const PLATEAU_FLAT_NORMAL_Y: float = 0.93
+const PLATEAU_FLAT_SHARE: float = 0.7
 
 
 func _make_env(world_seed: int, version: int = GameEnvironment.TERRAIN_VERSION) -> GameEnvironment:
@@ -127,6 +134,47 @@ func test_low_preset_keeps_rocks_light() -> void:
 	var high := load(GraphicsPresets.PRESET_DIR + "high.tres") as GraphicsPresetData
 	assert_lt(low.rock_detail_density, high.rock_detail_density, "Low draws fewer scree rocks")
 	assert_false(low.rock_shadows, "Low: rocks cast no shadows")
+
+
+func test_plateau_mesas_flat_topped_and_v3_saves_keep_their_ground() -> void:
+	var v4 := _make_env(1234)
+	var v3 := _make_env(1234, GameEnvironment.POD_CRATER_TERRAIN_VERSION)
+	assert_eq(GameEnvironment.TERRAIN_VERSION, GameEnvironment.PLATEAU_TERRAIN_VERSION)
+	assert_false(v3._plateaus, "a v3 save keeps the old noise-shaped mesas")
+	for id: String in v4.get_poi_names():
+		var p := v4.get_poi(id)
+		assert_almost_eq(v4.get_height(p.x, p.z), v3.get_height(p.x, p.z), 0.01, "%s ground unchanged" % id)
+	var half := v4.get_world_size() * 0.5 - v4.config.rim_margin
+	var reshaped := 0
+	var deep := 0
+	var flat := 0
+	var x := -half
+	while x <= half:
+		var z := -half
+		while z <= half:
+			if absf(v4.get_height(x, z) - v3.get_height(x, z)) > 0.5:
+				reshaped += 1
+			if _is_deep_plateau(v4, x, z):
+				deep += 1
+				if v4.get_normal_y(x, z) >= PLATEAU_FLAT_NORMAL_Y:
+					flat += 1
+			z += PLATEAU_SCAN_STEP
+		x += PLATEAU_SCAN_STEP
+	assert_gt(reshaped, 0, "version 4 reshapes the mesas")
+	assert_gt(deep, 10, "the world has plateau tops")
+	assert_gt(float(flat) / maxf(deep, 1.0), PLATEAU_FLAT_SHARE, "plateau tops are flat, not domed")
+
+
+## Badlands mesa noise above the threshold and the plateau profile at full height here and all round.
+func _is_deep_plateau(env: GameEnvironment, x: float, z: float) -> bool:
+	if env._calm_factor(x, z) < 1.0 or env.get_biome_weights(x, z).z < 0.5:
+		return false
+	for o: Vector2 in [Vector2.ZERO, Vector2(PLATEAU_PROBE, 0), Vector2(-PLATEAU_PROBE, 0), Vector2(0, PLATEAU_PROBE),
+			Vector2(0, -PLATEAU_PROBE)]:
+		var m := env._mesa.get_noise_2d(x + o.x, z + o.y)
+		if m <= env.config.mesa_threshold or env._mesa_profile(x + o.x, z + o.y, m) < 1.0:
+			return false
+	return true
 
 
 func test_old_saves_keep_legacy_terrain() -> void:

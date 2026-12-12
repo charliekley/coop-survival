@@ -45,6 +45,20 @@ extends Resource
 @export var mesa_tiers: int = 2
 ## Terrace step sharpness at cliff edges .. at ramps (0.5 = no steps).
 @export var mesa_step_softness: Vector2 = Vector2(0.12, 0.5)
+## Terrain version 4+ shapes each mesa tier by distance (meters) in from its own noise contour instead of
+## by noise value, so every tier is a flat plateau with a crisp rim: tier k starts where the mesa noise
+## passes `mesa_threshold + k * mesa_tier_step` and rises over `mesa_cliff_width.x` (sheer cliff) ..
+## `.y` (walkable ramp) meters, chosen by the ramp noise as above. Small mesas just get fewer tiers.
+@export var mesa_cliff_width: Vector2 = Vector2(5.0, 40.0)
+@export var mesa_tier_step: float = 0.08
+## Cliff profile: 0 = straight slope, higher = a talus-like foot and a steeper, sharper rim (< 2).
+@export_range(0.0, 1.9, 0.05) var mesa_rim_profile: float = 0.6
+## Distance from the contour = noise above the threshold / noise gradient (sampled this many meters
+## apart), the gradient floored at `mesa_min_gradient` per meter (no spikes on tiny noise peaks).
+@export var mesa_gradient_step: float = 1.0
+@export var mesa_min_gradient: float = 0.006
+## Share of the hills and ridges flattened out on plateau tops (flat tops, not domes).
+@export_range(0.0, 1.0, 0.05) var mesa_top_calm: float = 0.8
 ## ... canyons / ravines: flat-floored cuts this deep (meters) along the zero line of a noise, `canyon_width`
 ## (inner, outer) noise units wide. A gate noise fades them out in places, which leaves crossings.
 @export var canyon_depth: Vector4 = Vector4(4.0, 0.0, 10.0, 6.0)

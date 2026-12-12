@@ -179,7 +179,6 @@ def cuts_for(apothem, half):
 IVORY = (0.91, 0.90, 0.86)
 IVORY_SHADE = (0.83, 0.83, 0.81)
 HULL_PAINT = (0.5, 0.0)       # spacecraft paint: dielectric, satin
-EARTH = (0.43, 0.35, 0.27)    # ploughed soil (lighter than hs.SOIL, to sit on the sandy crash pad)
 SHIELD_BLACK = (0.07, 0.07, 0.075)
 SHIELD_CHAR = (0.17, 0.16, 0.16)
 # Dents (face, u, z, radius, depth) and the crumpled panel (face, u, z, radius) of the outer walls.
@@ -474,30 +473,41 @@ def soil_heaps():
     """Soil the pod bulldozed and heaped against its leading (-X, low) side as it dug in, plus clods
     thrown onto the shield lip. Modelled level in the ground frame, sitting on the crater."""
     random.seed(11)
-    lib.texture("berm", "CLOUDS", 0.5, noise_depth=2)
     parts = []
-
-    def soil(co, n):
-        c2 = lerp3(hs.SOIL, EARTH, min(1.0, max(0.0, n.z) * 0.8 + noise.noise(co * 2.0) * 0.3 + 0.2))
-        return (*c2, 0.0)
     for i in range(9):
         a = math.pi + random.uniform(-1.05, 1.05)
         r = random.uniform(2.85, 3.3)
         s = random.uniform(0.6, 1.0) * (1.0 - 0.35 * abs(a - math.pi))
         x, y = math.cos(a) * r, math.sin(a) * r
-        c = Vector((x, y, ground_z(x, y) + s * 0.1))
-        lump = lib.blob(tuple(c), (s * 1.3, s * 0.85, s * 0.75), None, yaw=a + math.pi * 0.5, segments=12, rings=6,
-                        detail=[("berm", 0.2)])
-        parts.append(tilt_back(hs.applied(P(lump, soil, (0.95, 0.0)))))
+        # Broken slabs of ploughed earth, not smooth mounds: a big fractured chunk with a smaller one
+        # tipped against it (own RNG, so heap_collision's layout from the shared sequence still matches).
+        rng = random.Random(100 + i)
+        gz = ground_z(x, y)
+        big = chunk((x, y, gz - s * 0.15), (s * 1.3, s * 0.9, s * 0.8), yaw=a + math.pi * 0.5, cuts=6, flat=0.35,
+                    jitter=0.1, subdiv=2, rng=rng)
+        parts.append(tilt_back(hs.applied(P(big, clod_paint(CLOD_DIRT, i * 5.1), (0.95, 0.0)))))
+        side = rng.uniform(-1.0, 1.0)
+        ox, oy = math.cos(a + math.pi * 0.5) * side * s, math.sin(a + math.pi * 0.5) * side * s
+        small = chunk((x + ox - math.cos(a) * s * 0.5, y + oy - math.sin(a) * s * 0.5, gz - s * 0.05),
+                      (s * 0.6, s * 0.5, s * 0.45), yaw=rng.uniform(0, 6.3), cuts=5, rng=rng)
+        parts.append(tilt_back(hs.applied(P(small, clod_paint(CLOD_DIRT, 9.0 + i * 2.3), (0.95, 0.0)))))
     # Stones in the heap.
     for i in range(6):
         a = math.pi + random.uniform(-0.9, 0.9)
         r = random.uniform(3.0, 3.9)
         x, y = math.cos(a) * r, math.sin(a) * r
         sz = random.uniform(0.12, 0.25)
-        st = lib.blob((x, y, ground_z(x, y) + sz * 0.6), (sz, sz * 0.8, sz * 0.6), None, yaw=random.uniform(0, 6),
-                      segments=7, rings=4)
-        parts.append(tilt_back(hs.applied(P(st, (0.3, 0.31, 0.33), (0.85, 0.0)))))
+        st = chunk((x, y, ground_z(x, y)), (sz, sz * 0.8, sz * 0.6), yaw=random.uniform(0, 6), cuts=7)
+        parts.append(tilt_back(hs.applied(P(st, clod_paint(CLOD_STONE, i), (0.85, 0.0)))))
+    # Broken clods thrown up onto and round the heaps (after the stones: the heap layout above, which
+    # heap_collision mirrors, keeps its random sequence).
+    for i in range(14):
+        a = math.pi + random.uniform(-1.2, 1.2)
+        r = random.uniform(2.9, 4.4)
+        x, y = math.cos(a) * r, math.sin(a) * r
+        sz = random.uniform(0.07, 0.2)
+        cl = chunk((x, y, ground_z(x, y) + (0.25 if r < 3.5 else 0.0)), (sz * 1.3, sz, sz * 0.6), yaw=random.uniform(0, 6))
+        parts.append(tilt_back(hs.applied(P(cl, clod_paint(CLOD_DIRT, 40.0 + i), (0.95, 0.0)))))
     return parts
 
 
@@ -1349,20 +1359,74 @@ def debris_fused_glass():
     return hs.finish(parts, "FusedGlass", ao_distance=0.1)
 
 
+CLOD_DIRT = ((0.38, 0.30, 0.23), (0.30, 0.23, 0.18), (0.46, 0.37, 0.28), (0.25, 0.20, 0.17))
+CLOD_STONE = ((0.36, 0.37, 0.39), (0.30, 0.30, 0.32), (0.44, 0.43, 0.42))
+CLOD_SMOOTH_DEG = 22.0     # facets sharper than this stay hard edges (broken, not rounded)
+
+
+def chunk(center, size, yaw=0.0, cuts=6, flat=0.55, jitter=0.06, subdiv=1, rng=random):
+    """A broken clod: a coarse sphere cut by random planes (fractured faces), flattened and squashed
+    onto the ground, its vertices nudged so no face is perfectly planar. `size` = (x, y, z) half sizes."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
+    for _ in range(cuts):
+        n = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.6, 1.0))).normalized()
+        d = rng.uniform(0.45, 0.8)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=n * d, plane_no=n, clear_outer=True)
+        edges = [e for e in bm.edges if e.is_boundary]
+        if edges:
+            bmesh.ops.holes_fill(bm, edges=edges)
+    # Flat underside, a little below the ground, so it sits on (and slightly in) the dirt.
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, -flat), plane_no=(0, 0, -1), clear_outer=True)
+    edges = [e for e in bm.edges if e.is_boundary]
+    if edges:
+        bmesh.ops.holes_fill(bm, edges=edges)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    for v in bm.verts:
+        v.co += Vector((noise.noise(v.co * 3.1 + Vector(center)) * jitter, noise.noise(v.co * 2.7 + Vector((5, 1, 2))) * jitter,
+                        noise.noise(v.co * 3.3 + Vector((1, 7, 3))) * jitter))
+        v.co.z += flat * 0.85
+    rot = Matrix.Rotation(yaw, 4, "Z")
+    sc = Matrix.Diagonal((size[0], size[1], size[2], 1.0))
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector(center)) @ rot @ sc, verts=bm.verts)
+    return hs.obj_from_bm(bm, "clod")
+
+
+def clod_paint(palette, seed):
+    """Per-face earth colours: each fracture face picks a shade (crumbly, varied), up faces dusted
+    lighter, low faces damp and dark, fine speckle noise on top."""
+    def fn(co, n):
+        c = hs.CTX["center"]
+        k = noise.noise(c * 9.0 + Vector((seed, seed * 0.7, 0.0))) * 0.5 + 0.5
+        col = palette[min(len(palette) - 1, int(k * len(palette)))]
+        col = lerp3(col, (0.52, 0.45, 0.36), max(0.0, n.z - 0.3) * 0.45)
+        col = lerp3(col, (0.16, 0.13, 0.11), max(0.0, -n.z) * 0.6)
+        speck = noise.noise(co * 31.0) * 0.5 + 0.5
+        f = 0.82 + 0.3 * speck
+        return (col[0] * f, col[1] * f, col[2] * f, 0.0)
+    return fn
+
+
 def debris_clods():
-    """Thrown soil clods and stones (a small cluster)."""
+    """Thrown soil clods and stones (a small cluster): broken, flat-ish chunks of earth with fractured
+    faces, a few grey stones, and crumbs round them."""
     random.seed(61)
-    lib.texture("berm", "CLOUDS", 0.5, noise_depth=2)
     parts = []
-    for i in range(6):
-        c = (random.uniform(-0.7, 0.7), random.uniform(-0.5, 0.5), 0.0)
-        s = random.uniform(0.08, 0.2)
-        b = lib.blob(c, (s * 1.2, s, s * 0.7), None, yaw=random.uniform(0, 3), segments=8, rings=5, detail=[("berm", 0.05)])
+    for i in range(7):
+        c = (random.uniform(-0.75, 0.75), random.uniform(-0.55, 0.55), 0.0)
+        s = random.uniform(0.1, 0.24)
         stone = i % 3 == 0
-        col = (0.36, 0.37, 0.39) if stone else EARTH
-        parts.append(hs.applied(P(b, (lambda co, n, c0=col: (*lerp3(c0, (0.5, 0.42, 0.33), max(0.0, n.z) * 0.4), 0.0)),
-                                  (0.9, 0.0))))
-    return hs.finish(parts, "Clods", ao_distance=0.2)
+        size = (s * random.uniform(1.0, 1.5), s * random.uniform(0.8, 1.2), s * random.uniform(0.45, 0.7))
+        b = chunk(c, size, yaw=random.uniform(0, 6.3), cuts=7 if stone else 5, subdiv=2)
+        parts.append(P(b, clod_paint(CLOD_STONE if stone else CLOD_DIRT, i * 3.7), (0.8 if stone else 0.95, 0.0)))
+    for i in range(12):
+        c = (random.uniform(-0.95, 0.95), random.uniform(-0.7, 0.7), 0.0)
+        s = random.uniform(0.025, 0.06)
+        b = chunk(c, (s * 1.2, s, s * 0.6), yaw=random.uniform(0, 6.3), cuts=3)
+        parts.append(P(b, clod_paint(CLOD_DIRT, 20.0 + i), (0.95, 0.0)))
+    return hs.finish(parts, "Clods", ao_distance=0.2, smooth_angle=CLOD_SMOOTH_DEG)
 
 
 def build_debris():

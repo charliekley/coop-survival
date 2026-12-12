@@ -35,6 +35,17 @@ func setup(caption: String, color: Color) -> void:
 	add_child(_value)
 
 
+## Narrows (or restores) the coloured bar so the row fits small windows; never wider than BAR_SIZE.
+func set_bar_width(width: float) -> void:
+	if _bar != null:
+		_bar.custom_minimum_size.x = minf(width, BAR_SIZE.x)
+
+
+## Width of the row apart from the bar (caption, value, separations).
+func get_chrome_width() -> float:
+	return get_combined_minimum_size().x - (_bar.custom_minimum_size.x if _bar != null else 0.0)
+
+
 ## value/max_value in stat units; `value_text` overrides the label (e.g. "45s").
 func set_value(value: float, max_value: float, value_text: String = "") -> void:
 	_bar.max_value = maxf(max_value, 1.0)

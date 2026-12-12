@@ -125,12 +125,21 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
 	_mats = mats
 	_parent = parent
 	_visual = DisplayServer.get_name() != "headless" and mats != null
+	var first_child := parent.get_child_count()
 	_build_wreck()
 	_build_pod()
 	_build_cave()
 	_build_artifact_site()
 	_build_aft_section()
 	_build_boulders()
+	if _visual:
+		_cull_small_decor(parent.get_children().slice(first_child))
+
+
+## Small POI decor (debris, panels, crystals, scorch marks) gets size-based draw distances that follow
+## the graphics preset (DetailCulling); hull sections and the pod are big enough to stay unlimited.
+func _cull_small_decor(nodes: Array[Node]) -> void:
+	DetailCulling.connect_preset(_env, nodes)
 
 
 # --- helpers -----------------------------------------------------------------------------------------

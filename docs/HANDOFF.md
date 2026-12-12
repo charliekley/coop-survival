@@ -69,14 +69,41 @@ decision is made or a big piece of work lands.
   fuller underfoot with teal tips (worth an in-game look on the laptop).
 - In progress or next: spire mantis TRELLIS model (hidden it should show the real badlands spire mesh,
   then burst out as the stone creature), co-op view of held items unverified.
+- In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
+  TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
+  creature).
 - Done: the `lost_pod` landmark uses `lost_pod.glb` (`pod.py --only lost_pod`): the same pod long abandoned
   (moss, faded paint, door gone, cabin empty, lights dead, only the beacon blinks), pitched back and half
   buried on a low mound, placed away from hollows so terrain doesn't hide it. The world map no longer draws
   route lines. The pod locker holds a starter kit (2 ration bars, 1 water pouch) on new worlds only.
+- Co-op held items verified: other players see the same `assets/models/items/<id>.glb` in the avatar's right
+  glove (arm raised, swung tools upright, 1.3x scale); NetTest `test_held_items_coop`. HUD fits 1280x720.
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder
   scannable (story beat "the pods landed too softly") as a directive.
+
+## Performance budget (Low preset, owner's Iris Plus)
+
+Measured with a capture under xvfb (software GL, so frame times there are meaningless; counts are what
+matter): RenderingServer draw calls / primitives per frame at 1600x900, seed 1234, midday. Totals include
+~80 draw calls of HUD. After the Dec 2026 perf pass (size-based `DetailCulling`, no resource-node shadows
+on Low, Low shadow reach 40 m, grass 0.28):
+
+| View | Low before | Low after | Medium before | Medium after |
+|---|---|---|---|---|
+| inside pod | 507 dc / 391k | 339 / 293k | 698 / 745k | 535 / 676k |
+| pod hatch | 492 / 392k | 321 / 292k | 685 / 749k | 517 / 674k |
+| meadow | 218 / 116k | 198 / 109k | 357 / 470k | 356 / 470k |
+| grove | 612 / 323k | 346 / 231k | 901 / 746k | 650 / 688k |
+| badlands | 543 / 307k | 324 / 199k | 791 / 743k | 643 / 704k |
+| landmark | 523 / 290k | 287 / 212k | 803 / 800k | 581 / 769k |
+
+What is left on Low near the pod: the pod model (28k tris, drawn again in both shadow cascades), terrain
+chunks + their shadows (~48k), grass (~50k), wreck (~39k), flora MultiMeshes (~45 dc), the cave's 17 separate
+wall/roof meshes (visible from far), HUD ~80 dc. Creatures used to be the biggest cost (up to 190 dc).
+New small client-side decor should call `DetailCulling.follow_preset(world, [root])`.
+Note: capture scripts share `user://` (settings.cfg) across worktrees; never leave a changed `fov` or preset.
 
 ## Branch
 

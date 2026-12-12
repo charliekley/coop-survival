@@ -17,6 +17,12 @@ const STAT_KEYS: Array[Dictionary] = [
 	{"key": "thirst", "max": "", "caption": "Thirst", "color": UiStyle.COLOR_THIRST},
 ]
 const STAT_DEFAULT_MAX := 100.0
+## Responsive top/bottom rows (windows narrower than ~1500 px): minimum gap between the corner panels
+## and the centred compass / hotbar, and the narrowest the compass, directive card and stat bars get.
+const LAYOUT_GAP := 12.0
+const COMPASS_MIN_WIDTH := 420.0
+const DIRECTIVE_MIN_WIDTH := 300.0
+const STAT_BAR_MIN_WIDTH := 120.0
 const PLACEMENT_HINT := "LMB place  |  R rotate  |  RMB cancel"
 
 var world: World
@@ -49,6 +55,35 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
+	resized.connect(_fit_layout)
+
+
+## Keeps the top-left directive card clear of the compass and the bottom-left stats clear of the
+## hotbar on small windows (1280x720): shrinks the compass first, then the card / stat bars.
+func _fit_layout() -> void:
+	var w := size.x
+	if w <= 0.0:
+		return
+	var corner := float(MARGIN) + DirectivePanel.WIDTH + LAYOUT_GAP
+	var compass_w := clampf(w - 2.0 * corner, COMPASS_MIN_WIDTH, Compass.WIDTH)
+	_compass.custom_minimum_size.x = compass_w
+	_compass.size.x = compass_w
+	var card_w := maxf((w - compass_w) * 0.5 - float(MARGIN) - LAYOUT_GAP, DIRECTIVE_MIN_WIDTH)
+	_directives.set_panel_width(card_w)
+	_objectives.custom_minimum_size.x = minf(card_w, ObjectivePanel.WIDTH)
+	var hotbar_w := _hotbar.get_combined_minimum_size().x
+	var stats_room := (w - hotbar_w) * 0.5 - float(MARGIN) - LAYOUT_GAP
+	var bars: Array[StatBar] = [_stamina_bar]
+	for b: StatBar in _bars.values():
+		bars.append(b)
+	for b: StatBar in bars:
+		b.set_bar_width(maxf(stats_room - b.get_chrome_width(), STAT_BAR_MIN_WIDTH))
+
+
+## Screen rects of the corner and centre blocks (layout checks).
+func get_layout_rects() -> Dictionary:
+	return {"compass": _compass.get_global_rect(), "directive": _directives.get_global_rect(),
+		"stats": _stats_box.get_global_rect(), "hotbar": _hotbar.get_global_rect()}
 
 
 func _build() -> void:

@@ -15,6 +15,11 @@ const PICKAXE_TILT := Vector3(1.15, 0.9, 0.3)
 const KNIFE_TILT := Vector3(0.9, 0.8, 0.25)
 const PICKAXE_VIEW_SCALE := 0.8
 const DRILL_VIEW_SCALE := 0.85
+## Third-person grip on another player's avatar: swung tools stand up out of the fist (head up,
+## leaning forward); everything else points ahead like the first-person view.
+const SWUNG_GRIP_TILT := Vector3(1.25, 0.0, 0.0)
+## Third-person scale: the chunky suit's gloves would swallow true-size tools at a distance.
+const THIRD_PERSON_SCALE := 1.3
 
 
 ## Extra first-person tilt per tool: swung tools are held upright and turned so their side profile
@@ -27,6 +32,15 @@ static func view_tilt(def: ItemDef) -> Vector3:
 			return PICKAXE_TILT
 		"knife":
 			return KNIFE_TILT
+	return Vector3.ZERO
+
+
+## Third-person tilt of the held model in the avatar's hand socket (see AstronautModel.set_holding).
+static func grip_tilt(def: ItemDef) -> Vector3:
+	if def == null or def.tool_tier >= DRILL_TIER:
+		return Vector3.ZERO
+	if def.tool_kind == "pickaxe" or def.tool_kind == "knife":
+		return SWUNG_GRIP_TILT
 	return Vector3.ZERO
 
 

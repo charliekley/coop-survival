@@ -95,6 +95,7 @@ func on_world_configured() -> void:
 		pos.y = world.get_height(pos.x, pos.z)
 		pickup_positions[id] = pos
 		_root.add_child(_build_pickup(def, pos))
+	DetailCulling.follow_preset(world, [_root])
 
 
 func on_peer_ready(info: PlayerInfo) -> void:

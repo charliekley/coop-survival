@@ -183,6 +183,11 @@ timed, reach = landmark `clear_radius` + `scan_reach`); its `grants_log` is a `s
 `get_available_recipes(key, station)`, `get_queue(key)`; server `server_enqueue(key, recipe, station, station_entity_id=0) -> reason`
 (takes the inputs now, delivers after `craft_time`), `server_craft(key, recipe, station) -> reason` (instant);
 signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved. Tunables: `CraftingConfig`.
+**Fabrication prints:** the head job of a queue ordered at a station entity is announced by the host
+(`_rpc_print`: station entity, recipe, player, duration, elapsed) to all peers and kept in `crafting.prints`
+(`get_print_progress(entity_id)`, signals `print_started/print_finished`; clocks run locally from `elapsed`).
+`FabricationPrint` (child `PrintBed` of `FabricatorMachine`, offset `print_bed_offset`) only draws it; delivery is
+unchanged. Late joiners get running prints in `on_peer_ready`. One print per station at a time.
 Station crafts take inputs from the backpack first, then from storage crates within `station_storage_radius`
 of the station entity (`get_craft_sources`; crate piece ids = `CraftingConfig.storage_piece_ids`, which
 includes the pod locker). The UI asks `request_station_stock(entity_id)` for the crate

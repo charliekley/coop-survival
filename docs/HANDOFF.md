@@ -114,6 +114,11 @@ decision is made or a big piece of work lands.
 
 ## Performance budget (Low preset, owner's Iris Plus)
 
+- Dec 2026 crash on the owner's laptop: "Vulkan device was lost" (TDR), last pass SKY_PASS, on High. Fix:
+  `GraphicsPresets.for_adapter` gives integrated GPUs the static sky, a 64 px radiance map, a fog grid
+  capped at 48 and half-size SSAO on every preset. If it recurs, ask for `%APPDATA%\Godot\app_userdata\Landfall\logs\godot.log`.
+- Inventory rule (owner request): tools go to the hotbar first, materials to the backpack first.
+
 Measured with a capture under xvfb (software GL, so frame times there are meaningless; counts are what
 matter): RenderingServer draw calls / primitives per frame at 1600x900, seed 1234, midday. Totals include
 ~80 draw calls of HUD. After the Dec 2026 perf pass (size-based `DetailCulling`, no resource-node shadows

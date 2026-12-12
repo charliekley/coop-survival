@@ -409,6 +409,12 @@ func get_grass() -> GrassField:
 	return _grass
 
 
+## The shared material of a flora kind (FloraSpec id); null on headless runs or for an unknown id. The
+## spire mantis disguises itself with the rock spire's, so it matches the real ones exactly.
+func get_flora_material(id: String) -> Material:
+	return _mats.flora.get(id) as Material if _mats != null else null
+
+
 func _path_distance(x: float, z: float) -> float:
 	var best := INF
 	var p := Vector2(x, z)

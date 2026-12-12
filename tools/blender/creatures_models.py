@@ -13,8 +13,9 @@ Conventions (the game's loader, game/creatures/creature_model.gd, relies on them
 - No textures: colour attribute "Col" = albedo (sRGB) x baked ambient occlusion, alpha = glow mask.
   Objects whose name ends in "_Clear" are drawn translucent (the drifter's gas bladder).
 - Triangle budgets (target hardware is integrated graphics): BUDGETS below; the build fails above them.
-The spire mantis reuses the badlands rock spire (assets/models/flora/rock_spire.glb, variant V2) as its
-folded body, so a hidden mantis is the same rock as the spires around it.
+Every kind now has a TRELLIS model (tools/blender/<kind>_parts.py), so these builders only run with --only.
+The old spire mantis placeholder here predates tools/blender/mantis_parts.py: its parts (a rock spire body,
+Rubble) no longer match MantisShape, which now draws the real rock spire itself while hidden.
 """
 
 import math

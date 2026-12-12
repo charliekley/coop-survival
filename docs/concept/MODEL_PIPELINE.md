@@ -36,12 +36,12 @@ glow map, and wires the animation and AI into the game.
 | # | Model | Reference for TRELLIS | Status |
 |---|---|---|---|
 | — | **Stalker** | `17_stalker_reference.jpg` | done: rigged and in game |
-| 1 | **Drifter** | `20_drifter_reference.jpg` | reference ready |
-| 2 | **Wreck Crawler** | `21_wreck_crawler_reference.jpg` | reference ready |
-| 3 | **Spire Mantis** | `23_spire_mantis_reference.jpg` | reference ready |
+| 1 | **Drifter** | `20_drifter_reference.jpg` | done: cut into parts by `tools/blender/drifter_parts.py`, in game |
+| 2 | **Wreck Crawler** | `21_wreck_crawler_reference.jpg` | done: cut into parts by `tools/blender/crawler_parts.py`, in game |
+| 3 | **Spire Mantis** | `23_spire_mantis_reference.jpg` | done: cut into parts by `tools/blender/mantis_parts.py`, in game (hidden it is the real rock spire) |
 | 4 | **Lantern Grazer** | `22_lantern_grazer_reference.jpg` (concept `19`) | done: cut into parts by `tools/blender/grazer_parts.py`, in game |
-| 5 | **Burrow Maw** | `24_burrow_maw_reference.jpg` (concept `18`) | reference ready |
-| 6 | **Moss Leviathan** | `25_moss_leviathan_reference.jpg` | reference ready |
+| 5 | **Burrow Maw** | `24_burrow_maw_reference.jpg` (concept `18`) | done: skinned by `tools/blender/maw_parts.py`, in game |
+| 6 | **Moss Leviathan** | `25_moss_leviathan_reference.jpg` | done: cut into parts by `tools/blender/leviathan_parts.py`, in game |
 | 7 | Tools: pickaxe, scanner, build tool | `06_tools_sheet.jpeg` | one tool per image, product-shot style |
 | 8 | Alien monolith / ruin pieces | `01_mood_board.jpeg` or a new one | black stone, teal seams |
 

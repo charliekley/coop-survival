@@ -16,6 +16,7 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 ### A — Player & survival
 - [x] First-person feel: head bob, sprint stamina, crouch, footstep hooks, smoothed remote players
 - [x] Hotbar selection drives `held_item_id`; tool use repeat; held item visual
+- [x] First-person gloved hands holding the tool, per-tool use animations (pick strike, knife slash, drill/scanner push, consume to visor) (Claude)
 - [x] SurvivalService: O2/hunger/thirst/health simulation, breathable zones, consumables
 - [x] Death → backpack container at death spot (recoverable by anyone) → respawn at pod
 - [x] Tests: stat drain, O2 refill in pod air, death/backpack/respawn over the network

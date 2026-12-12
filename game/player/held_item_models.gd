@@ -1,6 +1,6 @@
 class_name HeldItemModels
 extends RefCounted
-## Models for the item in the player's hand. Pointing along -Z, grip at the origin, metres.
+## Models for the item in the player's hand (first person: held by Viewmodel's gloved hands). Pointing along -Z, grip at the origin, metres.
 ## Each item uses its Blender model `res://assets/models/items/<id>.glb` (tools/blender/held_items.py) when
 ## there is one; otherwise a stand-in built from a few primitives: tools get a shape per `tool_kind`,
 ## everything else a small generic shape by category.
@@ -11,28 +11,11 @@ const GRIP := Color(0.32, 0.22, 0.16)
 ## Pickaxe-kind tools from this tier up are powered drills (held like the build tool).
 const DRILL_TIER := 2
 const MODEL_DIR := "res://assets/models/items/%s.glb"
-const PICKAXE_TILT := Vector3(1.15, 0.9, 0.3)
-const KNIFE_TILT := Vector3(0.9, 0.8, 0.25)
-const PICKAXE_VIEW_SCALE := 0.8
-const DRILL_VIEW_SCALE := 0.85
 ## Third-person grip on another player's avatar: swung tools stand up out of the fist (head up,
 ## leaning forward); everything else points ahead like the first-person view.
 const SWUNG_GRIP_TILT := Vector3(1.25, 0.0, 0.0)
 ## Third-person scale: the chunky suit's gloves would swallow true-size tools at a distance.
 const THIRD_PERSON_SCALE := 1.3
-
-
-## Extra first-person tilt per tool: swung tools are held upright and turned so their side profile
-## (pick head, blade) faces the camera; pointing tools aim forward.
-static func view_tilt(def: ItemDef) -> Vector3:
-	if def != null and def.tool_tier >= DRILL_TIER:
-		return Vector3.ZERO
-	match def.tool_kind if def != null else "":
-		"pickaxe":
-			return PICKAXE_TILT
-		"knife":
-			return KNIFE_TILT
-	return Vector3.ZERO
 
 
 ## Third-person tilt of the held model in the avatar's hand socket (see AstronautModel.set_holding).
@@ -42,13 +25,6 @@ static func grip_tilt(def: ItemDef) -> Vector3:
 	if def.tool_kind == "pickaxe" or def.tool_kind == "knife":
 		return SWUNG_GRIP_TILT
 	return Vector3.ZERO
-
-
-## First-person scale (the camera is very close to the hand).
-static func view_scale(def: ItemDef) -> float:
-	if def == null or def.tool_kind != "pickaxe":
-		return 1.0
-	return DRILL_VIEW_SCALE if def.tool_tier >= DRILL_TIER else PICKAXE_VIEW_SCALE
 
 
 ## The held model path of an item ("" when it has no Blender model).

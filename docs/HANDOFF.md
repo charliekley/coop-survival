@@ -86,6 +86,13 @@ decision is made or a big piece of work lands.
   accent bands recoloured live from a hue mask (`suit.gdshader`); Settings > Suit colour, networked per player,
   saved in the profile. Held items follow the Grip_R bone. The TRELLIS texture's back (backpack, back of the
   legs) is dark brown, unlike the off-white front; a regenerated mesh or a texture touch-up would fix it.
+- First-person hands done (owner asked to see the hand holding the tool, with better animations): gloved
+  arms `assets/models/player/fp_arms.glb` from `tools/blender/fp_arms.py` (rest = fist closed round a 2 cm
+  handle, finger bones curl in code, cuff band = suit colour), `game/player/viewmodel.gd` animates them
+  procedurally; every pose, grip and keyframe is data in `data/config/viewmodel.tres` (regenerate nothing,
+  just edit numbers; tune with an in-game capture). Hands use `fov_override` 72 + `z_clip_scale` (no second
+  viewport, cheap on Iris). Pick/knife hits now land with the strike (`hit_delay`). Remote players don't see
+  the swing yet (optional follow-up: replicate a "used" pulse to animate the avatar's arm).
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder

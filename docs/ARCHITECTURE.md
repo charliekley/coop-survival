@@ -392,6 +392,13 @@ profile re-sends it). `get_suit_color(key)` / `color_of(key)` (stable per-key fa
 `Player`: `peer_id`, `player_key`, `display_name`, `is_local()`, `held_item_id`, `selected_slot`,
 `input_locked`, `get_aim_target()`, `get_aim_origin/direction()`, `use_primary()`, `move_with_input(...)`;
 signals `aim_target_changed(interactable)`, `selected_slot_changed(i)`, `footstep(surface)`; local `stamina`, `crouching`.
+First-person hands (local player only, client-side, nothing networked): `Player.get_viewmodel()` → `Viewmodel`
+under the camera holds the item model in a gloved `ViewmodelArm` (left arm too for two-handed profiles).
+Item → `ViewmodelProfile` via `ViewmodelConfig` (`data/config/viewmodel.tres`: item id, then `tool_kind:tier`,
+`tool_kind`, category, default). `use_primary()` asks the viewmodel for the use motion and applies the
+`Interactable.use` after the profile's `hit_delay()` (the pick lands with its strike); `consume_selected()`
+sends `request_consume` when the food reaches the visor. Viewmodel materials are duplicates with
+`fov_override` (own FOV) and `z_clip_scale` (drawn over nearby walls); new held models get this for free.
 
 ### Time — `world.time_service: TimeService` (F)
 `get_time_of_day()` (0..1, 0.5 = noon), `is_night()`, `get_clock_string()`, `day`, server `set_time(t)`;

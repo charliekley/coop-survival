@@ -6,8 +6,9 @@
 script = ExtResource("1")
 id = "lithium_salt"
 display_name = "Lithium Salt"
-description = "Pale salt crust from the barrens."
-usage = "Needed for battery cells."
-icon_path = "res://assets/icons/items/stone.png"
+description = "Pale pink salt crystals scraped from the barrens' salt crusts."
+usage = "Mine salt crusts in the barrens with a pickaxe. Fabricator: battery cells."
+icon_path = "res://assets/icons/items/lithium_salt.png"
 category = 0
-color = Color(0.9, 0.9, 0.95, 1)
+max_stack = 50
+color = Color(0.95, 0.78, 0.86, 1)

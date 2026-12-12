@@ -6,8 +6,9 @@
 script = ExtResource("1")
 id = "titanium_ore"
 display_name = "Titanium Ore"
-description = "Grey titanium-bearing rock."
-usage = "Smelt in an arc furnace."
-icon_path = "res://assets/icons/items/iron_ore.png"
+description = "Hard, silver-blue ore from seams in the badlands canyon and cliff walls."
+usage = "Needs a mining drill. Smelt in an arc furnace into titanium ingots."
+icon_path = "res://assets/icons/items/titanium_ore.png"
 category = 0
-color = Color(0.6, 0.62, 0.66, 1)
+max_stack = 50
+color = Color(0.66, 0.74, 0.88, 1)

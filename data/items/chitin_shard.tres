@@ -6,8 +6,9 @@
 script = ExtResource("1")
 id = "chitin_shard"
 display_name = "Chitin Shard"
-description = "A shard of creature shell."
-usage = "Composite plating."
-icon_path = "res://assets/icons/items/scrap_metal.png"
+description = "A curved plate of tough shell from a wreck crawler or a spire mantis."
+usage = "Dropped by wreck crawlers and spire mantises. Fabricator: composite plating with resin."
+icon_path = "res://assets/icons/items/chitin_shard.png"
 category = 0
-color = Color(0.55, 0.45, 0.35, 1)
+max_stack = 50
+color = Color(0.62, 0.5, 0.34, 1)

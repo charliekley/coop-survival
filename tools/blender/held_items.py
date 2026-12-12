@@ -735,6 +735,145 @@ def alien_alloy(accent):
     box((0, 0.0, 0.0115), (0.003, 0.03, 0.002), "glow", bevel=0.0)
 
 
+def _prisms(m, specs, base_z=-0.025):
+    """Hexagonal crystal prisms with pointed tips: (x, y, height, radius, lean) each."""
+    for (x, y, h, r, lean) in specs:
+        base = Vector((x, y, base_z))
+        d = Vector((math.sin(lean), -0.15 * lean, math.cos(lean))).normalized()
+        cyl(tuple(base), tuple(base + d * h), r, m, verts=6, bevel=0.0)
+        lib.cone(tuple(base + d * h), tuple(base + d * (h + r * 1.6)), r, m, verts=6)
+        PARTS.append(bpy.context.active_object)
+
+
+def quartz(accent):
+    """A cluster of clear, pale quartz prisms on a grey rock base."""
+    mat("quartz", accent, rough=0.08, metal=0.1)
+    mat("host", (0.42, 0.41, 0.44), rough=0.85)
+    rock((0, 0.04, -0.03), (0.042, 0.036, 0.018), "host", rough=0.2, seed=6)
+    _prisms("quartz", ((0, 0.04, 0.08, 0.014, 0.05), (-0.02, 0.03, 0.055, 0.01, -0.4), (0.02, 0.05, 0.06, 0.011, 0.35),
+                       (0.008, 0.02, 0.045, 0.008, 0.3), (-0.012, 0.055, 0.04, 0.008, -0.2)))
+
+
+def spore_sac(accent):
+    """A papery, spotted spore sac with a short torn stalk."""
+    mat("sac", accent, rough=0.7)
+    mat("spots", mix(accent, (0, 0, 0), 0.4), rough=0.8)
+    obj = sphere((0, 0.04, 0), (0.038, 0.036, 0.034), "sac", segments=14, rings=9)
+    for v in obj.data.vertices:
+        v.co.z += 0.003 * math.sin(v.co.x * 160.0) * math.cos(v.co.y * 140.0)
+    random.seed(8)
+    for _ in range(7):
+        d = Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-0.3, 1))).normalized()
+        c = Vector((0, 0.04, 0)) + Vector((d.x * 0.037, d.y * 0.035, d.z * 0.033))
+        sphere(tuple(c), (0.006, 0.006, 0.003), "spots", segments=8, rings=4,
+               rot=tuple(d.to_track_quat("Z", "Y").to_euler()))
+    cyl((0, 0.04, 0.03), (0.004, 0.042, 0.048), 0.007, "spots", r2=0.004, verts=8, bevel=0.0)
+
+
+def lumen_cap(accent):
+    """A small glowing mushroom: pale stem, a domed cap with a glowing underside."""
+    mat("cap", accent, rough=0.4, glow=1.2)
+    mat("stem", (0.85, 0.86, 0.78), rough=0.6)
+    lathe(((0.0, 0.0), (0.009, 0.0), (0.008, 0.03), (0.0105, 0.05), (0.0, 0.05)), "stem", center=(0, 0.04, -0.03),
+          verts=10)
+    lathe(((0.0, 0.0), (0.038, 0.0), (0.036, 0.008), (0.028, 0.02), (0.014, 0.028), (0.0, 0.03)), "cap",
+          center=(0, 0.04, 0.015), verts=16)
+    lathe(((0.036, 0.0), (0.0, 0.004)), "glow", center=(0, 0.04, 0.0145), verts=16)
+
+
+def sulfur(accent):
+    """A crust of bright yellow sulfur crystals on a brown rock."""
+    mat("host", (0.42, 0.34, 0.22), rough=0.85)
+    mat("sulfur", accent, rough=0.35)
+    rock((0, 0.04, -0.012), (0.048, 0.04, 0.024), "host", rough=0.25, seed=9)
+    random.seed(9)
+    for _ in range(9):
+        x, y = random.uniform(-0.03, 0.03), 0.04 + random.uniform(-0.025, 0.025)
+        s = random.uniform(0.007, 0.013)
+        box((x, y, 0.008 + random.uniform(0, 0.006)), (s, s, s), "sulfur", bevel=0.0,
+            rot=(random.uniform(0, 3), random.uniform(0, 3), random.uniform(0, 3)))
+
+
+def titanium_ore(accent):
+    """Dark rock cut by a bright silver-blue metallic seam."""
+    mat("host", (0.28, 0.27, 0.3), rough=0.85)
+    mat("ti", accent, rough=0.22, metal=0.9)
+    rock((0, 0.04, 0), (0.05, 0.044, 0.04), "host", rough=0.22, seed=11)
+    box((0, 0.04, 0.0), (0.098, 0.088, 0.008), "ti", bevel=0.002, rot=(0.5, 0.3, 0.0))
+
+
+def magmatite(accent):
+    """Black glassy volcanic rock with glowing orange cracks."""
+    mat("basalt", (0.07, 0.06, 0.065), rough=0.3)
+    mat("magma", accent, rough=0.4, glow=3.0)
+    rock((0, 0.04, 0), (0.036, 0.033, 0.03), "magma", rough=0.15, seed=12)
+    random.seed(12)
+    for k in range(7):
+        a = k * math.tau / 7
+        d = Vector((math.cos(a), math.sin(a), random.uniform(-0.5, 0.9))).normalized()
+        c = Vector((0, 0.04, 0)) + Vector((d.x * 0.018, d.y * 0.016, d.z * 0.014))
+        rock(tuple(c), (0.026, 0.024, 0.022), "basalt", rough=0.25, seed=random.randint(0, 99))
+
+
+def lithium_salt(accent):
+    """A cluster of pale pink salt cubes."""
+    mat("salt", accent, rough=0.3)
+    random.seed(13)
+    for i in range(7):
+        x, y = random.uniform(-0.03, 0.03), 0.04 + random.uniform(-0.025, 0.025)
+        s = random.uniform(0.014, 0.026) * (1.4 if i == 0 else 1.0)
+        box((x, y, s * 0.4 - 0.01), (s, s, s), "salt", bevel=0.0015,
+            rot=(random.uniform(-0.4, 0.4), random.uniform(-0.4, 0.4), random.uniform(0, 3)))
+
+
+def umbral_ore(accent):
+    """Near-black rock with deep violet crystals that barely glow."""
+    mat("host", (0.08, 0.075, 0.1), rough=0.6)
+    mat("umbral", accent, rough=0.15, metal=0.3, glow=0.6)
+    rock((0, 0.04, 0), (0.05, 0.045, 0.04), "host", rough=0.25, seed=14)
+    random.seed(14)
+    for _ in range(5):
+        d = Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-0.2, 1))).normalized()
+        base = Vector((0, 0.04, 0)) + Vector((d.x * 0.035, d.y * 0.03, d.z * 0.03))
+        cyl(tuple(base), tuple(base + d * 0.02), 0.008, "umbral", verts=6, bevel=0.0)
+        lib.cone(tuple(base + d * 0.02), tuple(base + d * 0.034), 0.008, "umbral", verts=6)
+        PARTS.append(bpy.context.active_object)
+
+
+def chitin_shard(accent):
+    """A curved, ridged plate of creature shell."""
+    mat("chitin", accent, rough=0.35, metal=0.05)
+
+    def curl(co):
+        co.z += 0.25 * co.x * co.x + 0.12 * co.y * co.y
+        return co
+    extrude([(-0.055, -0.03), (0.0, -0.045), (0.06, -0.02), (0.05, 0.03), (-0.01, 0.045), (-0.06, 0.02)], 0.008,
+            "chitin", plane="XY", bevel=0.0015, shape=curl)
+    for x in (-0.03, 0.0, 0.03):
+        box((x, 0.0, 0.25 * x * x + 0.003), (0.004, 0.07, 0.003), "accent_dark", bevel=0.0)
+
+
+def stalker_gland(accent):
+    """A soft glowing gland with a stub of vessel."""
+    mat("gland", accent, rough=0.25, glow=0.8)
+    mat("vessel", (0.55, 0.3, 0.35), rough=0.5)
+    obj = sphere((0, 0.04, 0), (0.034, 0.03, 0.028), "gland", segments=14, rings=9)
+    for v in obj.data.vertices:
+        v.co.x *= 1.0 + 0.15 * math.sin(v.co.y * 80.0)
+    cyl((0, 0.07, 0.0), (0.004, 0.09, 0.008), 0.007, "vessel", r2=0.005, verts=8, bevel=0.0)
+
+
+def tender_relic(accent):
+    """A palm-sized black stone shard with glowing teal seams."""
+    mat("blackstone", (0.08, 0.085, 0.1), rough=0.3, metal=0.2)
+    w, h = 0.03, 0.05
+    shard = [(0.0, -h), (w, -h * 0.4), (w * 0.8, h * 0.6), (0.0, h), (-w * 0.8, h * 0.6), (-w, -h * 0.4)]
+    extrude([(x, y + 0.04) for x, y in shard], 0.018, "blackstone", plane="XY", bevel=0.003)
+    box((0.0, 0.035, 0.0095), (0.003, 0.07, 0.002), "glow", bevel=0.0)
+    box((0.009, 0.05, 0.0095), (0.02, 0.003, 0.002), "glow", bevel=0.0, rot=(0, 0, 0.6))
+    box((-0.008, 0.025, 0.0095), (0.016, 0.003, 0.002), "glow", bevel=0.0, rot=(0, 0, -0.5))
+
+
 def _ingot(accent):
     mat("ingot", accent, rough=0.3, metal=0.8)
     bm = bmesh.new()
@@ -823,6 +962,9 @@ BUILDERS = {
     "glow_crystal": glow_crystal, "plant_fiber": plant_fiber, "resin": resin, "alien_alloy": alien_alloy,
     "iron_ingot": iron_ingot, "copper_ingot": copper_ingot, "metal_plate": metal_plate,
     "copper_wire": copper_wire, "rope": rope, "circuit_board": circuit_board,
+    "quartz": quartz, "spore_sac": spore_sac, "lumen_cap": lumen_cap, "sulfur": sulfur, "titanium_ore": titanium_ore,
+    "magmatite": magmatite, "lithium_salt": lithium_salt, "umbral_ore": umbral_ore, "chitin_shard": chitin_shard,
+    "stalker_gland": stalker_gland, "tender_relic": tender_relic,
 }
 
 import held_items_processed  # noqa: E402

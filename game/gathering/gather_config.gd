@@ -26,9 +26,16 @@ extends Resource
 @export var landmark_keepout: float = 0.8
 ## Seed salt so node placement differs from other seeded systems.
 @export var seed_salt: int = 7919
+## The first this many rules share one RNG (the original placement); later rules each get their own
+## (NodePlacer.generate), so new rules never move older nodes.
+@export var shared_rng_rules: int = 27
+## Distance (m) over which NodePlacer measures slope for NodeSpawnRule.max_normal_y.
+@export var slope_probe: float = 1.5
+## Nodes keep this far (m) from each thermal vent (pushed out like landmark keep-outs).
+@export var vent_keepout: float = 2.2
 ## Prompt shown for each tool kind (and "" = hands); `placement_prompts` overrides by placement.
 @export var tool_prompts: Dictionary = {"pickaxe": "Mine", "axe": "Chop", "knife": "Cut", "": "Harvest"}
-@export var placement_prompts: Dictionary = {"debris": "Salvage", "flora": "Harvest", "cave": "Mine"}
+@export var placement_prompts: Dictionary = {"debris": "Salvage", "flora": "Harvest", "cave": "Mine", "relic": "Pick up"}
 ## Seconds of the client-side hit "punch" animation.
 @export var punch_duration_s: float = 0.16
 @export var punch_scale: float = 0.86
@@ -39,16 +46,18 @@ extends Resource
 @export_dir var model_dir: String = "res://assets/models/nodes/"
 ## Minimum bioluminescence of a model's glow-masked parts by day (0..1); the night glow adds on top.
 @export var model_glow_floor: Dictionary = {"glow_crystal_node": 0.8, "mender_frond": 0.5, "water_bulb_plant": 0.35,
-		"resin_pod": 0.3, "copper_vein": 0.3, "iron_vein": 0.2}
+		"resin_pod": 0.3, "copper_vein": 0.3, "iron_vein": 0.2, "magmatite_vein": 0.75, "tender_relic_node": 0.6,
+		"lumen_cap_patch": 0.03, "umbral_vein": 0.25, "quartz_outcrop": 0.12, "spore_shroom": 0.1}
 @export var model_glow_floor_default: float = 0.1
 ## Surface roughness of node models (wet bulbs and crystals shine; stone is matte).
 @export var model_roughness: Dictionary = {"glow_crystal_node": 0.2, "water_bulb_plant": 0.15, "resin_pod": 0.25,
-		"copper_vein": 0.55, "crash_debris": 0.45}
+		"copper_vein": 0.55, "crash_debris": 0.45, "quartz_outcrop": 0.15, "titanium_seam": 0.35, "magmatite_vein": 0.25,
+		"lithium_salt_crust": 0.4, "umbral_vein": 0.3, "tender_relic_node": 0.3}
 @export var model_roughness_default: float = 0.8
 @export_group("Draw distance")
 ## Node visuals stop drawing beyond this distance (m) per placement, times the graphics preset's
 ## flora_visibility (GameEnvironment.graphics_applied). Collision and interaction are unaffected.
-@export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0}
+@export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0, "relic": 120.0}
 @export var draw_distance_default: float = 160.0
 ## Placements whose visuals cast shadows (small plants do not: shadows double their draw cost).
 @export var shadow_placements: PackedStringArray = PackedStringArray(["debris", "ore", "cave", "rock"])

@@ -34,6 +34,9 @@ extends Node3D
 ##   get_biome(x, z) -> int            - BiomeMap.Biome at x/z; get_biome_id() / get_biome_weights() too.
 ##   get_biome_blend(x, z) -> Vector4  - soft visual biome weights (wide noisy borders) for ground colour,
 ##                                       flora mix and ambience; get_biome_weights() stays the crisp one.
+##   get_vent_sites() -> Array[Vector3] - thermal vents (badlands vent fields, seeded; on the ground).
+##   get_vent_fields() -> Array[Vector3] - vent field centres.
+##   is_near_vent(pos, radius) -> bool - within `radius` m (horizontally) of a vent (heat, geothermal taps).
 ##   get_wear(x, z) -> float           - 0..1 trail wear where players walk (GroundWear), on every peer.
 ##                                       Grass/flora thin out with it; signal `wear_changed(area)`.
 ##   get_decor_exclusions() -> Array[Vector3] - (x, z, radius) POI clearings kept free of flora / grass.
@@ -81,6 +84,7 @@ const PLATEAU_TERRAIN_VERSION: int = 4
 @export var sky_config: SkyConfig
 @export var heartbeat_config: HeartbeatConfig
 @export var grass_config: GrassConfig
+@export var vent_config: VentConfig
 
 var world_seed: int = 0
 var terrain_version: int = TERRAIN_VERSION
@@ -117,6 +121,7 @@ var _calm: Array[Vector3] = []
 var _feature_biomes: PackedFloat32Array = PackedFloat32Array()
 var _feature_biome_n: int = 0
 var _rocks: RockScatter
+var _vents: VentFields = VentFields.new()
 var _pois: Dictionary = {}
 ## Current dust storm amount (0..1), for effects and tests.
 var storm_amount: float = 0.0
@@ -179,6 +184,8 @@ func _ensure_config() -> void:
 		heartbeat_config = load("res://game/environment/heartbeat_config.tres") as HeartbeatConfig
 	if grass_config == null:
 		grass_config = load("res://game/environment/grass_config.tres") as GrassConfig
+	if vent_config == null:
+		vent_config = load("res://game/environment/vent_config.tres") as VentConfig
 
 
 func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
@@ -194,6 +201,11 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	# After the biome map (landmarks seek their biome) and from their own RNG, so the original POIs,
 	# biomes and resource nodes of older worlds stay where they were.
 	_place_landmarks()
+	# Vent fields: own RNG, after the landmarks (they keep clear of them); their scorched ground keeps
+	# flora, grass and rocks out but never changes the terrain height.
+	_vents.place(self, vent_config, world_seed)
+	for f: Vector3 in _vents.fields:
+		_exclusions.append(Vector3(f.x, f.z, vent_config.decor_clear_radius))
 	_setup_heartbeat()
 	_generated = Node3D.new()
 	_generated.name = "Generated"
@@ -211,6 +223,8 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	_rocks = RockScatter.new()
 	if _features:
 		_rocks.build(self, _generated, _mats, _terrain.heights)
+	if visual:
+		_vents.build_visuals(self, _generated)
 	_pulse_lights.clear()
 	for l: OmniLight3D in landmarks.lights:
 		_pulse_lights.append([l, l.light_energy])
@@ -424,6 +438,21 @@ func _path_distance(x: float, z: float) -> float:
 		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
 		best = minf(best, p.distance_to(a + ab * t))
 	return best
+
+
+## Thermal vents (on the ground), deterministic from the seed; empty before build().
+func get_vent_sites() -> Array[Vector3]:
+	return _vents.sites.duplicate()
+
+
+## Vent field centres (on the ground).
+func get_vent_fields() -> Array[Vector3]:
+	return _vents.fields.duplicate()
+
+
+## True when `pos` is within `radius` meters (horizontally) of a thermal vent.
+func is_near_vent(pos: Vector3, radius: float) -> bool:
+	return _vents.is_near(pos, radius)
 
 
 ## (x, z, radius) of every solid rock formation (empty on legacy terrain and before build()).

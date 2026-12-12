@@ -6,8 +6,9 @@
 script = ExtResource("1")
 id = "magmatite"
 display_name = "Magmatite"
-description = "Rock that stays hot."
-usage = "Fuse into heat cores in an arc furnace."
-icon_path = "res://assets/icons/items/copper_ore.png"
+description = "Black volcanic glass with a molten-orange core, found only at thermal vents. Still warm."
+usage = "Needs a mining drill. Arc furnace: heat cores for geothermal machines."
+icon_path = "res://assets/icons/items/magmatite.png"
 category = 0
-color = Color(0.75, 0.25, 0.1, 1)
+max_stack = 50
+color = Color(1.0, 0.42, 0.12, 1)

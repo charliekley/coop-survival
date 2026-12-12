@@ -163,6 +163,16 @@ Visuals (`NodeVisuals`): the Blender model `assets/models/nodes/<id>.glb` (`tool
 V0.., one picked per node from `hash(seed, id)`, drawn with the flora shader and following
 `environment.night_glow_changed`), else the procedural primitives. On the server, placements that fall inside
 a landmark are pushed to its edge (`NodePlacer.push_out_of`) - positions change, ids never do.
+**Placement by danger** (`NodeSpawnRule`): `biome` (only there), `biome_weights` ({biome: accept chance}, richer
+in harder places), `chance` (rarity per node), `site_group` (scatter around a random site of a group passed to
+`NodePlacer.generate`: GatherService passes `"vent_fields"` = `environment.get_vent_fields()` and `"landmarks"`),
+`max_normal_y` (only on steep ground: titanium seams in cliff/canyon walls). Rules from
+`GatherConfig.shared_rng_rules` (27) on each draw from their own RNG seeded by their index, so appending a rule
+never moves older nodes (append only: ids are list positions). Nodes are also pushed `vent_keepout` m off vents.
+Raw resource ladder (docs/design/TECH_TREE.md): quartz outcrops (meadow, rich in barrens), spore shrooms and
+lumen cap patches (grove; caps glow only at night), sulfur crusts (badlands, rich at vents), titanium seams
+(badlands cliffs, drill), magmatite veins (vent fields, drill), lithium salt crusts (barrens), umbral veins (inside
+the cave, drill), rare tender relics at landmarks (never respawn).
 
 ### Unlocks / scanning — `world.unlocks: UnlockService` (C)
 `is_blueprint_unlocked(key, bp)`, `is_recipe_unlocked(key, recipe)`, `is_build_piece_unlocked(key, piece)`,
@@ -359,6 +369,11 @@ leviathan's moan and footfalls, plus the library's hit/growl/chirp.
 `is_dead(key)`, server `server_damage(key, amount, cause)`, `server_apply_effects(key, effects)`,
 client `request_respawn()`; signals `stats_changed(key, stats)`, `player_died(key, cause)`, `player_respawned(key)`, `respawn_point_set(key, cot_id)` (owner + server). `anyone_died(key, cause)` fires on every peer. World difficulty: `world.info["difficulty"]` ("normal" | "relaxed", set at creation); `is_relaxed()`, server `creature_damage(amount)`, `oxygen_seconds(o2)` (HUD).
 Also `request_recover(backpack_entity_id)`, server `server_respawn(key)`, `server_tick(delta)`/`time_scale` (tests), `get_backpack_ids()`; `request_set_respawn(cot_id)` (must stand by the cot) and server `get_respawn_position(key)` (beside that cot while it stands, else the pod; saved as `spawn_cots`); tunables in `data/config/survival.tres`. Oxygen drains unless `world.is_breathable(pos)`; capacity = base + `inventory.get_equipment_stat(key, "o2_capacity")`.
+**Hazard zones** (server, in `server_tick`): within `vent_heat_radius` of a thermal vent (`environment.is_near_vent`)
+health drains `vent_heat_damage_per_s` (reduced by equipment stat `heat_resist`, death cause `"heat"`); outside
+breathable air in a `thin_air_biomes` biome (barrens) oxygen drains `thin_air_o2_drain_mult` faster. Active hazard
+ids ride in the owner's stats snapshot (`"hazards"`, not saved); the HUD shows `hazard_lines(stats)`
+("Extreme heat", "Thin air").
 
 ### Players — `world.players: PlayerService` (A)
 `get_local_player()`, `get_player_node(peer)`, `get_player_by_key(key)`, `get_all_players()`,
@@ -414,6 +429,11 @@ distance in from its own noise contour (noise above the tier level over the nois
 config `mesa_cliff_width`, `mesa_tier_step`, `mesa_rim_profile`), so tops are flat plateaus with crisp rims and
 cliffs are an even width whatever the noise does; v3 saves keep the noise-valued terraces. Changing generation in a way that moves
 the ground under saves means bumping `TERRAIN_VERSION` (and keeping the old path).
+**Thermal vent fields** (`VentFields`, `vent_config.tres`): a few fields deep in the badlands, from their own seeded
+RNG after the landmarks, clear of POIs/landmarks/routes; no collision and no height change. Data on every peer
+(`get_vent_sites()`, `get_vent_fields()`, `is_near_vent(pos, radius)`; machines such as a geothermal tap use it);
+clients add scorched ground, vent mouths with a molten glow and steam (`PARTICLE_GROUP`, follows the preset).
+Each field centre is a decor exclusion (no flora, grass or rocks).
 **Rock formations** (`RockSpec` list in `environment_config.tres`, built by `RockScatter` after the landmarks):
 FIELD clusters, CLIFF dressing on steep faces, SCREE at their feet, LANDMARK arches. Solid kinds get collision
 (layer 1, also headless; convex hulls, trimesh for arches) and are listed by `get_rock_zones()` (GatherService

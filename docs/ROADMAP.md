@@ -126,6 +126,7 @@ Automated evidence: 349 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Render scale setting (FSR 1, 50-100 %, Auto per preset) for integrated GPUs
 - [x] Low preset perf pass (Claude): size-based culling of small decor and creatures, no resource-node shadows on Low, co-op held items in the avatar hand, HUD fits 1280x720
 - [x] First-15-minutes pod directives (event-driven, per player, saved; HUD line + PDA tab; Show hints setting) (agent hints)
+- [x] Raw resource ladder by biome danger: 11 raw items, 9 nodes, thermal vent fields (heat), barrens thin air, chitin/gland drops (agent resources)
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 
 ## Later (proposed)

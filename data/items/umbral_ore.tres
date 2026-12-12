@@ -6,8 +6,9 @@
 script = ExtResource("1")
 id = "umbral_ore"
 display_name = "Umbral Ore"
-description = "Black ore from the deep cave."
-usage = "Late-game alloys."
-icon_path = "res://assets/icons/items/iron_ore.png"
+description = "Dense ore that seems to swallow light, from deep inside the cave. Colder than the air around it."
+usage = "Needs a mining drill. Arc furnace: umbral alloy."
+icon_path = "res://assets/icons/items/umbral_ore.png"
 category = 0
-color = Color(0.2, 0.15, 0.3, 1)
+max_stack = 30
+color = Color(0.42, 0.3, 0.7, 1)

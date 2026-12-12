@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GatherConfig" load_steps=30 format=3]
+[gd_resource type="Resource" script_class="GatherConfig" load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://game/gathering/gather_config.gd" id="1"]
 [ext_resource type="Script" path="res://game/gathering/node_spawn_rule.gd" id="2"]
@@ -199,6 +199,100 @@ node_id = "water_bulb_plant"
 count = 6
 biome = "meadow"
 
+[sub_resource type="Resource" id="r27"]
+script = ExtResource("2")
+node_id = "quartz_outcrop"
+count = 10
+poi = "crash_site"
+radius_min = 30.0
+radius_max = 110.0
+
+[sub_resource type="Resource" id="r28"]
+script = ExtResource("2")
+node_id = "quartz_outcrop"
+count = 18
+biome_weights = {"barrens": 1.0, "meadow": 0.15}
+
+[sub_resource type="Resource" id="r29"]
+script = ExtResource("2")
+node_id = "spore_shroom"
+count = 16
+poi = "grove"
+radius_min = 0.0
+radius_max = 50.0
+
+[sub_resource type="Resource" id="r30"]
+script = ExtResource("2")
+node_id = "spore_shroom"
+count = 10
+biome = "grove"
+
+[sub_resource type="Resource" id="r31"]
+script = ExtResource("2")
+node_id = "lumen_cap_patch"
+count = 14
+poi = "grove"
+radius_min = 0.0
+radius_max = 45.0
+
+[sub_resource type="Resource" id="r32"]
+script = ExtResource("2")
+node_id = "lumen_cap_patch"
+count = 10
+biome = "grove"
+
+[sub_resource type="Resource" id="r33"]
+script = ExtResource("2")
+node_id = "sulfur_crust"
+count = 14
+biome = "badlands"
+
+[sub_resource type="Resource" id="r34"]
+script = ExtResource("2")
+node_id = "sulfur_crust"
+count = 14
+site_group = "vent_fields"
+radius_min = 3.0
+radius_max = 16.0
+
+[sub_resource type="Resource" id="r35"]
+script = ExtResource("2")
+node_id = "titanium_seam"
+count = 16
+biome = "badlands"
+max_normal_y = 0.8
+
+[sub_resource type="Resource" id="r36"]
+script = ExtResource("2")
+node_id = "magmatite_vein"
+count = 10
+site_group = "vent_fields"
+radius_min = 2.5
+radius_max = 12.0
+
+[sub_resource type="Resource" id="r37"]
+script = ExtResource("2")
+node_id = "lithium_salt_crust"
+count = 22
+biome = "barrens"
+
+[sub_resource type="Resource" id="r38"]
+script = ExtResource("2")
+node_id = "umbral_vein"
+count = 4
+poi = "cave"
+radius_min = 0.0
+radius_max = 4.5
+
+[sub_resource type="Resource" id="r39"]
+script = ExtResource("2")
+node_id = "tender_relic_node"
+count = 6
+site_group = "landmarks"
+radius_min = 0.0
+radius_max = 3.0
+chance = 0.5
+
 [resource]
 script = ExtResource("1")
-rules = Array[ExtResource("2")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24"), SubResource("r25"), SubResource("r26")])
+rules = Array[ExtResource("2")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24"), SubResource("r25"), SubResource("r26"), SubResource("r27"), SubResource("r28"), SubResource("r29"), SubResource("r30"), SubResource("r31"), SubResource("r32"), SubResource("r33"), SubResource("r34"), SubResource("r35"), SubResource("r36"), SubResource("r37"), SubResource("r38"), SubResource("r39")])

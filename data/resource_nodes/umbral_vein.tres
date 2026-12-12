@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "umbral_vein"
+display_name = "Umbral Vein"
+tool_kind = "pickaxe"
+required_tier = 2
+hits_to_break = 8
+drops = {"umbral_ore": 2}
+respawn_time = 1200.0
+placement = "cave"
+color = Color(0.42, 0.3, 0.7, 1)
+scannable_id = ""

@@ -86,6 +86,10 @@ decision is made or a big piece of work lands.
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder
   scannable (story beat "the pods landed too softly") as a directive.
 
+- Done: raw resource ladder (TECH_TREE.md): 11 raw items + 9 resource nodes placed by biome danger, thermal vent
+  fields in the badlands (heat damage, `environment.is_near_vent`), barrens thin air (O2 x1.6), chitin/gland creature
+  drops. Not done: a heat-shield suit mod (`heat_resist` equipment stat is already read), recipes that use the new
+  materials (machines agent), a scannable for tender relics. Lumen cap patches and spore shrooms drop `lumen_spore` / `shroom_spore` (30 %).
 - Done: T1 farming (tech tree): water collector (unpowered, biome/night rates, drink/bottle), filtered collector, growbed
   small/large, grow light, seeds from wild plants (`bonus_drops`). See ARCHITECTURE "Farming". Still to hook up by others:
   `lumen_cap`/`spore_sac`/`fertilizer` items + lumen/spore resource nodes (add `lumen_spore`/`shroom_spore` bonus drops),
@@ -94,6 +98,7 @@ decision is made or a big piece of work lands.
   geothermal / power cell charger / assembler / transfer link / auto sorter, new blueprints from grove, badlands
   and cave fragments (see `docs/design/TECH_TREE.md` "As built"). Machine models: `tools/blender/machines.py`
   (hard-surface, pod style). Geothermal needs the resources agent's `environment.is_near_vent`.
+  `fertilizer` item, blueprint lists for the new pieces, seed item icons.
 
 ## Performance budget (Low preset, owner's Iris Plus)
 

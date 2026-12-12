@@ -85,6 +85,11 @@ decision is made or a big piece of work lands.
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder
   scannable (story beat "the pods landed too softly") as a directive.
 
+- Done: T1 farming (tech tree): water collector (unpowered, biome/night rates, drink/bottle), filtered collector, growbed
+  small/large, grow light, seeds from wild plants (`bonus_drops`). See ARCHITECTURE "Farming". Still to hook up by others:
+  `lumen_cap`/`spore_sac`/`fertilizer` items + lumen/spore resource nodes (add `lumen_spore`/`shroom_spore` bonus drops),
+  blueprint lists for the new pieces, seed item icons.
+
 ## Performance budget (Low preset, owner's Iris Plus)
 
 Measured with a capture under xvfb (software GL, so frame times there are meaningless; counts are what

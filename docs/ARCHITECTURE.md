@@ -254,6 +254,16 @@ them only if they can cover all of it (`_balance_batteries`); charge is `progres
 grants `params.grants_log` to every online player each `params.grant_interval` (so late joiners get it).
 Logs with `DataLogDef.auto_open` open the reader on the receiving client.
 
+### Farming — `game/farming/` (machines under PowerService, no service of their own)
+`FarmMachine` (extends `Machine`) is the base of `CollectorMachine` (water collector, no power), `GrowbedMachine` and
+`GrowLightMachine` (the only powered one). Tunables: `data/config/farming.tres` (`FarmConfig`, `CropDef` per seed);
+per-machine capacity/plots in `MachineDef.params`. The host simulates in `machine_tick`; replicated through the Machine
+`StateSync` (`Machine._sync_props()` lets subclasses add properties: `water_pct`, `plots_view` = `"seed|stage"` per plot,
+`lit`, `fed`). Requests are RPCs on the machine node itself (`request_collect`, `request_use(held_item)` ->
+`_srv_*` -> `server_collect/server_use`, validating reach and that the item is in the caller's inventory). Dynamic prompts via
+`FarmInteractable`. Saved by `serialize_entity` (`water`, `plots`, `fert_left`). Growth needs water > 0 and light
+(grow light in range, else sky ray free of structures and sun >= `min_sun`).
+
 ### Creatures — `world.creatures: CreatureService` (G)
 `request_attack(entity_id, item_id)`, server `server_damage(entity_id, amount, source_key)`,
 `server_spawn(creature_id, pos) -> entity_id`, `server_spawn_group(def, pos, size)`, `server_remove(id)`,

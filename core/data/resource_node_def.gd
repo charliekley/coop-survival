@@ -16,3 +16,6 @@ extends ContentDef
 @export var color: Color = Color(0.6, 0.6, 0.6)
 ## Optional scannable id applied to the node instance (lets the scanner analyze it).
 @export var scannable_id: String = ""
+## Extra drops rolled on the host when the node breaks: {item_id: chance 0..1}, one of each on success
+## (e.g. a seed from a wild plant).
+@export var bonus_drops: Dictionary = {}

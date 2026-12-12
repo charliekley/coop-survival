@@ -53,39 +53,15 @@ func test_pilot_log_pickup_is_at_the_aft_section() -> void:
 	assert_lt(Vector2(pos.x - aft.x, pos.z - aft.z).length(), 15.0)
 
 
-func test_condenser_and_hydro_bed_produce_while_powered() -> void:
-	var host := await start_host()
-	var client := await join_client(host)
-	var w := host.world
-	w.power.auto_tick = false
-	w.time_service.paused = true
-	w.time_service.set_time(0.5)
-	var solar := PowerTestHelper.spawn(w, "solar_panel", SOLAR_OFFSET)
-	var condenser := PowerTestHelper.spawn(w, "water_condenser", Vector3.ZERO) as Machine
-	var bed := PowerTestHelper.spawn(w, "hydro_bed", Vector3(2.5, 0, 0)) as Machine
-	PowerTestHelper.mirror(client.world, "solar_panel", solar.position, solar.entity_id)
-	var mirror := PowerTestHelper.mirror(client.world, "water_condenser", condenser.position, condenser.entity_id)
-	PowerTestHelper.mirror(client.world, "hydro_bed", bed.position, bed.entity_id)
-	PowerTestHelper.advance(w, CONDENSER_SECONDS)
-	var water := w.inventory.get_inventory(condenser.get_output_inventory_id())
-	var paste := w.inventory.get_inventory(bed.get_output_inventory_id())
-	assert_gt(water.count_of("filtered_water"), 0, "condenser made water")
-	assert_gt(paste.count_of("bio_paste"), 0, "hydro bed grew paste")
-	var ok := await eventually(func() -> bool: return mirror.resource_item == "filtered_water", 5.0)
-	assert_true(ok, "client mirror knows what the condenser makes")
-
-
-func test_condenser_idle_at_night() -> void:
+func test_collector_and_growbed_need_no_power() -> void:
 	var host := await start_host({}, KEY, true)
 	var w := host.world
 	w.power.auto_tick = false
-	w.time_service.paused = true
-	w.time_service.set_time(0.0)
-	PowerTestHelper.spawn(w, "solar_panel", SOLAR_OFFSET)
-	var condenser := PowerTestHelper.spawn(w, "water_condenser", Vector3.ZERO) as Machine
+	var collector := PowerTestHelper.spawn(w, "water_condenser", Vector3.ZERO) as CollectorMachine
+	var bed := PowerTestHelper.spawn(w, "hydro_bed", Vector3(2.5, 0, 0)) as GrowbedMachine
 	PowerTestHelper.advance(w, CONDENSER_SECONDS)
-	assert_eq(w.inventory.get_inventory(condenser.get_output_inventory_id()).count_of("filtered_water"), 0)
-	assert_eq(condenser.status_text, "No power")
+	assert_gt(collector.water, 0.0, "collector fills without power")
+	assert_eq(bed.status_text, "Empty")
 
 
 func test_mining_drill_mines_twice_as_fast() -> void:

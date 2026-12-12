@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "growbed_large"
+display_name = "Large Growbed"
+description = "Four plots in one bed, with a bigger water tank."
+cost = {"scrap_metal": 4, "stone": 8, "plant_fiber": 8, "resin": 2}
+snap = 3
+requires_blueprint = "bp_life_support"
+machine_id = "growbed_large"
+build_category = "machine"
+max_health = 180
+scene_path = "res://assets/models/power/growbed_large.tscn"

@@ -91,8 +91,9 @@ decision is made or a big piece of work lands.
   handle, finger bones curl in code, cuff band = suit colour), `game/player/viewmodel.gd` animates them
   procedurally; every pose, grip and keyframe is data in `data/config/viewmodel.tres` (regenerate nothing,
   just edit numbers; tune with an in-game capture). Hands use `fov_override` 72 + `z_clip_scale` (no second
-  viewport, cheap on Iris). Pick/knife hits now land with the strike (`hit_delay`). Remote players don't see
-  the swing yet (optional follow-up: replicate a "used" pulse to animate the avatar's arm).
+  viewport, cheap on Iris). Pick/knife hits now land with the strike (`hit_delay`). Remote players now see the use: `Player.use_anim`/`use_pulse`
+  replicate, `ViewmodelProfile.avatar_anim` picks strike/slash/hold/consume, `AstronautModel.set_use` poses the right arm (NetTest `test_use_anim_coop`).
+  Beacons use the owner's suit colour. Pod shade lift raised in `prop.gdshader` (`paint_shade_lift` 0.85, `paint_luma` 0.22-0.42).
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder

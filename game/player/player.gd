@@ -15,6 +15,9 @@ signal footstep(surface: String)
 const MOUSE_SENS_BASE := 0.0022
 const DEFAULT_SURFACE := "ground"
 const THRUST_SOUND := "thruster_loop"
+## Use animations other players may be sent (ViewmodelProfile.avatar_anim); anything else is dropped.
+const USE_ANIM_SWINGS: PackedStringArray = ["strike", "slash", "consume"]
+const USE_ANIM_HOLD := "hold"
 
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.5
@@ -65,6 +68,14 @@ var display_name: String = "Player"
 ## Replicated: head pitch and currently held item (for other players' view).
 var head_pitch: float = 0.0
 var held_item_id: String = ""
+## Replicated (owner -> host -> others): what the right arm is doing with the held item, for the avatar:
+## "" idle, "hold" while a tool works, or a swing kind ("strike", "slash", "consume") whose start is
+## signalled by `use_pulse` going up. Unknown values are dropped; remote peers also require it to match
+## the held item's profile before animating.
+var use_anim: String = "":
+	set(value):
+		use_anim = value if value == "" or value == USE_ANIM_HOLD or USE_ANIM_SWINGS.has(value) else ""
+var use_pulse: int = 0
 ## Local only: selected hotbar index.
 var selected_slot: int = 0
 ## Local only: when true, the player ignores movement/look input (menus open, dead...).
@@ -112,6 +123,14 @@ var _pending_use_item: String = ""
 var _pending_consume: float = -1.0
 var _pending_consume_slot: int = -1
 var _scanning: bool = false
+var _vm_config: ViewmodelConfig
+## Local: seconds until a swing's use_anim is cleared. Remote: the swing being shown and its progress.
+var _use_clear: float = 0.0
+var _seen_pulse: int = -1
+## Test/bot hook: keeps the hold pose on while set (see announce_use_anim).
+var _hold_override: bool = false
+var _shown_swing: String = ""
+var _shown_swing_t: float = 0.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -272,6 +291,7 @@ func _physics_process(delta: float) -> void:
 	_update_aim()
 	_update_pending(delta)
 	_update_use(delta)
+	_update_use_anim(delta)
 
 
 ## Movement step, separated from input so bots/tests can drive the player.
@@ -379,6 +399,8 @@ func use_primary() -> bool:
 	var item_def: ItemDef = Content.get_item(held_item_id)
 	_use_cooldown = item_def.use_interval if item_def else 0.5
 	var delay := _viewmodel.play_use() if _viewmodel != null else 0.0
+	if _viewmodel != null and _viewmodel.is_using():
+		_announce_swing(_use_profile())
 	if delay > 0.0:
 		_pending_use = delay
 		_pending_use_item = held_item_id
@@ -397,11 +419,88 @@ func _apply_use(item_id: String) -> bool:
 ## the server when it gets there.
 func consume_selected() -> void:
 	var delay := _viewmodel.play_consume() if _viewmodel != null else 0.0
+	if _viewmodel != null and _viewmodel.is_using():
+		_announce_swing(_use_profile())
 	if delay > 0.0:
 		_pending_consume = delay
 		_pending_consume_slot = selected_slot
 	elif _world and _world.inventory:
 		_world.inventory.request_consume(selected_slot)
+
+
+## The viewmodel profile of the held item (also resolves for other players' avatars).
+func _use_profile() -> ViewmodelProfile:
+	if _vm_config == null:
+		_vm_config = ViewmodelConfig.load_default()
+	return _vm_config.resolve(Content.get_item(held_item_id) if held_item_id != "" else null)
+
+
+## Local: tells the other peers a swing started (the replicated pulse), if the profile shows one.
+func _announce_swing(profile: ViewmodelProfile) -> void:
+	if profile == null or not USE_ANIM_SWINGS.has(profile.avatar_anim):
+		return
+	use_anim = profile.avatar_anim
+	use_pulse += 1
+	_use_clear = profile.use_time
+
+
+## Local: keeps `use_anim` in step with the hands: clears a finished swing, shows "hold" while a
+## hold tool is held down, working or placing.
+func _update_use_anim(delta: float) -> void:
+	if _use_clear > 0.0:
+		_use_clear -= delta
+		if _use_clear <= 0.0 and USE_ANIM_SWINGS.has(use_anim):
+			use_anim = ""
+		return
+	var profile := _use_profile()
+	var want_hold := profile != null and profile.avatar_anim == USE_ANIM_HOLD and (_hold_override or (not is_input_blocked() \
+		and _viewmodel != null and ((profile.hold_on_primary and (_viewmodel.primary_held or _scanning)) \
+			or (profile.hold_when_placing and _viewmodel.placing))))
+	var wanted := USE_ANIM_HOLD if want_hold else ""
+	if use_anim != wanted and not USE_ANIM_SWINGS.has(use_anim):
+		use_anim = wanted
+
+
+## Test/bot hook: show a use animation as if the hands did it ("hold" or "" to set the held state, a
+## swing kind to start a swing). Needs the matching held item, like a real use.
+func announce_use_anim(kind: String) -> void:
+	var profile := _use_profile()
+	if kind == "" or kind == USE_ANIM_HOLD:
+		_use_clear = 0.0
+		_hold_override = kind == USE_ANIM_HOLD
+		use_anim = kind if profile != null and profile.avatar_anim == kind else ""
+	elif profile != null and profile.avatar_anim == kind:
+		_announce_swing(profile)
+
+
+## Remote: the use animation currently shown on this player's avatar ("" = none).
+func get_shown_use() -> String:
+	if _shown_swing != "":
+		return _shown_swing
+	return USE_ANIM_HOLD if use_anim == USE_ANIM_HOLD and _use_matches_item(USE_ANIM_HOLD) else ""
+
+
+func _use_matches_item(kind: String) -> bool:
+	var profile := _use_profile()
+	return profile != null and profile.avatar_anim == kind
+
+
+## Remote: starts a swing when the pulse goes up (and fits the held item), advances it, feeds the avatar.
+func _update_remote_use(delta: float) -> void:
+	if _seen_pulse < 0:
+		_seen_pulse = use_pulse
+	elif use_pulse != _seen_pulse:
+		_seen_pulse = use_pulse
+		if USE_ANIM_SWINGS.has(use_anim) and _use_matches_item(use_anim):
+			_shown_swing = use_anim
+			_shown_swing_t = 0.0
+	if _shown_swing != "":
+		_shown_swing_t += delta / maxf(_use_profile().use_time, 0.05)
+		if _shown_swing_t >= 1.0:
+			_shown_swing = ""
+	if _avatar != null:
+		var kind := get_shown_use()
+		_avatar.set_use(kind, _shown_swing_t if _shown_swing != "" else 0.0, delta)
 
 
 ## True while a strike or a bite is on its way (its effect not yet applied).
@@ -447,6 +546,7 @@ func _process(delta: float) -> void:
 	if not is_local():
 		head.rotation.x = head_pitch
 		_smooth_remote(delta)
+		_update_remote_use(delta)
 	_update_locomotion(delta)
 	_update_thrust_sound()
 	if held_item_id != _shown_held_id:

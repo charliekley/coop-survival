@@ -41,6 +41,20 @@ const BONES: PackedStringArray = [
 @export var head_pitch_share: float = 0.65
 @export var chest_pitch_share: float = 0.3
 @export var max_pitch: float = 0.9
+@export_group("Use")
+## Third-person use animations of the right arm (what other players see), keyed by ViewmodelProfile
+## `avatar_anim`. Swings ("strike", "slash", "consume") are keyframes over the swing's progress 0..1,
+## flat floats of (time, arm raise, elbow bend, sideways sweep) in radians. Poses held while the tool
+## works ("hold") are one (raise, elbow, sweep) triple the arm blends to, with a small tremor.
+@export var use_swings: Dictionary = {
+	"strike": PackedFloat32Array([0.0, 0.85, 0.3, 0.0, 0.42, 2.75, 0.55, 0.0, 0.55, 0.5, 0.1, 0.0, 0.75, 0.35, 0.15, 0.0, 1.0, 0.85, 0.3, 0.0]),
+	"slash": PackedFloat32Array([0.0, 0.85, 0.3, 0.0, 0.3, 1.9, 0.6, -0.6, 0.55, 1.25, 0.1, 0.75, 0.75, 1.0, 0.2, 0.6, 1.0, 0.85, 0.3, 0.0]),
+	"consume": PackedFloat32Array([0.0, 0.85, 0.3, 0.0, 0.4, 1.25, 2.1, 0.0, 0.7, 1.25, 2.1, 0.0, 1.0, 0.85, 0.3, 0.0]),
+}
+@export var use_holds: Dictionary = {"hold": Vector3(1.4, 0.12, 0.0)}
+@export var use_blend_speed: float = 8.0
+@export var use_tremor: float = 0.025
+@export var use_tremor_rate: float = 14.0
 @export_group("Breathing")
 @export var breath_rate: float = 1.6
 @export var breath_angle: float = 0.025
@@ -69,6 +83,9 @@ var _phase: float = 0.0
 var _amount: float = 0.0
 var _pitch: float = 0.0
 var _applied_pitch: float = 0.0
+var _use_kind: String = ""
+var _use_progress: float = 0.0
+var _use_weight: float = 0.0
 
 
 ## A stable palette colour from a player key (beacons, and avatars before the owner's choice arrives).
@@ -168,6 +185,47 @@ func get_hand() -> Node3D:
 	return _hand
 
 
+## Starts/updates a use animation on the right arm: `kind` is a ViewmodelProfile avatar_anim ("" = none),
+## `progress` 0..1 through a swing (ignored for held poses). Call once per frame with the frame time.
+func set_use(kind: String, progress: float = 0.0, delta: float = 0.0) -> void:
+	if kind != "":
+		_use_kind = kind
+	_use_progress = progress
+	var target := 1.0 if kind != "" else 0.0
+	_use_weight = move_toward(_use_weight, target, use_blend_speed * delta) if delta > 0.0 else target
+	if _use_weight <= 0.0:
+		_use_kind = ""
+	_apply_pose()
+
+
+## The use animation currently shown on the arm ("" = none, or fully blended out).
+func get_use_kind() -> String:
+	return _use_kind if _use_weight > 0.0 else ""
+
+
+## The arm pose for the running use animation: (raise, elbow, sweep) or Vector3.INF when none.
+func _use_pose() -> Vector3:
+	if _use_kind == "" or _use_weight <= 0.0:
+		return Vector3.INF
+	if use_holds.has(_use_kind):
+		var h: Vector3 = use_holds[_use_kind]
+		var shake := sin(Time.get_ticks_msec() * 0.001 * use_tremor_rate * TAU) * use_tremor
+		return Vector3(h.x + shake, h.y, h.z)
+	if not use_swings.has(_use_kind):
+		return Vector3.INF
+	var k: PackedFloat32Array = use_swings[_use_kind]
+	var n := k.size() / 4
+	var t := clampf(_use_progress, 0.0, 1.0)
+	for i in range(1, n):
+		if t <= k[i * 4] or i == n - 1:
+			var a := (i - 1) * 4
+			var b := i * 4
+			var f := clampf((t - k[a]) / maxf(k[b] - k[a], 0.0001), 0.0, 1.0)
+			f = f * f * (3.0 - 2.0 * f)
+			return Vector3(lerpf(k[a + 1], k[b + 1], f), lerpf(k[a + 2], k[b + 2], f), lerpf(k[a + 3], k[b + 3], f))
+	return Vector3.INF
+
+
 ## Head tilt applied for the last look pitch (radians, + = looking up).
 func get_head_pitch() -> float:
 	return _applied_pitch
@@ -206,11 +264,17 @@ func _apply_pose() -> void:
 	var arm_r := hold_arm_raise + s * arm_swing * hold_swing_scale if _holding else s * arm_swing
 	# Right arm hangs along +X: lowering it is a turn about -Z (about +Z for the left arm).
 	_pose("UpperArm_L", Basis(Vector3.RIGHT, arm_l) * Basis(Vector3.BACK, arm_lower))
-	_pose("UpperArm_R", Basis(Vector3.RIGHT, arm_r) * Basis(Vector3.BACK, -arm_lower))
-	_pose("LowerArm_L", Basis(Vector3.RIGHT, elbow_rest + elbow_swing * maxf(0.0, arm_l)))
 	var elbow_r := elbow_rest + (hold_elbow_bend if _holding else elbow_swing * maxf(0.0, arm_r))
+	var sweep := 0.0
+	var use := _use_pose()
+	if use.is_finite():
+		arm_r = lerpf(arm_r, use.x, _use_weight)
+		elbow_r = lerpf(elbow_r, use.y, _use_weight)
+		sweep = use.z * _use_weight
+	_pose("UpperArm_R", Basis(Vector3.UP, sweep) * Basis(Vector3.RIGHT, arm_r) * Basis(Vector3.BACK, -arm_lower))
+	_pose("LowerArm_L", Basis(Vector3.RIGHT, elbow_rest + elbow_swing * maxf(0.0, arm_l)))
 	_pose("LowerArm_R", Basis(Vector3.RIGHT, elbow_r))
-	_update_hand(arm_r)
+	_update_hand(arm_r, sweep)
 
 
 ## Sets a bone's pose to its rest turned by `turn`, a rotation given in avatar axes (through the joint).
@@ -222,9 +286,9 @@ func _pose(bone_name: String, turn: Basis) -> void:
 
 ## The socket sits on the Grip_R bone; its orientation is the arm angle times the grip tilt (the same
 ## frame the placeholder suit used), so held items keep their pose whatever the bone roll is.
-func _update_hand(arm_angle: float) -> void:
+func _update_hand(arm_angle: float, sweep: float = 0.0) -> void:
 	var grip := _skeleton_to_self() * _skeleton.get_bone_global_pose(int(_bone["Grip_R"]))
-	var turn := Basis(Vector3.RIGHT, arm_angle) * Basis.from_euler(Vector3(-hold_arm_raise, 0.0, 0.0) + _grip_tilt)
+	var turn := Basis(Vector3.UP, sweep) * Basis(Vector3.RIGHT, arm_angle) * Basis.from_euler(Vector3(-hold_arm_raise, 0.0, 0.0) + _grip_tilt)
 	_hand.transform = Transform3D(turn, grip.origin)
 
 

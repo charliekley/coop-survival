@@ -5,6 +5,8 @@ extends StaticBody3D
 ## comes from BuildService on every peer.
 
 var config: BuildConfig
+var _beam_mat: StandardMaterial3D
+var _light: OmniLight3D
 
 
 func _ready() -> void:
@@ -48,6 +50,7 @@ func _ready() -> void:
 	beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	beam_mat.albedo_color = Color(color, config.beacon_beam_alpha)
+	_beam_mat = beam_mat
 	beam.material_override = beam_mat
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beam)
@@ -56,11 +59,26 @@ func _ready() -> void:
 	light.omni_range = config.tether_light_range * 2.0
 	light.position.y = config.beacon_height
 	add_child(light)
+	_light = light
+	if vw != null and vw.players != null:
+		vw.players.suit_color_changed.connect(func(_k: String, _c: String) -> void: refresh_color())
 
 
-## The builder's suit colour (same palette as the astronauts and the compass).
+## Re-tint the beam and light with the owner's current suit colour (colour changed, or it arrived late).
+func refresh_color() -> void:
+	if _beam_mat == null or _light == null:
+		return
+	var color := get_color()
+	_beam_mat.albedo_color = Color(color, config.beacon_beam_alpha)
+	_light.light_color = color
+
+
+## The builder's chosen suit colour (same as their astronaut and the compass).
 func get_color() -> Color:
 	var w := World.of(self)
 	if w != null and w.building != null and has_meta("entity_id"):
-		return AstronautModel.color_for_key(w.building.get_piece_owner(int(get_meta("entity_id"))))
+		var owner_key := w.building.get_piece_owner(int(get_meta("entity_id")))
+		if w.players != null:
+			return w.players.color_of(owner_key)
+		return AstronautModel.color_for_key(owner_key)
 	return AstronautModel.SUIT_COLORS[0]

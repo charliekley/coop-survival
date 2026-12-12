@@ -25,6 +25,11 @@ extends Resource
 @export var left_finger_curl: float = 0.0
 @export var left_reach: Vector3 = Vector3(-0.35, -0.6, 0.7)
 
+@export_group("Avatar")
+## What other players see on the third-person suit: "strike" (overhead), "slash", "consume" (to the
+## helmet) play once per use; "hold" is held out forward while the tool works; "" shows nothing.
+@export var avatar_anim: String = ""
+
 @export_group("Rest")
 ## The right fist in camera space at rest.
 @export var rest_position: Vector3 = Vector3(0.2, -0.2, -0.4)

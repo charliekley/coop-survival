@@ -63,13 +63,16 @@ func test_ore_clusters_at_ore_field() -> void:
 func test_biome_rules_place_only_in_their_biome() -> void:
 	# Fake biomes: badlands east of x = 0, meadow west.
 	var biome_fn := func(x: float, _z: float) -> String: return "badlands" if x > 0.0 else "meadow"
-	var with_biomes := NodePlacer.generate(42, _pois, 640.0, func(_x: float, _z: float) -> float: return 0.0, _cfg, biome_fn)
-	var without := NodePlacer.generate(42, _pois, 640.0, func(_x: float, _z: float) -> float: return 0.0, _cfg)
+	# The original rule table (later rules have their own RNG; test_raw_resources covers them).
+	var legacy := _cfg.duplicate() as GatherConfig
+	legacy.rules = _cfg.rules.slice(0, _cfg.shared_rng_rules)
+	var with_biomes := NodePlacer.generate(42, _pois, 640.0, func(_x: float, _z: float) -> float: return 0.0, legacy, biome_fn)
+	var without := NodePlacer.generate(42, _pois, 640.0, func(_x: float, _z: float) -> float: return 0.0, legacy)
 	assert_gt(with_biomes.size(), without.size(), "biome rules add nodes")
 	for i in without.size():
 		assert_eq(with_biomes[i]["pos"], without[i]["pos"], "older rules keep their nodes (save-stable ids)")
 	var biome_rules := 0
-	for rule: NodeSpawnRule in _cfg.rules:
+	for rule: NodeSpawnRule in legacy.rules:
 		if rule.biome == "badlands":
 			biome_rules += rule.count
 	var east := 0

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lumen_cap_patch"
+display_name = "Lumen Cap Patch"
+tool_kind = ""
+required_tier = 0
+hits_to_break = 1
+drops = {"lumen_cap": 2}
+respawn_time = 360.0
+placement = "flora"
+color = Color(0.4, 0.95, 0.82, 1)
+scannable_id = ""

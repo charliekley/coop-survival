@@ -323,6 +323,7 @@ func _poll() -> void:
 	if player != null and is_instance_valid(player):
 		var breathable := world.is_breathable(player.global_position)
 		var sheltered := world.is_sheltered(player.global_position)
+		var warn := not breathable
 		var parts := PackedStringArray()
 		parts.append("Breathable air" if breathable else "No breathable air")
 		if sheltered:
@@ -333,8 +334,11 @@ func _poll() -> void:
 			var fed := float(world.survival.get_local_stats().get("well_fed", 0.0))
 			if fed > 0.0:
 				parts.append("Well fed %d:%02d" % [int(fed) / 60, int(fed) % 60])
+			var hazards := world.survival.hazard_lines(world.survival.get_local_stats())
+			parts.append_array(hazards)
+			warn = warn or not hazards.is_empty()
 		_air_label.text = " | ".join(parts)
-		_air_label.theme_type_variation = UiStyle.VARIATION_GOOD if breathable else UiStyle.VARIATION_WARN
+		_air_label.theme_type_variation = UiStyle.VARIATION_WARN if warn else UiStyle.VARIATION_GOOD
 	if world.building != null:
 		_placement.visible = world.building.is_placing()
 	_update_prompt()

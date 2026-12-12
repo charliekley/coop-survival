@@ -338,6 +338,207 @@ def crash_debris(o, i):
     return parts
 
 
+# --- tech-tree raw resources (docs/design/TECH_TREE.md) ------------------------------------------
+
+def _crystal_spray(o, i, seed, count, col, glow, length, spread=0.2, tilt_max=0.55, rad=0.06, base_z=0.1):
+    """Prisms erupting from a common base: [P...] with bodies shading darker at the root."""
+    random.seed(seed + i)
+    parts = []
+    for k in range(count):
+        a = random.random() * math.tau
+        tilt = 0.08 + random.random() * tilt_max
+        d = Vector((math.cos(a) * math.sin(tilt), math.sin(a) * math.sin(tilt), math.cos(tilt)))
+        ln = length[0] + random.random() * (length[1] if k else length[1] * 1.4)
+        base = Vector(at(o, math.cos(a) * spread, math.sin(a) * spread, base_z))
+        body, tip = prism(base, d, ln, rad + ln * 0.06)
+        parts.append(P(body, gradient_z(lerp3(col, (0.15, 0.15, 0.2), 0.45), col, o.z, o.z + ln, glow)))
+        parts.append(P(tip, solid(lerp3(col, (1, 1, 1), 0.4), glow)))
+    return parts
+
+
+def quartz_outcrop(o, i):
+    """Grey outcrop with clusters of clear, milky quartz prisms."""
+    sizes = ((0.7, 0.6, 0.4), (0.62, 0.66, 0.46), (0.75, 0.55, 0.36))
+    parts = [P(rock_body(at(o, 0, 0, 0.18), sizes[i], "quartz_host", big=0.12, small=0.035),
+               lambda co, n: (*lerp3((0.36, 0.35, 0.38), (0.52, 0.5, 0.53), max(0.0, n.z)), 0.0))]
+    parts += _crystal_spray(o, i, 1400, 6 + i, (0.82, 0.9, 0.97), 0.12, (0.3, 0.45), spread=0.22, base_z=0.25)
+    return parts
+
+
+def spore_shroom(o, i):
+    """Two or three squat violet mushrooms with spotted, papery spore sacs hanging under their caps."""
+    random.seed(1500 + i)
+    parts = []
+    stems = ((0.0, 0.0, 1.35, 0.5), (0.42, 0.2, 0.85, 0.34), (-0.3, 0.38, 0.6, 0.26))[: 2 + (i % 2)]
+    for (x, y, h, cap) in stems:
+        lean = Vector((random.uniform(-0.12, 0.12), random.uniform(-0.12, 0.12), 0))
+        top = Vector(at(o, x, y, h)) + lean
+        parts.append(P(skin_chain([at(o, x, y, -0.02), tuple(Vector(at(o, x, y, h * 0.5)) + lean * 0.5), tuple(top)],
+                                  [cap * 0.32, cap * 0.2, cap * 0.22], None, subdiv=1),
+                       gradient_z((0.55, 0.5, 0.6), (0.82, 0.78, 0.86), o.z, o.z + h)))
+        cap_c = Vector(top) + Vector((0, 0, cap * 0.12))
+        lib.texture("shroom_cap", "CLOUDS", 0.2)
+
+        def cap_col(co, n, c=cap_c, r=cap):
+            spot = noise.noise((co - c) * 9.0) > 0.35
+            col = lerp3((0.35, 0.18, 0.45), (0.72, 0.42, 0.85), max(0.0, n.z))
+            if n.z < -0.2:
+                return (*lerp3(col, (0.95, 0.7, 1.0), 0.5), 0.35)
+            return (*(lerp3(col, (0.95, 0.85, 1.0), 0.7) if spot else col), 0.25 if spot else 0.0)
+        parts.append(P(blob(tuple(cap_c), (cap, cap, cap * 0.42), None, segments=16, rings=8,
+                            detail=[("shroom_cap", cap * 0.06)]), cap_col))
+        for k in range(3):
+            a = k * math.tau / 3 + random.random()
+            sc = Vector(top) + Vector((math.cos(a) * cap * 0.55, math.sin(a) * cap * 0.55, -cap * 0.12))
+            parts.append(P(blob(tuple(sc), (cap * 0.2, cap * 0.2, cap * 0.26), None, segments=10, rings=6),
+                           lambda co, n: (*lerp3((0.6, 0.38, 0.7), (0.85, 0.62, 0.92), max(0.0, n.z)), 0.1)))
+    return parts
+
+
+def lumen_cap_patch(o, i):
+    """A patch of small pale-stemmed mushrooms whose teal caps glow after dark."""
+    random.seed(1600 + i)
+    parts = []
+    for k in range(6 + 2 * i):
+        a = random.random() * math.tau
+        d = 0.08 + random.random() * 0.42
+        h = 0.12 + random.random() * 0.26
+        r = 0.05 + h * 0.3
+        x, y = math.cos(a) * d, math.sin(a) * d
+        lean = Vector((random.uniform(-0.04, 0.04), random.uniform(-0.04, 0.04), 0))
+        top = Vector(at(o, x, y, h)) + lean
+        parts.append(P(skin_chain([at(o, x, y, -0.02), tuple(top)], [r * 0.3, r * 0.22], None, subdiv=1),
+                       solid((0.8, 0.82, 0.74), 0.15)))
+        parts.append(P(blob(tuple(top + Vector((0, 0, r * 0.15))), (r, r, r * 0.55), None, segments=12, rings=6),
+                       lambda co, n: (*lerp3((0.2, 0.7, 0.62), (0.55, 1.0, 0.9), max(0.0, n.z)), 0.9)))
+    parts.append(P(blob(at(o, 0, 0, 0.0), (0.45, 0.45, 0.05), None, segments=12, rings=4),
+                   solid((0.16, 0.14, 0.12))))
+    return parts
+
+
+def sulfur_crust(o, i):
+    """A low, cracked crust of brown rock frosted with bright yellow sulfur crystals."""
+    sizes = ((0.72, 0.6, 0.18), (0.66, 0.68, 0.2), (0.75, 0.55, 0.16))
+    body = rock_body(at(o, 0, 0, 0.04), sizes[i], "sulfur", big=0.08, small=0.03)
+
+    def fn(co, n):
+        y = max(0.0, n.z - 0.35) * 1.6
+        c = lerp3((0.38, 0.3, 0.2), (0.95, 0.84, 0.2), min(1.0, y + max(0.0, noise.noise(co * 4.0)) * 0.6))
+        return (*c, 0.05 * y)
+    parts = [P(body, fn)]
+    random.seed(1700 + i)
+    for k in range(10 + 2 * i):
+        a = random.random() * math.tau
+        r = random.random() * 0.5
+        s = 0.09 + random.random() * 0.09
+        bpy.ops.mesh.primitive_cube_add(size=s, location=at(o, math.cos(a) * r, math.sin(a) * r, 0.17 + s * 0.2),
+                                        rotation=(random.random() * 3, random.random() * 3, random.random() * 3))
+        parts.append(P(bpy.context.active_object, solid((1.0, 0.88, 0.25), 0.05)))
+    return parts
+
+
+def titanium_seam(o, i):
+    """A tall slab of dark canyon rock split by bright silver-blue titanium bands."""
+    sizes = ((0.55, 0.7, 0.75), (0.6, 0.62, 0.68), (0.5, 0.74, 0.8))
+    body = rock_body(at(o, 0, 0, sizes[i][2] * 0.85), sizes[i], "ti_host", big=0.14, small=0.04)
+
+    def fn(co, n):
+        band = 0.5 + 0.5 * math.sin((co.z - o.z) * 9.0 + (co.x - o.x) * 3.0 + noise.noise(co * 2.0) * 1.5)
+        seam = max(0.0, (band - 0.78) / 0.22)
+        c = lerp3((0.25, 0.22, 0.24), (0.38, 0.32, 0.3), max(0.0, n.z) * 0.5)
+        c = lerp3(c, (0.72, 0.82, 0.95), seam)
+        return (*c, 0.18 * seam)
+    return [P(body, fn)]
+
+
+def magmatite_vein(o, i):
+    """A black, glassy basalt mound cracked open on a molten orange core that glows day and night."""
+    sizes = ((0.7, 0.62, 0.45), (0.66, 0.66, 0.52), (0.74, 0.58, 0.42))
+    body = rock_body(at(o, 0, 0, 0.22), sizes[i], "magma", big=0.16, small=0.04)
+
+    def fn(co, n):
+        v = vein_mask(co - Vector(o) + Vector((i * 2.3, 0, 0)), scale=3.2, width=0.2)
+        c = lerp3((0.06, 0.05, 0.06), (0.16, 0.13, 0.13), max(0.0, n.z) * 0.6)
+        c = lerp3(c, (1.0, 0.45, 0.1), v)
+        return (*c, v)
+    parts = [P(body, fn)]
+    random.seed(1800 + i)
+    for k in range(3):
+        a = random.random() * math.tau
+        c = at(o, math.cos(a) * 0.55, math.sin(a) * 0.5, 0.08)
+        parts.append(P(rock_body(c, (0.18, 0.15, 0.12), "magma", big=0.04, small=0.015, subdiv=2),
+                       solid((0.08, 0.07, 0.07))))
+    return parts
+
+
+def lithium_salt_crust(o, i):
+    """Flat, polygonal pinkish-white salt plates pushed up into a low ridge of cubic crystals."""
+    random.seed(1900 + i)
+    parts = []
+    for k in range(5 + i):
+        a = k * math.tau / (5 + i) + random.uniform(-0.3, 0.3)
+        r = 0.18 + random.random() * 0.3
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.22 + random.random() * 0.1, depth=0.06,
+                                            location=at(o, math.cos(a) * r, math.sin(a) * r, 0.02),
+                                            rotation=(random.uniform(-0.25, 0.25), random.uniform(-0.25, 0.25), a))
+        parts.append(P(bpy.context.active_object,
+                       lambda co, n: (*lerp3((0.75, 0.66, 0.72), (0.97, 0.9, 0.94), max(0.0, n.z)), 0.0)))
+    for k in range(8 + 2 * i):
+        a = random.random() * math.tau
+        r = random.random() * 0.35
+        s = 0.07 + random.random() * 0.1
+        bpy.ops.mesh.primitive_cube_add(size=s, location=at(o, math.cos(a) * r, math.sin(a) * r, 0.05 + s * 0.3),
+                                        rotation=(random.uniform(-0.5, 0.5), random.uniform(-0.5, 0.5), random.random() * 3))
+        parts.append(P(bpy.context.active_object, solid((0.98, 0.8, 0.88), 0.08)))
+    return parts
+
+
+def umbral_vein(o, i):
+    """Light-swallowing black rock studded with deep violet crystal points (a faint cold glow)."""
+    sizes = ((0.7, 0.62, 0.55), (0.66, 0.7, 0.6), (0.75, 0.6, 0.5))
+    parts = [P(rock_body(at(o, 0, 0, 0.3), sizes[i], "umbral", big=0.16, small=0.04),
+               lambda co, n: (*lerp3((0.04, 0.035, 0.06), (0.1, 0.09, 0.14), max(0.0, n.z)), 0.0))]
+    parts += _crystal_spray(o, i, 2000, 6 + i, (0.42, 0.25, 0.8), 0.5, (0.3, 0.35), spread=0.3,
+                            tilt_max=0.8, rad=0.06, base_z=0.35)
+    return parts
+
+
+def tender_relic_node(o, i):
+    """A black-stone shard of Tender work half buried in rubble, teal light running in its seams."""
+    random.seed(2100 + i)
+    parts = []
+    for k in range(5):
+        a = random.random() * math.tau
+        s = 0.12 + random.random() * 0.1
+        parts.append(P(rock_body(at(o, math.cos(a) * 0.3, math.sin(a) * 0.3, s * 0.3), (s * 1.3, s, s * 0.7), "stone",
+                                 big=s * 0.2, small=s * 0.06, subdiv=2), _stone_paint((0.32, 0.3, 0.33))))
+    tilt = (0.35, -0.3)[i % 2]
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.14, depth=0.7, location=at(o, 0, 0, 0.3),
+                                        rotation=(tilt, 0.15, random.random() * 3))
+    shard = bpy.context.active_object
+    shard.scale = (1.0, 0.55, 1.0)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+
+    def seam(co, n):
+        line = abs(math.sin((co.z - o.z) * 11.0 + math.atan2(co.y - o.y, co.x - o.x) * 2.0))
+        lit = line < 0.12
+        return (*((0.3, 0.95, 0.85) if lit else (0.06, 0.065, 0.08)), 1.0 if lit else 0.0)
+    parts.append(P(shard, seam))
+    axis = Vector((0, -math.sin(tilt), math.cos(tilt)))
+    for k in range(3):
+        c = Vector(at(o, 0, 0, 0.3)) + axis * (-0.2 + 0.2 * k)
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=tuple(c), rotation=(tilt, 0, 0))
+        band = bpy.context.active_object
+        band.scale = (0.3, 0.17, 0.025)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        parts.append(P(band, solid((0.3, 0.95, 0.85), 1.0)))
+    tip_dir = Vector((0, -math.sin(tilt), math.cos(tilt)))
+    tip = lib.cone(tuple(Vector(at(o, 0, 0, 0.3)) + tip_dir * 0.35), tuple(Vector(at(o, 0, 0, 0.3)) + tip_dir * 0.55),
+                   0.12, "node", verts=6)
+    parts.append(P(tip, solid((0.08, 0.085, 0.1))))
+    return parts
+
+
 KINDS = {
     # node id: (builder, variants, sway, ao distance, face budget per variant: quads, so ~2x triangles)
     "iron_vein": (iron_vein, 3, False, 0.5, 1800),
@@ -350,6 +551,15 @@ KINDS = {
     "resin_pod": (resin_pod, 2, True, 0.25, 1200),
     "mender_frond": (mender_frond, 2, True, 0.3, 1100),
     "crash_debris": (crash_debris, 3, False, 0.6, 1400),
+    "quartz_outcrop": (quartz_outcrop, 3, False, 0.4, 1300),
+    "spore_shroom": (spore_shroom, 2, True, 0.4, 1300),
+    "lumen_cap_patch": (lumen_cap_patch, 2, False, 0.2, 1100),
+    "sulfur_crust": (sulfur_crust, 3, False, 0.3, 1100),
+    "titanium_seam": (titanium_seam, 3, False, 0.5, 1200),
+    "magmatite_vein": (magmatite_vein, 3, False, 0.4, 1300),
+    "lithium_salt_crust": (lithium_salt_crust, 3, False, 0.2, 900),
+    "umbral_vein": (umbral_vein, 3, False, 0.4, 1300),
+    "tender_relic_node": (tender_relic_node, 2, False, 0.3, 900),
 }
 
 
@@ -393,7 +603,7 @@ def main():
     a = lib.args()
     only = a.get("only", "")
     for name in KINDS:
-        if only and name != only:
+        if only and name not in only.split(","):
             continue
         objs = build_kind(name)
         print("NODE %s faces: %d" % (name, lib.face_count(objs)))

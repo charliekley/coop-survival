@@ -85,6 +85,11 @@ decision is made or a big piece of work lands.
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder
   scannable (story beat "the pods landed too softly") as a directive.
 
+- Done: raw resource ladder (TECH_TREE.md): 11 raw items + 9 resource nodes placed by biome danger, thermal vent
+  fields in the badlands (heat damage, `environment.is_near_vent`), barrens thin air (O2 x1.6), chitin/gland creature
+  drops. Not done: a heat-shield suit mod (`heat_resist` equipment stat is already read), recipes that use the new
+  materials (machines agent), a scannable for tender relics.
+
 ## Performance budget (Low preset, owner's Iris Plus)
 
 Measured with a capture under xvfb (software GL, so frame times there are meaningless; counts are what

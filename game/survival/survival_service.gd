@@ -22,6 +22,9 @@ const CONFIG_PATH := "res://data/config/survival.tres"
 ## World difficulty ids (world.info["difficulty"]).
 const DIFFICULTY_NORMAL := "normal"
 const DIFFICULTY_RELAXED := "relaxed"
+## Hazard ids in a stats snapshot's "hazards" (and death cause "heat").
+const HAZARD_HEAT := "heat"
+const HAZARD_THIN_AIR := "thin_air"
 
 var config: SurvivalConfig
 ## Server-only: multiplies simulated time (tests / debugging).
@@ -177,10 +180,43 @@ func server_tick(delta: float) -> void:
 		var relaxed := is_relaxed()
 		o2_mult *= config.relaxed_o2_drain_mult if relaxed else 1.0
 		var needs_mult := config.relaxed_needs_drain_mult if relaxed else 1.0
-		var died := SurvivalModel.step(s, delta, world.is_breathable(p.global_position), max_o2, config, o2_mult, needs_mult)
+		var pos := p.global_position
+		var breathable := world.is_breathable(pos)
+		var hazards := get_hazards_at(pos, breathable)
+		if hazards.has(HAZARD_THIN_AIR):
+			o2_mult *= config.thin_air_o2_drain_mult
+		s["hazards"] = hazards
+		var died := SurvivalModel.step(s, delta, breathable, max_o2, config, o2_mult, needs_mult)
 		_dirty[key] = true
 		if died:
 			_kill(key, SurvivalModel.dominant_cause(s))
+			continue
+		if hazards.has(HAZARD_HEAT):
+			var resist := clampf(world.inventory.get_equipment_stat(key, config.heat_resist_stat), 0.0, 1.0) \
+					if world.inventory != null else 0.0
+			if SurvivalModel.damage(s, config.vent_heat_damage_per_s * (1.0 - resist) * delta):
+				_kill(key, HAZARD_HEAT)
+
+
+## Everyone: hazard ids active at `pos` (vent heat; thin air outside breathable air in the barrens).
+func get_hazards_at(pos: Vector3, breathable: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	var env := world.environment if world != null else null
+	if env == null:
+		return out
+	if env.is_near_vent(pos, config.vent_heat_radius):
+		out.append(HAZARD_HEAT)
+	if not breathable and config.thin_air_biomes.has(env.get_biome_id(pos.x, pos.z)):
+		out.append(HAZARD_THIN_AIR)
+	return out
+
+
+## Everyone: HUD lines for the hazards in a stats snapshot (the local player's on clients).
+func hazard_lines(stats: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for h: String in (stats.get("hazards", PackedStringArray()) as PackedStringArray):
+		out.append(str(config.hazard_labels.get(h, h)))
+	return out
 
 
 ## Everyone: this world was created on Relaxed difficulty.

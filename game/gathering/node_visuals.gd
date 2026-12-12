@@ -61,7 +61,9 @@ func build(def: ResourceNodeDef, rng: RandomNumberGenerator) -> Node3D:
 		"rock": _rock(root, def, rng, 1.0)
 		"copper_vein", "iron_vein": _ore(root, def, rng)
 		"crash_debris": _debris(root, def, rng)
-		"glow_crystal_node": _crystals(root, def, rng)
+		"glow_crystal_node", "quartz_outcrop", "tender_relic_node": _crystals(root, def, rng)
+		"titanium_seam", "magmatite_vein", "umbral_vein", "sulfur_crust", "lithium_salt_crust": _ore(root, def, rng)
+		"spore_shroom", "lumen_cap_patch": _bulb(root, def, rng)
 		_: _generic(root, def)
 	return root
 

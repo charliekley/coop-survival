@@ -112,6 +112,18 @@ decision is made or a big piece of work lands.
   (hard-surface, pod style). Geothermal needs the resources agent's `environment.is_near_vent`.
   `fertilizer` item, blueprint lists for the new pieces, seed item icons.
 
+## Progression audit (dead-end check)
+
+`tests/unit/progression/test_progression.gd` (walker: `tests/helpers/progression_sim.gd`) walks the content graph like a player
+and runs in the normal suite. A failure names the missing link, e.g. `recipe X: input Y has no source`, `piece P: blueprint B locked`,
+`node N: needs a pickaxe of tier 2`, `scannable S needs 2 placed instances, has 1`. Fix the data (add a drop, recipe or scan prop,
+fix an id), not the test. The walk treats every biome as reachable (hazards are gear-countered), kill-drops as obtainable, and
+fixtures of the pod as built. New content is covered automatically; things the data model can't see (code-only sources/uses) go in
+`UNOBTAINABLE` / `NO_USE_YET` at the top of the test with a reason. `PENDING_USE` lists items that need a design decision
+(shown as pending, not failing; delete the entry when the use is added). If you add a new item source or sink mechanism
+(new machine output, new fuel list), teach `ProgressionSim` (`_farm`, `item_uses`) about it. The world part builds seeds 1234/7/424242
+and checks every node kind and scan source is placed (add new scan props to `ScanProps.LAYOUT`).
+
 ## Performance budget (Low preset, owner's Iris Plus)
 
 - Dec 2026 crash on the owner's laptop: "Vulkan device was lost" (TDR), last pass SKY_PASS, on High. Fix:

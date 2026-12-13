@@ -4,6 +4,7 @@ extends Control
 ## the current objective's POI (gold),
 ## beacons, backpacks, your respawn cot and every other player (in their suit colour, with distance). Pure presentation; reads positions from the World each frame.
 
+const PIN_COLOR := Color("ff91ce")
 const WIDTH := 560.0
 const HEIGHT := 56.0
 ## Marker labels go on the first free of these rows (skipped if both overlap).
@@ -26,6 +27,7 @@ const POI_MARKERS: Dictionary = {
 	"lost_pod": ["Beacon", PoiBuilder.DISTRESS_COLOR],
 }
 
+var waypoint := Vector3.INF
 var world: World
 var player: Player
 ## Set by the HUD from the current objective: a POI name to point at ("" = none) and its label.
@@ -33,6 +35,11 @@ var objective_poi: String = ""
 var objective_label: String = ""
 var _font: Font
 var _pending: Array[Dictionary] = []
+
+
+func set_waypoint(point: Vector3) -> void:
+	waypoint = point
+	queue_redraw()
 
 
 func _init() -> void:
@@ -76,8 +83,8 @@ func _draw() -> void:
 		var rel := wrapf(deg_to_rad(deg) - yaw, -PI, PI)
 		var x := bearing_to_x(rel, w)
 		if not is_nan(x):
-			if CARDINALS.has(deg):
-				_text(CARDINALS[deg], Vector2(x, 15), UiStyle.COLOR_TEXT, 16)
+			if deg == -180.0 or CARDINALS.has(deg):
+				_text("S" if deg == -180.0 else CARDINALS[deg], Vector2(x, 15), UiStyle.COLOR_TEXT, 16)
 			else:
 				draw_line(Vector2(x, 4), Vector2(x, 10), UiStyle.COLOR_DIM, 1.0)
 		deg += TICK_STEP_DEG
@@ -87,6 +94,8 @@ func _draw() -> void:
 	if world.environment != null:
 		var names := world.environment.get_poi_names()
 		for poi: String in POI_MARKERS:
+			if poi != "pod" and poi != objective_poi and world.story != null and not world.story.explored(player.player_key, world.environment.get_poi(poi)):
+				continue
 			if names.has(poi):
 				var m: Array = POI_MARKERS[poi]
 				_marker(world.environment.get_poi(poi), str(m[0]), m[1], yaw, here, w)
@@ -109,6 +118,21 @@ func _draw() -> void:
 		for p: Player in world.players.get_all_players():
 			if p != player and is_instance_valid(p):
 				_marker(p.global_position, p.display_name, _color_of(p.player_key), yaw, here, w)
+	if waypoint.is_finite():
+		var bearing := relative_bearing(yaw, here, waypoint)
+		var x := bearing_to_x(bearing, w)
+		var distance := Vector2(waypoint.x - here.x, waypoint.z - here.z).length()
+		if is_nan(x):
+			x = 9.0 if bearing > 0.0 else w - 9.0
+		var text := "%s%d m" % [("‹ " if bearing > 0.0 else "› ") if absf(rad_to_deg(bearing)) > SPAN_DEG * 0.5 else "", roundi(distance)]
+		# Reserve a place below the strip's usual marker labels even in a crowded base.
+		var center := Vector2(x, MARKER_Y)
+		draw_circle(center, 7, Color("0f1924"))
+		draw_arc(center, 6.0, 0, TAU, 18, PIN_COLOR, 2.0, true)
+		draw_circle(center, 2, PIN_COLOR)
+		var tag := Vector2(clampf(x, 36.0, w - 36.0), HEIGHT + 13)
+		draw_rect(Rect2(tag - Vector2(34, 13), Vector2(68, 18)), Color("101e2bee"))
+		_text(text, tag, PIN_COLOR, 13)
 	_draw_labels()
 
 

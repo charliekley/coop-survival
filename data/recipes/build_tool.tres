@@ -8,6 +8,6 @@ id = "build_tool"
 display_name = "Builder"
 inputs = {"scrap_metal": 3, "rope": 2}
 outputs = {"build_tool": 1}
-station = "hand"
+station = "pod_fabricator"
 craft_time = 2.0
 requires_blueprint = ""

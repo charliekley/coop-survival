@@ -3,7 +3,7 @@ extends HBoxContainer
 ## One survival stat: coloured bar plus a value label. Can pulse as a warning.
 
 const LABEL_WIDTH := 78.0
-const BAR_SIZE := Vector2(220, 22)
+const BAR_SIZE := Vector2(220, 12)
 const PULSE_SPEED := 6.0
 
 var stat_color: Color = UiStyle.COLOR_TEAL
@@ -51,7 +51,12 @@ func set_value(value: float, max_value: float, value_text: String = "") -> void:
 	_bar.max_value = maxf(max_value, 1.0)
 	_bar.value = clampf(value, 0.0, _bar.max_value)
 	_value.text = value_text if value_text != "" else str(roundi(value))
-	_warning = max_value > 0.0 and value / max_value < warn_threshold
+	var low := max_value > 0.0 and value / max_value < warn_threshold
+	if _warning and not low:
+		_fill.bg_color = stat_color
+		_value.modulate = Color.WHITE
+	_warning = low
+	set_process(low)
 
 
 func is_warning() -> bool:
@@ -69,6 +74,4 @@ func _process(_delta: float) -> void:
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * PULSE_SPEED)
 		_fill.bg_color = stat_color.lerp(UiStyle.COLOR_AMBER, pulse)
 		_value.modulate = UiStyle.COLOR_AMBER.lerp(Color.WHITE, 1.0 - pulse)
-	else:
-		_fill.bg_color = stat_color
-		_value.modulate = Color.WHITE
+

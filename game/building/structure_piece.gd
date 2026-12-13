@@ -17,6 +17,9 @@ const MULLION := 0.06
 
 @export var kind: Kind = Kind.FOUNDATION
 
+# Collision remains per piece. Only the opaque shell is shared by all instances of this kind.
+static var _shells: Dictionary = {}
+var _batch: SurfaceTool
 var config: BuildConfig
 var materials: BuildMaterialSet
 
@@ -24,7 +27,21 @@ var materials: BuildMaterialSet
 func _ready() -> void:
 	config = BuildConfig.load_default()
 	materials = BuildMaterialSet.load_default()
+	if not _shells.has(kind):
+		_batch = SurfaceTool.new()
+		_batch.begin(Mesh.PRIMITIVE_TRIANGLES)
 	build()
+	if _batch != null:
+		var finish := ShaderMaterial.new()
+		finish.shader = preload("res://game/building/hull.gdshader")
+		_batch.set_material(finish)
+		_batch.index()
+		_shells[kind] = _batch.commit()
+		_batch = null
+	var shell := MeshInstance3D.new()
+	shell.name = "Hull"
+	shell.mesh = _shells[kind]
+	add_child(shell)
 
 
 ## Local-space bounds of the piece (used for overlap queries before it exists).
@@ -178,12 +195,33 @@ func _wall_visual(x0: float, x1: float, y0: float, y1: float, th: float) -> void
 
 
 func _wall_trim(g: float, h: float, th: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var x := side * (g * 0.5 - 0.095)
+		_box(Vector3(x, h * 0.5, 0), Vector3(0.19, h, th + 0.06), materials.trim)
+		_box(Vector3(x, h - 0.46, 0), Vector3(0.055, 0.44, th + 0.075), materials.accent)
 	_box(Vector3(0, 0.15, 0), Vector3(g, 0.3, th), materials.trim)
 	_box(Vector3(0, h - 0.075, 0), Vector3(g, 0.15, th), materials.trim)
 	_box(Vector3(0, 0.45, 0), Vector3(g, 0.07, th + 0.02), materials.accent)
 
 
 func _box(center: Vector3, size: Vector3, mat: Material, basis: Basis = Basis.IDENTITY, parent: Node3D = null) -> MeshInstance3D:
+	if parent == null and mat in [materials.panel, materials.trim, materials.dark, materials.accent]:
+		if _batch != null:
+			var block := BoxMesh.new()
+			block.size = size
+			var data := block.get_mesh_arrays()
+			var color := (mat as StandardMaterial3D).albedo_color.srgb_to_linear()
+			color.a = 1.0 if mat == materials.accent else 0.0
+			for i: int in data[Mesh.ARRAY_INDEX]:
+				var normal: Vector3 = data[Mesh.ARRAY_NORMAL][i]
+				var point: Vector3 = data[Mesh.ARRAY_VERTEX][i]
+				var local := point + basis.inverse() * center
+				var uv := Vector2(local.x, local.z) if absf(normal.y) > 0.5 else Vector2(local.x if absf(normal.z) > 0.5 else local.z, local.y)
+				_batch.set_color(color)
+				_batch.set_normal(basis * normal)
+				_batch.set_uv(uv)
+				_batch.add_vertex(center + basis * point)
+		return null
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size

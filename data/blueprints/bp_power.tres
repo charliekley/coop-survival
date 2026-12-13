@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "bp_power"
 display_name = "Power Systems"
-description = "Solar panels, biomass generators, power poles, oxygenators and battery banks."
+description = "Solar panels, biomass generators, power poles, oxygenators, battery banks and ore relays."
 unlocks_recipes = PackedStringArray()
-unlocks_build_pieces = PackedStringArray("solar_panel", "biomass_generator", "power_pole", "oxygenator", "battery")
+unlocks_build_pieces = PackedStringArray("solar_panel", "biomass_generator", "power_pole", "oxygenator", "battery", "ore_relay")
 default_unlocked = false
 hint = "Scan the broken solar array."
 tier = 2

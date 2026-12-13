@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "fabricator"
 display_name = "Fabricator"
-description = "Crafts advanced parts."
-cost = {"scrap_metal": 4, "glow_crystal": 1}
+description = "Prints all basic recipes in 25% less time, plus precision parts and unlocked equipment."
+cost = {"scrap_metal": 4, "quartz": 2}
 snap = 3
 requires_blueprint = "bp_fabricator"
 machine_id = "fabricator"

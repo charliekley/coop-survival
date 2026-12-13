@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "pod_locker"
 display_name = "Pod Locker"
-description = "The escape pod's storage locker. The pod workbench crafts from it too."
+description = "The escape pod's storage locker. The damaged fabricator crafts from it too."
 behaviour = "storage"
 power = 0.0
 output_slots = 20

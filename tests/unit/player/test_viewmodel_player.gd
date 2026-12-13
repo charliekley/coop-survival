@@ -75,3 +75,25 @@ func test_pickaxe_hit_lands_with_the_strike() -> void:
 	me._update_pending(delay)
 	assert_eq(hits, ["pickaxe"] as Array[String], "the hit lands when the strike does")
 	assert_false(me.has_pending_use())
+
+
+func test_switches_reuse_prepared_models_and_evict_removed_items() -> void:
+	var host := await start_host({}, "local:host", true)
+	var key := host.local_player_key()
+	for id: String in ["scanner", "pickaxe"]:
+		_give(host, key, id)
+	var p := _select(host, "scanner")
+	await wait_process_frames(16)
+	var scanner := p.get_held_model()
+	assert_not_null(scanner)
+	_select(host, "pickaxe")
+	await wait_process_frames(2)
+	assert_false(scanner.visible)
+	_select(host, "scanner")
+	await wait_process_frames(2)
+	assert_same(p.get_held_model(), scanner)
+	assert_true(scanner.visible)
+	host.world.inventory.server_take(InventoryService.player_inv_id(key), {"scanner":1})
+	await wait_process_frames(3)
+	assert_null(p.get_held_model())
+	assert_false(is_instance_valid(scanner))

@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "pod_workbench"
-display_name = "Pod Workbench"
-description = "Craft personal recipes using the pod locker's contents too. Built into the pod."
+display_name = "Damaged Fabricator"
+description = "The precision head broke on impact. Prints basic tools and hand recipes from your pack and the pod locker."
 cost = {}
 snap = 0
 refund_ratio = 0.0

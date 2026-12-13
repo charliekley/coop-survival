@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "bp_medical"
 display_name = "Field Medicine"
-description = "Medkits from native plants."
+description = "Field medkits and a powered recovery pod."
 unlocks_recipes = PackedStringArray("medkit")
-unlocks_build_pieces = PackedStringArray()
+unlocks_build_pieces = PackedStringArray("recovery_pod")
 default_unlocked = false
 hint = "Scan a Mender Frond (pale, glowing plant)."
 tier = 1

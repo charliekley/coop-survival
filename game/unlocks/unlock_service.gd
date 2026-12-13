@@ -29,8 +29,7 @@ var config: CraftingConfig = CraftingConfig.load_default()
 var _props_root: Node3D
 
 
-## Instance keys that start with this prefix (resource nodes from GatherService) are accepted
-## without a registered position.
+## Resource nodes are resolved from the live gathering registry.
 const NODE_INSTANCE_PREFIX := "node_"
 const SCANNER_TOOL_KIND := "scanner"
 const MSEC_PER_S := 1000.0
@@ -252,9 +251,17 @@ func check_scan(player_key: String, scannable_id: String, instance_key: String) 
 		return "no instance"
 	var inst: Dictionary = scannable_instances.get(instance_key, {})
 	if inst.is_empty():
-		if not instance_key.begins_with(NODE_INSTANCE_PREFIX):
+		if not instance_key.begins_with(NODE_INSTANCE_PREFIX) or world.gathering == null:
 			return "unknown instance"
-		return "" if has_scanner(player_key) else "no scanner"
+		var id := instance_key.trim_prefix(NODE_INSTANCE_PREFIX).to_int()
+		if instance_key != NODE_INSTANCE_PREFIX + str(id) or not world.gathering.is_node_alive(id):
+			return "unknown instance"
+		var node_def := world.gathering.get_node_def(id)
+		if node_def == null or node_def.scannable_id != scannable_id:
+			return "instance mismatch"
+		inst = {"id": scannable_id, "pos": world.gathering.get_node_position(id)}
+	if world.survival != null and world.survival.is_dead(player_key):
+		return "incapacitated"
 	var inst_id := str(inst["id"])
 	if inst_id != "" and inst_id != scannable_id:
 		return "instance mismatch"

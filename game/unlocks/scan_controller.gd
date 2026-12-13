@@ -26,12 +26,12 @@ func setup(p_player: Player, p_world: World) -> void:
 func _process(delta: float) -> void:
 	if player == null or world == null:
 		return
-	advance(delta, Input.is_action_pressed("primary") and not player.input_locked)
+	advance(delta, Input.is_action_pressed("primary") and not player.is_input_blocked())
 
 
 ## One frame using the player's real aim target and held item.
 func advance(delta: float, pressing: bool) -> void:
-	step(delta, pressing, _find_target())
+	step(delta, pressing, _find_target() if pressing else null)
 
 
 func is_holding_scanner() -> bool:

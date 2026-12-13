@@ -93,6 +93,7 @@ func on_world_configured() -> void:
 	for id: String in world.environment.get_landmarks():
 		landmark_sites.append(world.environment.get_poi(id))
 	var groups := {"vent_fields": world.environment.get_vent_fields(), "landmarks": landmark_sites}
+	world.environment.report_loading(0.89)
 	var placements := NodePlacer.generate(int(world.info.get("seed", 0)), pois, world.environment.get_world_size(),
 			world.get_height, config, world.environment.get_biome_id, groups)
 	var zones: Array[Vector3] = []
@@ -109,7 +110,9 @@ func on_world_configured() -> void:
 	var def_ids: Array[String] = []
 	for p: Dictionary in placements:
 		def_ids.append(str(p["def"]))
+	world.environment.report_loading(0.94)
 	_set_nodes(def_ids, placements)
+	world.environment.report_loading(0.96)
 
 
 func _set_nodes(def_ids: Array[String], placements: Array[Dictionary]) -> void:
@@ -214,7 +217,9 @@ func _rpc_snapshot(data: Dictionary) -> void:
 	for i in idx.size():
 		def_ids.append(table[idx[i]])
 		placements.append({"pos": pos[i], "yaw": yaw[i], "scale": scl[i]})
+	world.environment.report_loading(0.94)
 	_set_nodes(def_ids, placements)
+	world.environment.report_loading(0.96)
 	for id: int in (data["dead"] as PackedInt32Array):
 		_apply_alive(id, false, false)
 

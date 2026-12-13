@@ -40,7 +40,7 @@ var _prompt: Label
 var _clock: Label
 var _scan_box: HBoxContainer
 var _scan_label: Label
-var _scan_bar: ProgressBar
+var _reticle: SurveyReticle
 var _scan_hide_at: float = 0.0
 var _vignette: TextureRect
 var _vignette_tween: Tween
@@ -77,7 +77,7 @@ func _fit_layout() -> void:
 	for b: StatBar in _bars.values():
 		bars.append(b)
 	for b: StatBar in bars:
-		b.set_bar_width(maxf(stats_room - b.get_chrome_width(), STAT_BAR_MIN_WIDTH))
+		b.set_bar_width(maxf(stats_room - b.get_chrome_width() - 14.0, STAT_BAR_MIN_WIDTH))
 
 
 ## Screen rects of the corner and centre blocks (layout checks).
@@ -104,12 +104,23 @@ func _build() -> void:
 	add_child(margin)
 
 	# Bottom-left: stats.
+	var plate := PanelContainer.new()
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	plate.size_flags_vertical = Control.SIZE_SHRINK_END
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.02, 0.055, 0.085, 0.72)
+	fill.set_corner_radius_all(6)
+	fill.set_content_margin_all(7)
+	plate.add_theme_stylebox_override("panel", fill)
+	margin.add_child(plate)
 	var bl := VBoxContainer.new()
 	bl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	bl.size_flags_vertical = Control.SIZE_SHRINK_END
 	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(bl)
+	plate.add_child(bl)
 	_air_label = UiStyle.label("", UiStyle.VARIATION_SMALL)
+	_air_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bl.add_child(_air_label)
 	_stats_box = VBoxContainer.new()
 	_stats_box.add_theme_constant_override(&"separation", 4)
@@ -150,10 +161,12 @@ func _build() -> void:
 	margin.add_child(_clock)
 	var top := VBoxContainer.new()
 	top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top.add_theme_constant_override(&"separation", 20)
 	top.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(top)
 	_compass = Compass.new()
+	_compass.hide()
 	top.add_child(_compass)
 	_scan_box = HBoxContainer.new()
 	_scan_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -161,30 +174,18 @@ func _build() -> void:
 	top.add_child(_scan_box)
 	_scan_label = UiStyle.label("Scanning")
 	_scan_box.add_child(_scan_label)
-	_scan_bar = ProgressBar.new()
-	_scan_bar.max_value = 1.0
-	_scan_bar.show_percentage = false
-	_scan_bar.custom_minimum_size = Vector2(260, 22)
-	_scan_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_scan_box.add_child(_scan_bar)
 
-	# Center: crosshair + prompt.
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	var cv := VBoxContainer.new()
-	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(cv)
-	var cross := UiStyle.label("+")
-	cross.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cross.add_theme_font_size_override(&"font_size", 28)
-	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv.add_child(cross)
+	_reticle = SurveyReticle.new()
+	add_child(_reticle)
 	_prompt = UiStyle.label("")
+	_prompt.set_anchors_preset(Control.PRESET_CENTER)
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt.offset_top = 32.0
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv.add_child(_prompt)
+	_prompt.add_theme_constant_override(&"outline_size", 5)
+	_prompt.add_theme_color_override(&"font_outline_color", Color(0.01, 0.025, 0.05, 0.90))
+	add_child(_prompt)
 
 	# Placement hint bar above the hotbar.
 	_placement = UiStyle.label(PLACEMENT_HINT, UiStyle.VARIATION_WARN)
@@ -192,7 +193,10 @@ func _build() -> void:
 	_placement.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_placement.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_placement.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_placement.position.y = -120
+	_placement.offset_top = -130
+	_placement.offset_bottom = -84
+	_placement.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_placement.add_theme_constant_override(&"outline_size", 5)
 	add_child(_placement)
 
 
@@ -258,6 +262,7 @@ func _process(delta: float) -> void:
 	_update_stamina()
 	if _scan_box.visible and Time.get_ticks_msec() * 0.001 > _scan_hide_at:
 		_scan_box.visible = false
+		_reticle.set_progress(-1.0)
 	_poll_accum += delta
 	if _poll_accum >= POLL_INTERVAL:
 		_poll_accum = 0.0
@@ -277,8 +282,8 @@ func _update_guidance() -> void:
 	var label := ""
 	if hints and directive_active:
 		var d := world.story.directives.get_current(key)
-		poi = d.poi
-		label = d.poi_label
+		poi = DirectivePanel.destination(world, d)
+		label = d.poi_label if poi == d.poi else ""
 	elif hints and _objectives.get_current() != null:
 		poi = _objectives.get_current().poi
 		label = _objectives.get_current().poi_label
@@ -315,17 +320,19 @@ func get_stamina_bar() -> StatBar:
 func _poll() -> void:
 	if world == null:
 		return
+	_compass.visible = world.story != null and world.story.compass_online(world.local_player_key())
 	_update_guidance()
 	if world.time_service != null:
 		_clock.text = "Day %d   %s" % [world.time_service.day, world.time_service.get_clock_string()]
 		if world.survival != null and world.survival.is_relaxed():
 			_clock.text += "   Relaxed"
 	if player != null and is_instance_valid(player):
-		var breathable := world.is_breathable(player.global_position)
+		var draining := world.survival != null and float(world.survival.get_local_stats().get("o2_rate", 0.0)) > 0.0
 		var sheltered := world.is_sheltered(player.global_position)
-		var warn := not breathable
+		var warn := draining
 		var parts := PackedStringArray()
-		parts.append("Breathable air" if breathable else "No breathable air")
+		if draining:
+			parts.append("Tank active")
 		if sheltered:
 			parts.append("Sheltered")
 		if world.time_service != null and world.time_service.storm.phase != StormCycle.Phase.CLEAR:
@@ -337,10 +344,13 @@ func _poll() -> void:
 			var hazards := world.survival.hazard_lines(world.survival.get_local_stats())
 			parts.append_array(hazards)
 			warn = warn or not hazards.is_empty()
+		_air_label.visible = not parts.is_empty()
 		_air_label.text = " | ".join(parts)
 		_air_label.theme_type_variation = UiStyle.VARIATION_WARN if warn else UiStyle.VARIATION_GOOD
 	if world.building != null:
 		_placement.visible = world.building.is_placing()
+		if _placement.visible:
+			_placement.text = world.building.placement_summary() + "\n" + PLACEMENT_HINT
 	_update_prompt()
 
 
@@ -364,7 +374,14 @@ func _apply_stats(stats: Dictionary) -> void:
 		var text := ""
 		if k == "oxygen":
 			var secs := world.survival.oxygen_seconds(v) if world != null and world.survival != null else v
-			text = "%ds" % int(ceilf(secs))
+			if float(stats.get("o2_rate", 0.0)) > 0.0:
+				secs = v / float(stats["o2_rate"])
+				text = "%ds" % int(ceilf(secs))
+			else:
+				text = "%d%%" % roundi(v * 100.0 / maxf(1.0, max_v))
+			(_bars[k] as StatBar).visible = v < max_v or float(stats.get("o2_rate", 0.0)) > 0.0
+		elif k in ["hunger", "thirst"]:
+			(_bars[k] as StatBar).visible = v < max_v * 0.85
 		(_bars[k] as StatBar).set_value(v, max_v, text)
 	var health := float(stats.get("health", 0.0))
 	if _last_health >= 0.0 and health < _last_health:
@@ -393,24 +410,44 @@ func _on_aim_changed(target: Interactable) -> void:
 
 
 func _update_prompt() -> void:
-	if _aim == null or not is_instance_valid(_aim) or player == null:
+	if _placement.visible or _aim == null or not is_instance_valid(_aim) or player == null:
 		_prompt.text = ""
+		_reticle.set_target(false)
 		return
 	var lines := PackedStringArray()
 	var p := _aim.get_prompt(player)
 	if p != "":
 		lines.append("[E] " + p)
 	var u := _aim.get_use_prompt(player, player.held_item_id)
+	var sc := Scannable.find_for(_aim.get_parent())
+	if sc != null and world != null:
+		var name_def := Content.get_scannable(sc.scannable_id)
+		var item := Content.get_item(player.held_item_id)
+		var equipped := item != null and item.tool_kind == UnlockService.SCANNER_TOOL_KIND
+		var scanned := world.unlocks.has_scanned_instance(world.local_player_key(), sc.instance_key)
+		if equipped or _aim is ScanInteractable:
+			var title := name_def.display_name if name_def else sc.scannable_id
+			if scanned:
+				lines.append(title + "   /   Scanned")
+			elif equipped:
+				lines.append("[Hold LMB] Scan " + title)
+			else:
+				lines.append(title + "   ·   Unscanned")
+			u = ""
 	if u != "":
 		lines.append("[LMB] " + u)
+	_reticle.set_target(not lines.is_empty())
 	_prompt.text = "\n".join(lines)
 
 
 # --- Scanning ----------------------------------------------------------------------------------------
 
 func _on_scan_progress(scannable_id: String, fraction: float) -> void:
+	var active := fraction >= 0.0 and fraction < 1.0
+	_reticle.set_progress(fraction if active else -1.0)
+	_scan_box.visible = active
+	if not active:
+		return
 	var def := Content.get_scannable(scannable_id)
 	_scan_label.text = "Scanning %s" % (def.display_name if def != null and def.display_name != "" else scannable_id)
-	_scan_bar.value = clampf(fraction, 0.0, 1.0)
-	_scan_box.visible = fraction < 1.0
 	_scan_hide_at = Time.get_ticks_msec() * 0.001 + SCAN_HIDE_DELAY_S

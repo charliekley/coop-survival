@@ -33,10 +33,32 @@ const PAD_COLOR := Color(0.18, 0.2, 0.22)
 const SCREEN_COLOR := Color(0.3, 0.95, 0.85)
 const PICKUP_INTERACT_DISTANCE := 3.0
 const SAVE_DIRECTIVES := "directives"
+const ANSWER := "log_signal_answer"
+const LIFT := "log_lift"
+const GARDEN := "log_garden"
+const RETURN := "log_return"
+const ROUTES := [LIFT, GARDEN, RETURN]
+const EVIDENCE := {
+	"log_aft_hydroponics": "Aft condensers",
+	"survey_ruin_ring": "Stone ring",
+	"log_trail_cave": "Cave recorder",
+}
+## Derived from collected records. A solo session has exactly the same authority as a host.
+const CHART_SIZE := 128
+const CHART_RADIUS := 9
+const CHART_PERIOD := 0.35
+var _charts: Dictionary = {}
+var _last_cell: Dictionary = {}
+var _survey_time := 0.0
+var chart_revision := 0
+var route := ""
+signal evidence_changed
 
 var config: CraftingConfig = CraftingConfig.load_default()
 ## player_key -> Array[String] log ids in collection order (client: local player only).
 var collected: Dictionary = {}
+## Derived from the existing per-player survey logs, including old saves.
+var _surveys: Dictionary[String, int] = {}
 ## player_key -> Array[String] collected log ids the player has opened (client: local player only).
 var read: Dictionary = {}
 ## log_id -> Vector3 world position of its pickup (every peer).
@@ -58,12 +80,24 @@ func get_save_key() -> String:
 
 
 func serialize() -> Dictionary:
-	return {"logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize()}
+	var charts := {}
+	for key: String in _charts:
+		charts[key] = Marshalls.raw_to_base64(_charts[key])
+	return {"charts": charts, "logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize()}
 
 
 ## Saves from before read markers have no "read": everything collected then counts as read.
 func deserialize(data: Dictionary) -> void:
+	_charts.clear()
+	_last_cell.clear()
+	var charts: Dictionary = data.get("charts", {})
+	for key: String in charts:
+		var cells := Marshalls.base64_to_raw(str(charts[key]))
+		if cells.size() == CHART_SIZE * CHART_SIZE:
+			_charts[key] = cells
+	chart_revision += 1
 	collected.clear()
+	_surveys.clear()
 	read.clear()
 	var saved: Dictionary = data.get("logs", {})
 	for key: String in saved:
@@ -71,6 +105,11 @@ func deserialize(data: Dictionary) -> void:
 	var saved_read: Dictionary = data.get("read", collected)
 	for key: String in saved_read:
 		read[key] = _known_logs(saved_read[key])
+	route = ""
+	for id: String in ROUTES:
+		if crew_found(id):
+			route = id
+			break
 	directives.deserialize(data.get(SAVE_DIRECTIVES, {}))
 
 
@@ -86,6 +125,9 @@ func on_world_configured() -> void:
 	directives.on_world_configured()
 	if _root != null:
 		return
+	if is_server():
+		world.crafting.craft_finished.connect(_listen_for_scanner)
+		world.building.piece_placed.connect(_listen_for_base)
 	_root = Node3D.new()
 	_root.name = "LogPickups"
 	world.add_child(_root)
@@ -104,14 +146,66 @@ func on_world_configured() -> void:
 
 
 func on_peer_ready(info: PlayerInfo) -> void:
+	if is_server() and route != "":
+		var known: Array = collected.get(info.player_key, [])
+		for id: String in [ANSWER, route]:
+			if not known.has(id):
+				known.append(id)
+		collected[info.player_key] = known
 	var peer := peer_for_key(info.player_key)
 	if peer > 0 and peer != multiplayer.get_unique_id():
 		_rpc_snapshot.rpc_id(peer, info.player_key, get_collected_logs(info.player_key),
-			PackedStringArray(read.get(info.player_key, [])))
+			PackedStringArray(read.get(info.player_key, [])), chart(info.player_key))
 	directives.on_peer_ready(info)
 
 
 # --- Queries -------------------------------------------------------------------------------------
+
+func _listen_for_scanner(key: String, recipe: String) -> void:
+	if recipe == "scanner":
+		server_grant_log(key, "log_first_call")
+
+
+func _listen_for_base(id: int, piece: String) -> void:
+	if piece == "fabricator":
+		var key := world.building.get_piece_owner(id)
+		if key != "":
+			server_grant_log(key, "log_room_tone")
+
+
+## A single survivor can find all three records. On shared worlds anyone can supply a clue.
+func crew_found(log_id: String) -> bool:
+	for key: String in collected:
+		if has_log(key, log_id):
+			return true
+	return false
+
+
+func found_count() -> int:
+	var count := 0
+	for clue: String in EVIDENCE:
+		if crew_found(clue):
+			count += 1
+	return count
+
+
+## Only the local authority can commit the shared decision. No remote endpoint.
+func choose_route(id: String) -> bool:
+	if not is_server() or route != "" or not ROUTES.has(id) or not has_log(world.local_player_key(), ANSWER):
+		return false
+	if id == RETURN and found_count() < EVIDENCE.size():
+		return false
+	route = id
+	for info: PlayerInfo in world.session.players.values():
+		server_grant_log(info.player_key, id)
+	return true
+
+
+func survey_count(player_key: String) -> int:
+	if not _surveys.has(player_key):
+		_surveys[player_key] = get_collected_in_arc(player_key, SURVEY_ARC).size()
+	return _surveys[player_key]
+
 
 func has_log(player_key: String, log_id: String) -> bool:
 	return (collected.get(player_key, []) as Array).has(log_id)
@@ -260,6 +354,11 @@ func server_grant_log(player_key: String, log_id: String) -> void:
 	var ids: Array = collected.get(player_key, [])
 	ids.append(log_id)
 	collected[player_key] = ids
+	_surveys.erase(player_key)
+	if ROUTES.has(log_id):
+		route = log_id
+	if EVIDENCE.has(log_id):
+		evidence_changed.emit()
 	log_collected.emit(player_key, log_id)
 	var peer := peer_for_key(player_key)
 	if peer > 0 and peer != multiplayer.get_unique_id():
@@ -272,11 +371,94 @@ func _rpc_logged(player_key: String, log_id: String) -> void:
 	if not ids.has(log_id):
 		ids.append(log_id)
 		collected[player_key] = ids
+	_surveys.erase(player_key)
+	if ROUTES.has(log_id):
+		route = log_id
+	if EVIDENCE.has(log_id):
+		evidence_changed.emit()
 	log_collected.emit(player_key, log_id)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_snapshot(player_key: String, ids: PackedStringArray, read_ids: PackedStringArray) -> void:
+func _rpc_snapshot(player_key: String, ids: PackedStringArray, read_ids: PackedStringArray, cells: PackedByteArray) -> void:
+	_charts[player_key] = cells
+	chart_revision += 1
 	collected[player_key] = Array(ids)
+	route = ""
+	for id: String in ROUTES:
+		if ids.has(id):
+			route = id
+			break
+	_surveys.erase(player_key)
 	read[player_key] = Array(read_ids)
 	logs_read_changed.emit(player_key)
+
+
+func map_online(key: String) -> bool:
+	return world.unlocks != null and world.unlocks.is_blueprint_unlocked(key, "bp_fabricator")
+
+
+func compass_online(key: String) -> bool:
+	return has_log(key, "log_first_call") or map_online(key) or directives.is_done(key, "craft_scanner")
+
+
+func chart(key: String) -> PackedByteArray:
+	if not _charts.has(key):
+		var cells := PackedByteArray()
+		cells.resize(CHART_SIZE * CHART_SIZE)
+		_charts[key] = cells
+	return _charts[key]
+
+
+func chart_cell(pos: Vector3) -> Vector2i:
+	var uv := Vector2(pos.x, pos.z) / world.environment.get_world_size() + Vector2.ONE * 0.5
+	return Vector2i((uv * CHART_SIZE).floor()).clampi(0, CHART_SIZE - 1)
+
+
+func explored(key: String, pos: Vector3) -> bool:
+	var cell := chart_cell(pos)
+	return chart(key)[cell.y * CHART_SIZE + cell.x] > 0
+
+
+## Record walks from spawn, even before the wreck restores the display.
+func _physics_process(delta: float) -> void:
+	if world == null or not world.is_configured() or not is_server():
+		return
+	_survey_time += delta
+	if _survey_time < CHART_PERIOD:
+		return
+	_survey_time = 0.0
+	for p: Player in world.players.get_all_players():
+		survey_position(p.player_key, p.global_position)
+
+
+func survey_position(key: String, pos: Vector3) -> void:
+	if not is_server() or not pos.is_finite():
+		return
+	var cell := chart_cell(pos)
+	if _last_cell.get(key, Vector2i(-1,-1)) == cell:
+		return
+	_last_cell[key] = cell
+	if _stamp(key, cell):
+		var peer := peer_for_key(key)
+		if peer > 1:
+			_rpc_survey.rpc_id(peer, key, cell)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_survey(key: String, cell: Vector2i) -> void:
+	_stamp(key, cell)
+
+
+func _stamp(key: String, cell: Vector2i) -> bool:
+	var cells := chart(key)
+	var changed := false
+	for y in range(maxi(0, cell.y - CHART_RADIUS), mini(CHART_SIZE, cell.y + CHART_RADIUS + 1)):
+		for x in range(maxi(0, cell.x - CHART_RADIUS), mini(CHART_SIZE, cell.x + CHART_RADIUS + 1)):
+			var i := y * CHART_SIZE + x
+			if cells[i] == 0 and cell.distance_squared_to(Vector2i(x, y)) <= CHART_RADIUS * CHART_RADIUS:
+				cells[i] = 255
+				changed = true
+	if changed:
+		chart_revision += 1
+	return changed

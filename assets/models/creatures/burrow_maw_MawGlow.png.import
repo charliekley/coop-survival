@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwvgkh1gb7u2v"
-path="res://.godot/imported/burrow_maw_MawGlow.png-2eb99592e23a3ccdf58ed1e552215f8a.ctex"
+path.s3tc="res://.godot/imported/burrow_maw_MawGlow.png-2eb99592e23a3ccdf58ed1e552215f8a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3137dbbac54831826f016300821a4cd9"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/burrow_maw_MawGlow.png"
-dest_files=["res://.godot/imported/burrow_maw_MawGlow.png-2eb99592e23a3ccdf58ed1e552215f8a.ctex"]
+dest_files=["res://.godot/imported/burrow_maw_MawGlow.png-2eb99592e23a3ccdf58ed1e552215f8a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

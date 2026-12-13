@@ -5,6 +5,35 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ## [Unreleased]
 
+### Salvage update
+
+- Rebuilt the four starting scan targets with chipped coatings, exposed mechanisms, fractured solar cells and pulsing reader strips. Moved three obstructed targets and turned the front panels toward the escape pod.
+- Added flexible wrist seals, woven glove surfaces and smoother clearance when looking down or moving into a wall.
+- Added two powered Utility builds, the Ore Relay and Recovery Pod. The map can pin surveyed deposits found by a live relay.
+
+### Survey update
+
+- Start World shows a ship descending through the atmosphere as the world loads.
+- Crafting uses tabbed recipe grids with links to ingredients and a return path.
+- Construction features 36 model portraits and a selected piece inspector. Farm machines also have placement ghosts.
+- The scanner restores the compass. Recovering the wreck blueprint unlocks a personal map that remembers explored terrain.
+
+### The Last Crossing
+
+- Added a complete solo route, radio records, an optional investigation and three lasting outcomes.
+- Gave the suit a surface filter. Tanks matter in storms, spores, vents and thin air. Food and water last longer.
+- Paused the world for solo map and log reading and the pause menu. Moved detailed prompts off the HUD.
+- Added build categories, edge extension, grid painting, reverse rotation, alignment and live material counts.
+- Shared opaque structure meshes and added panel details, creature surface relief and terrain grading.
+
+### Crash site and field survey update
+
+- New characters start with water and rations. Salvage two scrap and one plant fiber to print a scanner in the pod. Ten directives walk through gathering, blueprint recovery, toolmaking, construction and the first landmark.
+- The damaged printer has a fractured panel and accepts hand recipes and basic tools. An intact fabricator adds precision recipes and prints basics in 75% of the time. Both draw from nearby storage. The crafting screen follows the active objective, shows affordable batch sizes and preserves the selection on unchanged inventory polls.
+- Survey one, three and six landmarks to increase oxygen capacity, reduce hunger and thirst drain and increase oxygen capacity again. Existing logs count. Discoveries lists the rewards.
+- Added a personal map pin, surveyed markers, terrain contours, a scan ring and a live gauge on the scanner. Improved ground detail, clouds, auroras and grass transitions. Oxygen estimates use local conditions.
+- Hotbar items are prepared in the background and reused. Updated movement smoothing, buffered jumps, remote teleport handling, map generation, terrain sampling and piece queries. Added repeatable equip and outdoor benchmarks.
+
 ### Added
 - **Heat gear, relic lore and sinks for the new raw materials**: a new equipment slot, **Layer**. The
   **Heat-Shield Weave** (fabricator: titanium plate x2, composite plate x2, heat core; Geothermal Power blueprint

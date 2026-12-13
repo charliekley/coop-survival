@@ -1,5 +1,5 @@
 shader_type spatial;
-// Stylized alien terrain, one material for the whole map (cheap: 10 noise taps + 1 wear tap).
+// Stylized alien terrain, one material for the whole map.
 // Vertex color G, B, A = soft biome blend weights of the glow grove, rust badlands and crystal barrens
 // (the teal meadow is the remainder; R unused). See BiomeMap.blend_weights / TerrainBuilder. Per pixel the
 // weights are redistributed by multi-scale noise where biomes mix, so borders interlock in patches
@@ -65,8 +65,8 @@ uniform float detail_scale = 0.35;
 uniform float macro_scale = 0.012;
 uniform float detail_strength = 0.28;
 // Bump strength of the fine and coarse noise (0 = flat shading).
-uniform float bump_fine = 0.06;
-uniform float bump_coarse = 0.35;
+uniform float bump_fine = 0.032;
+uniform float bump_coarse = 0.16;
 // Large-scale light/dark variation so distant slopes are not one flat colour.
 uniform float macro_strength = 0.22;
 uniform float rim_strength = 0.18;
@@ -172,9 +172,20 @@ vec3 bump(vec3 n, vec3 pos, float h) {
 
 void fragment() {
 	vec3 n = normalize(w_normal);
-	float fine = triplanar(w_pos, n, detail_scale);
-	float coarse = triplanar(w_pos, n, detail_scale * 0.23);
+	// Break up the square repetition without extra texture fetches. Flat ground uses
+	// the same warped coordinates at grass roots. Low skips the six quintic filters.
 	float macro = texture(detail_noise, w_pos.xz * macro_scale).r;
+	vec3 sample_pos = w_pos + (macro - 0.5) * vec3(1.52, 0.0, -0.97);
+	float fine;
+	float coarse;
+	if (high_detail) {
+		fine = triplanar(sample_pos, n, detail_scale);
+		coarse = triplanar(sample_pos, n, detail_scale * 0.23);
+	} else {
+		vec2 plane = sample_pos.xz + sample_pos.y * vec2(0.41, -0.63) * (1.0 - n.y);
+		fine = texture(detail_noise, plane * detail_scale).r;
+		coarse = texture(detail_noise, plane * detail_scale * 0.23).r;
+	}
 	float dist = length(VERTEX);
 
 	float h = w_pos.y + (macro - 0.5) * 5.0;
@@ -219,7 +230,9 @@ void fragment() {
 	float bstrata = 0.5 + 0.5 * sin(bph + coarse * 6.0) * band_aa(bph);
 	vec3 bad = mix(badlands_ground, badlands_dark, patch * 0.55 + bstrata * 0.2);
 	bad = mix(bad, badlands_pale, smoothstep(0.55, 0.95, patch2) * 0.2);
-	float crack = smoothstep(0.035, 0.0, abs(fine - 0.5)) * (1.0 - rock_t);
+	float granules = texture(detail_noise, sample_pos.xz * detail_scale * 2.7).r;
+	float cracks = abs(fine + 0.1 * (granules - 0.5) - 0.5);
+	float crack = (1.0 - smoothstep(0.004, 0.033, cracks)) * (1.0 - rock_t) * (1.0 - smoothstep(12.0, 50.0, dist));
 	bad = mix(bad, badlands_dark * 0.55, crack * 0.75);
 	vec3 bad_rock = mix(badlands_rock, badlands_band, smoothstep(0.35, 0.65, strata));
 	bad_rock = mix(bad_rock, badlands_pale, smoothstep(0.8, 0.95, strata_fine) * 0.5);
@@ -260,6 +273,12 @@ void fragment() {
 	ground *= 1.0 + (fine - 0.5) * 2.0 * detail_strength;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
 
+	// Mineral flecks and moss nodules use the same sample as night emission.
+	float flecks = smoothstep(0.64, 0.81, granules) * smoothstep(0.28, 0.64, coarse);
+	float open_soil = (1.0 - rock_t) * (1.0 - worn) * (1.0 - scorch);
+	ground *= 1.0 + open_soil * ((granules - 0.5) * 0.23 + flecks * 0.38);
+	ground += vec3(0.035, 0.025, 0.004) * flecks * open_soil * w_meadow;
+
 	// Bump: coarse lumps everywhere, fine grain fading out with distance (no shimmer far away);
 	// badlands cracks are grooves, worn trails are packed smooth.
 	float fine_fade = 1.0 - smoothstep(25.0, 70.0, dist);
@@ -283,7 +302,11 @@ void fragment() {
 		NORMAL = normalize(NORMAL - g);
 	}
 
-	ALBEDO = ground;
+	// Break up fluorescent meadows with warmer dry patches and cool distant ridges.
+	float haze = smoothstep(65.0, 320.0, dist);
+	float dry = smoothstep(0.44, 0.76, coarse) * w_meadow * open_soil;
+	vec3 earth = mix(ground * vec3(1.0, 0.88, 0.88), vec3(0.27, 0.23, 0.145), dry * 0.58);
+	ALBEDO = mix(earth, vec3(0.28, 0.32, 0.44), haze * 0.38);
 	ROUGHNESS = mix(0.95, 0.75, w_bar);
 	SPECULAR = 0.2 + 0.2 * w_bar;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);
@@ -301,8 +324,8 @@ void fragment() {
 
 	// Bioluminescent moss speckles (only on flat, low ground).
 	float cluster = smoothstep(0.45, 0.7, coarse);
-	float speck = smoothstep(0.74, 0.82, fine * 0.6 + texture(detail_noise, w_pos.xz * detail_scale * 2.7).r * 0.45) * cluster;
-	float flat_mask = (1.0 - rock_t) * (1.0 - worn) * (1.0 - scorch);
+	float speck = smoothstep(0.74, 0.82, fine * 0.6 + granules * 0.45) * cluster;
+	float flat_mask = open_soil;
 	float moss_mask = (1.0 - height_t) * flat_mask;
 	vec3 glow_col = night_glow_color * moss_mask * w_meadow
 		+ mix(night_glow_color, grove_glow, step(0.5, fine)) * flat_mask * w_grove * 1.8

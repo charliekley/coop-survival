@@ -20,7 +20,6 @@ var _picture: ItemIconView
 var _name: Label
 var _section: Label
 var _desc: Label
-var _usage: Label
 var _facts: Label
 var _item_id: String = ""
 
@@ -47,8 +46,6 @@ func _init() -> void:
 	head.add_child(_section)
 	_desc = _wrapping_label(&"")
 	add_child(_desc)
-	_usage = _wrapping_label(UiStyle.VARIATION_GOOD)
-	add_child(_usage)
 	_facts = _wrapping_label(UiStyle.VARIATION_DIM)
 	add_child(_facts)
 
@@ -68,8 +65,6 @@ func show_item(item_id: String, count: int = 0) -> void:
 	_name.text = Content.item_name(item_id) + ("  x%d" % count if count > 1 else "")
 	_section.text = PdaCatalog.category_name(def.category) if def != null else ""
 	_desc.text = def.description if def != null else ""
-	_usage.text = def.usage if def != null else ""
-	_usage.visible = _usage.text != ""
 	_facts.text = facts_text(def)
 	_facts.visible = _facts.text != ""
 
@@ -81,7 +76,6 @@ func show_empty(message: String, hint: String = "") -> void:
 	_name.text = message
 	_section.text = ""
 	_desc.text = hint
-	_usage.visible = false
 	_facts.visible = false
 
 

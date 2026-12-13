@@ -48,10 +48,10 @@ func refresh(world: World, player_key: String) -> int:
 		_title.text = "OBJECTIVE COMPLETE"
 		_title.add_theme_color_override(&"font_color", UiStyle.COLOR_GREEN)
 	else:
-		_title.text = "NEXT  %d/%d" % [mini(idx + 1, n), n]
+		_title.text = "FIELD NOTES"
 		_title.add_theme_color_override(&"font_color", UiStyle.COLOR_TEAL)
 	visible = idx < n or now < _flash_until
-	_text.text = list.objectives[idx].text if idx < n else "All objectives done. Explore!"
+	_text.text = list.objectives[idx].text if idx < n else "Meridian  /  Transmission sent"
 	return idx
 
 

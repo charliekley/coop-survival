@@ -22,6 +22,7 @@ func test_client_sees_steps_completed_by_host_events() -> void:
 	csvc.directive_completed.connect(func(_k: String, id: String) -> void: flashes.append(id))
 	var hsvc := host.world.story.directives
 	hsvc.server_complete(CKEY, "exit_pod")
+	host.world.inventory.server_give(CKEY, "scanner", 1)
 	host.world.unlocks.server_unlock(CKEY, "bp_fabricator")
 	assert_eq(_current_id(host, CKEY), "salvage_materials", "unlock event moved the client's chain on the host")
 	assert_eq(_current_id(host, HKEY), "exit_pod", "the host's own chain is separate")
@@ -59,6 +60,7 @@ func test_progress_persists_and_rejoiners_get_it() -> void:
 	var client := await join_client(host, CKEY)
 	var hsvc := host.world.story.directives
 	hsvc.server_complete(CKEY, "exit_pod")
+	host.world.inventory.server_give(CKEY, "scanner", 1)
 	hsvc.server_complete(CKEY, "scan_fabricator")
 	host.world.inventory.server_give(CKEY, "plant_fiber", 3)
 	assert_true(host.world.inventory.server_take(InventoryService.player_inv_id(CKEY), {"plant_fiber": 3}))

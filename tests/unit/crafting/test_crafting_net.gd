@@ -45,6 +45,7 @@ func test_client_cannot_craft_locked_recipe() -> void:
 func test_scanning_unlocks_for_that_client_only() -> void:
 	var host := await start_host()
 	var client := await join_client(host, CLIENT_KEY)
+	host.world.inventory.server_give(CLIENT_KEY, "scanner", 1)
 	var tanks: Array[String] = ["crash_tank_0", "crash_tank_1"]
 	for key: String in tanks:
 		await _move_client(host, client, client.world.unlocks.scannable_instances[key]["pos"])

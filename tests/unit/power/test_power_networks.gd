@@ -112,3 +112,52 @@ func test_serialize_roundtrip_states() -> void:
 	var ex := PowerTestHelper.spawn(w, "auto_extractor", Vector3(20, 0, 0), 0, {"resource_item": "iron_ore"})
 	assert_eq((ex as ExtractorMachine).resource_item, "iron_ore")
 	assert_true(JSON.stringify(ex.serialize_entity()) != "")
+
+
+func test_recovery_pod_requires_power_range_and_stops_at_eighty() -> void:
+	var host := await _solo()
+	var w := host.world
+	var key := host.local_player_key()
+	var p := w.get_local_player()
+	p.set_physics_process(false)
+	p.teleport(FAR)
+	w.survival.server_damage(key, 30.0, "fall")
+	var pod := PowerTestHelper.spawn(w, "recovery_pod", FAR)
+	PowerTestHelper.advance(w, 2.0)
+	assert_false(pod.powered)
+	assert_eq(w.survival.get_stats(key).health, 70.0)
+	PowerTestHelper.spawn(w, "solar_panel", FAR + Vector3.RIGHT * 4.0)
+	PowerTestHelper.advance(w, 1.0)
+	assert_true(pod.powered)
+	assert_eq(w.survival.get_stats(key).health, 74.0)
+	p.teleport(FAR + Vector3.LEFT * 5.0)
+	PowerTestHelper.advance(w, 2.0)
+	assert_eq(w.survival.get_stats(key).health, 74.0)
+	p.teleport(FAR)
+	PowerTestHelper.advance(w, 5.0)
+	assert_eq(w.survival.get_stats(key).health, 80.0)
+
+
+func test_ore_relay_respects_exploration_and_power() -> void:
+	var host := await _solo()
+	var w := host.world
+	var key := host.local_player_key()
+	var at := Vector3.INF
+	for id in w.gathering.get_node_ids():
+		if w.gathering.get_node_def(id).id == "iron_vein":
+			at = w.gathering.get_node_position(id)
+			break
+	assert_true(at.is_finite())
+	if not at.is_finite():
+		return
+	var relay := PowerTestHelper.spawn(w, "ore_relay", at) as FieldStation
+	assert_true(relay.deposits(key).is_empty())
+	PowerTestHelper.spawn(w, "solar_panel", at + Vector3.RIGHT * 4.0)
+	PowerTestHelper.advance(w, 1.0)
+	assert_true(relay.powered)
+	assert_true(relay.deposits("unexplored").is_empty())
+	w.story.survey_position(key, at)
+	assert_eq(relay.deposits(key).get("iron_vein"), at)
+	w.time_service.set_time(0.0)
+	PowerTestHelper.advance(w, 1.0)
+	assert_true(relay.deposits(key).is_empty())

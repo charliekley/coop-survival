@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ore_relay"
+display_name = "Ore Relay"
+description = "Maps the nearest exposed deposit of each mineral within 125 m of the relay. Only surveyed ground returns a signal. Draws 12 W."
+cost = {"metal_plate": 2, "copper_wire": 2, "quartz": 2}
+snap = 3
+requires_blueprint = "bp_power"
+machine_id = "ore_relay"
+build_category = "utility"
+max_health = 140
+scene_path = "res://assets/models/power/ore_relay.tscn"

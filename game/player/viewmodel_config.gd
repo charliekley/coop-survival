@@ -25,6 +25,13 @@ const DEFAULT_PATH := "res://data/config/viewmodel.tres"
 ## Most the wrists bend (radians) to point the forearms along the profile's reach directions.
 @export var max_wrist_bend: float = 1.1
 
+@export_group("Clearance")
+@export var lower_offset := Vector3(0.046, -0.067, 0.003)
+@export var lower_speed := 9.0
+@export var near_distance := 0.64
+@export var pitch_start := 0.42
+@export var pitch_full := 0.94
+
 @export_group("Equip")
 ## Raise from below on slot switch: start offset (camera space) and pitch, and its duration.
 @export var equip_time: float = 0.32

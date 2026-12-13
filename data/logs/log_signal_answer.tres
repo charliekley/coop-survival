@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "log_signal_answer"
-display_name = "Signal Sent"
-author = "NAV (ship AI fragment)"
-timestamp = "Now"
-body = "TRANSMISSION COMPLETE. Distress call relayed on all Meridian rescue bands.\n\nREPLY RECEIVED: 0.4 seconds after transmission. Origin: not orbital. Origin: grid 7-Kappa, depth 2.1 km.\n\nThe reply is our own call, played back. Then the heartbeat changes rhythm: 41 seconds, then 40, then 39.\n\nSomething down there heard us.\n\n[End of Act 1. Thanks for playing Landfall. Your world keeps running: keep building, or go looking for what answered.]"
+display_name = "The last crossing"
+author = "Sun Wei"
+timestamp = "Open channel"
+body = "“I can see your light through two kilometres of water.”\n\n“We’ve got one motor. Run the lift and we come home, but the nursery floods. Keep the pumps on and we stay here. We’ve got food. We can manage.”\n\nSomebody takes the handset from her.\n\n“Reyes thought there was another way. Did you find his brake signal? We’d need the pump plan and the balance table too.”\n\nYou can leave the channel open and return to this log later."
 arc = "finale"
 order = 1
 spawn_poi = ""

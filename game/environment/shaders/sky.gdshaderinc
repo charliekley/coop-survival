@@ -4,6 +4,8 @@
 // Alien sky: amber sun, two moons with phases, stars at night, sunset band. Driven by uniforms
 // set from SkyDirector (directions are world-space unit vectors pointing AT the body).
 
+uniform sampler2D sky_noise : filter_linear_mipmap, repeat_enable;
+uniform bool sky_detail = false;
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
 uniform vec3 moon2_dir = vec3(0.0, -1.0, 0.0);
@@ -50,7 +52,7 @@ vec2 moon_disc(vec3 dir, vec3 mdir, float radius, vec3 sdir) {
 	if (cover <= 0.0) {
 		return vec2(0.0);
 	}
-	vec3 t = normalize(cross(mdir, vec3(0.0, 1.0, 0.0)));
+	vec3 t = normalize(cross(mdir, abs(mdir.y) > 0.99 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
 	vec3 b = cross(t, mdir);
 	vec3 off = dir - mdir * dp;
 	vec2 uv = vec2(dot(off, t), dot(off, b)) / sin(radius);
@@ -79,6 +81,26 @@ void sky() {
 	col = mix(col, sun_color * 5.0, sun_disc * step(-0.02, h));
 
 	float night = 1.0 - day_amount;
+	// Broad atmospheric bands. Use the existing stepped solar direction for slow drift.
+	// Skip the radiance cubemap so these wisps never add noise to ambient lighting.
+	if (!AT_CUBEMAP_PASS && h > 0.0) {
+		vec2 projected = dir.xz / (0.19 + h);
+		vec2 uv = projected * vec2(0.14, 0.28) + sun_dir.xz * 0.052;
+		float field = textureLod(sky_noise, uv, 0.7).r;
+		float fringe = sky_detail ? textureLod(sky_noise, uv * 2.7 + 0.18, 0.9).r : field;
+		float cloud = smoothstep(0.49, 0.79, field * 0.74 + fringe * 0.26) * smoothstep(0.03, 0.31, h);
+		vec3 vapour = mix(vec3(0.85, 0.85, 0.91), sunset_color * 1.35, twilight_amount);
+		col = mix(col, vapour, cloud * day_amount * (0.22 + sd * 0.25));
+		if (night > 0.01) {
+			// Two folded auroral curtains, with a fine vertical comb at high detail.
+			float ribbon = h - 0.47 + dir.x * 0.17 + 0.075 * sin(8.0 * dir.x + 3.0 * dir.z) + (field - 0.5) * 0.14;
+			float rays = sky_detail ? textureLod(sky_noise, dir.xz * 2.6, 0.6).r : 0.5;
+			float veil = exp(-abs(ribbon) * 8.0) * smoothstep(-0.025, 0.01, ribbon);
+			veil += 0.4 * exp(-abs(ribbon + 0.085) * 32.0);
+			col += mix(vec3(0.025, 0.47, 0.36), vec3(0.21, 0.08, 0.46), smoothstep(0.0, 0.18, ribbon))
+				* veil * (0.22 + rays * rays) * night * night;
+		}
+	}
 	float moon_vis = mix(0.35, 1.0, night);
 	vec2 m1 = moon_disc(dir, moon_dir, moon_radius, sun_dir);
 	col = mix(col, moon_color * m1.y * 1.6, m1.x * moon_vis);
@@ -90,7 +112,7 @@ void sky() {
 	vec3 sp = dir * 140.0;
 	vec3 cell = floor(sp);
 	float r = hash13(cell);
-	if (r > star_density && h > 0.0) {
+	if (night > 0.001 && r > star_density && h > 0.0) {
 		vec3 jit = vec3(hash13(cell + 7.1), hash13(cell + 13.7), hash13(cell + 29.3));
 		float d = length(fract(sp) - jit * 0.6 - 0.2);
 		float s = smoothstep(0.16, 0.0, d);

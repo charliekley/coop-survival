@@ -32,6 +32,7 @@ var _death: DeathOverlay
 var _debug: DebugOverlay
 var _cheats: DevCheats
 var _screens: Dictionary = {}  # screen_id -> UiScreen
+var _owns_pause := false
 var _current: UiScreen
 var _dead: bool = false
 var _connecting: Label
@@ -40,6 +41,7 @@ var _biome_watch: BiomeWatch
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root = Control.new()
 	_root.name = "Root"
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -134,6 +136,8 @@ func _on_configured() -> void:
 		var screen := script.new() as UiScreen
 		_root.add_child(screen)
 		screen.setup(world, session)
+		if screen is MapScreen:
+			(screen as MapScreen).get_map().waypoint_changed.connect(_hud.get_compass().set_waypoint)
 		screen.close_requested.connect(close_screen)
 		screen.toast.connect(func(t: String) -> void: _toasts.push(t))
 		_screens[screen.screen_id] = screen
@@ -236,12 +240,17 @@ func _on_scan_completed(key: String, scannable_id: String, unlocked: PackedStrin
 	var def := Content.get_scannable(scannable_id)
 	_toasts.push("Scan complete: %s" % (def.display_name if def != null and def.display_name != "" else scannable_id), ToastHost.Kind.GOOD)
 	for bp_id: String in unlocked:
+		if bp_id == "bp_fabricator":
+			_toasts.push("Survey map online   ·   M", ToastHost.Kind.GOOD)
 		var bp := Content.get_blueprint(bp_id)
 		_toasts.push("Blueprint unlocked: %s" % (bp.display_name if bp != null and bp.display_name != "" else bp_id), ToastHost.Kind.GOOD)
 
 
 func _on_craft_finished(key: String, recipe_id: String) -> void:
 	if not _is_local(key):
+		return
+	if recipe_id == "scanner":
+		_toasts.push("Compass online", ToastHost.Kind.GOOD)
 		return
 	var r := Content.get_recipe(recipe_id)
 	_toasts.push("Crafted: %s" % (UiStyle.format_items(r.outputs) if r != null else recipe_id), ToastHost.Kind.GOOD)
@@ -256,7 +265,15 @@ func _on_log_collected(key: String, log_id: String) -> void:
 	if _is_local(key):
 		var def := Content.get_log(log_id)
 		if def != null and StoryService.DISCOVERY_ARCS.has(def.arc):
-			_toasts.push("New discovery: %s (PDA > Discoveries)" % def.display_name, ToastHost.Kind.GOOD)
+			_toasts.push("Survey  /  %s" % def.display_name, ToastHost.Kind.GOOD)
+			if def.arc == StoryService.SURVEY_ARC and world.survival != null:
+				var count := world.story.survey_count(key)
+				var reward: String = world.survival.survey_rewards().get(count, "")
+				if reward != "":
+					_toasts.push("Suit upgrade  /  " + reward, ToastHost.Kind.GOOD)
+			return
+		if def != null and def.arc == "radio":
+			_toasts.push("SUN    “I can hear the little fan in your hand.”" if log_id == "log_first_call" else "SUN    “Try the stone near you. I’ll knock.”")
 			return
 		_toasts.push("Log collected: %s" % (def.display_name if def != null and def.display_name != "" else log_id), ToastHost.Kind.INFO)
 		if def != null and def.auto_open:
@@ -352,6 +369,15 @@ func toggle_screen(screen_id: String) -> void:
 
 
 func _apply_input_state() -> void:
+	# Give solo players time to read. Fabrication and other machine screens stay live.
+	var reading := _current != null and _current.screen_id in ["pause", "map", "log"]
+	var stop := reading and is_instance_valid(session) and session.mode == Session.Mode.SOLO
+	if stop and not get_tree().paused:
+		_owns_pause = true
+		get_tree().paused = true
+	elif not stop and _owns_pause:
+		_owns_pause = false
+		get_tree().paused = false
 	var need_cursor := _current != null or _dead
 	if player != null and is_instance_valid(player):
 		player.input_locked = need_cursor
@@ -371,6 +397,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		if _current != null:
 			close_screen()
+		elif world.building != null and world.building.is_placing():
+			world.building.cancel_placement()
 		elif not _dead:
 			open_screen("pause")
 		get_viewport().set_input_as_handled()
@@ -386,5 +414,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	if _owns_pause:
+		get_tree().paused = false
 	if player != null and is_instance_valid(player):
 		player.input_locked = false

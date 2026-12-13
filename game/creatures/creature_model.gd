@@ -104,7 +104,32 @@ static func _textured_material(mi: MeshInstance3D) -> StandardMaterial3D:
 
 ## Image-to-3D models import fully metallic, which renders them near-black under the sky light:
 ## creature skin is a rough dielectric.
+static var _hide: NoiseTexture2D
+
+
+## One mipmapped bump map for the imported UV skins, generated off the render thread.
+static func hide_detail() -> NoiseTexture2D:
+	if _hide == null:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+		noise.frequency = 0.29
+		noise.fractal_octaves = 2
+		_hide = NoiseTexture2D.new()
+		_hide.seamless = true
+		_hide.as_normal_map = true
+		_hide.bump_strength = 1.8
+		_hide.noise = noise
+	return _hide
+
+
 static func fix_generated_surface(m: StandardMaterial3D) -> void:
+	m.rim_enabled = true
+	m.rim = 0.24
+	m.rim_tint = 0.68
+	if m.normal_texture == null and DisplayServer.get_name() != "headless":
+		m.normal_texture = hide_detail()
+		m.normal_enabled = true
+		m.normal_scale = 0.46
 	m.metallic = 0.0
 	m.metallic_texture = null
 	m.roughness = maxf(m.roughness, GENERATED_MIN_ROUGHNESS)

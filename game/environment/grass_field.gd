@@ -25,6 +25,7 @@ var _env: GameEnvironment
 var _mats: EnvMaterials
 var _heights: PackedFloat32Array
 var _mesh: ArrayMesh
+var _far_mesh: ArrayMesh
 var _dense: MultiMesh
 var _sparse: MultiMesh
 var _dense_mat: ShaderMaterial
@@ -57,6 +58,7 @@ func setup(env: GameEnvironment, heights: PackedFloat32Array, mats: EnvMaterials
 	_height_tex = ImageTexture.create_from_image(GrassMask.height_image(heights, n))
 	mats.set_ground_maps(_height_tex, n, env.config.cell_size, _mask_tex, mask.size, mask.cell, env.config.world_size * 0.5)
 	_mesh = make_clump_mesh(cfg.blades_per_clump, cfg.blade_segments, env.world_seed)
+	_far_mesh = make_clump_mesh(cfg.blades_per_clump, mini(cfg.blade_segments, cfg.distant_segments), env.world_seed)
 	_dense_mat = mats.grass_material(cfg)
 	_sparse_mat = mats.grass_material(cfg)
 	_sparse_mat.set_shader_parameter("sparse", true)
@@ -73,12 +75,10 @@ func set_quality(p_density: float, p_radius: float, p_shadows: bool) -> void:
 			mmi.visible = false
 		return
 	var k := lattice_side(config, density)
-	_dense = _lattice(k)
-	_sparse = _lattice(maxi(1, k / config.sparse_factor))
+	_build_lattices(k)
 	var near := radius * config.near_fraction
-	for pair: Array in [[_dense_mat, k], [_sparse_mat, maxi(1, k / config.sparse_factor)]]:
-		var m: ShaderMaterial = pair[0]
-		m.set_shader_parameter("spacing", config.chunk_size / float(pair[1]))
+	for m: ShaderMaterial in [_dense_mat, _sparse_mat]:
+		m.set_shader_parameter("spacing", config.chunk_size / float(k))
 		m.set_shader_parameter("radius", radius)
 		m.set_shader_parameter("lod_radius", near)
 		m.set_shader_parameter("lod_band", near * LOD_BAND_FRACTION)
@@ -124,12 +124,15 @@ static func budget(cfg: GrassConfig, p_density: float, p_radius: float) -> Dicti
 	for off: Vector2 in [Vector2(0.5, 0.5), Vector2(0.01, 0.01), Vector2(0.99, 0.5)]:
 		var plan := plan_chunks(cfg, off * cfg.chunk_size, p_radius)
 		var n := 0
+		var tris := 0
 		for p: Vector3i in plan:
+			var segments := cfg.blade_segments if p.z == 1 else mini(cfg.blade_segments, cfg.distant_segments)
+			tris += (k * k if p.z == 1 else ks * ks) * cfg.blades_per_clump * (segments * 2 - 1)
 			n += k * k if p.z == 1 else ks * ks
+		out["triangles"] = maxi(int(out["triangles"]), tris)
 		if n > int(out["instances"]):
 			out["instances"] = n
 			out["chunks"] = plan.size()
-	out["triangles"] = int(out["instances"]) * cfg.blades_per_clump * (cfg.blade_segments * 2 - 1)
 	return out
 
 
@@ -180,16 +183,37 @@ static func make_clump_mesh(blades: int, segments: int, world_seed: int) -> Arra
 	return mesh
 
 
-func _lattice(k: int) -> MultiMesh:
+func _new_lattice(mesh: ArrayMesh, side: int) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _mesh
-	mm.instance_count = k * k
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	mm.instance_count = side * side
+	return mm
+
+
+## The sparse lattice is a strict subset of the dense lattice, even at odd preset sizes.
+## INSTANCE_CUSTOM.r tells the shader which clumps survive the handover.
+func _build_lattices(k: int) -> void:
+	var ks := maxi(1, k / config.sparse_factor)
+	_dense = _new_lattice(_mesh, k)
+	_sparse = _new_lattice(_far_mesh, ks)
 	var s := config.chunk_size / float(k)
+	var retained := PackedByteArray()
+	retained.resize(k)
+	for i in ks:
+		retained[floori((i + 0.5) * k / ks)] = 1
+	var idx := 0
 	for j in k:
 		for i in k:
-			mm.set_instance_transform(j * k + i, Transform3D(Basis.IDENTITY, Vector3((i + 0.5) * s, 0.0, (j + 0.5) * s)))
-	return mm
+			var tr := Transform3D(Basis.IDENTITY, Vector3((i + 0.5) * s, 0.0, (j + 0.5) * s))
+			var keep := retained[i] == 1 and retained[j] == 1
+			_dense.set_instance_transform(j * k + i, tr)
+			_dense.set_instance_custom_data(j * k + i, Color.WHITE if keep else Color.BLACK)
+			if keep:
+				_sparse.set_instance_transform(idx, tr)
+				_sparse.set_instance_custom_data(idx, Color.WHITE)
+				idx += 1
 
 
 func _process(delta: float) -> void:

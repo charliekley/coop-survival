@@ -5,21 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = "survey_fossil"
-display_name = "Giant Bones"
+display_name = "Giant bones"
 description = "Scanner readout: Giant Bones."
-author = "Survey scanner"
-timestamp = "Field survey, Rust Badlands"
-body = "SURVEY 03: SKELETAL REMAINS
-
-Length: 61 m. Vertebrae: 212. Limbs: 6.
-
-The bone is mineralised. The marrow channels hold a conductive filament identical to monolith seam material.
-
-Filament growth pattern is native to the bone, not implanted. The animal grew around it, or it grew into the animal.
-
-No skull present.
-
-Cause of death: not determined. Scavenger marks: none. Nothing here has eaten it."
+author = "Field survey"
+timestamp = "Western shelf"
+body = "Each rib has a flat on its inner edge at the exact same height. The flats carry scratches from small, blunt claws.\n\nA grazer fits in the gap. A whole herd fits inside the chest. For a few winters after it died, this animal was a house."
 arc = "survey"
 order = 3
 spawn_poi = ""

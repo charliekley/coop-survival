@@ -33,17 +33,20 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] Compass at the top shows N/E/S/W, the Pod and your friend (with distance); a placed Beacon shows a light beam and appears on both compasses
 - [ ] Your friend looks like an astronaut in their own suit colour; legs/arms swing when they walk; their held tool is visible
 
-- [ ] Top-left "NEXT 1/18" objective card updates as you progress (pickaxe → builder → tether → fabricator scan → …); both players see their own progress
+- [ ] Both players see their own pod directives and ingredient counts. The objective card follows the final survey.
 
-- [ ] Press M: map shows POIs, paths, both players (arrows in suit colours) and your base; wheel zooms, drag pans
+- [ ] Press M: map shows POIs, paths, both players (arrows in suit colours) and your base; wheel zooms, drag pans. Right-click a landmark to pin it on your compass. Close and reopen the map, then right-click the pin to clear it.
 
 ## 3. Craft and scan
-- [ ] Craft rope → knife → pickaxe → builder (Tab → Crafting)
+- [ ] Start with water and rations. Gather two scrap and one plant fiber. Check that the compass directs you back to the pod and the damaged fabricator selects the scanner.
+- [ ] Print a scanner. Swap tools repeatedly, including a slot with no item, and check that the selected item appears promptly. Cancel a scan midway and confirm both gauges clear.
+- [ ] Make rope in the backpack. Print a pickaxe and a builder in the pod. Check that the pod cannot print metal plates.
 - [ ] Mine rock and copper/iron ore with the pickaxe
 - [ ] Scan: crashed fabricator, 2 tank fragments, Mender Frond, solar array, 2 extractor fragments
 - [ ] Research screen (J) shows locked blueprints with hints, and unlocked ones
 - [ ] Each player's unlocks are their own (F's scan unlocks for F)
-- [ ] Build a Fabricator, craft metal plates and an O2 tank, equip it: O2 bar grows
+- [ ] Build a Fabricator using 4 scrap and 2 quartz. Print a second scanner in less time than in the pod, then make metal plates and an unlocked O2 tank. Equip it and check the oxygen bar grows.
+- [ ] Survey landmarks and check the suit rewards at 1, 3 and 6 in Discoveries. Rejoin and verify the same benefits.
 
 ## 4. Build a base
 - [ ] Place foundations (snap), walls, a door wall (door opens), floor, ramp, roof
@@ -51,7 +54,7 @@ F7 storm phase, F8 +6 h, F9 refill; host only). Do the normal run without it fir
 - [ ] Deconstruct a wall → materials refunded; deconstruct a crate with items in it → the items land in your backpack
 - [ ] Both see all pieces; F builds too
 
-- [ ] Put metal plates in a crate next to the Fabricator, empty your backpack of them: the Fabricator panel says "also uses 1 nearby crate", counts the crate's plates and crafts with them
+- [ ] Put metal plates in a crate next to the Fabricator, empty your backpack of them: the Fabricator panel says "Backpack + 1 nearby crate", counts the crate's plates and crafts with them
 - [ ] Storage crate: "Deposit matching" moves backpack stone/fiber into a crate that already has some; "Take all" empties it
 
 ## 5. Power and automation

@@ -39,8 +39,9 @@ Explore → gather → craft tools/consumables → scan to unlock → build base
 
 ```mermaid
 flowchart LR
-    Start([Pod: scanner, rations]) --> SB[Survival Basics<br/>rope, knife, pickaxe, builder,<br/>bio-paste, water, base pieces, crate]
-    SB --> F{{Scan crashed fabricator}} --> FAB[Fabricator]
+    Start([Water and rations]) --> Gather[Salvage scrap and plant fiber]
+    Gather --> SB[Damaged fabricator<br/>Scanner, pickaxe and builder<br/>All hand recipes]
+    SB --> F{{Scan crashed fabricator}} --> FAB[Full fabricator<br/>Basics and precision parts]
     SB --> T{{Scan 2 tank fragments}} --> O2[Oxygen Storage<br/>O2 tank, canister]
     SB --> M{{Scan Mender Frond}} --> MED[Field Medicine<br/>medkit]
     FAB --> P{{Scan solar array wreck}} --> PWR[Power Systems<br/>solar, biomass gen, pole, oxygenator, battery]

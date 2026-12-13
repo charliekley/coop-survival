@@ -126,6 +126,13 @@ var _pois: Dictionary = {}
 ## Current dust storm amount (0..1), for effects and tests.
 var storm_amount: float = 0.0
 var _pads: Array[Vector4] = []
+## Most height samples are far from any POI. Only test overlapping circles, preserving
+## their original order. Until placement is finished use the full mutable arrays.
+const ZONE_CELL := 48.0
+var _zone_indexed := false
+var _pad_bins: Dictionary = {}
+var _calm_bins: Dictionary = {}
+var _no_zones: Array = []
 var _pad_heights: PackedFloat32Array = PackedFloat32Array()
 var _paths: Array[Vector4] = []
 var _exclusions: Array[Vector3] = []
@@ -188,6 +195,11 @@ func _ensure_config() -> void:
 		vent_config = load("res://game/environment/vent_config.tres") as VentConfig
 
 
+func report_loading(progress: float) -> void:
+	if is_inside_tree() and get_tree().has_group(&"world_descent"):
+		get_tree().call_group(&"world_descent", &"advance", progress)
+
+
 func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	_ensure_config()
 	world_seed = p_seed
@@ -196,11 +208,14 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	_crater = terrain_version >= POD_CRATER_TERRAIN_VERSION
 	_plateaus = terrain_version >= PLATEAU_TERRAIN_VERSION
 	_clear_generated()
+	report_loading(0.1)
 	_setup_noise()
+	_zone_indexed = false
 	_place_pois()
 	# After the biome map (landmarks seek their biome) and from their own RNG, so the original POIs,
 	# biomes and resource nodes of older worlds stay where they were.
 	_place_landmarks()
+	_index_zones()
 	# Vent fields: own RNG, after the landmarks (they keep clear of them); their scorched ground keeps
 	# flora, grass and rocks out but never changes the terrain height.
 	_vents.place(self, vent_config, world_seed)
@@ -217,9 +232,11 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 		_mats.setup_wind(grass_config)
 	_terrain = TerrainBuilder.new()
 	_terrain.build(self, _generated, _mats.terrain if visual else null)
+	report_loading(0.51)
 	PoiBuilder.new().build(self, _generated, _mats)
 	var landmarks := LandmarkBuilder.new()
 	landmarks.build(self, _generated, _mats)
+	report_loading(0.58)
 	_rocks = RockScatter.new()
 	if _features:
 		_rocks.build(self, _generated, _mats, _terrain.heights)
@@ -233,6 +250,7 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	if visual:
 		_flora = FloraScatter.new()
 		_flora.build(self, _generated, _mats)
+		report_loading(0.79)
 		_grass = GrassField.new()
 		_grass.setup(self, _terrain.heights, _mats, grass_config, _flora.base_points)
 		_generated.add_child(_grass)
@@ -247,6 +265,7 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 			add_child(_heartbeat_fx)
 		_heartbeat_fx.setup(self, heartbeat_config)
 		apply_graphics_preset(str(Settings.get_value("graphics_preset", GraphicsPresets.DEFAULT_PRESET)))
+	report_loading(0.87)
 	_built = true
 	set_time_of_day(time_of_day)
 	built.emit()
@@ -260,7 +279,8 @@ func get_height(x: float, z: float) -> float:
 	var h := _raw_height(x, z)
 	if _features:
 		h += _landforms(x, z)
-	for i in _pads.size():
+	var indices: Array = _pad_bins.get(_zone_cell(x, z), _no_zones) if _zone_indexed else range(_pads.size())
+	for i: int in indices:
 		var pad := _pads[i]
 		var d := Vector2(x - pad.x, z - pad.y).length()
 		var w := 1.0 - smoothstep(pad.z, pad.z + pad.w, d)
@@ -273,6 +293,11 @@ func get_height(x: float, z: float) -> float:
 		# Craggy ridges instead of a smooth bowl wall (ridged noise scales the rise).
 		h += edge * edge * config.rim_strength * (1.0 + _rim.get_noise_2d(x, z) * config.rim_crag)
 	return h
+
+
+## Read-only terrain samples for local displays. Same grid as the collision surface.
+func get_height_grid() -> PackedFloat32Array:
+	return _terrain.heights if _terrain != null else PackedFloat32Array()
 
 
 ## Inside the escape pod, on the cabin floor just in from the centre toward the hatch.
@@ -619,6 +644,8 @@ func apply_graphics_preset(preset: String) -> void:
 		_sky.set_shadow_distance(data.shadow_max_distance)
 		_sky.set_shadow_splits(data.shadow_splits)
 		_sky.set_sky_quality(data.sky_twinkle, data.sky_radiance_size, data.sky_update_step)
+		if _mats != null:
+			_sky.set_cloud_map(_mats.noise_texture, data.terrain_detail)
 	if _flora != null:
 		_flora.set_quality(data.flora_density, data.flora_visibility, data.flora_shadows, data.flora_fade)
 	if _grass != null:
@@ -836,11 +863,38 @@ static func _terrace(x: float, softness: float) -> float:
 
 
 ## 0 on POI pads, clearings and footpaths, rising to 1 away from them.
+static func _zone_cell(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / ZONE_CELL), floori(z / ZONE_CELL))
+
+
+func _index_zones() -> void:
+	_pad_bins.clear()
+	_calm_bins.clear()
+	for i in _pads.size():
+		var pad := _pads[i]
+		_bin_zone(_pad_bins, pad.x, pad.y, pad.z + pad.w, i)
+	for zone: Vector3 in _calm:
+		_bin_zone(_calm_bins, zone.x, zone.y, zone.z + config.feature_poi_blend.y, zone)
+	_zone_indexed = true
+
+
+func _bin_zone(bins: Dictionary, x: float, z: float, radius: float, entry: Variant) -> void:
+	var lo := _zone_cell(x - radius, z - radius)
+	var hi := _zone_cell(x + radius, z + radius)
+	for j in range(lo.y, hi.y + 1):
+		for i in range(lo.x, hi.x + 1):
+			var key := Vector2i(i, j)
+			if not bins.has(key):
+				bins[key] = []
+			(bins[key] as Array).append(entry)
+
+
 func _calm_factor(x: float, z: float) -> float:
 	var k := smoothstep(config.feature_path_blend.x, config.feature_path_blend.y, _path_distance(x, z))
 	if k <= 0.0:
 		return 0.0
-	for zone in _calm:
+	var nearby: Array = _calm_bins.get(_zone_cell(x, z), _no_zones) if _zone_indexed else _calm
+	for zone: Vector3 in nearby:
 		var d := Vector2(x - zone.x, z - zone.y).length() - zone.z
 		if d < config.feature_poi_blend.y:
 			k = minf(k, smoothstep(config.feature_poi_blend.x, config.feature_poi_blend.y, d))

@@ -5,19 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = "relic_readout_3"
-display_name = "Relic: Listening"
+display_name = "Lost property"
 description = "Scanner readout: Relic: Listening."
-author = "Survey scanner"
-timestamp = "Relic scan 3 of 3"
-body = "RELIC 03: LISTENING
-
-The pulse changed while this scan ran. It slowed to the scanner's sampling rate, then returned to 41.0 seconds.
-
-Directional response: output peaks when the relic faces grid 7-Kappa. Depth implied: 2 km or more.
-
-A second signal under the beat, very faint. Its rate matches the heart rate of whoever is scanning it.
-
-Outermost layer: no longer blank. Content: one beat."
+author = "Survey receiver"
+timestamp = "Tender relic 3"
+body = "Inside the third disc is a strand of blue thread. Someone tied three knots in it. A fourth has been picked loose.\n\nFor a moment the reader carries the sound of a busy platform."
 arc = "relic"
 order = 3
 spawn_poi = ""

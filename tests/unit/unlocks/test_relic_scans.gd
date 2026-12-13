@@ -64,6 +64,12 @@ func test_client_scans_a_relic_node_and_reads_it_in_the_pda() -> void:
 	var inst := "node_%d" % ids[0]
 	var seq := Content.get_scannable(SCANNABLE).log_sequence
 	host.world.inventory.server_give(CLIENT, "scanner", 1)
+	var spot := host.world.gathering.get_node_position(ids[0]) + Vector3.UP
+	assert_eq(host.world.unlocks.check_scan(CLIENT, SCANNABLE, inst), "too far")
+	assert_eq(host.world.unlocks.check_scan(CLIENT, "landmark_monolith", inst), "instance mismatch")
+	client.world.get_local_player().teleport(spot)
+	assert_true(await eventually(func() -> bool:
+		return host.world.unlocks.check_scan(CLIENT, SCANNABLE, inst) == ""))
 	client.world.unlocks.request_scan(SCANNABLE, inst)
 	assert_true(await eventually(func() -> bool: return client.world.story.has_log(CLIENT, seq[0])), "client gets readout 1")
 	assert_true(await eventually(func() -> bool:

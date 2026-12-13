@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "log_trail_grove"
-display_name = "Field Note: The Lights Breathe"
-author = "Chief Eng. Tomas Reyes"
-timestamp = "Day 2, 19:40 local"
-body = "Sat in the grove after dark and counted. The glow in the caps brightens every 41 seconds, same as the gravimeter pulse. The plants are keeping time with it.\n\nI don't think they evolved to do that. I think something taught them."
+display_name = "The long way round"
+author = "Tomás Reyes"
+timestamp = "Field tape 1"
+body = "Followed a family of lantern grazers to the grove. The smallest one stopped at each fork and waited for me.\n\nThey bedded down by a split in the rock. There’s warm air coming out of it. Something below is running a very large fan.\n\nI’m heading for the ore field to trace the cable."
 arc = "trail"
 order = 1
 spawn_poi = "grove"

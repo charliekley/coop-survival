@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "pod_workbench"
-display_name = "Pod Workbench"
-description = "The escape pod's field workbench: personal recipes, using what is in the pod locker too."
+display_name = "Damaged Fabricator"
+description = "The precision head broke on impact. Prints basic tools and hand recipes from your pack and the pod locker."
 behaviour = "fabricator"
 power = 0.0
-station = "hand"
+station = "pod_fabricator"

@@ -17,5 +17,5 @@ target = "survey_monolith"
 poi = "monolith"
 poi_label = "Signal"
 shared = true
-text = "UNIDENTIFIED SIGNAL. PERIOD 41.0 SECONDS. SOURCE IS NOT MERIDIAN EQUIPMENT. SURVEY IT."
+text = "Trace the 41-second pulse"
 hint = "FOLLOW THE COMPASS MARKER. HOLD [LMB] ON IT WITH THE SCANNER"

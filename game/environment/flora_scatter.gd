@@ -39,6 +39,7 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials) -> void:
 	var cells := int(ceil(half * 2.0 / cfg.flora_cell_size))
 	var grove := env.get_poi("grove")
 	for cz in cells:
+		env.report_loading(0.66 + 0.13 * cz / cells)
 		for cx in cells:
 			var x0 := -half + cx * cfg.flora_cell_size
 			var z0 := -half + cz * cfg.flora_cell_size

@@ -98,6 +98,12 @@ func test_full_loop_survives_save_and_reload() -> void:
 	assert_true(await _harvest(host, client, "fiber_plant", "plant_fiber"), "gathered fiber")
 	assert_true(await _harvest(host, client, "crash_debris", "scrap_metal"), "salvaged scrap")
 
+	# No starter scanner. Build it with just the first two real harvests.
+	assert_eq(_count(client, "scanner"), 0)
+	var pod: int = host.world.building.get_pod_fixtures()["pod_workbench"]
+	await _go(host, client, host.world.environment.get_spawn_point())
+	client.world.crafting.request_craft("scanner", pod)
+	assert_true(await eventually(func() -> bool: return _count(client, "scanner") == 1, 7.0))
 	# 2. Craft rope from gathered fiber (hand recipe, timed queue on the server).
 	host.world.inventory.server_give(CLIENT_KEY, "plant_fiber", 6)  # top-up: 3 per rope
 	client.world.crafting.request_craft("rope")
@@ -112,7 +118,7 @@ func test_full_loop_survives_save_and_reload() -> void:
 	# Inputs are taken when a craft is queued, so wait for the ropes before queueing the tools.
 	assert_true(await eventually(func() -> bool: return _count(client, "rope") >= 4, 10.0), "crafted ropes")
 	for r: String in ["pickaxe", "build_tool"]:
-		client.world.crafting.request_craft(r)
+		client.world.crafting.request_craft(r, pod)
 	assert_true(await eventually(func() -> bool: return _count(client, "pickaxe") >= 1 and _count(client, "build_tool") >= 1, 15.0), "crafted tools")
 
 	# 4. Scan to unlock: 2 tank fragments, solar wreck, 2 extractor fragments, the crashed fabricator.

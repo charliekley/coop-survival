@@ -37,6 +37,9 @@ const EVENT_STARTED := "started"
 const EVENT_FINISHED := "finished"
 const EVENT_FAILED := "failed"
 const HAND_STATION := "hand"
+const POD_STATION := "pod_fabricator"
+const FULL_STATION := "fabricator"
+const STATION_TIERS := {HAND_STATION: 0, POD_STATION: 1, FULL_STATION: 2}
 const MSEC_PER_S := 1000.0
 
 var config: CraftingConfig = CraftingConfig.load_default()
@@ -107,12 +110,26 @@ func get_queue(player_key: String) -> Array:
 	return queues.get(player_key, [])
 
 
+## Recipe.station is the minimum tier. Cookers, smelters and labs stay separate.
+static func supports(station: String, required: String) -> bool:
+	if station == required:
+		return true
+	return STATION_TIERS.has(station) and STATION_TIERS.has(required) and int(STATION_TIERS[station]) >= int(STATION_TIERS[required])
+
+
+func duration(recipe: RecipeDef, station: String) -> float:
+	if station == FULL_STATION and recipe.station in [POD_STATION, HAND_STATION]:
+		return recipe.craft_time * config.basic_time_scale
+	return recipe.craft_time
+
+
 ## Recipes for a station that this player has unlocked.
 func get_available_recipes(player_key: String, station: String) -> Array[RecipeDef]:
 	var out: Array[RecipeDef] = []
-	for r: RecipeDef in Content.recipes_for_station(station):
-		if world.unlocks.is_recipe_unlocked(player_key, r.id):
+	for r: RecipeDef in Content.recipes.values():
+		if supports(station, r.station) and world.unlocks.is_recipe_unlocked(player_key, r.id):
 			out.append(r)
+	out.sort_custom(func(a: RecipeDef, b: RecipeDef) -> bool: return a.id < b.id)
 	return out
 
 
@@ -124,7 +141,9 @@ func check_craft(player_key: String, recipe_id: String, station: String = HAND_S
 		return "Unknown recipe"
 	if not world.unlocks.is_recipe_unlocked(player_key, recipe_id):
 		return "Recipe locked"
-	if recipe.station != station:
+	if not supports(station, recipe.station):
+		if recipe.station == POD_STATION:
+			return "Use the damaged fabricator in the pod or a full fabricator"
 		return "Needs a %s" % recipe.station
 	if get_queue(player_key).size() >= config.max_queue:
 		return "Craft queue full"
@@ -270,7 +289,7 @@ func _resolve_station(key: String, recipe_id: String, station_entity_id: int) ->
 	if player == null or player.global_position.distance_to(node.global_position) > config.station_reach:
 		return "!Too far from the station"
 	var recipe := Content.get_recipe(recipe_id)
-	if recipe != null and recipe.station != machine.station:
+	if recipe != null and not supports(machine.station, recipe.station):
 		return "!Wrong station"
 	return machine.station
 
@@ -286,10 +305,11 @@ func server_enqueue(player_key: String, recipe_id: String, station: String, stat
 	if not _take_from(get_craft_sources(player_key, station_entity_id), recipe.inputs):
 		return "Missing materials"
 	var jobs: Array = queues.get(player_key, [])
-	jobs.append({"recipe": recipe_id, "duration": recipe.craft_time, "remaining": recipe.craft_time,
+	var seconds := duration(recipe, station)
+	jobs.append({"recipe": recipe_id, "duration": seconds, "remaining": seconds,
 		"station_entity": station_entity_id})
 	queues[player_key] = jobs
-	_emit_event(player_key, EVENT_STARTED, recipe_id, "", recipe.craft_time)
+	_emit_event(player_key, EVENT_STARTED, recipe_id, "", seconds)
 	_send_queue(player_key)
 	return ""
 

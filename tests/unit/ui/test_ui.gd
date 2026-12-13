@@ -356,10 +356,16 @@ func test_map_bakes_and_projects_north_up() -> void:
 	var host: Session = r[0]
 	var ui: GameUI = r[1]
 	ui.open_screen("map")
+	assert_false((ui.get_screen("map") as MapScreen).get_map().is_baked())
+	ui.close_screen()
+	host.world.unlocks.server_unlock(host.local_player_key(), "bp_fabricator")
+	ui.open_screen("map")
 	await wait_process_frames(2)
 	var screen := ui.get_screen("map") as MapScreen
 	var map := screen.get_map()
 	assert_true(map.is_baked(), "terrain baked on open")
+	assert_lt(map.view_span, map.max_span(), "opens around the player")
+	map.reset_view()
 	var s := map.size
 	var half := map.max_span() * 0.5
 	assert_eq(map.world_to_map(Vector3.ZERO), s * 0.5, "origin in the middle")
@@ -370,6 +376,13 @@ func test_map_bakes_and_projects_north_up() -> void:
 	map.zoom(0.5, at)
 	assert_almost_eq(map.view_span, map.max_span() * 0.5, 0.01, "zoomed in")
 	assert_true(map.world_to_map(target).is_equal_approx(at), "point under cursor stays put")
+	map.toggle_waypoint(at)
+	assert_true(ui.get_hud().get_compass().waypoint.is_finite())
+	ui.close_screen()
+	ui.open_screen("map")
+	assert_eq(ui.get_hud().get_compass().waypoint, map.waypoint)
+	map.toggle_waypoint(map.world_to_map(map.waypoint))
+	assert_eq(ui.get_hud().get_compass().waypoint, Vector3.INF)
 
 
 func test_compass_points_at_the_current_objective() -> void:
@@ -561,7 +574,7 @@ func test_pda_discoveries_list_unread_and_toast() -> void:
 	host.world.unlocks.server_register_scan(key, "landmark_monolith", "landmark_monolith")
 	host.world.unlocks.server_register_scan(key, "landmark_fossil", "landmark_fossil")
 	await wait_process_frames(2)
-	assert_true("New discovery: Black Monolith (PDA > Discoveries)" in ui.get_toasts().get_texts())
+	assert_true("Survey  /  Black Monolith" in ui.get_toasts().get_texts())
 	assert_eq(disc.get_entries().size(), 2)
 	assert_eq(disc.get_unread_count(), 2)
 	assert_eq(pda.get_tab_button(InventoryScreen.Tab.DISCOVERIES).text, "Discoveries (2 new)")
@@ -573,3 +586,72 @@ func test_pda_discoveries_list_unread_and_toast() -> void:
 	await wait_process_frames(2)
 	assert_eq(disc.get_unread_count(), 0)
 	assert_eq(pda.get_tab_button(InventoryScreen.Tab.DISCOVERIES).text, "Discoveries")
+
+
+func test_navigation_and_recipe_trail() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var w := host.world
+	var key := host.local_player_key()
+	assert_false(w.story.compass_online(key))
+	w.inventory.server_give(key, "scrap_metal", 2)
+	w.inventory.server_give(key, "plant_fiber", 1)
+	w.crafting.server_craft(key, "scanner", "pod_fabricator")
+	ui.get_hud()._poll()
+	assert_true(ui.get_hud().get_compass().visible)
+	assert_false(w.story.map_online(key))
+	w.unlocks.server_unlock(key, "bp_fabricator")
+	ui.open_screen("map")
+	var map := (ui.get_screen("map") as MapScreen).get_map()
+	assert_true(map.coverage > 0.0 and map.coverage < 10.0)
+	var old := map.coverage
+	w.story.survey_position(key, Vector3(-225, 5, -225))
+	map.refresh_chart()
+	assert_gt(map.coverage, old)
+	ui.open_screen("inventory")
+	var book := (ui.get_screen("inventory") as InventoryScreen).get_crafting()
+	book.select_recipe("pickaxe")
+	book._follow("rope")
+	assert_eq(book.get_selected_recipe_id(), "rope")
+	assert_true(book._tiles.has("rope"))
+	assert_false(book._tiles.has("pickaxe"))
+	book._back()
+	assert_eq(book.get_selected_recipe_id(), "pickaxe")
+	ui.open_screen("build_menu")
+	var build := ui.get_screen("build_menu") as BuildMenuScreen
+	for id: String in Content.build_pieces:
+		if Content.get_build_piece(id).buildable:
+			assert_true(BuildMenuScreen.PORTRAITS.CELLS.has(id))
+	build._select("power")
+	build._inspect("solar_panel")
+	assert_eq(build._chosen, "solar_panel")
+	ui.close_screen()
+
+
+func test_relay_pins_surveyed_ore() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var w := host.world
+	var key := host.local_player_key()
+	w.power.auto_tick = false
+	w.time_service.paused = true
+	w.time_service.set_time(0.5)
+	w.unlocks.server_unlock(key, "bp_fabricator")
+	for id in w.gathering.get_node_ids():
+		if w.gathering.get_node_def(id).id != "iron_vein":
+			continue
+		var at := w.gathering.get_node_position(id)
+		w.story.survey_position(key, at)
+		PowerTestHelper.spawn(w, "ore_relay", at)
+		PowerTestHelper.spawn(w, "solar_panel", at + Vector3.RIGHT * 4.0)
+		PowerTestHelper.advance(w, 1.0)
+		ui.open_screen("map")
+		var screen := ui.get_screen("map") as MapScreen
+		assert_gt(screen._minerals.item_count, 1)
+		screen._pin_mineral(1)
+		assert_true(ui.get_hud().get_compass().waypoint.is_finite())
+		ui.close_screen()
+		return
+	fail_test("Seed has no iron")

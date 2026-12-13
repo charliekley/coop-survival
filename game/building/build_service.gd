@@ -33,6 +33,8 @@ var height_provider: Callable
 var _container: Node3D
 ## entity_id -> {"piece": String, "xform": Transform3D, "owner": String}
 var _pieces: Dictionary = {}
+## Ids by type for compass markers, station storage and objective checks.
+var _by_piece: Dictionary = {}
 ## slot key -> entity_id (grid pieces only)
 var _slots: Dictionary = {}
 ## Vector2i cell -> Array of entity ids of shelter-relevant pieces
@@ -132,10 +134,11 @@ func get_piece_node(entity_id: int) -> Node3D:
 ## World positions of every placed piece of one kind: [{"id", "pos", "owner"}] (every peer).
 func get_pieces_of(piece_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for id: int in _pieces:
+	if not _by_piece.has(piece_id):
+		return out
+	for id: int in _by_piece[piece_id]:
 		var e: Dictionary = _pieces[id]
-		if e["piece"] == piece_id:
-			out.append({"id": id, "pos": (e["xform"] as Transform3D).origin, "owner": str(e["owner"])})
+		out.append({"id": id, "pos": (e["xform"] as Transform3D).origin, "owner": str(e["owner"])})
 	return out
 
 
@@ -719,6 +722,9 @@ func _on_piece_ready(root: Node3D, id: int, piece_id: String, state: Dictionary)
 
 
 func _register(id: int, piece_id: String, xform: Transform3D, owner_key: String) -> void:
+	if not _by_piece.has(piece_id):
+		_by_piece[piece_id] = {}
+	_by_piece[piece_id][id] = true
 	_pieces[id] = {"piece": piece_id, "xform": xform, "owner": owner_key}
 	if piece_id == config.tether_piece_id or config.tether_anchor_pieces.has(piece_id):
 		_tethers_dirty = true
@@ -753,6 +759,7 @@ func _unregister(id: int) -> void:
 			_cells.erase(cell)
 	if e["piece"] == config.tether_piece_id or config.tether_anchor_pieces.has(e["piece"]):
 		_tethers_dirty = true
+	_by_piece[e["piece"]].erase(id)
 	_pieces.erase(id)
 	_pending_states.erase(id)
 	piece_removed.emit(id)
@@ -820,3 +827,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	var id := get_aimed_piece_id(player)
 	if id != 0:
 		request_deconstruct(id)
+
+
+func placement_summary() -> String:
+	if _placer == null:
+		return ""
+	var def := Content.get_build_piece(_placer.piece_id)
+	var inv := world.inventory.get_local_inventory()
+	if def == null or inv == null:
+		return ""
+	var stock := PackedStringArray()
+	for id: String in def.cost:
+		stock.append("%s %d/%d" % [Content.item_name(id), inv.count_of(id), def.cost[id]])
+	var state := _placer.reason()
+	return def.display_name + "    " + ("   ".join(stock) if state in ["", "Not enough materials"] else state)

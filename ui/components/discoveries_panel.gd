@@ -21,6 +21,7 @@ var _count_lbl: Label
 var _title_lbl: Label
 var _meta_lbl: Label
 var _body_lbl: Label
+var _rewards: Label
 var _selected: String = ""
 var _rows: Dictionary = {}  # log id -> Button
 
@@ -71,6 +72,10 @@ func _build() -> void:
 	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_scroll.add_child(_body_lbl)
 	pv.add_child(body_scroll)
+	pv.add_child(HSeparator.new())
+	_rewards = UiStyle.label("", UiStyle.VARIATION_SMALL)
+	_rewards.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pv.add_child(_rewards)
 
 
 func _story() -> StoryService:
@@ -118,7 +123,7 @@ func _count_text(entries: Array[DataLogDef]) -> String:
 			relics += 1
 	var text := "%d of %d sites surveyed" % [entries.size() - relics, StoryService.count_in_arc(StoryService.SURVEY_ARC)]
 	if relics > 0:
-		text += "  ·  %d of %d relics read" % [relics, StoryService.count_in_arc(StoryService.RELIC_ARC)]
+		text += "\n%d of %d relics read" % [relics, StoryService.count_in_arc(StoryService.RELIC_ARC)]
 	return text
 
 
@@ -133,6 +138,13 @@ func refresh() -> void:
 	_rows.clear()
 	var entries := get_entries()
 	_count_lbl.text = _count_text(entries)
+	if _world != null and _world.survival != null and _story() != null:
+		var count := _story().survey_count(_key())
+		var rows := PackedStringArray(["FIELD SURVEY   /   SUIT UPGRADES"])
+		var rewards := _world.survival.survey_rewards()
+		for n: int in rewards:
+			rows.append("%s    %s" % ["ACTIVE" if n <= count else "%d / %d" % [count, n], rewards[n]])
+		_rewards.text = "\n".join(rows)
 	var ids: Array[String] = []
 	var relic_header := false
 	for def: DataLogDef in entries:

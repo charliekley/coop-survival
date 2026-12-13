@@ -16,11 +16,11 @@ const LANDMARK_INTERACT_DISTANCE := 6.0
 ## {scannable_id, instance_key, poi, offset (x, z)}. Offsets keep >= 6 m from the pod and 5-25 m
 ## from the crash site, away from the log pickups.
 const LAYOUT: Array[Dictionary] = [
-	{"id": "crashed_fabricator", "key": "crash_fabricator_0", "poi": "crash_site", "off": Vector2(-12, -8)},
-	{"id": "tank_fragment", "key": "crash_tank_0", "poi": "crash_site", "off": Vector2(-6, -16)},
+	{"id": "crashed_fabricator", "key": "crash_fabricator_0", "poi": "crash_site", "off": Vector2(-2, -6)},
+	{"id": "tank_fragment", "key": "crash_tank_0", "poi": "crash_site", "off": Vector2(-10, -19)},
 	{"id": "tank_fragment", "key": "crash_tank_1", "poi": "crash_site", "off": Vector2(14, -14)},
 	{"id": "tank_fragment", "key": "crash_tank_2", "poi": "crash_site", "off": Vector2(-18, 8)},
-	{"id": "solar_array_wreck", "key": "crash_solar_0", "poi": "crash_site", "off": Vector2(-4, 18)},
+	{"id": "solar_array_wreck", "key": "crash_solar_0", "poi": "crash_site", "off": Vector2(17, -5)},
 	{"id": "extractor_fragment", "key": "crash_extractor_0", "poi": "crash_site", "off": Vector2(20, 10)},
 	{"id": "extractor_fragment", "key": "crash_extractor_1", "poi": "crash_site", "off": Vector2(24, -4)},
 	{"id": "extractor_fragment", "key": "crash_extractor_2", "poi": "crash_site", "off": Vector2(10, 22)},
@@ -53,6 +53,9 @@ static func build_all(world: World, unlocks: UnlockService) -> Node3D:
 		var prop := build_prop(str(entry["id"]), str(entry["key"]))
 		prop.position = pos
 		prop.rotation.y = float(hash(str(entry["key"])) % 628) * 0.01
+		if entry.poi == "crash_site":
+			var approach := world.environment.get_poi("pod") - pos
+			prop.rotation.y = atan2(approach.x, approach.z)
 		root.add_child(prop)
 		unlocks.register_scannable_instance(str(entry["key"]), pos, str(entry["id"]))
 	attach_landmarks(world, unlocks)
@@ -87,14 +90,8 @@ static func build_prop(scannable_id: String, instance_key: String) -> StaticBody
 	body.collision_mask = 0
 	var height := 1.0
 	match scannable_id:
-		"crashed_fabricator":
-			height = _build_fabricator(body)
-		"tank_fragment":
-			height = _build_tank(body)
-		"solar_array_wreck":
-			height = _build_solar(body)
-		"extractor_fragment":
-			height = _build_extractor(body)
+		"crashed_fabricator", "tank_fragment", "solar_array_wreck", "extractor_fragment":
+			height = SalvageModel.new().attach(body, scannable_id)
 		"alien_artifact":
 			height = _build_artifact(body)
 		"aft_condenser":
@@ -177,41 +174,6 @@ static func _add_cyl(parent: Node3D, r_top: float, r_bottom: float, h: float, po
 	m.height = h
 	m.radial_segments = 10
 	return _add_mesh(parent, m, pos, color, rot)
-
-
-## Cracked machine: dark casing, a tilted panel, a dim screen and a dangling cable.
-static func _build_fabricator(b: Node3D) -> float:
-	var steel := Color(0.35, 0.37, 0.4)
-	_add_box(b, Vector3(1.8, 1.4, 1.2), Vector3(0, 0.7, 0), steel, Vector3(0, 0, 0.08))
-	_add_box(b, Vector3(1.0, 0.5, 0.1), Vector3(0, 1.0, 0.62), Color(0.1, 0.5, 0.55), Vector3(0, 0, 0), true)
-	_add_box(b, Vector3(0.4, 1.0, 0.1), Vector3(0.5, 0.9, -0.62), Color(0.15, 0.15, 0.17), Vector3(0.3, 0, 0))
-	_add_cyl(b, 0.05, 0.05, 1.2, Vector3(-0.9, 0.5, 0.3), Color(0.8, 0.45, 0.1), Vector3(0, 0, 1.2))
-	return 1.5
-
-
-static func _build_tank(b: Node3D) -> float:
-	var shell := Color(0.55, 0.6, 0.62)
-	_add_cyl(b, 0.45, 0.45, 1.5, Vector3(0, 0.5, 0), shell, Vector3(0, 0, 1.35))
-	_add_cyl(b, 0.2, 0.45, 0.3, Vector3(0.85, 0.75, 0), shell, Vector3(0, 0, 1.35))
-	_add_box(b, Vector3(0.08, 0.4, 0.3), Vector3(-0.2, 0.9, 0), Color(0.2, 0.7, 0.8), Vector3.ZERO, true)
-	return 1.1
-
-
-static func _build_solar(b: Node3D) -> float:
-	var frame := Color(0.3, 0.3, 0.33)
-	_add_box(b, Vector3(2.2, 0.08, 1.4), Vector3(0, 1.1, 0), Color(0.1, 0.18, 0.4), Vector3(0.5, 0.2, 0.1))
-	_add_box(b, Vector3(2.3, 0.1, 0.1), Vector3(0, 1.1, 0), frame, Vector3(0.5, 0.2, 0.1))
-	_add_cyl(b, 0.07, 0.07, 1.4, Vector3(-0.9, 0.6, -0.4), frame, Vector3(0.1, 0, 0.1))
-	_add_cyl(b, 0.07, 0.07, 1.0, Vector3(0.9, 0.4, 0.1), frame, Vector3(-0.2, 0, -0.3))
-	return 1.6
-
-
-## Drill fragment: a spiral-ish cone on a base block.
-static func _build_extractor(b: Node3D) -> float:
-	_add_box(b, Vector3(1.0, 0.5, 1.0), Vector3(0, 0.25, 0), Color(0.45, 0.4, 0.3))
-	_add_cyl(b, 0.0, 0.35, 1.3, Vector3(0, 0.95, 0), Color(0.7, 0.55, 0.2), Vector3(0, 0, 0.25))
-	_add_cyl(b, 0.08, 0.08, 0.6, Vector3(0.5, 0.7, 0.3), Color(0.25, 0.25, 0.28), Vector3(0.4, 0, 0))
-	return 1.6
 
 
 ## Life-support condenser: tall tank on a skid with a cracked teal panel.

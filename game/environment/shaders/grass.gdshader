@@ -86,10 +86,11 @@ void vertex() {
 	vec4 m = ground_mask_at(croot);
 	// Dense chunks thin out to the sparse lattice's density (and widen to match) across the LOD band.
 	float lod_t = sparse ? 1.0 : smoothstep(lod_radius - lod_band, lod_radius, dist);
-	float keep = mix(1.0, 1.0 / (sparse_factor * sparse_factor), lod_t);
+	// Fade retiring clumps in staggered groups. Kept roots have identical jitter on both meshes.
+	float keep = max(INSTANCE_CUSTOM.r, 1.0 - smoothstep(h4 * 0.65, h4 * 0.65 + 0.35, lod_t));
 	float fill = mix(near_fill, 1.0, smoothstep(near_fill_radius.x, near_fill_radius.y, dist));
-	float grow = clamp((m.r * density_gain * fill - h3) / 0.2, 0.0, 1.0) * step(h4, keep);
-	float fade = 1.0 - smoothstep(radius * (1.0 - fade_fraction), radius, dist);
+	float grow = clamp((m.r * density_gain * fill - h3) / 0.2, 0.0, 1.0);
+	float fade = keep * (1.0 - smoothstep(radius * (1.0 - fade_fraction), radius, dist));
 	if (grow <= 0.0 || fade <= 0.0) {
 		VERTEX = vec3(0.0); // degenerate: nothing is rasterised
 	} else {

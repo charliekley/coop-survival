@@ -248,7 +248,12 @@ func _rebuild_links() -> void:
 		c.queue_free()
 	var mat := load(LINK_MATERIAL) as Material
 	var up := Vector3.UP * config.link_anchor_height
+	# Wiring between factory-installed fixtures runs behind the cabin wall.
+	# Only hide the internal beam. Topology and power simulation stay unchanged.
+	var internal := world.building.get_pod_fixtures().values()
 	for e: Array in _link_edges:
+		if internal.has((e[0] as Machine).entity_id) and internal.has((e[1] as Machine).entity_id):
+			continue
 		var a: Vector3 = (e[0] as Machine).global_position + up
 		var b: Vector3 = (e[1] as Machine).global_position + up
 		var length := a.distance_to(b)

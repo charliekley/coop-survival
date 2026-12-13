@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "bp_fabricator"
 display_name = "Fabricator"
-description = "Prints parts from refined materials."
+description = "Prints all basic recipes in 25% less time, plus precision parts and unlocked equipment."
 unlocks_recipes = PackedStringArray()
 unlocks_build_pieces = PackedStringArray("fabricator")
 default_unlocked = false

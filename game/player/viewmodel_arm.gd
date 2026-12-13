@@ -24,6 +24,8 @@ var _skeleton: Skeleton3D
 var _grip: Node3D
 ## bone index -> [rest rotation (Quaternion), rest global basis, wrap sign]
 var _fingers: Dictionary = {}
+var _seal: MeshInstance3D
+static var _weave: ImageTexture
 var _forearm: int = -1
 var _hand: int = -1
 var _accent_materials: Array[BaseMaterial3D] = []
@@ -63,6 +65,7 @@ func _adopt(skeleton: Skeleton3D, p_side: String) -> void:
 	add_child(_grip)
 	_forearm = skeleton.find_bone("%s_%s" % [FOREARM, side])
 	_hand = skeleton.find_bone("%s_%s" % [HAND, side])
+	_add_seal()
 	var mirror := 1.0 if side == SIDE_RIGHT else -1.0
 	for f: String in FINGERS:
 		for j in FINGER_JOINTS:
@@ -129,6 +132,10 @@ func set_wrist_bend(turn: Basis) -> void:
 	var f_rest := _skeleton.get_bone_global_rest(_forearm)
 	var h_rest := _skeleton.get_bone_global_rest(_hand)
 	var wrist := h_rest.origin
+	if _seal != null:
+		# The sealing boot straddles the two rigid ends even at maximum deflection.
+		_seal.basis = Basis(Quaternion.IDENTITY.slerp(turn.get_rotation_quaternion(), 0.5))
+		_seal.position = wrist + _seal.basis.z * 0.006
 	var fg := f_rest.basis.orthonormalized()
 	var hg := h_rest.basis.orthonormalized()
 	_skeleton.set_bone_pose_rotation(_forearm,
@@ -146,6 +153,59 @@ func get_wrist_position() -> Vector3:
 ## The elbow end of the forearm in this node's space (follows the wrist bend).
 func get_elbow_position() -> Vector3:
 	return _skeleton.get_bone_global_pose(_forearm).origin if _forearm >= 0 else Vector3.ZERO
+
+
+## Rounded pressure joint. Ribbing follows the bend bisector, rather than either bone.
+func _add_seal() -> void:
+	if _hand < 0:
+		return
+	_seal = MeshInstance3D.new()
+	_seal.name = "WristSeal"
+	var ball := SphereMesh.new()
+	ball.radius = 0.044
+	ball.height = 0.09
+	ball.radial_segments = 12
+	ball.rings = 8
+	var arrays := ball.get_mesh_arrays()
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors := PackedColorArray()
+	var rotation_x := Basis(Vector3.RIGHT, PI * 0.5)
+	for i in v.size():
+		var ridge := (i / 13) % 2 == 0
+		v[i] = rotation_x * v[i] * (1.0 if ridge else 0.986)
+		n[i] = rotation_x * n[i]
+		colors.append(Color(0.29, 0.35, 0.4) if ridge else Color(0.10, 0.13, 0.18))
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TANGENT] = null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.76
+	_seal.mesh = mesh
+	_seal.material_override = m
+	_seal.position = _skeleton.get_bone_global_rest(_hand).origin
+	add_child(_seal)
+
+
+## Seamless twill pattern shared by both suit sleeves and the glove panels.
+static func _cloth() -> Texture2D:
+	if _weave == null:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+		for y in 64:
+			for x in 64:
+				var thread := (x / 4 + y / 4) % 4 < 2
+				var across := (x if thread else y) % 4
+				var along := (y if thread else x) % 4
+				var tone := (0.79 if across == 0 else 0.98) - (0.05 if along == 0 else 0.0)
+				img.set_pixel(x, y, Color(tone, tone, tone))
+		img.generate_mipmaps()
+		_weave = ImageTexture.create_from_image(img)
+	return _weave
 
 
 ## Duplicates every material under `root` with the viewmodel FOV and depth squash (so the hands and
@@ -184,6 +244,16 @@ static func _viewmodel_material(src: BaseMaterial3D, fov: float, z_clip_scale: f
 	m.fov_override = fov
 	m.use_z_clip_scale = true
 	m.z_clip_scale = z_clip_scale
+	if src.resource_name == "Glove":
+		m.albedo_color = Color("c3cbd0")
+		m.albedo_texture = _cloth()
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3.ONE * 19.0
+		m.roughness = 0.87
+	elif src.resource_name == "Joint":
+		m.albedo_color = Color("253644")
+		m.metallic = 0.58
+		m.roughness = 0.34
 	if src.resource_name == ACCENT_MATERIAL:
 		accents.append(m)
 	return m

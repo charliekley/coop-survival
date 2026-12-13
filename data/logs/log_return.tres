@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_return"
+display_name = "The good spanner"
+author = "Ines Okafor"
+timestamp = "The following morning"
+body = "We felt the counterweight take. A whole lake falling very slowly through the dark. Then the car came up and I heard Dev counting again.\n\nTwenty-two. He got it right the first time.\n\nThe pumps never missed a stroke. Sun brought seeds and the scrubber plans. Your suits now use half the oxygen and thirty percent less food and water.\n\nReyes, your brother called. He wants his spanner back."
+arc = "finale"
+order = 4
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)
+auto_open = true

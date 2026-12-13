@@ -67,14 +67,34 @@ func test_thin_air_in_the_barrens_drains_oxygen_faster() -> void:
 	await _move_client(host, client, meadow)
 	var o0 := float(sv.get_stats(CKEY)["oxygen"])
 	sv.server_tick(5.0)
-	var normal := o0 - float(sv.get_stats(CKEY)["oxygen"])
+	assert_eq(o0, float(sv.get_stats(CKEY)["oxygen"]), "free exploration in the meadow")
 	await _move_client(host, client, barrens)
 	var o1 := float(sv.get_stats(CKEY)["oxygen"])
 	sv.server_tick(5.0)
 	sv.server_flush()
 	var thin := o1 - float(sv.get_stats(CKEY)["oxygen"])
-	assert_almost_eq(thin, normal * sv.config.thin_air_o2_drain_mult, 0.05, "thin air multiplier")
+	assert_almost_eq(thin, 5.0 * sv.config.oxygen_drain_per_s * sv.config.thin_air_o2_drain_mult, 0.05, "thin air multiplier")
 	assert_true(await eventually(func() -> bool:
 		var st := client.world.survival.get_local_stats()
 		return (st.get("hazards", PackedStringArray()) as PackedStringArray).has(SurvivalService.HAZARD_THIN_AIR)),
 			"client sees thin air")
+
+
+func test_surface_filter_recovers_and_storm_interrupts_it() -> void:
+	var pair := await _setup()
+	var host: Session = pair[0]
+	var client: Session = pair[1]
+	var sv := host.world.survival
+	await _move_client(host, client, _spot(host.world.environment, "meadow"))
+	sv.server_apply_effects(CKEY, {"oxygen": -30.0})
+	var initial := float(sv.get_stats(CKEY).oxygen)
+	sv.server_tick(3.0)
+	var recovered := float(sv.get_stats(CKEY).oxygen)
+	assert_almost_eq(recovered, initial + 3.0 * sv.config.filter_refill_per_s, 0.01)
+	assert_eq(sv.get_stats(CKEY).o2_rate, 0.0)
+	host.world.time_service.storm.enter(StormCycle.Phase.STORM)
+	sv.server_tick(2.0)
+	assert_lt(float(sv.get_stats(CKEY).oxygen), recovered)
+	sv.server_flush()
+	assert_true(await eventually(func() -> bool:
+		return float(client.world.survival.get_local_stats().get("o2_rate", 0.0)) > 0.0))

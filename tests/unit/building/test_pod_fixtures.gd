@@ -90,7 +90,7 @@ func test_client_stores_in_locker_crafts_at_workbench_and_sleeps_in_bunk() -> vo
 	assert_eq(w.inventory.get_player_inventory(CLIENT_KEY).count_of("plant_fiber"), 0)
 	client.world.inventory.request_close(locker_inv_id)
 	# The workbench crafts from the locker next to it.
-	assert_eq(w.crafting.check_craft(CLIENT_KEY, "rope", "hand", bench), "", "workbench sees locker stock")
+	assert_eq(w.crafting.check_craft(CLIENT_KEY, "rope", "pod_fabricator", bench), "", "workbench sees locker stock")
 	client.world.crafting.request_craft("rope", bench)
 	var inv := client.world.inventory.get_local_inventory()
 	assert_true(await eventually(func() -> bool: return inv.count_of("rope") == 1, 6.0), "rope crafted")

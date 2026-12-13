@@ -15,6 +15,8 @@ extends Resource
 ## Blades per clump (each blade: `blade_segments` quads tapering to a point).
 @export_range(1, 12) var blades_per_clump: int = 9
 @export_range(1, 5) var blade_segments: int = 3
+## Distant clumps keep their roots and tips but need fewer bends.
+@export_range(1, 5) var distant_segments: int = 2
 ## Radius of one clump (m): blade roots spread around its centre.
 @export var clump_spread: float = 0.2
 ## Grass sinks this far (m) below the ground at the root (hides the seam on uneven ground).

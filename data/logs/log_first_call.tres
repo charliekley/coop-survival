@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_first_call"
+display_name = "Someone on the line"
+author = "Open channel"
+timestamp = "First contact"
+body = "Two knocks. A long scrape. Two more.\n\n“Hello? I can hear the little fan in your hand. Keep it on a second.”\n\nA woman counts under her breath. At forty-one the channel cuts and the ground moves.\n\nThere’s a name in the receiver’s memory. SUN WEI, HYDROPONICS."
+arc = "radio"
+order = 1
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)
+auto_open = false

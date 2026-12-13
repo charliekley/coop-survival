@@ -74,9 +74,16 @@ func build(env: GameEnvironment, heights: PackedFloat32Array, cfg: GrassConfig, 
 	# texels, so a texel next to a cliff must already be bare.
 	var ny := PackedFloat32Array()
 	ny.resize(size * size)
+	# Default grids coincide. Avoid four bilinear interpolations per texel on this path.
+	var aligned := size == _grid_n and cell == _grid_cell
 	for j in size:
 		for i in size:
-			ny[j * size + i] = _grid_normal_y(-half + i * cell, -half + j * cell)
+			var k := j * size + i
+			if aligned and i > 0 and i < size - 2 and j > 0 and j < size - 2:
+				ny[k] = Vector3(heights[k - 1] - heights[k + 1], 2.0 * cell,
+						heights[k - size] - heights[k + size]).normalized().y
+			else:
+				ny[k] = _grid_normal_y(-half + i * cell, -half + j * cell)
 	_flat.resize(size * size)
 	for j in size:
 		for i in size:
@@ -229,7 +236,10 @@ func _allowed(x: float, z: float) -> float:
 	var key := Vector2i(floori(x / bucket), floori(z / bucket))
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
-			for r: Vector3 in _rocks.get(key + Vector2i(dx, dz), []):
+			var neighbour := key + Vector2i(dx, dz)
+			if not _rocks.has(neighbour):
+				continue
+			for r: Vector3 in _rocks[neighbour]:
 				var dd := Vector2(x - r.x, z - r.y).length() - r.z - _cfg.rock_margin
 				if dd < 0.0:
 					return 0.0

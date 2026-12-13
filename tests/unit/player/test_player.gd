@@ -123,3 +123,17 @@ func test_invert_y_flips_the_pitch() -> void:
 	player.apply_look(Vector2(0, 10))
 	assert_gt(player.head_pitch, 0.0, "inverted: mouse down looks up")
 	Settings.set_value("invert_y", old)
+
+
+func test_jump_grace_and_buffer_are_single_use() -> void:
+	assert_false(player._take_jump(true, false, 0.016))
+	assert_true(player._take_jump(false, true, 0.06), "press just past the ledge")
+	assert_false(player._take_jump(false, true, 0.016), "no double jump")
+	assert_true(player._take_jump(true, false, 0.05), "early press carried to touchdown")
+	assert_false(player._take_jump(true, false, 0.016))
+	assert_false(player._take_jump(false, true, 0.2), "too late for grace")
+	assert_false(player._take_jump(true, false, 0.2), "buffer expired")
+	player.crouching = true
+	assert_false(player._take_jump(true, true, 0.016))
+	player.crouching = false
+	assert_false(player._take_jump(true, false, 0.016), "crouch cancels buffering")

@@ -9,12 +9,26 @@ extends Resource
 @export var max_hunger: float = 100.0
 @export var max_thirst: float = 100.0
 
+@export_group("Survey rewards")
+## Permanent per-suit milestones. The final bonus stacks with the first.
+@export var reserve_sites: int = 1
+@export var recycler_sites: int = 3
+@export var deep_reserve_sites: int = 6
+@export var reserve_capacity: float = 10.0
+@export var recycler_saving: float = 0.15
+@export var deep_reserve_capacity: float = 20.0
+
 @export_group("Rates (per second)")
 @export var oxygen_drain_per_s: float = 1.0
 @export var oxygen_refill_per_s: float = 20.0
+## The suit makes oxygen from the surface air when its intake is clear.
+@export var filter_refill_per_s: float = 2.0
+@export var cave_margin: float = 3.0
+@export var rescue_bonus_rate: float = 0.5
+@export var garden_bonus_rate: float = 0.7
 ## Real minutes for hunger / thirst to go from full to empty.
-@export var hunger_duration_min: float = 20.0
-@export var thirst_duration_min: float = 15.0
+@export var hunger_duration_min: float = 32.0
+@export var thirst_duration_min: float = 24.0
 @export var suffocation_damage_per_s: float = 6.0
 @export var starvation_damage_per_s: float = 1.0
 @export var dehydration_damage_per_s: float = 1.5
@@ -40,7 +54,7 @@ extends Resource
 @export var thin_air_biomes: PackedStringArray = PackedStringArray(["barrens"])
 @export var thin_air_o2_drain_mult: float = 1.6
 ## HUD line per active hazard id (SurvivalService.HAZARD_*).
-@export var hazard_labels: Dictionary = {"heat": "Extreme heat", "thin_air": "Thin air"}
+@export var hazard_labels: Dictionary = {"heat": "Extreme heat", "thin_air": "Thin air", "spores": "Cave spores"}
 ## Appended to a hazard's HUD line while gear resists it (percent resisted).
 @export var hazard_resist_format: String = "%s (%d%% shielded)"
 

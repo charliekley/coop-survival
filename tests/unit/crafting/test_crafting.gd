@@ -84,3 +84,44 @@ func test_available_recipes_respect_unlocks() -> void:
 	for r: RecipeDef in c.get_available_recipes(KEY, "fabricator"):
 		ids.append(r.id)
 	assert_true(ids.has("o2_tank"))
+
+
+func test_fabrication_tiers_are_cumulative_and_specialists_stay_separate() -> void:
+	var host := await _solo()
+	var w := host.world
+	var c := w.crafting
+	var inv := w.inventory.get_player_inventory(KEY)
+	assert_eq(inv.count_of("scanner"), 0)
+	assert_eq(inv.count_of("ration_bar"), 2)
+	assert_eq(inv.count_of("water_pouch"), 2)
+	for name: String in Content.blueprints:
+		w.unlocks.server_unlock(KEY, name)
+	var hand := c.get_available_recipes(KEY, "hand")
+	var pod := c.get_available_recipes(KEY, "pod_fabricator")
+	var full := c.get_available_recipes(KEY, "fabricator")
+	for recipe: RecipeDef in hand:
+		assert_has(pod, recipe)
+	for recipe: RecipeDef in pod:
+		assert_has(full, recipe)
+		assert_lt(c.duration(recipe, "fabricator"), recipe.craft_time)
+	for id: String in ["scanner", "pickaxe", "build_tool"]:
+		assert_has(pod, Content.get_recipe(id))
+		assert_false(hand.has(Content.get_recipe(id)))
+	assert_false(pod.has(Content.get_recipe("metal_plate")))
+	assert_has(full, Content.get_recipe("metal_plate"))
+	assert_false(full.has(Content.get_recipe("smelt_iron")))
+	w.inventory.server_give(KEY, "scrap_metal", 4)
+	w.inventory.server_give(KEY, "plant_fiber", 1)
+	c.request_craft("scanner")
+	assert_true(c.get_queue(KEY).is_empty(), "no station, no scanner")
+	var bench: int = w.building.get_pod_fixtures()["pod_workbench"]
+	c.request_craft("metal_plate", bench)
+	assert_true(c.get_queue(KEY).is_empty(), "pod cannot make plates")
+	assert_eq(inv.count_of("scrap_metal"), 4)
+	var pos := w.get_local_player().global_position
+	var fab := w.building.server_place("fabricator", Transform3D(Basis.IDENTITY, pos + Vector3.RIGHT * 2.0), KEY)
+	await wait_physics_frames(3)
+	c.request_craft("scanner", fab)
+	c.request_craft("metal_plate", fab)
+	assert_eq(c.get_queue(KEY).size(), 2)
+	assert_eq(inv.count_of("scrap_metal"), 0)

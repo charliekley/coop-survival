@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "log_trail_cave"
-display_name = "Reyes: Last Entry"
-author = "Chief Eng. Tomas Reyes"
-timestamp = "Day 4, time unknown"
-body = "The crystals down here hum when the pulse hits. Put my glove on one and felt it in my teeth. The tunnel keeps going down, warm air coming up.\n\nIf you're reading this, you made it off the ship. Don't follow me yet. Get a signal out first. Somebody should know what's down here."
+display_name = "Brake release"
+author = "Tomás Reyes"
+timestamp = "Cave recorder · 3 of 3"
+body = "There’s a second car. Empty, with a brake on it. I wedged the brake open with the good spanner. Don’t tell my brother.\n\nThe car sits under a lake. Give it the weight of twenty-two people in water and it’ll bring our lot up as it sinks.\n\nI’ve left the brake frequency on this recorder. Send it with the other two traces through the array."
 arc = "trail"
 order = 3
 spawn_poi = "cave"

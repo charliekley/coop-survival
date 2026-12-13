@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "log_artifact_echo"
-display_name = "Artifact Resonance"
-author = "Your scanner"
-timestamp = "Now"
-body = "The scanner's display fills with symbols, then resolves into something like a star map. One point pulses in time with the gravimetric heartbeat the engineer described.\n\nThe artifact isn't a ruin. It's a receiver. And it was waiting."
+display_name = "The switchboard"
+author = "Sun Wei"
+timestamp = "Standing stones"
+body = "“When I turn this wheel, does your stone light up?”\n\nIt does.\n\n“Good. We’ve got enough light for the seedlings, and Dev can get water out of just about anything. We could live here. But I’d like to see the sky again.”\n\nThe scanner stores the array pattern. Beneath it are three worn symbols. A pump. A scale. An open hand."
 arc = "crash"
 order = 4
 spawn_poi = ""

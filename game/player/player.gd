@@ -22,6 +22,9 @@ const USE_ANIM_HOLD := "hold"
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.5
 @export var jump_velocity: float = 5.2
+## Grace after leaving a ledge, and capacity to queue a press shortly before landing.
+@export var coyote_time_s: float = 0.10
+@export var jump_buffer_s: float = 0.12
 @export var accel: float = 12.0
 @export var air_accel: float = 3.0
 @export var interact_distance: float = 3.5
@@ -61,6 +64,7 @@ const USE_ANIM_HOLD := "hold"
 @export var land_recover_speed: float = 9.0
 ## Remote players are rendered through a smoothed body that chases the synced position.
 @export var remote_smooth_rate: float = 14.0
+@export var remote_snap_distance: float = 8.0
 
 var peer_id: int = 1
 var player_key: String = ""
@@ -87,6 +91,8 @@ var flashlight_on: bool = false:
 		if is_node_ready():
 			$Head/Flashlight.visible = value
 
+var _grace_left: float = 0.0
+var _jump_left: float = 0.0
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _aim: Interactable = null
 var _use_cooldown: float = 0.0
@@ -165,9 +171,11 @@ func _ready() -> void:
 			_viewmodel.set_suit_color(SuitPalette.color(_world.players.get_suit_color(player_key)))
 			_world.players.suit_color_changed.connect(_on_suit_color_changed)
 		if _world and _world.unlocks:
-			_world.unlocks.scan_progress.connect(func(_id: String, fraction: float) -> void: _scanning = fraction >= 0.0)
+			_world.unlocks.scan_progress.connect(func(_id: String, fraction: float) -> void:
+				_scanning = fraction >= 0.0
+				_viewmodel.set_scan_level(fraction))
 		selected_slot_changed.connect(func(_i: int) -> void: _refresh_held_item())
-		_refresh_held_item()
+		_refresh_held_item(true)
 	else:
 		camera.current = false
 		set_physics_process(false)
@@ -287,6 +295,8 @@ func _physics_process(delta: float) -> void:
 		wants_thrust = Input.is_action_pressed("jump")
 		sprinting = Input.is_action_pressed("sprint")
 		wants_crouch = Input.is_action_pressed("crouch")
+	if blocked:
+		_jump_left = 0.0
 	move_with_input(input_dir, wants_jump, sprinting, delta, wants_crouch, wants_thrust)
 	_update_aim()
 	_update_pending(delta)
@@ -300,15 +310,16 @@ func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delt
 	_update_crouch(wants_crouch)
 	var moving := input_dir.length_squared() > 0.01
 	var sprint_now := sprinting and moving and not crouching and not _exhausted and stamina > 0.0
-	var thrust := get_thrust() if wants_thrust and not is_on_floor() and not _exhausted and stamina > 0.0 else 0.0
+	var jump_now := _take_jump(is_on_floor(), wants_jump, delta)
+	var thrust := get_thrust() if not jump_now and wants_thrust and not is_on_floor() and not _exhausted and stamina > 0.0 else 0.0
 	thrusting = thrust > 0.0
 	_update_stamina(sprint_now or thrusting, delta)
-	if not is_on_floor():
+	if jump_now:
+		velocity.y = jump_velocity
+	elif not is_on_floor():
 		velocity.y -= _gravity * delta
 		if thrusting and velocity.y < thrust_max_rise_speed:
 			velocity.y = minf(velocity.y + thrust * delta, thrust_max_rise_speed)
-	elif wants_jump and not crouching:
-		velocity.y = jump_velocity
 	var dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	var speed := crouch_speed if crouching else (sprint_speed if sprint_now else walk_speed)
 	var a := accel if is_on_floor() else air_accel
@@ -327,6 +338,20 @@ func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delt
 		if w:
 			global_position = w.environment.get_spawn_point()
 			velocity = Vector3.ZERO
+
+
+## A jump consumes both windows, so tapping twice in midair never gives a second jump.
+func _take_jump(grounded: bool, pressed: bool, delta: float) -> bool:
+	_grace_left = coyote_time_s if grounded else maxf(0.0, _grace_left - delta)
+	_jump_left = jump_buffer_s if pressed else maxf(0.0, _jump_left - delta)
+	if crouching:
+		_jump_left = 0.0
+		return false
+	if (pressed or _jump_left > 0.0) and (grounded or _grace_left > 0.0):
+		_grace_left = 0.0
+		_jump_left = 0.0
+		return true
+	return false
 
 
 ## Upward acceleration from equipped gear (0 without a thruster pack).
@@ -398,6 +423,10 @@ func _update_use(delta: float) -> void:
 func use_primary() -> bool:
 	var item_def: ItemDef = Content.get_item(held_item_id)
 	_use_cooldown = item_def.use_interval if item_def else 0.5
+	# The scan controller owns scannables. Firing the ordinary use action as well
+	# would harvest a one-hit relic before the scanner could finish.
+	if item_def != null and item_def.tool_kind == "scanner" and _aim != null and Scannable.find_for(_aim.get_parent()) != null:
+		return true
 	var delay := _viewmodel.play_use() if _viewmodel != null else 0.0
 	if _viewmodel != null and _viewmodel.is_using():
 		_announce_swing(_use_profile())
@@ -540,6 +569,11 @@ func teleport(pos: Vector3) -> void:
 		return
 	global_position = pos
 	velocity = Vector3.ZERO
+	_grace_left = 0.0
+	_jump_left = 0.0
+	_last_loco_pos = pos
+	_step_dist = 0.0
+	_land_dip = 0.0
 
 
 func _process(delta: float) -> void:
@@ -555,7 +589,12 @@ func _process(delta: float) -> void:
 
 func _smooth_remote(delta: float) -> void:
 	var t := 1.0 - exp(-remote_smooth_rate * delta)
-	_smooth_pos = _smooth_pos.lerp(global_position, t)
+	if _smooth_pos.distance_squared_to(global_position) > remote_snap_distance * remote_snap_distance:
+		_smooth_pos = global_position
+		_last_loco_pos = global_position
+		body_mesh.global_rotation.y = rotation.y
+	else:
+		_smooth_pos = _smooth_pos.lerp(global_position, t)
 	body_mesh.global_position = _smooth_pos
 	body_mesh.global_rotation = Vector3(0.0, lerp_angle(body_mesh.global_rotation.y, rotation.y, t), 0.0)
 
@@ -576,6 +615,11 @@ func _update_locomotion(delta: float) -> void:
 	_last_loco_pos = pos
 	var horizontal := Vector2(d.x, d.z).length()
 	_loco_speed = horizontal / maxf(delta, 0.0001)
+	# At 144 Hz many frames contain no physics step. Classify the gait from the
+	# last actual physics velocity, not a render delta that alternates zero and sprint.
+	if is_local():
+		var v := get_real_velocity()
+		_loco_speed = Vector2(v.x, v.z).length()
 	var grounded := is_on_floor() if is_local() else absf(d.y) / maxf(delta, 0.0001) < 1.0
 	var walking := grounded and _loco_speed > min_step_speed and _loco_speed < sprint_speed * 3.0
 	if walking:
@@ -583,27 +627,27 @@ func _update_locomotion(delta: float) -> void:
 		_step_dist += horizontal
 		_bob += horizontal / stride * PI
 		if _step_dist >= stride:
-			_step_dist = 0.0
+			_step_dist = fmod(_step_dist, stride)
 			footstep.emit(_floor_surface())
 	else:
 		_step_dist = 0.0
 	if _avatar != null:
-		_avatar_walk = lerpf(_avatar_walk, 1.0 if walking else 0.0, clampf(bob_blend_speed * delta, 0.0, 1.0))
+		_avatar_walk = lerpf(_avatar_walk, 1.0 if walking else 0.0, 1.0 - exp(-bob_blend_speed * delta))
 		_avatar.animate(_bob, _avatar_walk, head_pitch)
 		_avatar.set_thrusting(thrusting)
 	if is_local():
 		var target_h := crouch_head_height if crouching else stand_head_height
-		_head_height = lerpf(_head_height, target_h, clampf(crouch_blend_speed * delta, 0.0, 1.0))
-		_bob_amount = lerpf(_bob_amount, 1.0 if walking else 0.0, clampf(bob_blend_speed * delta, 0.0, 1.0))
-		_land_dip = lerpf(_land_dip, 0.0, clampf(land_recover_speed * delta, 0.0, 1.0))
+		_head_height = lerpf(_head_height, target_h, 1.0 - exp(-crouch_blend_speed * delta))
+		_bob_amount = lerpf(_bob_amount, 1.0 if walking else 0.0, 1.0 - exp(-bob_blend_speed * delta))
+		_land_dip = lerpf(_land_dip, 0.0, 1.0 - exp(-land_recover_speed * delta))
 		var motion := 1.0 if bool(Settings.get_value("camera_motion", true)) else 0.0
 		head.position = Vector3(
 			cos(_bob) * bob_sway * _bob_amount * motion,
-			_head_height + (absf(sin(_bob)) * bob_amplitude * _bob_amount - _land_dip) * motion, 0.0)
+			_head_height + (sin(_bob) * sin(_bob) * bob_amplitude * _bob_amount - _land_dip) * motion, 0.0)
 		if camera != null:
 			_base_fov = float(Settings.get_value("fov", camera.fov))
 			var target_fov := _base_fov + (sprint_fov_boost * motion if _sprint_view else 0.0)
-			camera.fov = lerpf(camera.fov, target_fov, clampf(fov_blend_speed * delta, 0.0, 1.0))
+			camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-fov_blend_speed * delta))
 		_update_viewmodel(motion)
 
 
@@ -618,6 +662,7 @@ func _update_viewmodel(motion: float) -> void:
 	_viewmodel.placing = _world != null and _world.building != null and _world.building.is_placing()
 	_viewmodel.working = _scanning or (primary and _aim != null)
 	_viewmodel.aim_point = aim_ray.get_collision_point() if aim_ray.is_colliding() else Vector3.INF
+	_viewmodel.surface_distance = camera.global_position.distance_to(_viewmodel.aim_point) if _viewmodel.aim_point.is_finite() else INF
 
 
 func _floor_surface() -> String:
@@ -633,35 +678,39 @@ func _floor_surface() -> String:
 
 func _on_inventory_changed(inventory_id: String) -> void:
 	if inventory_id == InventoryService.player_inv_id(player_key):
-		_refresh_held_item()
+		_refresh_held_item(true)
 
 
 ## Local: set held_item_id from the selected hotbar slot.
-func _refresh_held_item() -> void:
+func _refresh_held_item(stock_changed: bool = false) -> void:
 	var inv: Inventory = _world.inventory.get_inventory(InventoryService.player_inv_id(player_key)) if _world and _world.inventory else null
 	var id := ""
 	if inv != null and selected_slot >= 0 and selected_slot < InventoryService.HOTBAR_SLOTS:
 		id = str(inv.get_slot(selected_slot).get("id", ""))
+	if stock_changed and _viewmodel != null:
+		_viewmodel.warm_hotbar(inv)
+	if held_item_id != id:
+		_pending_consume = -1.0
+		_pending_use = -1.0
+		_use_cooldown = 0.0
 	held_item_id = id
 
 
 func _rebuild_held_mesh() -> void:
 	_shown_held_id = held_item_id
-	if _held_mesh:
-		if _viewmodel == null:
-			_held_mesh.queue_free()
-		_held_mesh = null
-	if _viewmodel != null and held_item_id == "":
-		_viewmodel.set_item(null, null)
 	var held_def: ItemDef = Content.get_item(held_item_id) if held_item_id != "" else null
+	if _viewmodel != null:
+		_held_mesh = _viewmodel.equip(held_def)
+		return
+	if _held_mesh:
+		_held_mesh.queue_free()
+		_held_mesh = null
 	if _avatar != null:
 		_avatar.set_holding(held_item_id != "", HeldItemModels.grip_tilt(held_def))
 	if held_item_id == "":
 		return
 	_held_mesh = HeldItemModels.build(held_def)
-	if _viewmodel != null:
-		_viewmodel.set_item(held_def, _held_mesh)
-	elif _avatar != null and _avatar.get_hand() != null:
+	if _avatar != null and _avatar.get_hand() != null:
 		_held_mesh.scale = Vector3.ONE * HeldItemModels.THIRD_PERSON_SCALE
 		_avatar.get_hand().add_child(_held_mesh)
 	else:

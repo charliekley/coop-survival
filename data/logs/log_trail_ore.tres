@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "log_trail_ore"
-display_name = "Survey Stake 7-K"
-author = "NAV (ship AI fragment)"
-timestamp = "Day 3, 08:15 local"
-body = "Mineral survey complete. Iron and copper deposits in this field lie on straight lines converging toward grid 7-Kappa. Probability of natural formation: 0.3%.\n\nNote: Chief Engineer Reyes left this stake. He requested the survey, then switched off his suit beacon."
+display_name = "A pair of rails"
+author = "Tomás Reyes"
+timestamp = "Field tape 2"
+body = "Dug two trenches. Both hit the same smooth alloy under a finger of dirt. One rail runs all the way to the stone ring. The other disappears into the crystal cave.\n\nEvery time the ground kicks, one gets hot and the other gets cold.\n\nTaking a bottle of air into the cave. The dust here sticks to the intake."
 arc = "trail"
 order = 2
 spawn_poi = "ore_field"

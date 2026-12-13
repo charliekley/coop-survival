@@ -5,7 +5,9 @@ const KEY := "local:host"
 
 
 func _solo() -> Session:
-	return await start_host({}, KEY, true)
+	var host := await start_host({}, KEY, true)
+	host.world.inventory.server_give(KEY, "scanner", 1)
+	return host
 
 
 func _move_to(host: Session, instance_key: String) -> void:
@@ -58,7 +60,8 @@ func test_scan_request_distance_and_instance_validation() -> void:
 	assert_eq(u.check_scan(KEY, "crashed_fabricator", "crash_fabricator_0"), "too far")
 	assert_eq(u.check_scan(KEY, "crashed_fabricator", "bogus"), "unknown instance")
 	assert_eq(u.check_scan(KEY, "tank_fragment", "crash_fabricator_0"), "instance mismatch")
-	assert_eq(u.check_scan(KEY, "mender_frond", "node_17"), "", "resource node instances accepted")
+	assert_ne(u.check_scan(KEY, "mender_frond", "node_17"), "", "distant or mismatched resource")
+	assert_eq(u.check_scan(KEY, "landmark_monolith", "node_999999"), "unknown instance")
 	u.request_scan("crashed_fabricator", "crash_fabricator_0")
 	assert_false(u.is_blueprint_unlocked(KEY, "bp_fabricator"), "far scan rejected")
 	_move_to(host, "crash_fabricator_0")
@@ -96,3 +99,29 @@ func test_scan_grants_log() -> void:
 	host.world.unlocks.server_register_scan(KEY, "alien_artifact", "artifact_0")
 	assert_true(host.world.story.has_log(KEY, "log_artifact_echo"))
 	assert_true(host.world.unlocks.is_blueprint_unlocked(KEY, "bp_alien_alloy"))
+
+
+func test_wrecks_share_one_surface_per_design() -> void:
+	for id in ["crashed_fabricator", "tank_fragment", "solar_array_wreck", "extractor_fragment"]:
+		var a := ScanProps.build_prop(id, "a")
+		var b := ScanProps.build_prop(id, "b")
+		var mesh := (a.get_node("Salvage") as MeshInstance3D).mesh
+		assert_eq(mesh.get_surface_count(), 1)
+		assert_same(mesh, (b.get_node("Salvage") as MeshInstance3D).mesh)
+		a.free()
+		b.free()
+
+
+func test_starter_scans_are_clear_on_approach() -> void:
+	var host := await _solo()
+	await wait_physics_frames(3)
+	var world := host.world
+	var space := world.get_world_3d().direct_space_state
+	for entry: Dictionary in ScanProps.LAYOUT:
+		if entry.poi != "crash_site":
+			continue
+		var prop := world.get_node("ScanProps/" + entry.key) as StaticBody3D
+		var eye := prop.to_global(Vector3(0, 1.6, 3))
+		var target := prop.to_global(Vector3(0, 0.65, 0))
+		var ray := PhysicsRayQueryParameters3D.create(eye, target, 1 | ScanProps.LAYER_STRUCTURE | ScanProps.LAYER_INTERACTABLE)
+		assert_same(space.intersect_ray(ray).get("collider"), prop, entry.key)

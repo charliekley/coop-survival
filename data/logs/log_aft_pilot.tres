@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "log_aft_pilot"
-display_name = "Aft Section: Separation"
-author = "Pilot Dev Halloran"
-timestamp = "Day 0, 02:44 ship time"
-body = "Explosive bolts fired. The aft section is free and we're gliding, if you can call it that. The forward hull is still burning on the horizon.\n\nIf anyone from the pods reads this: the condensers and the hydro deck survived. Water and food, if you can get power to them. Bring a scanner."
+display_name = "Landing lights"
+author = "Dev Halloran"
+timestamp = "Stern recorder, 03:06"
+body = "The stern split open like a tin of peaches. Sun got everyone onto the black slab while I counted heads. Then I had to count heads again because she’d included a sack of potatoes.\n\nTaking the slab down. Two condensers still ticking on the wreck. Sun hid the pump diagram across both of them in case we need a way back."
 arc = "aft"
 order = 1
 spawn_poi = "aft_section"

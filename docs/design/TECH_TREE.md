@@ -77,7 +77,13 @@ multiplier, the deep cave is dark. Gear counters them later (heat-shield suit mo
 
 Blueprints come from scanning (existing system). Each tier needs the previous tier's materials.
 
-**T0 - pod**: pod workbench (hand recipes), pod locker, O2 refill. The **fabricator** 3D-prints items.
+**T0 — Escape pod**
+
+The pod locker and oxygen refill work after the crash. The damaged fabricator can print a scanner
+(2 scrap and 1 plant fiber), a pickaxe, a builder and any known hand recipe. A new player starts with
+two rations and two water pouches. Scan the crashed fabricator, then use the builder to place the
+full unit for 4 scrap and 2 quartz. It prints every basic recipe in 75% of the usual time and adds
+precision parts and equipment. Advanced blueprints and specialist stations retain their requirements.
 
 **T1 - first base** (meadow/grove resources)
 - smelter (exists): ore to ingots, quartz to glass/silicon. Fuel: power.
@@ -106,7 +112,7 @@ Blueprints come from scanning (existing system). Each tier needs the previous ti
 
 ## Fabrication presentation (Subnautica + Astroneer)
 
-Crafting at the fabricator or pod workbench shows a small hologram-printed model of the output in the
+Crafting at either fabricator shows a small hologram-printed model of the output in the
 machine's print bed, building up layer by layer over the craft time (scanline, glow), then it solidifies and
 pops into your inventory (or into the machine's output tray if full). Uses the item's 3D model
 (`assets/models/items/<id>.glb`), falling back to its icon on a card. Every player nearby sees the print.

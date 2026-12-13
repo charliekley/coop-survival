@@ -14,6 +14,7 @@ const COLUMN_WIDTH := 340.0
 const PAGE_WIDTH := 640.0
 const CONTROLS_HEIGHT := 460.0
 
+var _launching := false
 var _page: Page = Page.MAIN
 var _host_mode: HostMode = HostMode.SOLO
 var _pages: Dictionary = {}  # Page -> Control
@@ -245,10 +246,35 @@ func _open_worlds(mode: HostMode) -> void:
 
 
 func _on_world_chosen(options: Dictionary) -> void:
+	if _launching:
+		return
+	_launching = true
+	var overlay: Descent
+	var keep: Array[Resource] = []
+	if DisplayServer.get_name() != "headless":
+		overlay = Descent.new()
+		get_parent().add_child(overlay)
+		process_mode = Node.PROCESS_MODE_DISABLED
+		hide()
+		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
+		var loading := PackedStringArray()
+		for path: String in [Session.WORLD_SCENE, App.GAME_UI_SCENE]:
+			if ResourceLoader.load_threaded_request(path) == OK:
+				loading.append(path)
+		for path: String in loading:
+			while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await get_tree().process_frame
+			keep.append(ResourceLoader.load_threaded_get(path))
+		overlay.advance(0.08)
+	var err := OK
 	match _host_mode:
-		HostMode.SOLO: App.start_solo(options)
-		HostMode.STEAM: App.host("steam", options)
-		HostMode.DIRECT: App.host("enet", options)
+		HostMode.SOLO: err = App.start_solo(options)
+		HostMode.STEAM: err = App.host("steam", options)
+		HostMode.DIRECT: err = App.host("enet", options)
+	if overlay != null:
+		overlay.finish(err == OK)
+	keep.clear()
 
 
 func _on_join_code() -> void:

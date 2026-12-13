@@ -10,6 +10,7 @@ size = Vector3(1.4, 2.0, 0.62)
 collision_layer = 12
 collision_mask = 0
 script = ExtResource("1")
+damaged_display = true
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)

@@ -57,7 +57,7 @@ static func is_known(world: World, player_key: String, r: RecipeDef) -> bool:
 static func known_recipes(world: World, player_key: String, station: String = "") -> Array[RecipeDef]:
 	var out: Array[RecipeDef] = []
 	for r: RecipeDef in Content.recipes.values():
-		if (station == "" or r.station == station) and is_known(world, player_key, r):
+		if (station == "" or CraftingService.supports(station, r.station)) and is_known(world, player_key, r):
 			out.append(r)
 	out.sort_custom(func(a: RecipeDef, b: RecipeDef) -> bool: return recipe_title(a) < recipe_title(b))
 	return out
@@ -67,7 +67,7 @@ static func known_recipes(world: World, player_key: String, station: String = ""
 static func hidden_recipe_count(world: World, player_key: String, station: String = "") -> int:
 	var n := 0
 	for r: RecipeDef in Content.recipes.values():
-		if (station == "" or r.station == station) and not is_known(world, player_key, r):
+		if (station == "" or CraftingService.supports(station, r.station)) and not is_known(world, player_key, r):
 			n += 1
 	return n
 

@@ -12,5 +12,5 @@ Ration bars and water pouches in the survival kit will not last. Local water and
 order = 60
 kind = "consume"
 stat = "thirst"
-text = "DRINK TO RESTORE HYDRATION. RATIONS ARE FINITE. FORAGE BEFORE THEY RUN OUT."
+text = "Take a drink"
 hint = "SELECT WATER ON THE HOTBAR, [Q] TO DRINK"

@@ -57,6 +57,8 @@ func test_instance_budget_per_preset() -> void:
 		assert_gt(int(b["instances"]), last, "%s draws more than the preset below" % id)
 		assert_lt(int(b["instances"]), int(MAX_INSTANCES[id]), "%s clump budget" % id)
 		assert_lt(int(b["chunks"]), int(MAX_CHUNKS[id]), "%s chunk budget" % id)
+		var full_detail := int(b["instances"]) * _cfg.blades_per_clump * (2 * _cfg.blade_segments - 1)
+		assert_lt(int(b["triangles"]), full_detail, "%s distant clumps use fewer triangles" % id)
 		last = int(b["instances"])
 	assert_eq(int(GrassField.budget(_cfg, 0.0, 30.0)["instances"]), 0, "density 0 = off")
 
@@ -213,3 +215,17 @@ class WornEnv:
 
 	func get_wear(_x: float, _z: float) -> float:
 		return 1.0
+
+
+func test_spatial_index_preserves_terrain() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED
+	var worst := 0.0
+	for i in 1000:
+		var x := rng.randf_range(-320.0, 320.0)
+		var z := rng.randf_range(-320.0, 320.0)
+		var indexed := _env.get_height(x, z)
+		_env._zone_indexed = false
+		worst = maxf(worst, absf(indexed - _env.get_height(x, z)))
+		_env._zone_indexed = true
+	assert_eq(worst, 0.0, "the same world and saves must still line up")

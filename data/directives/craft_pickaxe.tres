@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "craft_pickaxe"
 display_name = "Field tool"
-description = "The pod workbench builds personal equipment from carried stock and the pod locker.
+description = "The damaged pod fabricator builds personal equipment from carried stock and the pod locker.
 
 Pickaxe: 2 scrap metal, 2 stone, 1 rope. Rope: 3 plant fibre."
 order = 40
@@ -14,5 +14,5 @@ kind = "craft"
 target = "pickaxe"
 poi = "pod"
 poi_label = "Pod"
-text = "ORE EXTRACTION REQUIRES A FIELD TOOL. TWIST FIBER INTO ROPE, THEN ASSEMBLE A PICKAXE."
-hint = "POD WORKBENCH [E] OR PDA [TAB] > CRAFTING"
+text = "A pickaxe for the quartz seams"
+hint = "PRINT AT THE DAMAGED FABRICATOR IN THE POD [E]"

@@ -36,3 +36,12 @@ Only CC0 or permissive licenses. If the license is unclear, don't add the asset.
 | Burrow maw model (`assets/models/creatures/burrow_maw.glb`) | mesh + texture generated with TRELLIS (Microsoft, MIT) from `docs/concept/24_burrow_maw_reference.jpg`; source in `assets/models/creatures/source/`, cut, rigged and glow-mapped by `tools/blender/maw_parts.py` (the sand mound is built there with vertex colours) | project license | `assets/models/creatures/` |
 | Item pictures (`assets/icons/items/*.png`) | original placeholders, drawn by `tools/icons/item_icons.py` (Pillow) | project license | `assets/icons/items/` |
 | Concept art and reference sheets (`docs/concept/*.jpeg`) | AI-generated with Google Gemini from the prompts in `docs/concept/PROMPTS.md`; reference only, except the main menu backgrounds | see Gemini terms | `docs/concept/`, `assets/textures/menu/` |
+
+## Survey update
+
+The construction catalog in assets/icons/structures.png was rendered directly from the project's models with tools/render_build_catalog.tscn. The descent animation is original procedural artwork in ui/descent.gdshader. No additional external assets were used.
+
+
+## Salvage update
+
+Procedural wreck meshes, surface wear, wrist seals, glove weave and field stations were built in Godot for this project. Build portraits are rendered from the game models.

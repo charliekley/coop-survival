@@ -38,10 +38,19 @@ func deserialize(data: Dictionary) -> void:
 	records.clear()
 	team_done.clear()
 	var players: Dictionary = data.get(SAVE_PLAYERS, {})
+	team_done = _known_ids(data.get(SAVE_TEAM, []))
 	for key: String in players:
 		var rec: Dictionary = players[key]
 		records[key] = {"done": _known_ids(rec.get("done", [])), "progress": _int_dict(rec.get("progress", {}))}
-	team_done = _known_ids(data.get(SAVE_TEAM, []))
+		# Do not send established saves back through new introductory steps.
+		var done: Array = records[key]["done"]
+		if done.has("scan_fabricator") and not done.has("craft_scanner"):
+			done.append("craft_scanner")
+			# A teammate may have earned the final shared survey on an older save.
+			if done.has("drink_water") and (done.has("survey_signal") or team_done.has("survey_signal")):
+				for step: String in ["craft_builder", "build_fabricator"]:
+					if not done.has(step):
+						done.append(step)
 
 
 func _known_ids(ids: Variant) -> Array:
@@ -75,6 +84,7 @@ func on_world_configured() -> void:
 	world.inventory.inventory_changed.connect(_on_inventory_changed)
 	world.inventory.item_consumed.connect(_on_item_consumed)
 	world.crafting.craft_finished.connect(_on_craft_finished)
+	world.building.piece_placed.connect(_on_piece_placed)
 	world.story.log_collected.connect(_on_log_collected)
 
 
@@ -260,6 +270,8 @@ func _is_met(player_key: String, def: DirectiveDef) -> bool:
 				if _carried(player_key, str(item)) > 0:
 					return true
 			return false
+		DirectiveDef.KIND_BUILD:
+			return world.building != null and not world.building.get_pieces_of(def.target).is_empty()
 		DirectiveDef.KIND_LOG:
 			return world.story.has_log(player_key, def.target)
 	return false
@@ -318,6 +330,15 @@ func _on_item_consumed(player_key: String, item_id: String) -> void:
 	if def.stat != "" and (item == null or float(item.consume_effects.get(def.stat, 0.0)) <= 0.0):
 		return
 	_advance(player_key, DirectiveDef.KIND_CONSUME, true)
+
+
+func _on_piece_placed(_entity_id: int, piece_id: String) -> void:
+	if not is_server():
+		return
+	for key: String in records.keys():
+		var step := _current_of_kind(key, DirectiveDef.KIND_BUILD)
+		if step != null and step.target == piece_id:
+			_advance(key, "", false)
 
 
 func _on_craft_finished(player_key: String, recipe_id: String) -> void:

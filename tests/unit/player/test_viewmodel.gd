@@ -299,3 +299,33 @@ func test_sprint_lowers_and_walk_bobs() -> void:
 	vm.set_motion(0.0, 1.0, false, 1.0)
 	vm.advance(0.0)
 	assert_ne(vm.get_rig().transform.origin.y, y_mid, "bob moves with the stride")
+
+
+func test_wrist_pressure_seal_and_ground_clearance() -> void:
+	var camera := Camera3D.new()
+	add_child_autofree(camera)
+	var vm := Viewmodel.new(config)
+	camera.add_child(vm)
+	vm.set_process(false)
+	vm.set_motion(0, 0, false, 0)
+	_hold(vm, "scanner")
+	_settle(vm)
+	for arm: ViewmodelArm in [vm.get_right_arm(), vm.get_left_arm()]:
+		var seal := arm.get_node("WristSeal") as MeshInstance3D
+		for angle: float in [-1.1, 0.0, 1.1]:
+			arm.set_wrist_bend(Basis(Vector3.RIGHT, angle))
+			assert_lt(seal.position.distance_to(arm.get_wrist_position()), 0.01)
+			assert_true(seal.mesh.get_aabb().has_point(seal.to_local(arm.to_global(arm.get_wrist_position()))))
+	var rest := vm.get_rig().position
+	camera.rotation.x = -1.4
+	vm.advance(0.016)
+	assert_between(vm.get_rig().position.y, rest.y - 0.025, rest.y)
+	_settle(vm)
+	assert_lt(vm.get_rig().position.y, rest.y - 0.05)
+	camera.rotation.x = 0.0
+	vm.surface_distance = 0.24
+	_settle(vm)
+	assert_lt(vm.get_rig().position.y, rest.y - 0.04)
+	vm.surface_distance = INF
+	_settle(vm)
+	_assert_at_rest(vm, "back in the open")

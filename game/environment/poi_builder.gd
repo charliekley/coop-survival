@@ -297,6 +297,14 @@ func _scatter_panels(crash: Vector3) -> void:
 		var variant := rng.randi() % PLATE_VARIANTS
 		if Vector2(p.x, p.z).distance_to(Vector2(pod.x, pod.z)) < _cfg.pod_clear_radius:
 			continue
+		# Keep loose sheet metal out of the scanner's line of sight.
+		var obstructs := false
+		for entry: Dictionary in ScanProps.LAYOUT:
+			if entry.poi == "crash_site" and Vector2(p.x - crash.x, p.z - crash.z).distance_to(entry.off) < 3.2:
+				obstructs = true
+				break
+		if obstructs:
+			continue
 		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, tilt)
 		_prop(WRECK_PLATE_MODEL, Transform3D(basis, _ground(p) + Vector3.DOWN * PANEL_SINK), "Panel_%d" % i, null, "V%d" % variant)
 

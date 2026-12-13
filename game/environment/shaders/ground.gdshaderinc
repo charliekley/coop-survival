@@ -67,9 +67,10 @@ float ground_lod(float dist) {
 
 // `lod` = mip of the detail noise (ground_lod: match the terrain's filtering at that distance).
 vec3 ground_albedo(vec3 p, vec4 m, float lod) {
+	float macro = textureLod(detail_noise, p.xz * macro_scale, 0.0).r;
+	p.xz += (macro - 0.5) * vec2(1.52, -0.97);
 	float fine = textureLod(detail_noise, p.xz * detail_scale, lod).r;
 	float coarse = textureLod(detail_noise, p.xz * detail_scale * 0.23, max(lod - 2.0, 0.0)).r;
-	float macro = textureLod(detail_noise, p.xz * macro_scale, 0.0).r;
 	float h = p.y + (macro - 0.5) * 5.0;
 	float height_t = smoothstep(height_blend.x, height_blend.y, h);
 	float patch = smoothstep(0.3, 0.9, coarse);

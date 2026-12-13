@@ -5,21 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = "survey_geyser_field"
-display_name = "Crystal Geysers"
+display_name = "Crystal geysers"
 description = "Scanner readout: Crystal Geysers."
-author = "Survey scanner"
-timestamp = "Field survey, Crystal Barrens"
-body = "SURVEY 04: CRYSTAL VENT FIELD
-
-Output: water vapour, silica, trace argon. Breathable: no.
-
-Eruptions are not random. The vents fire in sequence, outermost first. Full cycle: 41 s.
-
-Crystal on the vent throats is layered. Layer count exceeds 900,000. One layer per cycle.
-
-The lattice holds structured charge. The structure repeats with small variations. Mineral growth does not do this.
-
-Recommendation: further study."
+author = "Field survey"
+timestamp = "Crystal Barrens"
+body = "For forty seconds a column of water inches up the crystal. On the forty-first, it drops out of sight.\n\nA single egg clings to the inside. The shell is perfectly dry."
 arc = "survey"
 order = 4
 spawn_poi = ""

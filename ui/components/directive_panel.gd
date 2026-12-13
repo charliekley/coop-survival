@@ -1,20 +1,19 @@
 class_name DirectivePanel
 extends PanelContainer
 ## Top-left HUD line for the escape pod computer's current directive (world.story.directives):
-## "POD SYSTEMS // DIRECTIVE 2/7", the system line, a progress readout and a control hint. Never
+## Short field lead and ingredient count. Detailed directions live in the PDA. Never
 ## modal, never takes input. Hidden when the chain is finished or the `show_hints` setting is off.
 ## Progress itself comes from server events (DirectiveService); this only displays it.
 
-const WIDTH := 400.0
+const WIDTH := 304.0
 ## Panel padding + accent edge around the wrapped text.
 const TEXT_INSET := 24.0
-const DONE_FLASH_S := 3.0
-const REVEAL_S := 0.9
+const DONE_FLASH_S := 0.7
 const BG := Color(0.03, 0.06, 0.08, 0.62)
 const EDGE_WIDTH := 3
-const HEADER := "POD SYSTEMS  //  DIRECTIVE %d/%d"
-const HEADER_DONE := "POD SYSTEMS  //  DIRECTIVE COMPLETE"
-const HINT_PREFIX := "> "
+const HEADER := "MERIDIAN    /    %02d of %02d"
+const HEADER_DONE := "RECORDED"
+const HINT_PREFIX := "› "
 const PROGRESS_SEPARATOR := "   "
 const SETTING_KEY := "show_hints"
 
@@ -23,11 +22,9 @@ var _key: String = ""
 var _title: Label
 var _text: Label
 var _progress: Label
-var _hint: Label
 var _style: StyleBoxFlat
 var _shown_id: String = ""
 var _flash_until: float = 0.0
-var _reveal: Tween
 var _bound: DirectiveService
 
 
@@ -55,13 +52,9 @@ func _init() -> void:
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	v.add_child(_text)
 	_progress = UiStyle.label("", UiStyle.VARIATION_SMALL)
+	_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_progress.add_theme_color_override(&"font_color", UiStyle.COLOR_AMBER)
 	v.add_child(_progress)
-	_hint = UiStyle.label("", UiStyle.VARIATION_SMALL)
-	_hint.add_theme_color_override(&"font_color", UiStyle.COLOR_DIM)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.custom_minimum_size = Vector2(WIDTH - TEXT_INSET, 0)
-	v.add_child(_hint)
 	visible = false
 
 
@@ -70,7 +63,6 @@ func set_panel_width(width: float) -> void:
 	var w := minf(width, WIDTH)
 	custom_minimum_size.x = w
 	_text.custom_minimum_size.x = w - TEXT_INSET
-	_hint.custom_minimum_size.x = w - TEXT_INSET
 	size.x = w
 
 
@@ -100,9 +92,6 @@ func refresh(world: World, player_key: String) -> bool:
 	if def.id != _shown_id:
 		_shown_id = def.id
 		_text.text = def.text
-		_hint.text = HINT_PREFIX + def.hint if def.hint != "" else ""
-		_hint.visible = def.hint != ""
-		_reveal_text()
 	_progress.text = progress_text(svc, player_key, def)
 	_progress.visible = _progress.text != ""
 	return true
@@ -110,6 +99,14 @@ func refresh(world: World, player_key: String) -> bool:
 
 ## "SCRAP METAL 1/2   STONE 0/2" for obtain steps, "SCANS 1/2" for multi-scans, "" otherwise.
 static func progress_text(svc: DirectiveService, player_key: String, def: DirectiveDef) -> String:
+	if def.kind == DirectiveDef.KIND_CRAFT or def.kind == DirectiveDef.KIND_BUILD:
+		var costs: Dictionary = Content.get_recipe(def.target).inputs if def.kind == DirectiveDef.KIND_CRAFT else Content.get_build_piece(def.target).cost
+		var inv := svc.world.inventory.get_player_inventory(player_key)
+		var parts := PackedStringArray()
+		for id: String in costs:
+			var have := inv.count_of(id) if inv != null else 0
+			parts.append("%s %d/%d" % [Content.item_name(id).to_upper(), mini(have, costs[id]), costs[id]])
+		return PROGRESS_SEPARATOR.join(parts)
 	if def.kind == DirectiveDef.KIND_OBTAIN:
 		var parts := PackedStringArray()
 		for item: Variant in def.items:
@@ -120,6 +117,17 @@ static func progress_text(svc: DirectiveService, player_key: String, def: Direct
 		var p := svc.get_progress(player_key, def)
 		return "SCANS %d/%d" % [p.x, p.y]
 	return ""
+
+
+## Send the player back to the printer as soon as the ingredients are in hand.
+## Both the map and HUD use the same destination.
+static func destination(world: World, step: DirectiveDef) -> String:
+	if step.kind == DirectiveDef.KIND_CRAFT and step.poi == "crash_site":
+		var recipe := Content.get_recipe(step.target)
+		var inv := world.inventory.get_local_inventory()
+		if recipe != null and inv != null and inv.has_items(recipe.inputs):
+			return "pod"
+	return step.poi
 
 
 func get_text() -> String:
@@ -135,7 +143,7 @@ func get_progress_text() -> String:
 
 
 func get_hint_text() -> String:
-	return _hint.text
+	return ""
 
 
 func is_flashing() -> bool:
@@ -166,15 +174,3 @@ func _service() -> DirectiveService:
 func _on_completed(player_key: String, _directive_id: String) -> void:
 	if player_key == _key:
 		_flash_until = Time.get_ticks_msec() * 0.001 + DONE_FLASH_S
-
-
-## Types the new line in, like a terminal (presentation only; `text` is complete at once).
-func _reveal_text() -> void:
-	if _reveal != null:
-		_reveal.kill()
-	_text.visible_ratio = 1.0
-	if not is_inside_tree():
-		return
-	_text.visible_ratio = 0.0
-	_reveal = create_tween()
-	_reveal.tween_property(_text, "visible_ratio", 1.0, REVEAL_S)

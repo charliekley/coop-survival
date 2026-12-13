@@ -2,14 +2,14 @@ class_name Hotbar
 extends VBoxContainer
 ## 8-slot hotbar at the bottom of the screen: items from the local inventory slots 0..7, the
 ## player's selected slot highlighted. Switching to a slot (or a new item landing in the selected
-## slot) shows the item's name and how to use it just above the bar for a moment.
+## slot) shows the item's name just above the bar for a moment.
 
 const SLOTS := 8
 ## Seconds the caption stays fully visible, then how long it takes to fade.
-const CAPTION_HOLD := 2.2
+const CAPTION_HOLD := 0.9
 const CAPTION_FADE := 0.6
 const EMPTY_CAPTION := "Empty hand"
-const CAPTION_PLATE := Color(0.03, 0.06, 0.08, 0.55)
+const CAPTION_PLATE := Color(0.03, 0.06, 0.08, 0.76)
 
 var _world: World
 var _player: Player
@@ -18,7 +18,6 @@ var _key_labels: Array[Label] = []
 var _row: HBoxContainer
 var _caption: PanelContainer
 var _caption_name: Label
-var _caption_usage: Label
 var _caption_tween: Tween
 ## Item id last shown for the selected slot ("" = empty), so refills don't re-announce.
 var _shown_id: String = "<none>"
@@ -51,11 +50,6 @@ func _init() -> void:
 	_caption_name.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
 	_caption_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lines.add_child(_caption_name)
-	_caption_usage = UiStyle.label("", UiStyle.VARIATION_SMALL)
-	_caption_usage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption_usage.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
-	_caption_usage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lines.add_child(_caption_usage)
 	_row = HBoxContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.add_theme_constant_override(&"separation", 6)
@@ -77,7 +71,9 @@ func setup(world: World) -> void:
 		_views.append(v)
 		_key_labels.append(k)
 	if world.inventory != null:
-		world.inventory.inventory_changed.connect(func(_id: String) -> void: refresh())
+		world.inventory.inventory_changed.connect(func(id: String) -> void:
+			if id == InventoryService.player_inv_id(_world.local_player_key()):
+				refresh())
 	refresh()
 
 
@@ -91,8 +87,15 @@ func bind_player(player: Player) -> void:
 	refresh()
 
 
-func _on_selected(_i: int) -> void:
-	refresh()
+func _on_selected(i: int) -> void:
+	if i == _shown_slot or i < 0 or i >= _views.size():
+		return
+	if _shown_slot >= 0 and _shown_slot < _views.size():
+		_views[_shown_slot].theme_type_variation = &"HotbarSlot"
+	_views[i].theme_type_variation = &"SlotSelected"
+	_shown_slot = i
+	_shown_id = _selected_item_id()
+	_show_caption(_shown_id)
 
 
 func get_views() -> Array[InventorySlotView]:
@@ -120,10 +123,7 @@ func refresh() -> void:
 
 
 func _show_caption(item_id: String) -> void:
-	var def: ItemDef = Content.get_item(item_id) if item_id != "" and Content.has_item(item_id) else null
 	_caption_name.text = Content.item_name(item_id) if item_id != "" else EMPTY_CAPTION
-	_caption_usage.text = def.usage if def != null else ""
-	_caption_usage.visible = _caption_usage.text != ""
 	if _caption_tween != null:
 		_caption_tween.kill()
 	_caption.modulate.a = 1.0

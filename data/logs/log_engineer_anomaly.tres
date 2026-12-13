@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "log_engineer_anomaly"
-display_name = "Engineering: Gravity Anomaly"
-author = "Chief Eng. Tomas Reyes"
-timestamp = "Day 0, 02:31 ship time"
-body = "Gravimeters are reading a pulse from the surface. Regular. Every 41 seconds. It's like the planet has a heartbeat, and every beat pulls us closer.\n\nI've rerouted everything to the shields. Escape pods are prepped. God help us."
+display_name = "Two knocks"
+author = "Tomás Reyes"
+timestamp = "Tool channel, 02:51"
+body = "Heard a knocking through the soles of my boots on the way down. Same rhythm as the old freight lift in Cádiz.\n\nI took a spanner to the floor. Two knocks back.\n\nWe were still nine hundred metres up."
 arc = "crash"
 order = 2
 spawn_poi = "crash_site"

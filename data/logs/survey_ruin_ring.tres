@@ -5,21 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = "survey_ruin_ring"
-display_name = "Stone Ring"
+display_name = "Stone ring"
 description = "Scanner readout: Stone Ring."
-author = "Survey scanner"
-timestamp = "Field survey, Crystal Barrens"
-body = "SURVEY 02: STONE RING
-
-Standing stones: 9, two fallen. Spacing regular to within 4 cm.
-
-Each stone carries one seam segment. The segments align end to end. The circuit is incomplete.
-
-Erosion dating: 40,000 to 60,000 local years. Seam material shows no erosion at all.
-
-The ground inside the ring is worn into a path one stride wide, clockwise. The wear pattern suggests many walkers, all in step.
-
-Classification: assembly site. Purpose: unknown."
+author = "Survey receiver"
+timestamp = "Balance table · 2 of 3"
+body = "Rainwater collects in little cups around the ring. Fill one with a finger and the stone opposite lifts by the same weight.\n\nAt the centre, two outlines of the same car. One carries people. The other carries water.\n\nThe reader copies a table of volumes, one line for every possible passenger count."
 arc = "survey"
 order = 2
 spawn_poi = ""

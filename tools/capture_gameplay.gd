@@ -154,7 +154,7 @@ func _shot(shot_name: String) -> void:
 func _stock_player() -> void:
 	for bp: String in ["bp_survival_basics", "bp_o2_tank", "bp_power", "bp_automation", "bp_fabricator"]:
 		_world.unlocks.server_unlock(PLAYER_KEY, bp)
-	for item: Array in [["pickaxe", 1], ["build_tool", 1], ["plant_fiber", 14], ["scrap_metal", 22],
+	for item: Array in [["scanner", 1], ["pickaxe", 1], ["build_tool", 1], ["plant_fiber", 14], ["scrap_metal", 22],
 			["stone", 30], ["copper_ore", 8], ["metal_plate", 6], ["rope", 3], ["water_bulb", 3]]:
 		if Content.get_item(str(item[0])) != null:
 			_world.inventory.server_give(PLAYER_KEY, str(item[0]), int(item[1]))

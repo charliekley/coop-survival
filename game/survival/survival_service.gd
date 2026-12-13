@@ -5,7 +5,7 @@ extends WorldService
 ## beside the player's chosen sleeping cot.
 ## OWNER: agent A (player/survival).
 ##
-## Oxygen drains unless world.is_breathable(player position). Base O2 capacity plus
+## Surface suit filters recharge slowly outside danger. Pressurized air refills fast. Base O2 plus
 ## world.inventory.get_equipment_stat(key, "o2_capacity").
 ##
 ## Clients hold a mirror of their OWN stats only (`_stats[local_key]`, full snapshot incl. maxima).
@@ -23,6 +23,7 @@ const CONFIG_PATH := "res://data/config/survival.tres"
 const DIFFICULTY_NORMAL := "normal"
 const DIFFICULTY_RELAXED := "relaxed"
 ## Hazard ids in a stats snapshot's "hazards" (and death cause "heat").
+const HAZARD_SPORES := "spores"
 const HAZARD_HEAT := "heat"
 const HAZARD_THIN_AIR := "thin_air"
 ## Stats snapshot key: the player's current heat resistance (0..1, see get_heat_resist).
@@ -115,7 +116,25 @@ func get_max_oxygen(player_key: String) -> float:
 	var extra := 0.0
 	if world != null and world.inventory != null:
 		extra = world.inventory.get_equipment_stat(player_key, "o2_capacity")
+	var count := _surveys(player_key)
+	if count >= config.reserve_sites:
+		extra += config.reserve_capacity
+	if count >= config.deep_reserve_sites:
+		extra += config.deep_reserve_capacity
 	return config.base_oxygen + extra
+
+
+func _surveys(key: String) -> int:
+	return world.story.survey_count(key) if world != null and world.story != null else 0
+
+
+## Descriptions shared by the PDA and the unlock toast.
+func survey_rewards() -> Dictionary:
+	return {
+		config.reserve_sites: "Reserve valve   +%d O₂ capacity" % config.reserve_capacity,
+		config.recycler_sites: "Recycler   −%d%% hunger and thirst drain" % roundi(config.recycler_saving * PERCENT),
+		config.deep_reserve_sites: "Deep reserve   +%d O₂ capacity" % config.deep_reserve_capacity,
+	}
 
 
 ## {"health", "max_health", "oxygen", "max_oxygen", "hunger", "thirst", "dead": bool, "cause"}
@@ -204,13 +223,24 @@ func server_tick(delta: float) -> void:
 		var relaxed := is_relaxed()
 		o2_mult *= config.relaxed_o2_drain_mult if relaxed else 1.0
 		var needs_mult := config.relaxed_needs_drain_mult if relaxed else 1.0
+		if _surveys(key) >= config.recycler_sites:
+			needs_mult *= 1.0 - config.recycler_saving
 		var pos := p.global_position
 		var breathable := world.is_breathable(pos)
 		var hazards := get_hazards_at(pos, breathable)
 		if hazards.has(HAZARD_THIN_AIR):
 			o2_mult *= lerpf(config.thin_air_o2_drain_mult, 1.0, get_thin_air_resist(key))
+		var storm := world.time_service != null and world.time_service.is_storm()
+		var filtering := not breathable and not storm and hazards.is_empty()
+		var ending := world.story.route if world.story != null else ""
+		if ending in [StoryService.LIFT, StoryService.RETURN]:
+			o2_mult *= config.rescue_bonus_rate
+		if ending in [StoryService.GARDEN, StoryService.RETURN]:
+			needs_mult *= config.garden_bonus_rate
 		s["hazards"] = hazards
-		var died := SurvivalModel.step(s, delta, breathable, max_o2, config, o2_mult, needs_mult)
+		s["filtering"] = filtering
+		s["o2_rate"] = 0.0 if breathable or filtering else config.oxygen_drain_per_s * o2_mult
+		var died := SurvivalModel.step(s, delta, breathable, max_o2, config, o2_mult, needs_mult, filtering)
 		_dirty[key] = true
 		if died:
 			_kill(key, SurvivalModel.dominant_cause(s))
@@ -228,8 +258,13 @@ func get_hazards_at(pos: Vector3, breathable: bool) -> PackedStringArray:
 		return out
 	if env.is_near_vent(pos, config.vent_heat_radius):
 		out.append(HAZARD_HEAT)
-	if not breathable and config.thin_air_biomes.has(env.get_biome_id(pos.x, pos.z)):
-		out.append(HAZARD_THIN_AIR)
+	if not breathable:
+		var cave := env.get_poi("cave")
+		var r := env.config.cave_ring_radius + config.cave_margin
+		if Vector2(pos.x - cave.x, pos.z - cave.z).length_squared() < r * r:
+			out.append(HAZARD_SPORES)
+		elif config.thin_air_biomes.has(env.get_biome_id(pos.x, pos.z)):
+			out.append(HAZARD_THIN_AIR)
 	return out
 
 

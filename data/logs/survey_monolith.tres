@@ -7,19 +7,9 @@ script = ExtResource("1")
 id = "survey_monolith"
 display_name = "Black Monolith"
 description = "Scanner readout: Black Monolith."
-author = "Survey scanner"
-timestamp = "Field survey, Teal Meadows"
-body = "SURVEY 01: BLACK MONOLITH
-
-Material: basalt analogue, density 3.4. Not quarried. Not carved. Grown in place.
-
-Seams: teal emission, 488 nm. They continue below the surface beyond sensor depth.
-
-Seam output peaks once every 41.0 seconds. Deviation over 300 samples: zero.
-
-Surface temperature 31 C against 12 C ambient. No heat source located.
-
-Note: seam output rose when this scan began and fell when it ended. Cause not determined."
+author = "Field recording"
+timestamp = "Teal Meadows"
+body = "The stone has a slot at waist height. The reader fits.\n\nTwo knocks.\n\n“Sorry,” says Sun. “Had to find something hard enough. Twenty-two of us made it down. Dev wants to know if the captain’s with you.”\n\nThe stone goes cold before you can answer. A second carrier points north, toward the broken stern."
 arc = "survey"
 order = 1
 spawn_poi = ""

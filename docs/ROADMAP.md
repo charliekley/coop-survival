@@ -3,6 +3,31 @@
 Claim a task by adding `(@you)` after it in your first commit. Tick it when merged.
 Agent letters refer to the ownership table in `AGENTS.md`.
 
+## Salvage update
+
+- [x] Seal first-person wrists during animation and lower the hands at obstructions.
+- [x] Batch four detailed starter wrecks, preserving the original scan IDs and collision.
+- [x] Connect solar and medical scans to powered exploration and recovery equipment.
+
+## Survey update
+
+- [x] Construction catalog and recipe navigation
+- [x] Discovery-based terrain chart and navigation unlocks
+- [x] Animated world entry with generation checkpoints
+
+## The Last Crossing
+
+- [x] Solo and shared story routes with persistent choices and tests
+- [x] Outdoor filter, quieter interface and solo reading pause
+- [x] Construction workflow, shared hull meshes and wildlife surfaces
+
+## Crash site update
+
+- [x] Salvaged scanner, cumulative station tiers, revised directives and host validation
+- [x] Suit upgrades for surveys, personal navigation pin and scanning feedback
+- [x] Hotbar model reuse, terrain and map optimizations, field and equip benchmarks
+- [ ] Profile the shipped Forward+ renderer on a Windows gaming laptop and play through the new start over Steam
+
 ## Milestone 0 — Foundation (lead) ✅
 - [x] Godot 4.7.2 project, folder layout, autoloads, input map, export presets
 - [x] Session/World architecture, Offline + ENet transports, transport abstraction

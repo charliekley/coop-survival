@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "log_aft_hydroponics"
-display_name = "Hydroponics: Maintenance Note"
-author = "Botanist Sun Wei"
-timestamp = "Day -12, ship time"
-body = "Reminder for the night shift: the condenser pulls water straight out of the air. It doesn't care what planet it's on, only that it has power.\n\nThe beds will grow paste-culture on anything. Feed them light and they'll feed you. Don't let the captain call it food."
+display_name = "A borrowed motor"
+author = "Sun Wei"
+timestamp = "Pump diagram · 1 of 3"
+body = "There’s a whole sea under the shelf. Something grows here in trays the size of a city block. The little animals we saw overhead are coming up through the water.\n\nThe pumps keep their eggs dry. The lift runs off the same motor. If we take the car up under load, every tray down here goes under.\n\nIf we could balance the car, we could run it by hand."
 arc = "aft"
 order = 2
 spawn_poi = ""

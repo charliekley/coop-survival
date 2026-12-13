@@ -29,6 +29,13 @@ var _right: ViewmodelArm
 var _left: ViewmodelArm
 var _mount: Node3D
 var _model: Node3D
+var _scan_level: MeshInstance3D
+## Hidden models stay attached to the grip. Only live hotbar items are warmed.
+var _prepared: Dictionary[String, Node3D] = {}
+var _wanted: Array[String] = []
+var _pending: Array[String] = []
+var _loading_id := ""
+var _loading_path := ""
 var _accent: Color = SuitPalette.color(SuitPalette.DEFAULT_ID)
 var _time: float = 0.0
 var _equip_t: float = 1.0
@@ -40,6 +47,8 @@ var _sprint: float = 0.0
 var _bob_phase: float = 0.0
 var _walk: float = 0.0
 var _sprinting: bool = false
+var _clearance := 0.0
+var surface_distance := INF
 var _motion_scale: float = 1.0
 var _look: Vector2 = Vector2.ZERO
 
@@ -71,15 +80,99 @@ func _init(p_config: ViewmodelConfig = null) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	_warm_next()
 
 
 # --- setup -----------------------------------------------------------------------------------------
+
+## Called on inventory changes only. Loading is asynchronous, instantiation and material
+## preparation stay on the scene thread, at most one speculative model per frame.
+func warm_hotbar(inv: Inventory) -> void:
+	_wanted.clear()
+	_pending.clear()
+	if inv != null:
+		for i in mini(inv.size(), InventoryService.HOTBAR_SLOTS):
+			var id := str(inv.get_slot(i).get("id", ""))
+			if id.is_empty() or _wanted.has(id):
+				continue
+			_wanted.append(id)
+			if not _prepared.has(id) and id != _loading_id:
+				_pending.append(id)
+	_prune()
+
+
+func _prune() -> void:
+	for id: String in _prepared.keys():
+		if not _wanted.has(id) and _prepared[id] != _model:
+			_prepared[id].queue_free()
+			_prepared.erase(id)
+
+
+func _warm_next() -> void:
+	if _loading_id != "":
+		if ResourceLoader.load_threaded_get_status(_loading_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		# Collect even an obsolete request so the loader can release its reference.
+		var scene := ResourceLoader.load_threaded_get(_loading_path) as PackedScene
+		var id := _loading_id
+		_loading_id = ""
+		if scene != null and _wanted.has(id) and not _prepared.has(id):
+			_prepare(id, HeldItemModels.build(Content.get_item(id)))
+		return
+	while not _pending.is_empty():
+		var id: String = _pending.pop_front()
+		if _prepared.has(id):
+			continue
+		var path := HeldItemModels.model_path(Content.get_item(id))
+		if path != "" and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
+			_loading_id = id
+			_loading_path = path
+			return
+
+
+func _exit_tree() -> void:
+	if not _loading_id.is_empty():
+		ResourceLoader.load_threaded_get(_loading_path)
+		_loading_id = ""
+
+
+func _prepare(id: String, model: Node3D) -> void:
+	model.visible = false
+	if id == "scanner" and model.has_node("Model"):
+		_scan_level = InstrumentPanel.new().scanner(model)
+	ViewmodelArm.prepare_materials(model, config.fov, config.z_clip_scale)
+	_mount.add_child(model)
+	_prepared[id] = model
+
+
+func set_scan_level(fraction: float) -> void:
+	if not is_instance_valid(_scan_level):
+		return
+	_scan_level.visible = fraction > 0.0
+	if _scan_level.visible:
+		_scan_level.scale.x = minf(fraction, 1.0)
+		_scan_level.position.x = (_scan_level.scale.x - 1.0) * InstrumentPanel.SCALE_WIDTH * 0.5
+
+
+func equip(def: ItemDef) -> Node3D:
+	var model: Node3D = null
+	if def != null:
+		model = _prepared.get(def.id)
+		if model == null:
+			model = HeldItemModels.build(def)
+			_prepare(def.id, model)
+	set_item(def, model)
+	_prune()
+	return _model
+
 
 ## Shows `model` (an item model pointing along -Z, grip at the origin) in the hands with the item's
 ## profile and plays the equip raise. A null def hides the hands.
 func set_item(def: ItemDef, model: Node3D) -> void:
 	if _model != null and is_instance_valid(_model):
-		_model.queue_free()
+		_model.visible = false
+		if item_def == null or _prepared.get(item_def.id) != _model:
+			_model.queue_free()
 	_model = null
 	item_def = def
 	_use_t = -1.0
@@ -93,9 +186,15 @@ func set_item(def: ItemDef, model: Node3D) -> void:
 		return
 	profile = config.resolve(def)
 	_model = model
-	ViewmodelArm.prepare_materials(model, config.fov, config.z_clip_scale)
-	_mount.add_child(model)
+	if model.get_parent() != _mount:
+		ViewmodelArm.prepare_materials(model, config.fov, config.z_clip_scale)
+		_mount.add_child(model)
+	model.visible = true
 	_mount.transform = profile.grip.affine_inverse()
+	if def.id in ["water_pouch", "filtered_water", "o2_tank", "hicap_o2_tank", "o2_canister"]:
+		_mount.position += Vector3(-0.012, 0.018, 0.006)
+	elif def.id == "ration_bar":
+		_mount.position += Vector3(0.008, -0.012, 0.012)
 	if _right != null:
 		_right.set_curl(profile.finger_curl)
 	if _left != null:
@@ -204,6 +303,12 @@ func advance(delta: float) -> void:
 	_time += delta
 	if profile == null:
 		return
+	var camera := get_parent() as Camera3D
+	if camera != null and camera.is_inside_tree():
+		var down := smoothstep(config.pitch_start, config.pitch_full, camera.global_basis.z.y)
+		var close := 1.0 - smoothstep(0.14, config.near_distance, surface_distance)
+		var goal := maxf(down, close)
+		_clearance = lerpf(_clearance, goal, 1.0 - exp(-config.lower_speed * delta))
 	if _equip_t < 1.0:
 		_equip_t = minf(1.0, _equip_t + delta / maxf(config.equip_time, 0.001))
 	if _use_t >= 0.0:
@@ -214,8 +319,8 @@ func advance(delta: float) -> void:
 		_fade_t = minf(1.0, _fade_t + delta / maxf(config.use_crossfade, 0.001))
 	var want_hold := (profile.hold_on_primary and primary_held) or (profile.hold_when_placing and placing)
 	_hold = move_toward(_hold, 1.0 if want_hold and not _sprinting else 0.0, profile.hold_blend_speed * delta)
-	_sprint = lerpf(_sprint, 1.0 if _sprinting else 0.0, clampf(config.sprint_blend_speed * delta, 0.0, 1.0))
-	_look = _look.lerp(Vector2.ZERO, clampf(config.look_sway_return * delta, 0.0, 1.0))
+	_sprint = lerpf(_sprint, 1.0 if _sprinting else 0.0, 1.0 - exp(-config.sprint_blend_speed * delta))
+	_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-config.look_sway_return * delta))
 	_apply()
 
 
@@ -236,8 +341,15 @@ func _offset() -> Array:
 	# Walk bob: a figure eight, one side-to-side per two strides.
 	var w := _walk * m * (1.0 - _hold * 0.5)
 	pos.x += cos(_bob_phase) * config.bob_side * w
-	pos.y -= absf(sin(_bob_phase)) * config.bob_up * w
+	pos.y -= sin(_bob_phase) * sin(_bob_phase) * config.bob_up * w
 	rot.z += cos(_bob_phase) * config.bob_roll * w
+	# Free up the centre when examining the ground or walking into a surface.
+	# Ease the adjustment out as an active swing takes over.
+	var weight := _clearance * (1.0 - 0.8 * _hold) * (1.0 - _sprint)
+	if is_using():
+		weight *= 1.0 - sin(PI * _use_t)
+	pos += config.lower_offset * weight
+	rot.x -= 0.11 * weight
 	# Sprint lowering.
 	pos += config.sprint_position * _sprint
 	rot += config.sprint_rotation * _sprint

@@ -57,6 +57,13 @@ func set_sky_quality(twinkle: bool, radiance_size: int, update_step: float) -> v
 		apply(_last_t, true)
 
 
+## Share the terrain's existing seamless mip chain. No TIME dependency for low/medium.
+func set_cloud_map(noise_map: Texture2D, detail: bool) -> void:
+	if _sky_mat != null:
+		_sky_mat.set_shader_parameter("sky_noise", noise_map)
+		_sky_mat.set_shader_parameter("sky_detail", detail)
+
+
 func set_moon_shadows(enabled: bool) -> void:
 	if _moon != null:
 		_moon.shadow_enabled = enabled

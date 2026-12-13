@@ -11,4 +11,4 @@ power = -30.0
 input_slots = 6
 output_slots = 4
 work_time = 1.5
-params = {"stations": ["fabricator", "hand"], "storage_radius": 5.0}
+params = {"stations": ["fabricator", "pod_fabricator", "hand"], "storage_radius": 5.0}

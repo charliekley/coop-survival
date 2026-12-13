@@ -10,15 +10,16 @@ const KIND_SCAN := "scan"
 const KIND_OBTAIN := "obtain"
 const KIND_CRAFT := "craft"
 const KIND_CONSUME := "consume"
+const KIND_BUILD := "build"
 const KIND_LOG := "log"
-const KINDS: PackedStringArray = [KIND_LEAVE_AIR, KIND_BLUEPRINT, KIND_SCAN, KIND_OBTAIN, KIND_CRAFT, KIND_CONSUME, KIND_LOG]
+const KINDS: PackedStringArray = [KIND_LEAVE_AIR, KIND_BLUEPRINT, KIND_SCAN, KIND_OBTAIN, KIND_CRAFT, KIND_CONSUME, KIND_BUILD, KIND_LOG]
 
 ## Position in the chain (ascending; gaps are fine so steps can be inserted).
 @export var order: int = 0
 ## leave_air: be outside breathable air · blueprint: `target` unlocked · scan: `count` scans of scannable
 ## `target` · obtain: gather/receive `items` · craft: recipe `target` crafted (or its output carried) ·
 ## consume: eat/drink item `target` ("" = any) that raises `stat` ("" = any) · log: log `target` collected.
-@export_enum("leave_air", "blueprint", "scan", "obtain", "craft", "consume", "log") var kind: String = KIND_OBTAIN
+@export_enum("leave_air", "blueprint", "scan", "obtain", "craft", "consume", "build", "log") var kind: String = KIND_OBTAIN
 @export var target: String = ""
 @export var count: int = 1
 ## obtain: item id -> count. Items gathered or received while the step is active count, as do items carried.
@@ -74,6 +75,9 @@ func validate(db: Object) -> PackedStringArray:
 		KIND_CONSUME:
 			if target != "" and not db.call("has_item", target):
 				errs.append("directive %s: unknown item '%s'" % [id, target])
+		KIND_BUILD:
+			if not db.call("has_build_piece", target):
+				errs.append("directive %s: unknown build piece '%s'" % [id, target])
 		KIND_LOG:
 			if not db.call("has_log", target):
 				errs.append("directive %s: unknown log '%s'" % [id, target])

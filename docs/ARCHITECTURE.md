@@ -191,9 +191,18 @@ least `scan_time * config.scan_time_tolerance` ago. `register_scannable_instance
 timed, reach = landmark `clear_radius` + `scan_reach`); its `grants_log` is a `survey_<id>` log.
 
 ### Crafting — `world.crafting: CraftingService` (C)
+
+`CraftingService.supports(station, required)` treats the recipe station as a minimum tier for
+`hand`, `pod_fabricator` and `fabricator`, in that order. Other stations require an exact match.
+The pod piece and machine keep their `pod_workbench` ids for saved worlds. The server resolves the
+station from its entity and checks reach. Both the UI and queue use `duration(recipe, station)` with
+`CraftingConfig.basic_time_scale`. Already queued jobs retain their stored duration.
+The content registry's exact station lookup stays available for specialist processors.
+
+
 `request_craft(recipe_id, station_entity_id=0, count=1)`, `check_craft(key, recipe, station, station_entity_id=0) -> reason`,
 `get_available_recipes(key, station)`, `get_queue(key)`; server `server_enqueue(key, recipe, station, station_entity_id=0) -> reason`
-(takes the inputs now, delivers after `craft_time`), `server_craft(key, recipe, station) -> reason` (instant);
+(takes the inputs now, delivers after the adjusted duration), `server_craft(key, recipe, station) -> reason` (instant);
 signals `craft_started/finished/failed`, `queue_changed(key)`. Queues are saved. Tunables: `CraftingConfig`.
 **Fabrication prints:** the head job of a queue ordered at a station entity is announced by the host
 (`_rpc_print`: station entity, recipe, player, duration, elapsed) to all peers and kept in `crafting.prints`
@@ -210,6 +219,13 @@ are hidden and only counted. Known items = inputs/outputs of known recipes plus 
 Every item has a picture (`icon_path`, drawn by `tools/icons/item_icons.py`) and a one-line `usage`.
 
 ### Story — `world.story: StoryService` (C)
+
+`survey_count(key)` counts unique survey logs. Changes, snapshots and loads invalidate this cache.
+`SurvivalService` derives personal bonuses from it and replicates the effective oxygen rate in
+`o2_rate`. No additional player progression fields are needed in the save. For resource nodes, scan
+validation checks the live instance, position and definition from the gathering service.
+
+
 `has_log(key, log)`, `get_collected_logs(key)`, `request_collect_log(log)`, `server_grant_log(key, log)`;
 signal `log_collected(key, log)`. Read markers: `is_log_read(key, log)`, `get_unread_logs(key, arc="")`,
 `request_mark_read(log)` (server checks the player has it), signal `logs_read_changed(key)`; saved as
@@ -226,10 +242,10 @@ once the pod directive chain is finished.
 **Pod directives** (`world.story.directives: DirectiveService`, child node `Directives` of StoryService, which
 forwards its hooks and saves it as `story.directives`): the first-steps chain, data `data/directives/*.tres`
 (`DirectiveDef`, ordered by `order`, loaded by `DirectiveChain.load_dir()`; not in `Content`). Kinds:
-`leave_air`, `blueprint`, `scan`, `obtain` (`items`, counted as max(carried, received while active)), `craft`,
+`leave_air`, `blueprint`, `scan`, `obtain` (`items`, counted as max(carried, received while active)), `craft`, `build` (piece present in the shared world),
 `consume` (`stat` the item must raise), `log`. Steps are strictly in order and complete only on the server from
 service signals (`survival.stats_changed`, `unlocks.unlocks_changed/scan_completed`, `inventory.items_received/
-inventory_changed/item_consumed`, `crafting.craft_finished`, `story.log_collected`); on each event the current
+inventory_changed/item_consumed`, `crafting.craft_finished`, `building.piece_placed`, `story.log_collected`); on each event the current
 step is checked and any following steps already satisfied cascade. Per-player records `{done, progress}` keyed by
 `player_key`; `shared` steps go into `team_done` and count for everyone (online players at once, others on join).
 The owning client gets `_rpc_state(key, effective_done, progress, completed)` on join and on change. API:
@@ -254,7 +270,7 @@ air provider, `is_tether_active(id)`), so no extra replication; cables are drawn
 **Piece entity contract** (used by machines): root gets metas `entity_id`, `piece_id`; optional methods
 `on_placed(world, entity_id)`, `serialize_entity() -> Dictionary`, `deserialize_entity(d)`, `on_removed()`.
 **Escape pod fixtures** (the first home): on the first `on_peer_ready` of a world the host calls
-`server_fit_pod()`, which places `BuildConfig.pod_fixtures` (`pod_locker` storage, `pod_workbench` hand-recipe
+`server_fit_pod()`, which places `BuildConfig.pod_fixtures` (`pod_locker` storage, `pod_workbench` basic fabrication
 station, `pod_bunk` cot) in `environment.get_pod_transform()`'s frame, owned by `pod_owner` ("pod"). They are
 ordinary pieces (spawner replication, saved with the rest; `"pod_fitted"` in the building save so it happens
 once; older saves get them on load). `BuildPieceDef.buildable = false` hides them from the build menu and
@@ -581,3 +597,26 @@ nodes, pickups, logs) · 5 creature · 6 placement ghost (never collides).
 - `tests/helpers/net_test.gd` (`NetTest`): `start_host()`, `join_client(host, key)`, `eventually(cond)`;
   real ENet over localhost, sessions in one process, throwaway save dir.
 - `tests/integration/` holds the multiplayer smoke test and the bot playthrough.
+
+## The Last Crossing
+
+StoryService derives the world decision from saved log IDs. The solo player or local host calls choose_route after the array reply. The host checks the three optional records across collected logs before accepting the second car. Each peer receives its own ending record through the existing log replication path. Rejoining players get the route in their snapshot. No new save fields are required.
+
+GameUI owns a SceneTree pause only during solo reading, map and pause screens. Machine panels run in real time. SurvivalService separates breathable shelter from outdoor filtering. The latter refills a tank slowly and leaves the hatch progression event intact.
+
+BuildPlacer.extend_edge offsets grid previews before the existing snap and validation steps. Each request still passes through the server inventory, collision and range checks. StructurePiece groups fixed opaque boxes into one indexed mesh per kind. Glass and moving doors retain separate materials and transforms.
+
+## Survey update
+
+The host samples each player's position every 350 ms and stamps a 45 m radius on a 128 × 128 grid at default world size. StoryService serializes the grid as base64 per player. A joining player receives their own grid and reliable cell updates when new terrain is uncovered. Map visibility is a presentation choice. The authoritative host performs no map rendering. The local chart composites terrain only on open or while visible with new survey data.
+
+The build catalog uses one 1536 × 1792 atlas. Run tools/render_build_catalog.tscn with a windowed Godot editor or runtime to regenerate it and the ID table after changing models. The current atlas has 38 portraits in six columns. The renderer derives the row count from the number of pieces.
+
+MainMenu creates a Descent canvas for Start World. Scene resources preload on a background thread. Main-thread builders report bounded progress to the canvas between batches. It pumps window events and presents the 2D layer, then restores 3D and fades out on the first rendered world frame. The loading overlay is absent during headless tests and command-line quick starts.
+
+
+## Salvage update
+
+SalvageModel bakes vertex colors, normals, surface UVs and a finish selector in UV2.x into one cached indexed mesh per wreck. ScanProps owns the original interaction and collision. The shader reuses PropModel's noise and animates the reader strip without per-frame scripts.
+
+FieldStation shares a fixed chassis and moving head per machine design. Power and healing use the machine network on the host. MapScreen queries powered relays while open, filters live deposits through the personal survey and reuses the ordinary waypoint signal.

@@ -18,12 +18,14 @@ static func new_stats(cfg: SurvivalConfig, max_oxygen: float) -> Dictionary:
 
 ## Advance `s` by `delta` seconds. Returns true if health reached 0 (caller handles death).
 static func step(s: Dictionary, delta: float, breathable: bool, max_oxygen: float, cfg: SurvivalConfig,
-		o2_drain_mult: float = 1.0, needs_drain_mult: float = 1.0) -> bool:
+		o2_drain_mult: float = 1.0, needs_drain_mult: float = 1.0, filtering: bool = false) -> bool:
 	if bool(s["dead"]) or delta <= 0.0:
 		return false
 	var o2 := float(s["oxygen"])
 	if breathable:
 		o2 = minf(max_oxygen, o2 + cfg.oxygen_refill_per_s * delta)
+	elif filtering:
+		o2 = minf(max_oxygen, o2 + cfg.filter_refill_per_s * delta)
 	else:
 		o2 = maxf(0.0, o2 - cfg.oxygen_drain_per_s * o2_drain_mult * delta)
 	o2 = minf(o2, max_oxygen)

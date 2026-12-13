@@ -3,17 +3,17 @@
 [ext_resource type="Script" path="res://game/building/build_material_set.gd" id="1"]
 
 [sub_resource type="StandardMaterial3D" id="m_panel"]
-albedo_color = Color(0.88, 0.9, 0.91, 1)
+albedo_color = Color(0.83, 0.81, 0.74, 1)
 metallic = 0.1
 roughness = 0.6
 
 [sub_resource type="StandardMaterial3D" id="m_trim"]
-albedo_color = Color(0.45, 0.48, 0.52, 1)
+albedo_color = Color(0.17, 0.27, 0.32, 1)
 metallic = 0.3
 roughness = 0.5
 
 [sub_resource type="StandardMaterial3D" id="m_dark"]
-albedo_color = Color(0.17, 0.18, 0.2, 1)
+albedo_color = Color(0.09, 0.14, 0.18, 1)
 roughness = 0.8
 
 [sub_resource type="StandardMaterial3D" id="m_accent"]

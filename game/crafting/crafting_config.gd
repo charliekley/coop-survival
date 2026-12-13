@@ -4,6 +4,8 @@ extends Resource
 
 const PATH := "res://data/config/crafting.tres"
 
+## Intact fabricators finish basic work faster. Specialist recipes keep their own duration.
+@export var basic_time_scale: float = 0.75
 ## Max queued crafts per player (including the one in progress).
 @export var max_queue: int = 5
 ## Max distance (m) between a player and the station entity they craft at.

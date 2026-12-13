@@ -14,5 +14,5 @@ kind = "obtain"
 items = {"scrap_metal": 2, "stone": 2, "plant_fiber": 3}
 poi = "crash_site"
 poi_label = "Wreck"
-text = "REPAIR STOCK: NIL. SALVAGE SCRAP METAL FROM DEBRIS, LOOSE STONE AND PLANT FIBER."
+text = "Scrap, stone and fiber for tools"
 hint = "[LMB] ON DEBRIS, STONES AND PLANTS"

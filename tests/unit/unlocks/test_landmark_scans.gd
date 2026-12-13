@@ -56,6 +56,7 @@ func test_host_validates_distance_scanner_and_time() -> void:
 	var host := await start_host({}, KEY, true)
 	var w := host.world
 	var u := w.unlocks
+	w.inventory.server_give(KEY, "scanner", 1)
 	var p := w.players.get_local_player()
 	p.global_position = Vector3(900, 0, 900)
 	assert_eq(u.check_scan(KEY, SCANNABLE, SCANNABLE), "too far")
@@ -83,6 +84,7 @@ func test_host_validates_distance_scanner_and_time() -> void:
 func test_scan_controller_reports_the_start() -> void:
 	var host := await start_host({}, KEY, true)
 	var w := host.world
+	w.inventory.server_give(KEY, "scanner", 1)
 	var p := w.players.get_local_player()
 	p.global_position = w.environment.get_poi(LANDMARK)
 	var ctl: ScanController = p.get_node("ScanController")
@@ -99,6 +101,7 @@ func test_scan_controller_reports_the_start() -> void:
 func test_client_scans_landmark_and_sees_entry() -> void:
 	var host := await start_host()
 	var client := await join_client(host, CLIENT)
+	host.world.inventory.server_give(CLIENT, "scanner", 1)
 	var spot := host.world.environment.get_poi(LANDMARK) + Vector3.UP
 	client.world.players.get_local_player().global_position = spot
 	var ok := await eventually(func() -> bool:

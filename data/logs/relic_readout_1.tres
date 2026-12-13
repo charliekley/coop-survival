@@ -5,19 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = "relic_readout_1"
-display_name = "Relic: Seam Fragment"
+display_name = "The brass token"
 description = "Scanner readout: Relic: Seam Fragment."
-author = "Survey scanner"
-timestamp = "Relic scan 1 of 3"
-body = "RELIC 01: SEAM FRAGMENT
-
-Material: seam lattice, the same as the monolith seams. Broken edges, not cut. It was part of something larger.
-
-Detached from any monolith, it still pulses. Period 41.0 seconds, in phase with the ground.
-
-Surface temperature rises 2 C when held. It is drawing heat from the glove, not giving it.
-
-Classification: component. Function: keeps time."
+author = "Survey receiver"
+timestamp = "Tender relic 1"
+body = "A little brass disc. One face shows the outline of a hand with six long fingers. The rim has been rubbed thin where a thumb would rest."
 arc = "relic"
 order = 1
 spawn_poi = ""

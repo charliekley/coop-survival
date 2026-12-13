@@ -23,6 +23,8 @@ static func sample_heights(env: GameEnvironment) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(n * n)
 	for zi in n:
+		if zi % 8 == 0:
+			env.report_loading(0.13 + 0.19 * zi / n)
 		for xi in n:
 			out[zi * n + xi] = env.get_height(-half + xi * cfg.cell_size, -half + zi * cfg.cell_size)
 	return out
@@ -54,6 +56,7 @@ func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
 	var per_chunk := (n - 1) / _cfg.chunks_per_side
 	for cz in _cfg.chunks_per_side:
 		for cx in _cfg.chunks_per_side:
+			env.report_loading(0.32 + 0.19 * (cz + float(cx) / _cfg.chunks_per_side) / _cfg.chunks_per_side)
 			var hi := _chunk_mesh(env, heights, n, cx * per_chunk, cz * per_chunk, per_chunk, 1)
 			var lo := _chunk_mesh(env, heights, n, cx * per_chunk, cz * per_chunk, per_chunk, _cfg.lod_step)
 			_hi.append(_instance(chunks, hi, material, "Chunk_%d_%d" % [cx, cz], true))

@@ -25,12 +25,12 @@ func _setup() -> Array:
 	return [host, client]
 
 
-func test_oxygen_drains_outside_and_refills_in_pod() -> void:
+func test_oxygen_drains_in_cave_and_refills_in_pod() -> void:
 	var pair := await _setup()
 	var host: Session = pair[0]
 	var client: Session = pair[1]
 	var sv := host.world.survival
-	await _move_client(host, client, _far_pos(host))
+	await _move_client(host, client, host.world.environment.get_poi("cave") + Vector3.UP)
 	var before := float(sv.get_stats(CKEY)["oxygen"])
 	sv.server_tick(10.0)
 	sv.server_flush()
@@ -131,6 +131,7 @@ func test_stats_and_backpack_persist() -> void:
 	var client: Session = pair[1]
 	var sv := host.world.survival
 	sv.server_damage(CKEY, 30.0, "test")
+	host.world.inventory.server_give("local:host", "scanner", 1)
 	sv.server_apply_effects("local:host", {"hunger": -50.0})
 	sv.server_damage("local:host", 1000.0, "test")
 	assert_eq(sv.get_backpack_ids().size(), 1)

@@ -6,10 +6,8 @@
 script = ExtResource("1")
 id = "exit_pod"
 display_name = "Exterior atmosphere"
-description = "Emergency revival complete. Cabin pressure holding. Outside air: nitrogen, argon, trace oxygen. Not breathable.
-
-Suit reserve covers short trips. Return to the cabin to refill it. Do not stay out until the reserve is empty."
+description = "Suit filter online. Surface air slowly recharges the tank. Storms, spores, vents and thin air force a switch to reserves. The pod and sealed rooms refill a tank in seconds."
 order = 10
 kind = "leave_air"
-text = "OCCUPANT REVIVED. EXTERIOR AIR NOT BREATHABLE. SUIT O2 DRAINS OUTSIDE; CABIN AIR REFILLS IT."
-hint = "EXIT VIA THE HATCH. WATCH THE OXYGEN BAR"
+text = "Knocking at the hatch"
+hint = "The hatch opens from inside."

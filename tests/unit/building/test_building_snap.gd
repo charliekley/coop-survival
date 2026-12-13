@@ -115,3 +115,22 @@ func test_window_wall_snaps_and_stacks_like_a_wall() -> void:
 		if c is CollisionShape3D:
 			shapes += 1
 	assert_eq(shapes, 1, "one solid collider: glass blocks like a wall")
+
+
+func test_extend_edges_and_keep_center_for_stacking() -> void:
+	var center := Vector3(4, 10, 4)
+	for axis: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.BACK, Vector3.FORWARD]:
+		assert_eq(BuildPlacer.extend_edge(center + 1.9 * axis, center, 4.0), center + axis * 4.0)
+	assert_eq(BuildPlacer.extend_edge(center, center, 4.0), center)
+
+
+func test_opaque_walls_share_a_single_surface() -> void:
+	var meshes: Array[Mesh] = []
+	for i in 2:
+		var piece := StructurePiece.new()
+		piece.kind = StructurePiece.Kind.WALL
+		add_child_autofree(piece)
+		var hull := piece.get_node("Hull") as MeshInstance3D
+		assert_eq(hull.mesh.get_surface_count(), 1)
+		meshes.append(hull.mesh)
+	assert_same(meshes[0], meshes[1])

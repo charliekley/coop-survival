@@ -8,6 +8,6 @@ id = "pickaxe"
 display_name = "Pickaxe"
 inputs = {"scrap_metal": 2, "stone": 2, "rope": 1}
 outputs = {"pickaxe": 1}
-station = "hand"
+station = "pod_fabricator"
 craft_time = 2.0
 requires_blueprint = ""

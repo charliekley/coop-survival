@@ -128,6 +128,16 @@ fixtures of the pod as built. New content is covered automatically; things the d
 (new machine output, new fuel list), teach `ProgressionSim` (`_farm`, `item_uses`) about it. The world part builds seeds 1234/7/424242
 and checks every node kind and scan source is placed (add new scan props to `ScanProps.LAYOUT`).
 
+## Outside contributions
+
+- Dec 13 2026: the owner had ChatGPT do a polish pass and sent it as a zip of the whole project
+  (`Landfall-Salvage.zip`, based on 9ad23c3) plus HTML preview pages. Imported as one commit
+  ("Import ChatGPT polish pass"): Salvage / Survey / Last Crossing / crash-site updates in CHANGELOG
+  (descent loading screen, tabbed crafting, build portraits, explored-terrain map, survey rewards,
+  Ore Relay + Recovery Pod, directive chain, radio logs). 558/558 tests passed. To import another zip:
+  find its base commit by hashing files against recent commits, copy it over a branch from that commit
+  (skip `.godot/`), commit, run tests, capture, merge.
+
 ## Performance budget (Low preset, owner's Iris Plus)
 
 - Dec 2026 crash on the owner's laptop: "Vulkan device was lost" (TDR), last pass SKY_PASS, on High. Fix:

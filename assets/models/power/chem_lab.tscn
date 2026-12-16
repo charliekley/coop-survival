@@ -55,3 +55,4 @@ light_energy = 1.2
 spin_path = NodePath("../Centrifuge")
 spin_axis = Vector3(0, 1, 0)
 spin_speed = 6.0
+cycle = 4

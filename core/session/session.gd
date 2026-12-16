@@ -118,7 +118,11 @@ func start_client(p_transport: Transport, target: String, identity: Dictionary) 
 
 
 func _create_world() -> void:
-	world = (load(WORLD_SCENE) as PackedScene).instantiate() as World
+	# Keep the template alive with the instance. Compatibility can orphan the
+	# template sky's radiance textures when it dies before its first render.
+	var template := load(WORLD_SCENE) as PackedScene
+	world = template.instantiate() as World
+	world.set_meta(&"_scene_template", template)
 	world.name = GameConstants.WORLD_NODE_NAME
 	world.session = self
 	add_child(world)

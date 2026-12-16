@@ -216,6 +216,12 @@ func _build_wreck() -> void:
 	var hull_basis := Basis(Vector3.UP, deg_to_rad(HULL_YAW_DEG)) \
 		* Basis(Vector3.BACK, deg_to_rad(HULL_ROLL_DEG)) * Basis(Vector3.RIGHT, deg_to_rad(HULL_PITCH_DEG))
 	_prop(WRECK_HULL_MODEL, Transform3D(hull_basis, crash + HULL_OFFSET), "WreckHull", body)
+	if _visual:
+		var liner := Node3D.new()
+		liner.name = "RupturedLiner"
+		liner.transform = Transform3D(hull_basis,crash+HULL_OFFSET)
+		_parent.add_child(liner)
+		SalvageModel.new().attach(liner,"hull_liner")
 	# Burnt-out engine nacelle, nose down in the dirt.
 	var nac_basis := Basis(Vector3.UP, deg_to_rad(NACELLE_YAW_DEG)) * Basis(Vector3.BACK, deg_to_rad(NACELLE_ROLL_DEG)) \
 		* Basis(Vector3.RIGHT, deg_to_rad(NACELLE_PITCH_DEG))
@@ -426,6 +432,12 @@ func _build_pod() -> void:
 		else:
 			mi.material_override = PropModel.material()
 		holder.add_child(mi)
+	var cabin := Node3D.new()
+	cabin.name = "Cabin"
+	cabin.position.y = _cfg.pod_floor_height
+	holder.add_child(cabin)
+	SalvageModel.new().attach(cabin, "cabin")
+	(cabin.get_node("Salvage") as MeshInstance3D).visibility_range_end = 18.0
 	var level := _pod_level_basis()
 	for i in POD_DEBRIS.size():
 		var d: Array = POD_DEBRIS[i]
@@ -790,7 +802,7 @@ func _build_boulders() -> void:
 				_rock_meshes.append(pm.to_mesh())
 		else:
 			var mesh := models[v % models.size()]
-			_rock_shapes.append(mesh.create_convex_shape(true, true))
+			_rock_shapes.append(RockScatter.convex_hull(mesh))
 			if _visual:
 				_rock_meshes.append(mesh)
 	var holder := Node3D.new()

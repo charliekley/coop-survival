@@ -34,8 +34,10 @@ var _scan_level: MeshInstance3D
 var _prepared: Dictionary[String, Node3D] = {}
 var _wanted: Array[String] = []
 var _pending: Array[String] = []
-var _loading_id := ""
-var _loading_path := ""
+var _requests: Dictionary[String,String] = {}
+# The dummy renderer can race material creation in background scene loads.
+# Preserve the same queued grip and collection order on a single thread there.
+var _threaded_models := DisplayServer.get_name() != "headless"
 var _accent: Color = SuitPalette.color(SuitPalette.DEFAULT_ID)
 var _time: float = 0.0
 var _equip_t: float = 1.0
@@ -43,6 +45,9 @@ var _use_t: float = -1.0
 var _fade_from: Transform3D = Transform3D.IDENTITY
 var _fade_t: float = 1.0
 var _hold: float = 0.0
+var _lift := 0.0
+var vertical_speed := 0.0
+var landing := 0.0
 var _sprint: float = 0.0
 var _bob_phase: float = 0.0
 var _walk: float = 0.0
@@ -96,7 +101,7 @@ func warm_hotbar(inv: Inventory) -> void:
 			if id.is_empty() or _wanted.has(id):
 				continue
 			_wanted.append(id)
-			if not _prepared.has(id) and id != _loading_id:
+			if not _prepared.has(id) and not _requests.has(id):
 				_pending.append(id)
 	_prune()
 
@@ -108,41 +113,74 @@ func _prune() -> void:
 			_prepared.erase(id)
 
 
+## Keep a stable grip node even when the selected model is still streaming.
+## This lets interaction and the equip animation start on the selection frame.
+func _request(id: String) -> Node3D:
+	var def := Content.get_item(id)
+	var path := HeldItemModels.model_path(def)
+	var model: Node3D
+	if not path.is_empty() and (not _threaded_models or _requests.has(id) or ResourceLoader.load_threaded_request(path,"PackedScene") == OK):
+		_requests[id] = path
+		model = Node3D.new()
+		model.name = "HeldModel"
+	else:
+		model = HeldItemModels.build_primitive(def)
+		_finish_model(id,model)
+	model.visible = false
+	_mount.add_child(model)
+	_prepared[id] = model
+	return model
+
+
+func _finish_model(id: String, model: Node3D) -> void:
+	if id == "scanner" and model.has_node("Model"):
+		_scan_level = InstrumentPanel.new().scanner(model)
+	ViewmodelArm.prepare_materials(model,config.fov,config.z_clip_scale)
+
+
+func _collect(id: String) -> bool:
+	var path := _requests[id]
+	if _threaded_models and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	var scene: PackedScene
+	if _threaded_models:
+		scene = ResourceLoader.load_threaded_get(path) as PackedScene
+	elif _prepared.has(id):
+		scene = load(path) as PackedScene
+	_requests.erase(id)
+	if not _prepared.has(id):
+		return true
+	var model := _prepared[id]
+	var part := HeldItemModels.instantiate_model(scene) if scene != null else null
+	if part == null:
+		part = HeldItemModels.build_primitive(Content.get_item(id))
+	model.add_child(part)
+	_finish_model(id,model)
+	return true
+
+
 func _warm_next() -> void:
-	if _loading_id != "":
-		if ResourceLoader.load_threaded_get_status(_loading_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			return
-		# Collect even an obsolete request so the loader can release its reference.
-		var scene := ResourceLoader.load_threaded_get(_loading_path) as PackedScene
-		var id := _loading_id
-		_loading_id = ""
-		if scene != null and _wanted.has(id) and not _prepared.has(id):
-			_prepare(id, HeldItemModels.build(Content.get_item(id)))
+	# Finish the active slot first. Limit scene creation to one per frame.
+	var active := item_def.id if item_def != null else ""
+	if _requests.has(active) and _collect(active):
+		return
+	if not _requests.is_empty():
+		for id: String in _requests.keys():
+			if id != active and _collect(id):
+				return
 		return
 	while not _pending.is_empty():
 		var id: String = _pending.pop_front()
-		if _prepared.has(id):
-			continue
-		var path := HeldItemModels.model_path(Content.get_item(id))
-		if path != "" and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
-			_loading_id = id
-			_loading_path = path
+		if not _prepared.has(id):
+			_request(id)
 			return
 
 
 func _exit_tree() -> void:
-	if not _loading_id.is_empty():
-		ResourceLoader.load_threaded_get(_loading_path)
-		_loading_id = ""
-
-
-func _prepare(id: String, model: Node3D) -> void:
-	model.visible = false
-	if id == "scanner" and model.has_node("Model"):
-		_scan_level = InstrumentPanel.new().scanner(model)
-	ViewmodelArm.prepare_materials(model, config.fov, config.z_clip_scale)
-	_mount.add_child(model)
-	_prepared[id] = model
+	if _threaded_models:
+		for path: String in _requests.values():
+			ResourceLoader.load_threaded_get(path)
+	_requests.clear()
 
 
 func set_scan_level(fraction: float) -> void:
@@ -159,8 +197,7 @@ func equip(def: ItemDef) -> Node3D:
 	if def != null:
 		model = _prepared.get(def.id)
 		if model == null:
-			model = HeldItemModels.build(def)
-			_prepare(def.id, model)
+			model = _request(def.id)
 	set_item(def, model)
 	_prune()
 	return _model
@@ -319,6 +356,8 @@ func advance(delta: float) -> void:
 		_fade_t = minf(1.0, _fade_t + delta / maxf(config.use_crossfade, 0.001))
 	var want_hold := (profile.hold_on_primary and primary_held) or (profile.hold_when_placing and placing)
 	_hold = move_toward(_hold, 1.0 if want_hold and not _sprinting else 0.0, profile.hold_blend_speed * delta)
+	var target_lift := -clampf(vertical_speed/7.0,-0.7,1.0)*config.jump_lag + landing*config.landing_rebound
+	_lift = lerpf(_lift,target_lift,1.0-exp(-config.air_blend_speed*delta))
 	_sprint = lerpf(_sprint, 1.0 if _sprinting else 0.0, 1.0 - exp(-config.sprint_blend_speed * delta))
 	_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-config.look_sway_return * delta))
 	_apply()
@@ -350,6 +389,10 @@ func _offset() -> Array:
 		weight *= 1.0 - sin(PI * _use_t)
 	pos += config.lower_offset * weight
 	rot.x -= 0.11 * weight
+	# Gentle hand inertia on takeoff and touchdown, independent of the camera dip.
+	var air := _lift * m * (1.0-_hold) * (0.0 if is_using() else 1.0)
+	pos.y += air
+	rot.x += air * 1.6
 	# Sprint lowering.
 	pos += config.sprint_position * _sprint
 	rot += config.sprint_rotation * _sprint

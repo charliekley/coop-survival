@@ -23,13 +23,14 @@ const LAYOUT_GAP := 12.0
 const COMPASS_MIN_WIDTH := 420.0
 const DIRECTIVE_MIN_WIDTH := 300.0
 const STAT_BAR_MIN_WIDTH := 120.0
-const PLACEMENT_HINT := "LMB place  |  R rotate  |  RMB cancel"
+const PLACEMENT_HINT := "LMB place  |  R rotate  |  RMB cancel  |  Ctrl+Z undo (12s)"
 
 var world: World
 var player: Player
 
 var _bars: Dictionary = {}  # key -> StatBar
 var _stamina_bar: StatBar
+var _recovery: Label
 var _compass: Compass
 var _objectives: ObjectivePanel
 var _directives: DirectivePanel
@@ -37,6 +38,7 @@ var _stats_box: VBoxContainer
 var _air_label: Label
 var _hotbar: Hotbar
 var _prompt: Label
+var _tracked: Label
 var _clock: Label
 var _scan_box: HBoxContainer
 var _scan_label: Label
@@ -159,6 +161,14 @@ func _build() -> void:
 	_clock.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_clock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	margin.add_child(_clock)
+	_tracked = UiStyle.label("", UiStyle.VARIATION_SMALL)
+	_tracked.hide()
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	card.add_child(_tracked)
+	card.hide()
+	tl.add_child(card)
 	var top := VBoxContainer.new()
 	top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	top.add_theme_constant_override(&"separation", 20)
@@ -168,6 +178,11 @@ func _build() -> void:
 	_compass = Compass.new()
 	_compass.hide()
 	top.add_child(_compass)
+	_recovery = UiStyle.label("", UiStyle.VARIATION_SMALL)
+	_recovery.add_theme_color_override(&"font_color", UiStyle.COLOR_AMBER)
+	_recovery.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_recovery.hide()
+	top.add_child(_recovery)
 	_scan_box = HBoxContainer.new()
 	_scan_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_scan_box.visible = false
@@ -322,6 +337,8 @@ func _poll() -> void:
 		return
 	_compass.visible = world.story != null and world.story.compass_online(world.local_player_key())
 	_update_guidance()
+	_update_recovery()
+	_track_recipe()
 	if world.time_service != null:
 		_clock.text = "Day %d   %s" % [world.time_service.day, world.time_service.get_clock_string()]
 		if world.survival != null and world.survival.is_relaxed():
@@ -350,7 +367,8 @@ func _poll() -> void:
 	if world.building != null:
 		_placement.visible = world.building.is_placing()
 		if _placement.visible:
-			_placement.text = world.building.placement_summary() + "\n" + PLACEMENT_HINT
+			var hint := "LMB move  |  R rotate  |  RMB cancel" if world.building.is_moving() else PLACEMENT_HINT
+			_placement.text = world.building.placement_summary() + "\n" + hint
 	_update_prompt()
 
 
@@ -418,13 +436,16 @@ func _update_prompt() -> void:
 	var p := _aim.get_prompt(player)
 	if p != "":
 		lines.append("[E] " + p)
+	var machine := _aim.get_parent() as Machine
+	if machine != null and world != null and player.held_item_id == world.building.config.build_tool_item and world.building.can_select_machine(machine.entity_id, player.player_key):
+		lines.append("[Shift+" + ControlsList.keys_for("deconstruct") + "] Move")
 	var u := _aim.get_use_prompt(player, player.held_item_id)
 	var sc := Scannable.find_for(_aim.get_parent())
 	if sc != null and world != null:
 		var name_def := Content.get_scannable(sc.scannable_id)
 		var item := Content.get_item(player.held_item_id)
 		var equipped := item != null and item.tool_kind == UnlockService.SCANNER_TOOL_KIND
-		var scanned := world.unlocks.has_scanned_instance(world.local_player_key(), sc.instance_key)
+		var scanned := world.unlocks.has_scanned_instance(world.local_player_key(), sc.scannable_id if sc.scannable_id.begins_with("bio_") else sc.instance_key)
 		if equipped or _aim is ScanInteractable:
 			var title := name_def.display_name if name_def else sc.scannable_id
 			if scanned:
@@ -451,3 +472,51 @@ func _on_scan_progress(scannable_id: String, fraction: float) -> void:
 	var def := Content.get_scannable(scannable_id)
 	_scan_label.text = "Scanning %s" % (def.display_name if def != null and def.display_name != "" else scannable_id)
 	_scan_hide_at = Time.get_ticks_msec() * 0.001 + SCAN_HIDE_DELAY_S
+
+
+## Suit distress receiver only. It reveals no headings or unrelated objectives.
+func _update_recovery() -> void:
+	_recovery.hide()
+	if _compass.visible or not is_instance_valid(player) or world.survival == null:
+		return
+	var best := INF
+	var nearest := Vector3.ZERO
+	for pos in world.survival.get_backpack_positions():
+		var d := player.global_position.distance_squared_to(pos)
+		if d < best:
+			best = d
+			nearest = pos
+	if not is_finite(best):
+		return
+	var angle := Compass.relative_bearing(player.rotation.y, player.global_position, nearest)
+	var direction := "Ahead"
+	if absf(angle) > 2.65:
+		direction = "Behind"
+	elif absf(angle) > 0.24:
+		direction = "Left" if angle > 0 else "Right"
+	if best < 4.0:
+		direction = "Nearby"
+	_recovery.text = "Backpack   ·   %d m   ·   %s" % [roundi(sqrt(best)), direction]
+	_recovery.show()
+
+
+func _track_recipe() -> void:
+	_tracked.hide()
+	_tracked.get_parent().hide()
+	if world.crafting == null or world.crafting.pinned_recipe.is_empty():
+		return
+	var recipe := Content.get_recipe(world.crafting.pinned_recipe)
+	var inv := world.inventory.get_local_inventory()
+	if recipe == null or inv == null:
+		return
+	var lines := PackedStringArray([PdaCatalog.recipe_title(recipe)])
+	for item: String in recipe.inputs:
+		var count := inv.count_of(item)
+		var need := int(recipe.inputs[item])
+		if count < need:
+			lines.append("%s    %d / %d" % [Content.item_name(item), count, need])
+	if lines.size() == 1:
+		lines.append("Materials ready")
+	_tracked.text = "\n".join(lines)
+	_tracked.get_parent().show()
+	_tracked.show()

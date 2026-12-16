@@ -16,6 +16,7 @@ var zones: Array[Vector3] = []
 ## Placed instances per spec id.
 var counts: Dictionary = {}
 
+static var _library: Resource
 var _cfg: EnvironmentConfig
 var _env: GameEnvironment
 var _grid: PackedFloat32Array
@@ -49,7 +50,7 @@ func build(env: GameEnvironment, parent: Node3D, mats: EnvMaterials, grid: Packe
 		var shapes: Array[Shape3D] = []
 		if solid:
 			for m: Mesh in meshes:
-				shapes.append(m.create_trimesh_shape() if spec.collision == RockSpec.CollisionKind.TRIMESH else m.create_convex_shape(true, true))
+				shapes.append(m.create_trimesh_shape() if spec.collision == RockSpec.CollisionKind.TRIMESH else convex_hull(m))
 		# cell key -> Array (per variant) of Transform3D
 		var cells: Dictionary = {}
 		for item: Array in place(spec, meshes.size()):
@@ -259,3 +260,18 @@ func _add_multimesh(holder: Node3D, spec: RockSpec, key: Vector2i, v: int, mesh:
 	_ranges.append(spec.visibility_range)
 	_shadows.append(spec.cast_shadow)
 	_detail.append(spec.collision == RockSpec.CollisionKind.NONE)
+
+
+## Index by geometry so new models fall back to the original simplifier until rebaked.
+static func convex_hull(mesh: Mesh) -> ConvexPolygonShape3D:
+	if _library == null:
+		_library = load("res://game/environment/rock_hulls.res")
+	var hulls: Dictionary = _library.get_meta("hulls")
+	var signature := str(hash(mesh.get_faces()))
+	if hulls.has(signature):
+		return hulls[signature]
+	return mesh.create_convex_shape(true, true)
+
+
+static func clear_cache() -> void:
+	_library = null

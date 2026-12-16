@@ -329,3 +329,37 @@ func test_wrist_pressure_seal_and_ground_clearance() -> void:
 	vm.surface_distance = INF
 	_settle(vm)
 	_assert_at_rest(vm, "back in the open")
+
+
+func test_cold_slot_changes_keep_the_last_grip_and_discard_stale_loads() -> void:
+	var vm := _vm()
+	for id: String in ["water_pouch","ration_bar","o2_tank","scanner"]:
+		vm.equip(Content.get_item(id))
+	var grip := vm.get_held_model()
+	assert_true(grip.visible)
+	for i in 90:
+		vm._warm_next()
+		if vm._requests.is_empty():
+			break
+		await get_tree().process_frame
+	assert_true(vm._requests.is_empty())
+	assert_same(grip,vm.get_held_model())
+	assert_true(grip.has_node("Model"))
+	assert_eq(vm._prepared.size(),1)
+	assert_eq(vm.item_def.id,"scanner")
+
+
+func test_jump_lag_respects_reduced_camera_motion() -> void:
+	var vm := _vm()
+	_hold(vm,"scanner")
+	vm.set_motion(0.0,0.0,false,1.0)
+	vm.vertical_speed = 7.0
+	_settle(vm)
+	assert_lt(vm._lift,-0.01)
+	vm.set_motion(0.0,0.0,false,0.0)
+	vm.advance(.01)
+	assert_true(vm.get_rig().transform.is_equal_approx(vm.get_rest_transform()))
+	vm.vertical_speed = 0.0
+	vm.landing = 1.0
+	_settle(vm)
+	assert_gt(vm._lift,0.01)

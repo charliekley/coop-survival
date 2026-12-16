@@ -655,3 +655,174 @@ func test_relay_pins_surveyed_ore() -> void:
 		ui.close_screen()
 		return
 	fail_test("Seed has no iron")
+
+
+func test_recipe_filters_refunds_and_full_pack() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var w := host.world
+	var key := host.local_player_key()
+	var panel := CraftingPanel.new()
+	add_child_autofree(panel)
+	panel.setup(w)
+	panel._search.text = "roPE"
+	panel._filter_changed()
+	assert_true(panel._tiles.has("rope"))
+	assert_eq(panel._filtered().size(), 1)
+	Settings.set_value("favorite_recipes", [])
+	panel._toggle_favorite("rope")
+	panel._search.clear()
+	panel._starred.button_pressed = true
+	panel._filter_changed()
+	assert_eq(panel.get_selected_recipe_id(), "rope")
+	panel._toggle_favorite("rope")
+	assert_true(panel._tiles.is_empty())
+	var inv := w.inventory.get_player_inventory(key)
+	inv.clear()
+	w.inventory.server_give(key, "plant_fiber", 3)
+	assert_eq(w.crafting.server_enqueue(key, "rope", "hand"), "")
+	inv.add("scrap_metal", 100000)
+	w.crafting._physics_process(100.0)
+	panel._update_queue_bar()
+	panel._list_jobs()
+	assert_string_contains(panel._queue_label.text, "Backpack full")
+	assert_eq(panel._cancel.get_popup().item_count, 1)
+	var ticket := panel._cancel.get_popup().get_item_id(0)
+	assert_false(w.crafting.server_cancel(key, ticket))
+	inv.clear()
+	assert_true(w.crafting.server_cancel(key, ticket))
+	assert_eq(inv.count_of("plant_fiber"), 3)
+
+
+func test_failed_save_does_not_report_success_or_exit() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	ui.open_screen("pause")
+	var panel := ui.get_screen("pause") as PauseScreen
+	var notices: Array[String] = []
+	panel.toast.connect(func(t: String) -> void: notices.append(t))
+	var service := host.world.save_service
+	var path := service.save_path()
+	assert_eq(service.save_now(), OK)
+	var prior := FileAccess.get_file_as_string(path)
+	# A directory at the staging path deterministically prevents a file write.
+	assert_eq(DirAccess.make_dir_recursive_absolute(path + ".tmp"), OK)
+	panel._on_save()
+	assert_push_error("save failed")
+	assert_ne(service.last_save_error, OK)
+	assert_false(notices.has("World saved"))
+	assert_false(panel._save_before_exit())
+	assert_push_error("save failed")
+	assert_true(host.world.is_configured())
+	assert_eq(FileAccess.get_file_as_string(path), prior)
+	DirAccess.remove_absolute(path + ".tmp")
+	panel._on_save()
+	assert_true(notices.has("World saved"))
+
+
+func test_early_recovery_and_recipe_tracking() -> void:
+	var r := await _make_ui()
+	var host: Session = r[0]
+	var ui: GameUI = r[1]
+	var w := host.world
+	var key := host.local_player_key()
+	var hud := ui.get_hud()
+	var inv := w.inventory.get_player_inventory(key)
+	inv.clear()
+	inv.add("stone", 1)
+	var p := w.get_local_player()
+	w.survival._drop_backpack(key, p.global_position + Vector3.FORWARD * 8.0)
+	w.crafting.pinned_recipe = "rope"
+	hud._poll()
+	assert_false(hud.get_compass().visible)
+	assert_true(hud._recovery.visible)
+	assert_string_contains(hud._recovery.text, "8 m")
+	assert_string_contains(hud._tracked.text, "0 / 3")
+	inv.add("plant_fiber", 3)
+	hud._poll()
+	assert_string_contains(hud._tracked.text, "Materials ready")
+	w.unlocks.server_unlock(key,"bp_fabricator")
+	hud._poll()
+	assert_false(hud._recovery.visible)
+
+
+func test_research_tree_covers_all_live_recipes_and_buildable_pieces_once() -> void:
+	var pair := await _make_ui()
+	var ui := pair[1] as GameUI
+	ui.open_screen("research")
+	var screen := ui.get_screen("research") as ResearchScreen
+	var seen := {}
+	for bp: BlueprintDef in Content.blueprints.values():
+		var outputs := screen.outputs_for(bp)
+		assert_false(outputs.is_empty(),bp.id)
+		for start in range(0,outputs.size(),ResearchScreen.PAGE):
+			screen._go(bp.id,start)
+			assert_lte(screen._results.get_child_count(),ResearchScreen.PAGE+1)
+		for result: Resource in outputs:
+			assert_false(seen.has(result),result.resource_path)
+			seen[result] = true
+	for recipe: RecipeDef in Content.recipes.values():
+		assert_true(seen.has(recipe),recipe.id)
+	for piece: BuildPieceDef in Content.build_pieces.values():
+		assert_eq(seen.has(piece),piece.buildable,piece.id)
+	screen._go("bp_power")
+	assert_true(screen.outputs_for(Content.get_blueprint("bp_power")).has(Content.get_build_piece("research_terminal")))
+	assert_null(screen._terminal())
+	assert_eq(screen._route(Content.get_build_piece("research_terminal")),"bp_automation")
+	assert_eq(screen._route(Content.get_recipe("lumen_resin")),"bp_fabricator")
+	ui.close_screen()
+
+
+func test_chart_slices_resume_in_solo_and_only_shade_revealed_ground() -> void:
+	var pair := await _make_ui()
+	var host := pair[0] as Session
+	var ui := pair[1] as GameUI
+	var key := host.local_player_key()
+	host.world.unlocks.server_unlock(key,"bp_fabricator")
+	ui.open_screen("map")
+	var screen := ui.get_screen("map") as MapScreen
+	var chart := screen.get_map()
+	assert_true(chart.is_painting())
+	assert_true(get_tree().paused)
+	ui.close_screen()
+	var cursor := chart._cursor
+	await wait_process_frames(3)
+	assert_eq(chart._cursor,cursor)
+	ui.open_screen("map")
+	for i in 120:
+		if not chart.is_painting():
+			break
+		await get_tree().process_frame
+	assert_false(chart.is_painting())
+	assert_gt(chart.coverage,0.0)
+	assert_lt(chart.painted_pixels,WorldMap.RESOLUTION*WorldMap.RESOLUTION/4)
+	var pixels := chart.painted_pixels
+	chart.refresh_chart()
+	assert_false(chart.is_painting())
+	assert_eq(chart.painted_pixels,pixels)
+	screen._pin_home()
+	assert_eq(chart.waypoint,host.world.environment.get_poi("pod"))
+	screen._clear_pin()
+	assert_eq(chart.waypoint,Vector3.INF)
+	assert_eq(MapScreen.bearing(Vector3.FORWARD),0)
+	assert_eq(MapScreen.bearing(Vector3.RIGHT),90)
+	assert_eq(MapScreen.bearing(Vector3.BACK),180)
+	assert_eq(MapScreen.bearing(Vector3.LEFT),270)
+	ui.close_screen()
+
+
+func test_guide_hides_unobserved_species() -> void:
+	var pair := await _make_ui()
+	var host: Session = pair[0]
+	var ui: GameUI = pair[1]
+	ui.open_screen("inventory",{"tab": InventoryScreen.Tab.GUIDE})
+	var pda := ui.get_screen("inventory") as InventoryScreen
+	assert_true(pda._guide.known.is_empty())
+	host.world.unlocks.server_register_scan("local:host","bio_drifter","wild:77")
+	pda.show_tab(InventoryScreen.Tab.GUIDE)
+	assert_eq(pda._guide.known,PackedStringArray(["drifter"]))
+	assert_eq(pda._guide._selected,1)
+	pda._guide._show_entry(7)
+	assert_eq(pda._guide._selected,1)
+	ui.close_screen()

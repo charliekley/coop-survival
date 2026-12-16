@@ -24,7 +24,7 @@ enum State {
 	## Glimmer swarm: drifting toward (and swirling around) a light.
 	SWARM,
 	## Moss leviathan: slow walk to a far waypoint.
-	ROAM,
+	ROAM, MIGRATE, DEN, LISTEN,
 }
 enum Anim {
 	IDLE, WALK, RUN, ATTACK, DEAD,
@@ -37,7 +37,7 @@ enum Anim {
 	## Disguised / buried.
 	HIDDEN,
 	## Unfolding / erupting.
-	EMERGE,
+	EMERGE, SLEEP, DRINK, GROOM, GREET, ALERT,
 }
 ## Stalker pack roles: a lone stalker or a flanker goes for the back; the feinter shows itself in front.
 enum Role { SOLO, FEINT, FLANK }

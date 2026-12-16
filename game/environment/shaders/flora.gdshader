@@ -38,10 +38,11 @@ void vertex() {
 	v_var = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	if (sway > 0.0) {
 		// Wind bend (world space) plus a little leaf flutter, moved into model space.
-		float ph = TIME * sway_speed + origin.x * 0.35 + origin.z * 0.27;
+		float close_leaf = 1.0-smoothstep(13.,39.,distance(CAMERA_POSITION_WORLD,origin.xyz));
+		float ph = TIME * sway_speed * mix(.73,1.23,v_var) + origin.x * 0.35 + origin.z * 0.27;
 		vec2 bend = wind_bend(origin.xz, v_var * 6.2832) * 0.8;
-		bend += vec2(sin(ph + w.y * 0.6), cos(ph * 0.8 + w.y * 0.5) * 0.7) * 0.25;
-		VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(bend.x, 0.0, bend.y) * sway * k;
+		bend += vec2(sin(ph + w.y * 0.6), cos(ph * 0.8 + w.y * 0.5) * 0.7) * (0.25*close_leaf*wind_strength);
+		VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(bend.x, 0.0, bend.y) * sway * k * mix(.72,1.21,v_var);
 	}
 	v_pulse = heartbeat_pulse(origin.xyz);
 	v_base = 0.0;
@@ -63,5 +64,9 @@ void fragment() {
 	float g = max(glow, glow_floor) + v_pulse;
 	vec3 ec = clamp(mix(vec3(dot(c, vec3(0.3333))), c, emission_saturation), 0.0, 1.0);
 	float facing = abs(dot(NORMAL, VIEW));
-	EMISSION = ec * COLOR.a * g * glow_energy * mix(1.0, face_glow, facing);
+	// Cooler edges and a warm core along the existing luminous veins.
+	float edge = 1.0-facing;
+	vec3 tissue = mix(ec, ec.bgr, glow * edge * edge * 0.32);
+	EMISSION = tissue * COLOR.a * g * glow_energy * (mix(1.0, face_glow, facing) + glow * 0.34);
+	EMISSION += c * glow * edge * edge * .12;
 }

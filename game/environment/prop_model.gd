@@ -119,3 +119,10 @@ static func _noise_texture() -> Texture2D:
 	img.generate_mipmaps()
 	_noise = ImageTexture.create_from_image(img)
 	return _noise
+
+
+static func clear_cache() -> void:
+	_materials.clear()
+	_glass = null
+	_noise = null
+	_cache.clear()

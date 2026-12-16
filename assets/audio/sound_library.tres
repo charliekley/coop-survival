@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SoundLibrary" load_steps=59 format=3]
+[gd_resource type="Resource" script_class="SoundLibrary" load_steps=79 format=3]
 
 [ext_resource type="Script" path="res://game/environment/audio/sound_library.gd" id="lib"]
 [ext_resource type="Script" path="res://game/environment/audio/sound_def.gd" id="def"]
@@ -31,6 +31,16 @@
 [ext_resource type="AudioStream" path="res://assets/audio/ambient_badlands.wav" id="w26"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambient_barrens.wav" id="w27"]
 
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_metal0.wav" id="wfootstep_metal0"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_metal1.wav" id="wfootstep_metal1"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_sand0.wav" id="wfootstep_sand0"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_sand1.wav" id="wfootstep_sand1"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_stone0.wav" id="wfootstep_stone0"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_stone1.wav" id="wfootstep_stone1"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_leaves0.wav" id="wfootstep_leaves0"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_leaves1.wav" id="wfootstep_leaves1"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_cabin0.wav" id="wfootstep_cabin0"]
+[ext_resource type="AudioStream" path="res://assets/audio/footstep_cabin1.wav" id="wfootstep_cabin1"]
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("def")
 id = "footstep_ground"
@@ -311,6 +321,106 @@ pitch_variation = 0.0
 loop = true
 max_distance = 40.0
 
+[sub_resource type="Resource" id="footstep_metal0"]
+script = ExtResource("def")
+id = "footstep_metal0"
+stream = ExtResource("wfootstep_metal0")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_metal1"]
+script = ExtResource("def")
+id = "footstep_metal1"
+stream = ExtResource("wfootstep_metal1")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_sand0"]
+script = ExtResource("def")
+id = "footstep_sand0"
+stream = ExtResource("wfootstep_sand0")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_sand1"]
+script = ExtResource("def")
+id = "footstep_sand1"
+stream = ExtResource("wfootstep_sand1")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_stone0"]
+script = ExtResource("def")
+id = "footstep_stone0"
+stream = ExtResource("wfootstep_stone0")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_stone1"]
+script = ExtResource("def")
+id = "footstep_stone1"
+stream = ExtResource("wfootstep_stone1")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_leaves0"]
+script = ExtResource("def")
+id = "footstep_leaves0"
+stream = ExtResource("wfootstep_leaves0")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_leaves1"]
+script = ExtResource("def")
+id = "footstep_leaves1"
+stream = ExtResource("wfootstep_leaves1")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_cabin0"]
+script = ExtResource("def")
+id = "footstep_cabin0"
+stream = ExtResource("wfootstep_cabin0")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
+[sub_resource type="Resource" id="footstep_cabin1"]
+script = ExtResource("def")
+id = "footstep_cabin1"
+stream = ExtResource("wfootstep_cabin1")
+bus = &"SFX"
+volume_db = -6.0
+pitch_variation = 0.055
+loop = false
+max_distance = 25.0
+
 [resource]
 script = ExtResource("lib")
-sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21"), SubResource("s22"), SubResource("s23"), SubResource("s24"), SubResource("s25"), SubResource("s26"), SubResource("s27")])
+sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("footstep_cabin1"), SubResource("footstep_cabin0"), SubResource("footstep_leaves1"), SubResource("footstep_leaves0"), SubResource("footstep_stone1"), SubResource("footstep_stone0"), SubResource("footstep_sand1"), SubResource("footstep_sand0"), SubResource("footstep_metal1"), SubResource("footstep_metal0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21"), SubResource("s22"), SubResource("s23"), SubResource("s24"), SubResource("s25"), SubResource("s26"), SubResource("s27")])

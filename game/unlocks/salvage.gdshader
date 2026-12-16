@@ -21,6 +21,11 @@ void fragment(){
 	float heat = (1.-smoothstep(.03,.65,chassis.y+field*.28))*.82;
 	float streak = smoothstep(.52,.84,drag)*(.1+.4*paint);
 	float kind = floor(UV2.x+.5);
+	if (kind == 9.){
+		float diamond = abs(fract((pos.x+pos.y)*4.)-.5)+abs(fract((pos.y-pos.x)*4.)-.5);
+		c *= .45+.65*smoothstep(.05,.58,diamond);
+		heat *= .2;
+	}
 	vec3 lit = vec3(0.);
 	float metal = .28;
 	float rough = .66;
@@ -53,6 +58,45 @@ void fragment(){
 		// Printed service identifier: bracketed data bars and a single long index mark.
 		float bars = step(.51,fract(p.x*17.)) * step(.12,p.y) * step(p.y,.67);
 		c = mix(c,vec3(.012,.029,.041),max(bars,step(.8,p.y)));
+	}
+	// Heat staining follows the edges of the remaining insulating tiles.
+	if(kind == 5.){
+		float charred = smoothstep(.14,.84,field*.62+drag*.38);
+		c = mix(c, vec3(.033,.018,.022),charred);
+		lit = vec3(1.,.16,.019)*(.32+.22*sin(TIME*1.7+pos.y))*smoothstep(.35,.67,grain);
+		rough = .87;
+	} else if(kind == 6.){
+		// Bioluminescent cap tissue with radial gills and mottled edges.
+		float gill = .5+.5*sin(atan(p.y-.5,p.x-.5)*29.+flecks*.6);
+		c *= .64+.48*gill;
+		lit = c*(.35+.58*gill+.24*sin(TIME*1.6+chassis.y*6.));
+		spall = 0.; metal = 0.; rough = .38;
+	} else if(kind == 7.){
+		// Fractured opaline stone. A slow wave travels up the inlaid grooves.
+		float wave = .5+.5*cos(chassis.y*5.-TIME*1.8);
+		lit = c*(.43+1.6*pow(wave,4.));
+		metal = .6; rough = .18; spall = 0.;
+	} else if(kind == 8.){
+		c = mix(c,vec3(.05,.15,.18),smoothstep(.42,.76,field+.12*flecks));
+		metal=.56; rough=.31; spall*=.18;
+	}
+	if(kind == 10.){
+		// A horizontal print of the sea at sunset, with a distant headland.
+		vec3 sky = mix(vec3(.048,.15,.28),vec3(1.,.41,.18),smoothstep(.03,.57,p.y));
+		sky += vec3(.9,.69,.28)*(1.-smoothstep(.103,.11,length((p-vec2(.69,.398))*vec2(1.38,1.))));
+		vec3 sea = mix(vec3(.12,.49,.55),vec3(.017,.076,.145),smoothstep(.54,.95,p.y));
+		sea += vec3(.76,.32,.095)*(1.-smoothstep(.01,.19,abs(p.x-.69)))*smoothstep(.0,.6,sin(105.*p.y+field*5.));
+		c = mix(sky,sea,step(.557,p.y));
+		float rocks = .41+p.x*.38+.034*sin(p.x*19.)+.02*sin(p.x*43.);
+		c = mix(c,vec3(.022,.042,.082),smoothstep(rocks,rocks+.01,p.y)*(1.-smoothstep(.34,.46,p.x)));
+		lit = c*.52; spall=0.; heat=0.; metal=0.;
+	}
+	if (UV2.y > .5) {
+		heat = 0.;
+		spall *= .055;
+		paint *= .13;
+		streak *= .14;
+		lit += c*.19;
 	}
 	vec3 ox = mix(vec3(.062,.075,.085),vec3(.33,.116,.028),smoothstep(.48,.78,drag));
 	c = mix(c,ox,spall*.86);

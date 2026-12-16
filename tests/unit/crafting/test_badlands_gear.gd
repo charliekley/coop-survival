@@ -88,6 +88,15 @@ func test_every_recipe_is_reachable() -> void:
 	var changed := true
 	while changed:
 		changed = false
+		var can_study := true
+		for pid: String in ["research_terminal","solar_panel"]:
+			var piece := Content.get_build_piece(pid)
+			if not bps.has(piece.requires_blueprint) or not have.has_all(piece.cost.keys()):
+				can_study = false
+		if can_study:
+			for bid: String in ResearchTerminal.SAMPLES:
+				if have.has(ResearchTerminal.SAMPLES[bid]):
+					bps[bid] = true
 		for rid: String in Content.recipes:
 			if craftable.has(rid):
 				continue

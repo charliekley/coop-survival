@@ -112,3 +112,17 @@ func test_synthesized_sounds() -> void:
 	for id: String in voices:
 		assert_eq(CreatureSounds.voice_for(Content.get_creature(id)), voices[id], id)
 		assert_true(CreatureSounds.CALL_TIMES.has(voices[id]), "voice %s known" % voices[id])
+
+
+func test_distant_cosmetics_and_decision_budget() -> void:
+	assert_eq(Creature.pose_interval(20.0*20.0),0.0)
+	assert_eq(Creature.pose_interval(50.0*50.0),1.0/24.0)
+	assert_eq(Creature.pose_interval(100.0*100.0),0.1)
+	var c := Creature.new()
+	assert_eq(c.decision_period(0.1),0.1)
+	c._distant = true
+	assert_eq(c.decision_period(0.1),0.35)
+	assert_eq(c.decision_period(0.5),0.5)
+	c.target_key = "local:host"
+	assert_eq(c.decision_period(0.1),0.1)
+	c.free()

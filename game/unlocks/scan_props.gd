@@ -1,6 +1,6 @@
 class_name ScanProps
 extends RefCounted
-## Builds the scannable props at the crash site, the artifact and the aft section (primitives), and
+## Builds the scannable props at the crash site, the artifact and the aft section, and
 ## makes the exploration landmarks scannable (their own collision bodies get a Scannable).
 ## Deterministic: every peer builds the same props with the same names and instance keys.
 
@@ -88,28 +88,7 @@ static func build_prop(scannable_id: String, instance_key: String) -> StaticBody
 	body.name = instance_key
 	body.collision_layer = LAYER_STRUCTURE | LAYER_INTERACTABLE
 	body.collision_mask = 0
-	var height := 1.0
-	match scannable_id:
-		"crashed_fabricator", "tank_fragment", "solar_array_wreck", "extractor_fragment":
-			height = SalvageModel.new().attach(body, scannable_id)
-		"alien_artifact":
-			height = _build_artifact(body)
-		"aft_condenser":
-			height = _build_condenser(body)
-		"survey_drill":
-			height = _build_drill_rig(body)
-		"aft_thruster":
-			height = _build_thruster(body)
-		"chem_lab_fragment":
-			height = _build_lab(body)
-		"arc_furnace_fragment":
-			height = _build_furnace(body)
-		"geothermal_probe":
-			height = _build_probe(body)
-		"assembler_fragment":
-			height = _build_assembler(body)
-		_:
-			_add_box(body, Vector3(1, 1, 1), Vector3(0, 0.5, 0), Color(0.5, 0.5, 0.5))
+	var height := SalvageModel.new().attach(body,scannable_id)
 	var radius := 1.0 if scannable_id != "alien_artifact" else 0.9
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -135,123 +114,3 @@ static func add_scan_target(body: Node, scannable_id: String, instance_key: Stri
 	inter.scannable = scannable
 	inter.target_id = scannable_id
 	body.add_child(inter)
-
-
-# --- Placeholder visuals ------------------------------------------------------------------------
-
-static func _mat(color: Color, emissive: bool = false, metallic: float = 0.3) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.metallic = metallic
-	m.roughness = 0.7
-	if emissive:
-		m.emission_enabled = true
-		m.emission = color
-		m.emission_energy_multiplier = 2.0
-	return m
-
-
-static func _add_mesh(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, rot: Vector3 = Vector3.ZERO, emissive: bool = false) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = _mat(color, emissive)
-	mi.position = pos
-	mi.rotation = rot
-	parent.add_child(mi)
-	return mi
-
-
-static func _add_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot: Vector3 = Vector3.ZERO, emissive: bool = false) -> MeshInstance3D:
-	var m := BoxMesh.new()
-	m.size = size
-	return _add_mesh(parent, m, pos, color, rot, emissive)
-
-
-static func _add_cyl(parent: Node3D, r_top: float, r_bottom: float, h: float, pos: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	var m := CylinderMesh.new()
-	m.top_radius = r_top
-	m.bottom_radius = r_bottom
-	m.height = h
-	m.radial_segments = 10
-	return _add_mesh(parent, m, pos, color, rot)
-
-
-## Life-support condenser: tall tank on a skid with a cracked teal panel.
-static func _build_condenser(b: Node3D) -> float:
-	_add_box(b, Vector3(1.4, 0.25, 1.1), Vector3(0, 0.12, 0), Color(0.3, 0.3, 0.33))
-	_add_cyl(b, 0.45, 0.45, 1.6, Vector3(-0.2, 1.05, 0), Color(0.55, 0.62, 0.72), Vector3(0, 0, 0.12))
-	_add_box(b, Vector3(0.45, 0.6, 0.06), Vector3(0.45, 0.8, 0.45), GLYPH_COLOR, Vector3.ZERO, true)
-	_add_cyl(b, 0.07, 0.07, 1.1, Vector3(0.45, 0.5, -0.3), Color(0.25, 0.25, 0.28), Vector3(0, 0, 1.2))
-	return 1.9
-
-
-## Manoeuvring thruster: a nozzle cluster on a torn bracket, nozzle glow still warm.
-static func _build_thruster(b: Node3D) -> float:
-	_add_box(b, Vector3(1.0, 0.5, 0.8), Vector3(0, 0.25, 0), Color(0.3, 0.3, 0.33), Vector3(0, 0, 0.15))
-	for i: int in 3:
-		var z := -0.3 + 0.3 * float(i)
-		_add_cyl(b, 0.08, 0.2, 0.5, Vector3(0.55, 0.45, z), Color(0.5, 0.48, 0.5), Vector3(0, 0, -PI * 0.5))
-	_add_box(b, Vector3(0.05, 0.3, 0.7), Vector3(0.8, 0.45, 0), Color(1.0, 0.45, 0.2), Vector3.ZERO, true)
-	return 1.0
-
-
-## Survey drill rig: tripod frame over a long bit.
-static func _build_drill_rig(b: Node3D) -> float:
-	var frame := Color(0.85, 0.6, 0.2)
-	for i: int in 3:
-		var a := TAU * float(i) / 3.0
-		var leg := _add_box(b, Vector3(0.12, 2.4, 0.12), Vector3(cos(a) * 0.55, 1.1, sin(a) * 0.55), frame)
-		leg.rotation = Vector3(sin(a) * 0.25, 0, -cos(a) * 0.25)
-	_add_box(b, Vector3(0.6, 0.4, 0.6), Vector3(0, 2.2, 0), Color(0.3, 0.3, 0.33))
-	_add_cyl(b, 0.02, 0.12, 1.8, Vector3(0, 1.0, 0), Color(0.62, 0.66, 0.7), Vector3(0, 0, 0.05))
-	return 2.4
-
-
-## Dark faceted obelisk with emissive glyph strips.
-static func _build_artifact(b: Node3D) -> float:
-	var stone := Color(0.07, 0.08, 0.1)
-	var pillar := _add_cyl(b, 0.45, 0.9, 4.0, Vector3(0, 2.0, 0), stone)
-	(pillar.mesh as CylinderMesh).radial_segments = 5
-	var tip := _add_cyl(b, 0.0, 0.45, 0.8, Vector3(0, 4.4, 0), stone)
-	(tip.mesh as CylinderMesh).radial_segments = 5
-	for i: int in 5:
-		var a := TAU * float(i) / 5.0
-		var strip := _add_box(b, Vector3(0.08, 2.4, 0.04), Vector3(cos(a) * 0.58, 2.0, sin(a) * 0.58), GLYPH_COLOR, Vector3(0, -a + PI * 0.5, 0.08), true)
-		strip.rotation.y = -a + PI * 0.5
-	return 4.8
-
-
-## Fungus-grown lab module: a glass-fronted cabinet half swallowed by caps.
-static func _build_lab(b: Node3D) -> float:
-	_add_box(b, Vector3(1.4, 1.1, 0.8), Vector3(0, 0.55, 0), Color(0.75, 0.76, 0.72), Vector3(0, 0, -0.1))
-	_add_box(b, Vector3(0.9, 0.5, 0.05), Vector3(0, 0.75, 0.42), Color(0.3, 0.8, 0.75), Vector3.ZERO, true)
-	_add_cyl(b, 0.55, 0.1, 0.25, Vector3(-0.5, 1.2, 0.1), Color(0.55, 0.35, 0.6))
-	_add_cyl(b, 0.06, 0.08, 0.7, Vector3(-0.5, 0.8, 0.1), Color(0.8, 0.75, 0.7))
-	return 1.4
-
-
-## Cracked arc furnace: a squat crucible with its electrode mast bent over, still glowing inside.
-static func _build_furnace(b: Node3D) -> float:
-	_add_cyl(b, 0.7, 0.8, 1.0, Vector3(0, 0.5, 0), Color(0.3, 0.3, 0.33))
-	_add_cyl(b, 0.45, 0.45, 0.06, Vector3(0, 1.02, 0), Color(1.0, 0.45, 0.15), Vector3.ZERO)
-	_add_box(b, Vector3(0.15, 1.6, 0.15), Vector3(0.6, 1.3, 0), Color(0.85, 0.55, 0.15), Vector3(0, 0, 0.6))
-	return 1.6
-
-
-## Vent survey probe: a spike on a tripod with a blinking head.
-static func _build_probe(b: Node3D) -> float:
-	for i: int in 3:
-		var a := TAU * float(i) / 3.0
-		_add_box(b, Vector3(0.06, 1.0, 0.06), Vector3(cos(a) * 0.3, 0.45, sin(a) * 0.3), Color(0.85, 0.6, 0.2), Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3))
-	_add_cyl(b, 0.12, 0.12, 0.3, Vector3(0, 1.0, 0), Color(0.3, 0.3, 0.33))
-	_add_box(b, Vector3(0.1, 0.1, 0.1), Vector3(0, 1.2, 0), Color(1.0, 0.4, 0.2), Vector3.ZERO, true)
-	return 1.3
-
-
-## Assembler core off a cargo pallet: a gantry block with a robot arm folded across it.
-static func _build_assembler(b: Node3D) -> float:
-	_add_box(b, Vector3(1.4, 0.15, 1.0), Vector3(0, 0.08, 0), Color(0.45, 0.35, 0.2))
-	_add_box(b, Vector3(1.0, 0.7, 0.8), Vector3(0, 0.5, 0), Color(0.82, 0.83, 0.8), Vector3(0, 0.2, 0))
-	_add_box(b, Vector3(0.12, 0.12, 0.9), Vector3(0.2, 1.0, 0), Color(0.95, 0.5, 0.1), Vector3(0.5, 0, 0))
-	_add_box(b, Vector3(0.3, 0.2, 0.05), Vector3(-0.2, 0.6, 0.42), Color(1.0, 0.75, 0.35), Vector3.ZERO, true)
-	return 1.2

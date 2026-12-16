@@ -99,6 +99,8 @@ func get_finger_bone_count() -> int:
 
 ## Closes (+) or opens (-) every finger by `radians` per joint from the modelled fist.
 func set_curl(radians: float) -> void:
+	if is_equal_approx(curl,radians):
+		return
 	curl = radians
 	for i: int in _fingers:
 		var data: Array = _fingers[i]
@@ -271,3 +273,7 @@ func set_accent(color: Color) -> void:
 
 func get_accent() -> Color:
 	return _accent_materials[0].albedo_color if not _accent_materials.is_empty() else Color.BLACK
+
+
+static func clear_cache() -> void:
+	_weave = null

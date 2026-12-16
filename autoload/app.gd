@@ -20,7 +20,20 @@ const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const GAME_UI_SCENE := "res://ui/game_ui.tscn"
 const DEV_WORLD_NAME := "dev"
 const STATIC_CACHE_SCRIPTS: Array[String] = ["res://ui/item_icons.gd", "res://ui/ui_style.gd",
-	"res://game/environment/audio/sfx.gd"]
+	"res://game/environment/audio/sfx.gd",
+	"res://game/environment/prop_model.gd",
+	"res://game/environment/rock_scatter.gd",
+	"res://game/building/structure_piece.gd",
+	"res://game/unlocks/salvage_model.gd",
+	"res://game/power/field_station.gd",
+	"res://game/power/recycler.gd",
+	"res://game/power/research_terminal.gd",
+	"res://game/power/base_console.gd",
+	"res://game/power/weather_station.gd",
+	"res://game/survival/backpack.gd",
+	"res://game/player/viewmodel_arm.gd",
+	"res://game/creatures/creature_model.gd",
+	"res://game/creatures/shapes/mantis_shape.gd"]
 
 var session: Session
 var main_root: Node
@@ -49,7 +62,10 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if session:
-			session.shutdown(true)
+			if session.is_server() and session.world != null and session.world.is_configured():
+				if session.world.save_service.save_now() != OK:
+					return
+			session.shutdown(false)
 		get_tree().quit()
 
 
@@ -163,9 +179,9 @@ func join(kind: String, target: String) -> Error:
 
 
 ## Leave the current game (hosts save first) and return to the menu.
-func leave(message: String = "") -> void:
+func leave(message: String = "", save := true) -> void:
 	if session:
-		session.shutdown(true)
+		session.shutdown(save)
 	_end_session(message)
 
 

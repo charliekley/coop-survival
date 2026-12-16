@@ -125,3 +125,63 @@ func test_fabrication_tiers_are_cumulative_and_specialists_stay_separate() -> vo
 	c.request_craft("metal_plate", fab)
 	assert_eq(c.get_queue(KEY).size(), 2)
 	assert_eq(inv.count_of("scrap_metal"), 0)
+
+
+func test_cancel_is_owned_once_only_and_survives_restore() -> void:
+	var host := await _solo()
+	var w := host.world
+	var c := w.crafting
+	w.inventory.server_give(KEY, "plant_fiber", 6)
+	for i in 2:
+		assert_eq(c.server_enqueue(KEY, "rope", "hand"), "")
+	var ticket := int(c.get_queue(KEY)[1].ticket)
+	assert_false(c.server_cancel("other", ticket))
+	assert_true(c.server_cancel(KEY, ticket))
+	assert_false(c.server_cancel(KEY, ticket))
+	assert_eq(w.inventory.get_player_inventory(KEY).count_of("plant_fiber"), 3)
+	c.deserialize(c.serialize())
+	c._physics_process(0.01)
+	assert_true(c.server_cancel(KEY, c.get_queue(KEY)[0].ticket))
+	assert_true(c.get_queue(KEY).is_empty())
+	assert_eq(w.inventory.get_player_inventory(KEY).count_of("plant_fiber"), 6)
+
+
+func test_compound_print_and_refund() -> void:
+	var host := await _solo()
+	var w := host.world
+	var c := w.crafting
+	var inv := w.inventory.get_player_inventory(KEY)
+	inv.clear()
+	var cost := {"scrap_metal":2, "stone":2, "plant_fiber":3}
+	for id: String in cost:
+		w.inventory.server_give(KEY, id, cost[id])
+	var bench: int = w.building.get_pod_fixtures()["pod_workbench"]
+	var plan := c.plan_parts(KEY, "pickaxe", "pod_fabricator", inv.count_of)
+	assert_eq(plan.paid, cost)
+	assert_eq(plan.seconds, 3.0)
+	c.request_with_parts("pickaxe", bench, {"plant_fiber":1})
+	assert_true(c.get_queue(KEY).is_empty())
+	c.request_with_parts("pickaxe", bench, cost)
+	assert_eq(c.get_queue(KEY).size(), 1)
+	assert_true(inv.is_empty())
+	c.deserialize(c.serialize())
+	assert_true(c.server_cancel(KEY, c.get_queue(KEY)[0].ticket))
+	assert_true(inv.has_items(cost))
+	c.request_with_parts("pickaxe", bench, cost)
+	c._physics_process(3.1)
+	assert_eq(inv.count_of("pickaxe"), 1)
+	assert_eq(inv.count_of("rope"), 0)
+
+
+func test_move_waiting_job_to_next() -> void:
+	var host := await _solo()
+	var w := host.world
+	var c := w.crafting
+	w.inventory.server_give(KEY, "plant_fiber", 9)
+	for i in 3:
+		assert_eq(c.server_enqueue(KEY, "rope", "hand"), "")
+	var first := int(c.get_queue(KEY)[0].ticket)
+	var last := int(c.get_queue(KEY)[2].ticket)
+	c.request_next(last)
+	assert_eq(c.get_queue(KEY)[0].ticket, first)
+	assert_eq(c.get_queue(KEY)[1].ticket, last)

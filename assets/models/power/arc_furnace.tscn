@@ -45,3 +45,4 @@ shadow_enabled = false
 script = ExtResource("4")
 light_path = NodePath("../Glow")
 light_energy = 1.2
+cycle = 6

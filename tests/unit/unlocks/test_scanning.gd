@@ -82,6 +82,13 @@ func test_scan_controller_progress() -> void:
 	var scan_time := Content.get_scannable("crashed_fabricator").scan_time
 	ctl.step(scan_time * 0.5, true, target)
 	assert_almost_eq(seen[-1], 0.5, 0.01)
+	ctl.step(0.08, true, null)
+	assert_eq(seen[-1], 0.5, "a short aim slip pauses the scan")
+	ctl.step(0.1 * scan_time, true, target)
+	assert_almost_eq(seen[-1], 0.6, 0.01)
+	ctl.step(0.5, true, null)
+	assert_eq(seen[-1], -1.0)
+	ctl.step(scan_time * 0.5, true, target)
 	ctl.step(scan_time * 0.2, false, target)
 	assert_eq(seen[-1], -1.0, "released resets")
 	ctl.step(scan_time * 0.6, true, target)
@@ -125,3 +132,94 @@ func test_starter_scans_are_clear_on_approach() -> void:
 		var target := prop.to_global(Vector3(0, 0.65, 0))
 		var ray := PhysicsRayQueryParameters3D.create(eye, target, 1 | ScanProps.LAYER_STRUCTURE | ScanProps.LAYER_INTERACTABLE)
 		assert_same(space.intersect_ray(ray).get("collider"), prop, entry.key)
+
+
+func test_living_scan_tracks_range_timing_and_counts_species_once() -> void:
+	var host := await _solo()
+	var w := host.world
+	w.creatures.ai_enabled = false
+	var u := w.unlocks
+	var player := w.get_local_player()
+	var id := w.creatures.server_spawn("lantern_grazer",player.global_position+Vector3.RIGHT*5)
+	var animal := w.creatures.get_creature(id)
+	var subject := Scannable.find_for(animal)
+	assert_not_null(subject)
+	if subject == null:
+		return
+	var target := subject.instance_key
+	var bio := subject.scannable_id
+	assert_eq(u.check_scan(KEY,bio,target),"scan not started")
+	assert_eq(u.check_scan(KEY,"bio_stalker",target),"instance mismatch")
+	u.request_scan_begin(bio,target)
+	assert_eq(u.check_scan(KEY,bio,target),"too fast")
+	u._scan_starts[KEY].msec -= 2000
+	var at := animal.global_position
+	animal.global_position += Vector3.RIGHT*30
+	assert_eq(u.check_scan(KEY,bio,target),"too far")
+	animal.global_position = at
+	u.request_scan(bio,target)
+	assert_eq(u.get_scan_count(KEY,bio),1)
+	assert_true(u.has_scanned_instance(KEY,bio))
+	u.server_register_scan(KEY,bio,"wild:99")
+	assert_eq(u.get_scan_count(KEY,bio),1)
+	animal.health = 0
+	assert_true(u._scan_target(target).is_empty())
+
+
+func test_scanner_ray_at_ten_metres_and_save_reload() -> void:
+	var host := await _solo()
+	var w := host.world
+	w.creatures.ai_enabled = false
+	var player := w.get_local_player()
+	player.set_physics_process(false)
+	player.global_position = Vector3(34,70,32)
+	var inv := w.inventory.get_player_inventory(KEY)
+	inv.set_slot(0,"scanner",1)
+	inv.set_slot(1,"",0)
+	player.select_slot(0)
+	assert_eq(player.aim_ray.target_position.length(),14.0)
+	var id := w.creatures.server_spawn("drifter",player.global_position)
+	var animal := w.creatures.get_creature(id)
+	animal.global_position = player.aim_ray.to_global(Vector3.FORWARD*10)
+	await wait_physics_frames(3)
+	player.aim_ray.force_raycast_update()
+	player._update_aim()
+	var ctl := player.get_node("ScanController") as ScanController
+	var target := ctl._find_target()
+	assert_not_null(target)
+	if target==null:
+		return
+	ctl.advance(.3,true)
+	w.unlocks._scan_starts[KEY].msec -= 2000
+	ctl.advance(1.0,true)
+	assert_eq(w.unlocks.get_scan_count(KEY,"bio_drifter"),1)
+	player.select_slot(1)
+	assert_eq(player.aim_ray.target_position.length(),6.0)
+	assert_eq(w.save_service.save_now(),OK)
+	host.shutdown(false)
+	await wait_physics_frames(5)
+	var restored := await start_host({"new":false},KEY,true)
+	assert_eq(restored.world.unlocks.get_scan_count(KEY,"bio_drifter"),1)
+
+
+func test_client_observation_is_personal_and_replicated() -> void:
+	var host := await start_host()
+	var w := host.world
+	w.creatures.ai_enabled = false
+	var client := await join_client(host)
+	var key := client_key(client)
+	var observer := w.players.get_player_by_key(key)
+	w.inventory.server_give(key,"scanner",1)
+	var id := w.creatures.server_spawn("lantern_grazer",observer.global_position+Vector3.RIGHT*5)
+	var target := UnlockService.WILD_PREFIX+str(id)
+	var bio := "bio_lantern_grazer"
+	await eventually(func() -> bool: return client.world.creatures.get_creature(id)!=null)
+	client.world.unlocks.request_scan_begin(bio,target)
+	await eventually(func() -> bool: return w.unlocks._scan_starts.has(key))
+	if not w.unlocks._scan_starts.has(key):
+		return
+	w.unlocks._scan_starts[key].msec -= 2000
+	client.world.unlocks.request_scan(bio,target)
+	await eventually(func() -> bool: return client.world.unlocks.get_scan_count(key,bio)==1)
+	assert_eq(w.unlocks.get_scan_count(key,bio),1)
+	assert_eq(w.unlocks.get_scan_count(w.local_player_key(),bio),0)

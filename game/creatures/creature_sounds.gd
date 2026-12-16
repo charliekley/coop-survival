@@ -109,6 +109,22 @@ func update(delta: float, anim: int) -> void:
 			Sfx.stop(_loop)
 			_loop = null
 		return
+	if anim == CreatureAI.Anim.SLEEP:
+		return
+	# RUN is replicated, so a startled animal sounds the same on each peer.
+	if anim == CreatureAI.Anim.RUN and _voice in ["trill", "drifter"]:
+		if changed and _shriek_cd <= 0.0:
+			_shriek_cd = 6.0
+			var call := "grazer_trill" if _voice == "trill" else LIB_GRAZER
+			_timers[call] = 5.0
+			var alarm := play(_c, call) if _voice == "trill" else Sfx.play_3d(_c, call, _c.global_position)
+			if alarm != null:
+				alarm.pitch_scale *= 1.48 if _c.nest_slot == 1 else 1.28
+				alarm.volume_db -= 4.0
+		return
+	if _voice == "trill" and changed and anim == CreatureAI.Anim.GREET:
+		_play_any("grazer_trill")
+		_timers["grazer_trill"] = 7.0
 	if _voice == "swarm" and _loop == null and _c.is_inside_tree():
 		_loop = play(_c, "swarm_shimmer", true)
 	var times: Dictionary = CALL_TIMES.get(_voice, {})
@@ -167,7 +183,9 @@ func _predator(anim: int, prev: int, changed: bool, delta: float) -> void:
 
 func _play_any(id: String) -> void:
 	if SOUNDS.has(id):
-		play(_c, id)
+		var voice := play(_c, id)
+		if voice != null and _c.nest_slot == 1:
+			voice.pitch_scale *= 1.22
 	else:
 		Sfx.play_3d(_c, id, _c.global_position)
 

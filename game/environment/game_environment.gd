@@ -118,7 +118,7 @@ var _crater_z: Vector2 = Vector2.DOWN
 ## Areas (x, z, radius) where the landforms fade out: POI pads and clearings.
 var _calm: Array[Vector3] = []
 ## Biome weights cached for the landforms (row-major grid, 4 floats per node).
-var _feature_biomes: PackedFloat32Array = PackedFloat32Array()
+var _feature_biomes := PackedVector4Array()
 var _feature_biome_n: int = 0
 var _rocks: RockScatter
 var _vents: VentFields = VentFields.new()
@@ -131,6 +131,7 @@ var _pads: Array[Vector4] = []
 const ZONE_CELL := 48.0
 var _zone_indexed := false
 var _pad_bins: Dictionary = {}
+var _path_bins: Dictionary = {}
 var _calm_bins: Dictionary = {}
 var _no_zones: Array = []
 var _pad_heights: PackedFloat32Array = PackedFloat32Array()
@@ -264,6 +265,12 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 			_heartbeat_fx.name = "HeartbeatFx"
 			add_child(_heartbeat_fx)
 		_heartbeat_fx.setup(self, heartbeat_config)
+		var drift := preload("res://game/environment/ambient_drift.gd").new()
+		_generated.add_child(drift)
+		drift.setup(self)
+		var verge := preload("res://game/environment/verge.gd").new()
+		_generated.add_child(verge)
+		verge.setup(self)
 		apply_graphics_preset(str(Settings.get_value("graphics_preset", GraphicsPresets.DEFAULT_PRESET)))
 	report_loading(0.87)
 	_built = true
@@ -457,9 +464,13 @@ func get_flora_material(id: String) -> Material:
 
 
 func _path_distance(x: float, z: float) -> float:
+	return _segment_distance(x, z, _paths)
+
+
+func _segment_distance(x: float, z: float, segments: Array) -> float:
 	var best := INF
 	var p := Vector2(x, z)
-	for seg in _paths:
+	for seg: Vector4 in segments:
 		var a := Vector2(seg.x, seg.y)
 		var ab := Vector2(seg.z, seg.w) - a
 		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
@@ -609,6 +620,7 @@ func set_time_of_day(t: float) -> void:
 	var glow := get_night_glow()
 	if _mats != null:
 		_mats.set_night_glow(glow)
+		StructurePiece.glass_material().emission_energy_multiplier = .22 * glow
 	if absf(glow - _last_glow) >= GLOW_SIGNAL_STEP or (glow != _last_glow and (glow == 0.0 or glow == 1.0)):
 		_last_glow = glow
 		night_glow_changed.emit(glow)
@@ -870,6 +882,18 @@ static func _zone_cell(x: float, z: float) -> Vector2i:
 func _index_zones() -> void:
 	_pad_bins.clear()
 	_calm_bins.clear()
+	_path_bins.clear()
+	# A segment can only soften terrain inside its padded bounding rectangle.
+	for segment in _paths:
+		var margin := config.feature_path_blend.y
+		var lo := _zone_cell(minf(segment.x, segment.z) - margin, minf(segment.y, segment.w) - margin)
+		var hi := _zone_cell(maxf(segment.x, segment.z) + margin, maxf(segment.y, segment.w) + margin)
+		for j in range(lo.y, hi.y + 1):
+			for i in range(lo.x, hi.x + 1):
+				var cell := Vector2i(i, j)
+				if not _path_bins.has(cell):
+					_path_bins[cell] = []
+				_path_bins[cell].append(segment)
 	for i in _pads.size():
 		var pad := _pads[i]
 		_bin_zone(_pad_bins, pad.x, pad.y, pad.z + pad.w, i)
@@ -890,10 +914,14 @@ func _bin_zone(bins: Dictionary, x: float, z: float, radius: float, entry: Varia
 
 
 func _calm_factor(x: float, z: float) -> float:
-	var k := smoothstep(config.feature_path_blend.x, config.feature_path_blend.y, _path_distance(x, z))
+	var key := _zone_cell(x, z)
+	var paths: Array = _path_bins.get(key, _no_zones) if _zone_indexed else _paths
+	var k := 1.0
+	if not paths.is_empty():
+		k = smoothstep(config.feature_path_blend.x, config.feature_path_blend.y, _segment_distance(x, z, paths))
 	if k <= 0.0:
 		return 0.0
-	var nearby: Array = _calm_bins.get(_zone_cell(x, z), _no_zones) if _zone_indexed else _calm
+	var nearby: Array = _calm_bins.get(key, _no_zones) if _zone_indexed else _calm
 	for zone: Vector3 in nearby:
 		var d := Vector2(x - zone.x, z - zone.y).length() - zone.z
 		if d < config.feature_poi_blend.y:
@@ -914,29 +942,21 @@ func _feature_weights(x: float, z: float) -> Vector4:
 	var j := int(fz)
 	var tx := fx - i
 	var tz := fz - j
-	var a := _cached_weights(i, j).lerp(_cached_weights(i + 1, j), tx)
-	var b := _cached_weights(i, j + 1).lerp(_cached_weights(i + 1, j + 1), tx)
+	var idx := j * n + i
+	var a := _feature_biomes[idx].lerp(_feature_biomes[idx + 1], tx)
+	var b := _feature_biomes[idx + n].lerp(_feature_biomes[idx + n + 1], tx)
 	return a.lerp(b, tz)
-
-
-func _cached_weights(i: int, j: int) -> Vector4:
-	var k := (j * _feature_biome_n + i) * 4
-	return Vector4(_feature_biomes[k], _feature_biomes[k + 1], _feature_biomes[k + 2], _feature_biomes[k + 3])
 
 
 func _cache_feature_biomes() -> void:
 	var cell := config.feature_biome_cell
 	var half := config.world_size * 0.5
 	_feature_biome_n = int(ceil(config.world_size / cell)) + 1
-	_feature_biomes.resize(_feature_biome_n * _feature_biome_n * 4)
+	_feature_biomes.resize(_feature_biome_n * _feature_biome_n)
 	for j in _feature_biome_n:
 		for i in _feature_biome_n:
 			var w := _biomes.weights(-half + i * cell, -half + j * cell)
-			var k := (j * _feature_biome_n + i) * 4
-			_feature_biomes[k] = w.x
-			_feature_biomes[k + 1] = w.y
-			_feature_biomes[k + 2] = w.z
-			_feature_biomes[k + 3] = w.w
+			_feature_biomes[j * _feature_biome_n + i] = w
 
 
 func _place_pois() -> void:

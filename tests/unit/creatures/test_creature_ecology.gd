@@ -333,3 +333,165 @@ func _meadow_spot(host: Session, radius: float) -> Vector3:
 				return p
 	fail_test("no meadow spot found")
 	return center
+
+
+func test_family_cue_order_and_separate_berths() -> void:
+	var host := await start_host({}, "local:host",true)
+	var w := host.world
+	var cs := w.creatures
+	cs.ai_enabled = false
+	var site := _meadow_spot(host,4.0)
+	w.get_local_player().teleport(site+Vector3(45,3,0))
+	var id := cs.server_spawn("lantern_grazer",site+Vector3.BACK*.91,0,site,0)
+	var g := cs.get_creature(id)
+	assert_false(cs.territory_free(site))
+	w.time_service.set_time(MIDNIGHT)
+	g.server_step(.21)
+	assert_eq(g.anim,CreatureAI.Anim.SLEEP)
+	w.time_service.set_time(w.time_service.config.night_end+.02)
+	g.server_step(.21)
+	assert_eq(g.anim,CreatureAI.Anim.DRINK)
+	w.time_service.set_time(w.time_service.config.night_start-.02)
+	g.server_step(.21)
+	assert_eq(g.anim,CreatureAI.Anim.GREET)
+	w.time_service.set_time(NOON)
+	g.server_step(.21)
+	assert_eq(g.state,CreatureAI.State.MIGRATE)
+	w.time_service.server_set_storm(StormCycle.Phase.WARNING,20)
+	g.position = site+Vector3.BACK*.91
+	g.server_step(.21)
+	assert_eq(g.anim,CreatureAI.Anim.SLEEP)
+	g.brain.on_hurt(g,"",site)
+	g.server_step(.21)
+	assert_eq(g.state,CreatureAI.State.FLEE)
+
+
+func test_family_anchor_and_young_survive_late_join_and_reload() -> void:
+	var host := await start_host()
+	var cs := host.world.creatures
+	cs.ai_enabled = false
+	var site := _meadow_spot(host,4.)
+	site.y = host.world.get_height(site.x,site.z)+.45
+	var adult := cs.server_spawn("lantern_grazer",site,0,site,0)
+	var id := cs.server_spawn("lantern_grazer",site+Vector3.RIGHT*8,adult,site,1)
+	var child := cs.get_creature(id)
+	assert_lt(child.life_scale(),cs.get_creature(adult).life_scale())
+	assert_almost_eq(child.position.y,child.ground_y(child.position),.001)
+	var client := await join_client(host)
+	await eventually(func() -> bool: return client.world.creatures.get_creature(id)!=null)
+	var remote := client.world.creatures.get_creature(id)
+	assert_eq(remote.nest_slot,1)
+	assert_eq(remote.leader_id,adult)
+	assert_true(remote.home.is_equal_approx(site))
+	assert_eq(host.world.save_service.save_now(),OK)
+	client.shutdown(false)
+	host.shutdown(false)
+	await wait_physics_frames(5)
+	var restored := await start_host({"new":false})
+	restored.world.creatures.ai_enabled = false
+	var saved := restored.world.creatures.get_creature(id)
+	assert_true(saved.home.is_equal_approx(site))
+	assert_eq(saved.nest_slot,1)
+	assert_gt(saved.position.distance_to(saved.home),6.)
+
+
+func test_grazer_notices_light_movement_and_active_motors() -> void:
+	var host := await start_host({}, "local:host",true)
+	var w := host.world
+	w.creatures.ai_enabled = false
+	w.power.auto_tick = false
+	var g := _spawn(host,"lantern_grazer",FAR_POS)
+	var mind := g.brain as GrazerBrain
+	var observer := {"pos":g.position+Vector3.BACK*7,"dead":false,"flashlight":false,"speed":0.,"yaw":0.}
+	assert_false(mind._react(g,[observer]))
+	observer.flashlight = true
+	assert_true(mind._react(g,[observer]))
+	assert_eq(g.anim,CreatureAI.Anim.ALERT)
+	mind.tick(g,10.)
+	observer.flashlight = false
+	observer.speed = 2.
+	assert_true(mind._react(g,[observer]))
+	mind.tick(g,10.)
+	var id := w.building.server_place("oxygenator",Transform3D(Basis(),g.position+Vector3.RIGHT*4))
+	var m := w.power.get_machine(id)
+	m.powered = true
+	m.demand_now = 10.
+	w.creatures._noise_at = -1000
+	assert_true(mind._react(g,[]))
+	m.powered = false
+	w.creatures._noise_at = -1000
+	assert_false(w.creatures.nearest_hum(g.position).is_finite())
+
+
+func test_family_finishes_morning_trip_and_returns_on_warning() -> void:
+	var host := await start_host({}, "local:host",true)
+	var w := host.world
+	var cs := w.creatures
+	cs.ai_enabled = false
+	var site := _meadow_spot(host,5.)
+	w.get_local_player().teleport(site+Vector3(65,3,0))
+	var id := cs.server_spawn("lantern_grazer",site+Vector3.BACK*.91,0,site,0)
+	var g := cs.get_creature(id)
+	var brain := g.brain as GrazerBrain
+	w.time_service.set_time(NOON)
+	brain._pasture = site+Vector3.RIGHT*9.
+	for i in 100:
+		g.server_step(.1)
+	assert_gt(CreatureAI.flat_dist(g.position,g.home),4.)
+	w.time_service.server_set_storm(StormCycle.Phase.WARNING,28)
+	for i in 150:
+		g.server_step(.1)
+	assert_lt(CreatureAI.flat_dist(g.position,g.home),1.4)
+	assert_eq(g.anim,CreatureAI.Anim.SLEEP)
+
+
+func test_cross_species_alarm_stops_after_one_hop() -> void:
+	var host := await start_host()
+	host.world.creatures.ai_enabled = false
+	var spot := Vector3(-72,0,60)
+	_spawn(host, "stalker", spot)
+	var g := _spawn(host, "lantern_grazer", spot + Vector3.RIGHT * 16)
+	var d := _spawn(host, "drifter", spot + Vector3.RIGHT * 23)
+	var far := _spawn(host, "lantern_grazer", spot + Vector3.RIGHT * 30)
+	for animal: Creature in [g,d,far]:
+		animal.brain.decide(animal,0.1)
+	assert_eq(d.state, CreatureAI.State.FLEE)
+	assert_eq(d.alarm_source, Vector3.INF)
+	assert_ne(far.state, CreatureAI.State.FLEE)
+
+
+func test_hunter_distraction_and_commitment() -> void:
+	var player := {"key":"one", "pos":Vector3.RIGHT * 17}
+	var prey := {"entity":42, "pos":Vector3.RIGHT * 6}
+	assert_true(StalkerBrain.distracted(Vector3.ZERO,player,prey,""))
+	player.speed = 7.0
+	assert_false(StalkerBrain.distracted(Vector3.ZERO,player,prey,""))
+	player.speed = 0.0
+	assert_false(StalkerBrain.distracted(Vector3.ZERO,player,prey,"one"))
+	assert_eq(StalkerBrain.locked_target("c42",[player],[prey]),prey)
+	assert_true(StalkerBrain.locked_target("c42",[player],[]).is_empty())
+	player.sheltered = true
+	assert_true(StalkerBrain.locked_target("one",[player],[prey]).is_empty())
+
+
+func test_two_lost_pounces_leave_bystander_alone_and_force_a_break() -> void:
+	var host := await start_host()
+	host.world.creatures.ai_enabled = false
+	host.world.time_service.set_time(MIDNIGHT)
+	var spot := Vector3(-72,0,60)
+	var s := _spawn(host,"stalker",spot)
+	var g := _spawn(host,"lantern_grazer",spot + Vector3.RIGHT)
+	var hp := g.health
+	for i in 2:
+		s.enter_state(CreatureAI.State.POUNCE)
+		s.target_key = "c999999"
+		s.state_time = 0.5
+		s.brain.decide(s,0.1)
+		assert_eq(s.state, CreatureAI.State.BACKOFF)
+		assert_eq(g.health,hp)
+	s.brain.decide(s,0.1)
+	assert_eq(s.state,CreatureAI.State.PROWL)
+	assert_true(s.target_key.is_empty())
+	s.brain.tick(s,8.1)
+	s.brain.decide(s,0.1)
+	assert_eq(s.target_key,"c%d" % g.entity_id)

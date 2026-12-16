@@ -43,3 +43,33 @@ func test_future_schema_rejected() -> void:
 	var migrated := SaveMigrations.migrate({"schema_version": 999})
 	assert_true(migrated.is_empty())
 	assert_push_error("newer than this game")
+
+
+func test_recover_missing_primary_into_an_independent_world() -> void:
+	var path := root.path_join("Colony/world.json")
+	var state := {"world":{"info":{"seed":123,"world_name":"Colony"}}, "systems":{}, "schema_version":2}
+	assert_eq(SaveIO.write_atomic(path + ".bak1", JSON.stringify(state), 0), OK)
+	assert_true(SaveIO.has_save(path))
+	var worlds := SaveIO.list_worlds(root)
+	assert_eq(worlds.size(), 1)
+	assert_true(worlds[0].needs_recovery)
+	var panel := WorldSelectPanel.new()
+	panel.save_root = root
+	add_child_autofree(panel)
+	panel._show_backups(worlds[0])
+	panel._restore_copy(path + ".bak1", "Colony")
+	assert_false(FileAccess.file_exists(path))
+	var copy := SaveIO.read_json(root.path_join("Colony_Recovered/world.json"), 0, true)
+	assert_eq(copy.world.info.world_name, "Colony Recovered")
+	assert_eq(int(copy.world.info.seed), 123)
+	assert_eq(SaveIO.read_json(path + ".bak1", 0).world.info.world_name, "Colony")
+
+
+func test_malformed_primary_does_not_replace_good_backup() -> void:
+	var path := root.path_join("Outpost/world.json")
+	var valid := JSON.stringify({"schema_version":2,"world":{"info":{"seed":42}}})
+	SaveIO.write_atomic(path + ".bak1", valid, 0)
+	SaveIO.write_atomic(path, "{}", 0)
+	assert_eq(int(SaveIO.read_json(path, 1, true).world.info.seed), 42)
+	assert_eq(SaveIO.write_atomic(path, valid, 1, true), OK)
+	assert_eq(FileAccess.get_file_as_string(path + ".bak1"), valid)

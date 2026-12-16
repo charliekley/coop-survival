@@ -46,11 +46,22 @@ var config: CraftingConfig = CraftingConfig.load_default()
 ## player_key -> Array[Dictionary] {"recipe": String, "duration": float, "remaining": float}.
 ## Authoritative on the server; on clients only the local player's queue (mirror).
 var queues: Dictionary = {}
+# Session-local handles keep a late cancel from targeting the next identical job.
+var _job_serial := 0
+## Local, session-only HUD bookmark.
+var pinned_recipe := ""
+
+
 ## Client mirror of the last stock answer: {"entity_id": int, "counts": {item: n}, "crates": int}.
 var station_stock: Dictionary = {}
 ## station entity id -> {"recipe": String, "player_key": String, "duration": float, "elapsed": float,
 ## "at": int (local msec when `elapsed` was true)}. Same on host and clients.
 var prints: Dictionary = {}
+
+
+func _next_job() -> int:
+	_job_serial += 1
+	return _job_serial
 
 
 func get_save_key() -> String:
@@ -69,9 +80,11 @@ func deserialize(data: Dictionary) -> void:
 		for j: Variant in saved[key]:
 			var d: Dictionary = j
 			if Content.has_recipe(str(d.get("recipe", ""))):
-				jobs.append({"recipe": str(d["recipe"]), "duration": float(d.get("duration", 1.0)),
+				jobs.append({"ticket": _next_job(), "recipe": str(d["recipe"]), "duration": float(d.get("duration", 1.0)),
 					"remaining": float(d.get("remaining", 0.0)),
-					"station_entity": int(d.get("station_entity", 0))})
+					"station_entity": int(d.get("station_entity", 0)),
+					"paid": d.get("paid", Content.get_recipe(str(d.recipe)).inputs),
+					"result": d.get("result", Content.get_recipe(str(d.recipe)).outputs)})
 		if not jobs.is_empty():
 			queues[key] = jobs
 
@@ -213,6 +226,152 @@ func _take_from(sources: Array[Inventory], items: Dictionary) -> bool:
 
 # --- Client requests ------------------------------------------------------------------------------
 
+func request_cancel(ticket: int) -> void:
+	_srv_cancel.rpc_id(1, ticket)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_cancel(ticket: int) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	if key != "":
+		server_cancel(key, ticket)
+
+
+func server_cancel(key: String, ticket: int) -> bool:
+	if not is_server() or ticket <= 0:
+		return false
+	var jobs: Array = queues.get(key, [])
+	for i in jobs.size():
+		var job: Dictionary = jobs[i]
+		if job.get("ticket", 0) != ticket:
+			continue
+		var recipe := Content.get_recipe(str(job.recipe))
+		var inv := world.inventory.get_player_inventory(key)
+		if recipe == null or inv == null:
+			return false
+		var paid: Dictionary = job.get("paid", recipe.inputs)
+		if not inv.can_add_all(paid):
+			_emit_event(key, EVENT_FAILED, recipe.id, "Make room in your backpack for the refund")
+			return false
+		jobs.remove_at(i)
+		if jobs.is_empty():
+			queues.erase(key)
+		_end_print(key, job)
+		for item: String in paid:
+			world.inventory.server_give(key, item, int(paid[item]))
+		_send_queue(key)
+		return true
+	return false
+
+
+## Promote a waiting job without interrupting a print or changing its ticket.
+func request_next(ticket: int) -> void:
+	_srv_next.rpc_id(1, ticket)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_next(ticket: int) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	var jobs: Array = queues.get(key, [])
+	for i in range(2, jobs.size()):
+		if jobs[i].ticket == ticket:
+			var job: Dictionary = jobs.pop_at(i)
+			jobs.insert(1, job)
+			_send_queue(key)
+			return
+
+
+## Preview and authoritative planning use the same unlocked station recipes.
+## Consume owned parts first, then synthesize missing ones. Keep batch surplus.
+func plan_parts(key: String, id: String, station: String, stock: Callable) -> Dictionary:
+	var target := Content.get_recipe(id)
+	if target == null or not supports(station, target.station) or not world.unlocks.is_recipe_unlocked(key, id):
+		return {}
+	var routes := {}
+	for recipe in get_available_recipes(key, station):
+		if recipe.outputs.size() == 1 and recipe.id != id:
+			var item: String = recipe.outputs.keys()[0]
+			if not routes.has(item):
+				routes[item] = []
+			routes[item].append(recipe)
+	var plan := {"paid": {}, "result": {}, "seconds":duration(target, station), "parts":[]}
+	for item: String in target.inputs:
+		if not _supply(item, int(target.inputs[item]), routes, stock, station, plan, []):
+			return {}
+	if plan.parts.is_empty():
+		return {}
+	for item: String in target.outputs:
+		plan.result[item] = int(plan.result.get(item, 0)) + int(target.outputs[item])
+	return plan
+
+
+func _supply(item: String, amount: int, routes: Dictionary, stock: Callable, station: String, plan: Dictionary, path: Array) -> bool:
+	var spare := mini(amount, int(plan.result.get(item, 0)))
+	if spare > 0:
+		amount -= spare
+		plan.result[item] -= spare
+		if plan.result[item] == 0:
+			plan.result.erase(item)
+	var used := int(plan.paid.get(item, 0))
+	var take := mini(amount, int(stock.call(item)) - used)
+	if take > 0:
+		plan.paid[item] = used + take
+		amount -= take
+	if amount == 0:
+		return true
+	if path.has(item):
+		return false
+	for recipe: RecipeDef in routes.get(item, []):
+		var batch := int(recipe.outputs[item])
+		var runs := ceili(float(amount) / batch)
+		var trial := plan.duplicate(true)
+		var ok := true
+		for part: String in recipe.inputs:
+			if not _supply(part, runs * int(recipe.inputs[part]), routes, stock, station, trial, path + [item]):
+				ok = false
+				break
+		if not ok:
+			continue
+		trial.seconds += runs * duration(recipe, station)
+		trial.parts.append(recipe.id)
+		if batch * runs > amount:
+			trial.result[item] = int(trial.result.get(item, 0)) + batch * runs - amount
+		plan.merge(trial, true)
+		return true
+	return false
+
+
+func request_with_parts(id: String, entity: int, expected: Dictionary) -> void:
+	_srv_parts.rpc_id(1, id, entity, expected)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_parts(id: String, entity: int, expected: Dictionary) -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	if key == "" or not Content.has_recipe(id):
+		return
+	var station := _resolve_station(key, id, entity)
+	if station.begins_with("!"):
+		_emit_event(key, EVENT_FAILED, id, station.substr(1))
+		return
+	if get_queue(key).size() >= config.max_queue:
+		_emit_event(key, EVENT_FAILED, id, "Craft queue full")
+		return
+	var sources := get_craft_sources(key, entity)
+	var stock := func(item: String) -> int: return _count_in(sources, item)
+	var plan := plan_parts(key, id, station, stock)
+	if plan.is_empty() or plan.paid != expected or not _take_from(sources, plan.paid):
+		_emit_event(key, EVENT_FAILED, id, "Stock changed. Review materials again.")
+		return
+	_queue_job(key, id, entity, plan.seconds, plan.paid, plan.result)
+
+
 ## Client: craft a recipe `count` times. station_entity_id = 0 for hand crafting.
 func request_craft(recipe_id: String, station_entity_id: int = 0, count: int = 1) -> void:
 	_srv_craft.rpc_id(1, recipe_id, station_entity_id, count)
@@ -304,14 +463,17 @@ func server_enqueue(player_key: String, recipe_id: String, station: String, stat
 	var recipe := Content.get_recipe(recipe_id)
 	if not _take_from(get_craft_sources(player_key, station_entity_id), recipe.inputs):
 		return "Missing materials"
+	_queue_job(player_key, recipe_id, station_entity_id, duration(recipe, station), recipe.inputs, recipe.outputs)
+	return ""
+
+
+func _queue_job(player_key: String, recipe_id: String, station_entity_id: int, seconds: float, paid: Dictionary, result: Dictionary) -> void:
 	var jobs: Array = queues.get(player_key, [])
-	var seconds := duration(recipe, station)
-	jobs.append({"recipe": recipe_id, "duration": seconds, "remaining": seconds,
+	jobs.append({"paid": paid.duplicate(), "result": result.duplicate(), "ticket": _next_job(), "recipe": recipe_id, "duration": seconds, "remaining": seconds,
 		"station_entity": station_entity_id})
 	queues[player_key] = jobs
 	_emit_event(player_key, EVENT_STARTED, recipe_id, "", seconds)
 	_send_queue(player_key)
-	return ""
 
 
 ## Server: craft without a request or station entity, instantly (tests, bots). "" on success.
@@ -331,8 +493,12 @@ func server_craft(player_key: String, recipe_id: String, station: String = HAND_
 
 
 func _deliver(player_key: String, recipe: RecipeDef) -> void:
-	for item_id: String in recipe.outputs:
-		world.inventory.server_give(player_key, item_id, int(recipe.outputs[item_id]))
+	_deliver_items(player_key, recipe, recipe.outputs)
+
+
+func _deliver_items(player_key: String, recipe: RecipeDef, items: Dictionary) -> void:
+	for item_id: String in items:
+		world.inventory.server_give(player_key, item_id, int(items[item_id]))
 	_emit_event(player_key, EVENT_FINISHED, recipe.id)
 
 
@@ -351,14 +517,14 @@ func _physics_process(delta: float) -> void:
 			continue
 		var recipe := Content.get_recipe(str(job["recipe"]))
 		var inv := world.inventory.get_player_inventory(key)
-		if recipe != null and inv != null and not inv.can_add_all(recipe.outputs):
+		if recipe != null and (inv == null or not inv.can_add_all(job.get("result", recipe.outputs))):
 			continue  # no room: wait at the head of the queue
 		jobs.pop_front()
 		_end_print(key, job)
 		if jobs.is_empty():
 			queues.erase(key)
 		if recipe != null:
-			_deliver(key, recipe)
+			_deliver_items(key, recipe, job.get("result", recipe.outputs))
 		_send_queue(key)
 
 

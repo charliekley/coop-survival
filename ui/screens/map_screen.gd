@@ -4,6 +4,8 @@ extends UiScreen
 ## players. The terrain is baked on first open (deterministic per seed, so every peer gets the same map).
 
 var _map: WorldMap
+var _pin: Label
+var _clear: Button
 var _coords: Label
 var _row: HBoxContainer
 var _offline: Label
@@ -14,7 +16,7 @@ var _relay_time := 0.0
 
 func _init() -> void:
 	screen_id = "map"
-	title = "Map"
+	title = "Survey chart"
 	super._init()
 
 
@@ -45,17 +47,29 @@ func _build_body(body: VBoxContainer) -> void:
 	var all := UiStyle.button("Whole map")
 	all.pressed.connect(_map.reset_view)
 	buttons.add_child(all)
-	legend.add_child(UiStyle.label("North up   ·   Scroll to zoom   ·   Drag to pan", UiStyle.VARIATION_DIM))
-	legend.add_child(UiStyle.label("Right-click to set a waypoint. Click it again to clear.", UiStyle.VARIATION_DIM))
-	for entry: Array in [["Personal waypoint", Compass.PIN_COLOR], ["Survey completed", WorldMap.SURVEYED], ["Escape pod (air)", Compass.POD_COLOR], ["Distress signal", PoiBuilder.DISTRESS_COLOR],
-			["Your structures", WorldMap.STRUCTURE_COLOR], ["Death backpack", Compass.BACKPACK_COLOR],
-			["Current objective", Compass.OBJECTIVE_COLOR]]:
-		var l := UiStyle.label("■  " + str(entry[0]))
-		l.add_theme_color_override(&"font_color", entry[1])
-		legend.add_child(l)
-	legend.add_child(UiStyle.label("Dark grid   ·   Uncharted", UiStyle.VARIATION_DIM))
-	_coords = UiStyle.label("", UiStyle.VARIATION_DIM)
+	_map.chart_ready.connect(_on_chart_ready)
+	_map.waypoint_changed.connect(_on_pin)
+	legend.add_child(HSeparator.new())
+	legend.add_child(UiStyle.label("ROUTE",UiStyle.VARIATION_DIM))
+	_pin = UiStyle.label("")
+	_pin.add_theme_color_override("font_color",Compass.PIN_COLOR)
+	legend.add_child(_pin)
+	var routes := HBoxContainer.new()
+	legend.add_child(routes)
+	var home := UiStyle.button("Pin pod")
+	home.pressed.connect(_pin_home)
+	routes.add_child(home)
+	_clear = UiStyle.button("Clear pin")
+	_clear.pressed.connect(_clear_pin)
+	routes.add_child(_clear)
+	_coords = UiStyle.label("",UiStyle.VARIATION_DIM)
 	legend.add_child(_coords)
+	legend.add_child(HSeparator.new())
+	for entry: Array in [["Survey completed",WorldMap.SURVEYED],["Escape pod",Compass.POD_COLOR],["Distress signal",PoiBuilder.DISTRESS_COLOR],["Your structures",WorldMap.STRUCTURE_COLOR],["Death backpack",Compass.BACKPACK_COLOR],["Current objective",Compass.OBJECTIVE_COLOR]]:
+		var l := UiStyle.label("■  " + str(entry[0]))
+		l.add_theme_color_override(&"font_color",entry[1])
+		legend.add_child(l)
+	legend.add_child(UiStyle.label("Scroll to zoom   ·   Drag to pan",UiStyle.VARIATION_DIM))
 	_minerals = OptionButton.new()
 	_minerals.visible = false
 	_minerals.item_selected.connect(_pin_mineral)
@@ -84,11 +98,43 @@ func _on_open(_data: Dictionary) -> void:
 		_map.bake()
 		_center_here()
 	_map.refresh_chart()
+	_map.queue_redraw()
 	_refresh_deposits()
-	_coverage.text = "%.1f%% charted" % _map.coverage
-	var p := world.get_local_player() if world != null else null
-	if p != null:
-		_coords.text = "You: %d, %d" % [roundi(p.global_position.x), roundi(p.global_position.z)]
+	_on_chart_ready(_map.coverage)
+	_on_pin(_map.waypoint)
+
+
+func _on_chart_ready(percent: float) -> void:
+	_coverage.text = "%.1f%% charted" % percent
+
+
+func _pin_home() -> void:
+	_map.waypoint = world.environment.get_poi("pod")
+	_map.waypoint_changed.emit(_map.waypoint)
+
+
+func _clear_pin() -> void:
+	_map.waypoint = Vector3.INF
+	_map.waypoint_changed.emit(_map.waypoint)
+
+
+static func bearing(offset: Vector3) -> int:
+	return posmod(roundi(rad_to_deg(atan2(offset.x,-offset.z))),360)
+
+
+func _on_pin(point: Vector3) -> void:
+	var player := world.get_local_player()
+	if player == null:
+		return
+	var pos := player.global_position
+	_coords.text = "Position    %d, %d" % [roundi(pos.x),roundi(pos.z)]
+	_clear.disabled = not point.is_finite()
+	_pin.text = "Right-click to place a pin"
+	if point.is_finite():
+		var offset := point-pos
+		var meters := Vector2(offset.x,offset.z).length()
+		_pin.text = "%d m    /    %03d°" % [roundi(meters),bearing(offset)] if meters >= 1 else "At waypoint"
+	_map.queue_redraw()
 
 
 func _center_here() -> void:
@@ -104,12 +150,12 @@ func get_map() -> WorldMap:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or not _row.visible or _minerals.get_popup().visible:
+	if get_tree().paused or not is_visible_in_tree() or not _row.visible or _minerals.get_popup().visible:
 		return
 	_relay_time += delta
 	if _relay_time >= 2.0:
 		_refresh_deposits()
-		_coverage.text = "%.1f%% charted" % _map.coverage
+		_on_pin(_map.waypoint)
 
 
 func _refresh_deposits() -> void:

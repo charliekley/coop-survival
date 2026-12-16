@@ -11,6 +11,7 @@ var player: Player
 var world: World
 ## Seconds scanned on the current target.
 var progress_s: float = 0.0
+var _lost_time := 0.0
 var _current_key: String = ""
 var _active: bool = false
 ## instance_key -> seconds until it may be re-sent (waiting for the server's answer)
@@ -31,7 +32,7 @@ func _process(delta: float) -> void:
 
 ## One frame using the player's real aim target and held item.
 func advance(delta: float, pressing: bool) -> void:
-	step(delta, pressing, _find_target() if pressing else null)
+	step(delta, pressing and is_holding_scanner(), _find_target() if pressing else null)
 
 
 func is_holding_scanner() -> bool:
@@ -52,10 +53,15 @@ func step(delta: float, pressing: bool, target: Scannable) -> void:
 		_pending[k] = float(_pending[k]) - delta
 		if float(_pending[k]) <= 0.0:
 			_pending.erase(k)
+	if pressing and target == null and _active:
+		_lost_time += delta
+		if _lost_time <= _config.scan_grace_seconds:
+			return
+	_lost_time = 0.0
 	var def: ScannableDef = Content.get_scannable(target.scannable_id) if target else null
 	var key := world.local_player_key()
 	if not pressing or def == null or _pending.has(target.instance_key) \
-			or world.unlocks.has_scanned_instance(key, target.instance_key):
+			or world.unlocks.has_scanned_instance(key, target.scannable_id if target.scannable_id.begins_with("bio_") else target.instance_key):
 		_reset()
 		return
 	if target.instance_key != _current_key:

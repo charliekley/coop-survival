@@ -243,3 +243,18 @@ func _is_reached(env: GameEnvironment, seen: PackedByteArray, p: Vector3) -> boo
 			if seen[j * n + i] == 1:
 				return true
 	return false
+
+
+func test_solid_models_use_baked_collision() -> void:
+	var cfg := load("res://game/environment/environment_config.tres") as EnvironmentConfig
+	var models: Array[String] = [PoiBuilder.BOULDER_MODEL]
+	for spec: RockSpec in cfg.rocks:
+		if spec.collision == RockSpec.CollisionKind.CONVEX:
+			models.append(spec.mesh_path)
+	for path in models:
+		var meshes := FloraScatter.load_model_meshes(path)
+		assert_false(meshes.is_empty())
+		for mesh in meshes:
+			var shape := RockScatter.convex_hull(mesh)
+			assert_same(shape, RockScatter.convex_hull(mesh), path)
+			assert_gt(shape.points.size(), 3)

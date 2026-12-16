@@ -134,3 +134,35 @@ func test_opaque_walls_share_a_single_surface() -> void:
 		assert_eq(hull.mesh.get_surface_count(), 1)
 		meshes.append(hull.mesh)
 	assert_same(meshes[0], meshes[1])
+
+
+func test_glass_structure_shelter_and_slot_rules() -> void:
+	var y := _top()
+	var roof := _at(0, y + svc.config.level_height, 0)
+	var wall := _at(0, y, 2)
+	svc._register(1, "foundation", _at(0, y, 0), "")
+	svc._register(2, "skylight", roof, "")
+	svc._register(3, "panorama", wall, "")
+	assert_true(svc.is_enclosed(Vector3(0, y + 1.0, 0)))
+	assert_eq(svc.objective_count("roof"), 1)
+	assert_eq(svc.objective_count("wall"), 1)
+	assert_eq(svc._slot_key("skylight", roof), svc._slot_key("roof", roof))
+	assert_eq(svc._slot_key("panorama", wall), svc._slot_key("door_wall", wall))
+	for piece: String in ["skylight", "panorama"]:
+		var def := Content.get_build_piece(piece)
+		var root := (load(def.scene_path) as PackedScene).instantiate() as StructurePiece
+		add_child_autofree(root)
+		assert_true(root.has_node("Hull"))
+		assert_eq(root.find_children("*", "CollisionShape3D", false, false).size(), 1)
+		assert_eq(root.find_children("*", "MeshInstance3D", false, false).size(), 2)
+
+
+func test_interior_pieces_have_preview_bounds_and_solids() -> void:
+	for id: String in ["pot", "field_desk", "supply_shelf", "sunset_print", "specimen_case", "sleeping_cot"]:
+		var def := Content.get_build_piece(id)
+		var root := (load(def.scene_path) as PackedScene).instantiate() as StaticBody3D
+		add_child_autofree(root)
+		var collider := root.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D
+		var shape := collider.shape as BoxShape3D
+		assert_eq(svc._get_bounds(id).size, shape.size)
+		assert_eq(svc._get_bounds(id).get_center(), collider.position)

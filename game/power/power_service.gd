@@ -136,14 +136,39 @@ func _recompute() -> void:
 	var parent: Array[int] = []
 	for i in count:
 		parent.append(i)
+	# The longest link spans at most one neighbouring cell in each horizontal
+	# direction. Keep the exact 3D test and original pair order for tied edges.
+	var width := 0.01
+	var buckets := {}
 	var edges: Array = []
+	for m in _machines:
+		width = maxf(width, m.get_link_range())
 	for i in count:
-		for j in range(i + 1, count):
-			var a := _machines[i]
-			var b := _machines[j]
-			# Unpowered farm machines (collector, growbeds) are not on the grid: no links, no bridging.
-			if a is FarmMachine or b is FarmMachine:
+		var pos := _machines[i].global_position
+		var bucket := Vector2i(floori(pos.x / width), floori(pos.z / width))
+		if not buckets.has(bucket):
+			buckets[bucket] = []
+		buckets[bucket].append(i)
+	var adjacent := {}
+	for i in count:
+		var a := _machines[i]
+		if a is FarmMachine:
+			continue
+		var cell := Vector2i(floori(a.global_position.x / width), floori(a.global_position.z / width))
+		if not adjacent.has(cell):
+			var candidates: Array = []
+			for dx in range(-1, 2):
+				for dz in range(-1, 2):
+					var key := cell + Vector2i(dx, dz)
+					if buckets.has(key):
+						candidates.append_array(buckets[key])
+			candidates.sort()
+			adjacent[cell] = candidates
+		var nearby: Array = adjacent[cell]
+		for j: int in nearby:
+			if j <= i or _machines[j] is FarmMachine:
 				continue
+			var b := _machines[j]
 			var d := a.global_position.distance_to(b.global_position)
 			if d <= maxf(a.get_link_range(), b.get_link_range()):
 				edges.append([d, i, j])

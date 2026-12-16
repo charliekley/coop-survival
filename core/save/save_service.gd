@@ -41,7 +41,7 @@ func save_path() -> String:
 
 
 func save_exists() -> bool:
-	return FileAccess.file_exists(save_path())
+	return SaveIO.has_save(save_path())
 
 
 ## Builds the full save dictionary (server only).
@@ -64,17 +64,18 @@ func save_now() -> Error:
 	if not is_server():
 		return ERR_UNAUTHORIZED
 	var text := JSON.stringify(build_save(), "\t")
-	last_save_error = SaveIO.write_atomic(save_path(), text, Content.core_config.save_backups)
+	last_save_error = SaveIO.write_atomic(save_path(), text, Content.core_config.save_backups, true)
 	if last_save_error == OK:
 		saved.emit(save_path())
 	else:
+		world.request_ui("message", {"text": "Save failed. " + error_string(last_save_error) + ". Check free space and retry."})
 		push_error("SaveService: save failed: %s" % error_string(last_save_error))
 	return last_save_error
 
 
 ## Reads + migrates. {} when missing/corrupt.
 func read_save() -> Dictionary:
-	var data := SaveIO.read_json(save_path(), Content.core_config.save_backups)
+	var data := SaveIO.read_json(save_path(), Content.core_config.save_backups, true)
 	if data.is_empty():
 		return {}
 	return SaveMigrations.migrate(data)

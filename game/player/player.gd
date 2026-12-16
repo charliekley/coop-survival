@@ -141,6 +141,7 @@ var _shown_swing_t: float = 0.0
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var aim_ray: RayCast3D = $Head/AimRay
+@onready var _normal_reach: Vector3 = aim_ray.target_position
 @onready var name_tag: Label3D = $Body/NameTag
 @onready var body_mesh: Node3D = $Body
 @onready var hand: Node3D = $Body/Hand
@@ -400,8 +401,14 @@ func _update_aim() -> void:
 	var target: Interactable = null
 	if aim_ray.is_colliding():
 		target = Interactable.find_for(aim_ray.get_collider())
-		if target and aim_ray.get_collision_point().distance_to(aim_ray.global_position) > target.max_distance:
-			target = null
+		if target:
+			var reach := target.max_distance
+			if target.get_parent() is Creature and aim_ray.target_position.length()>_normal_reach.length():
+				reach = UnlockService.WILD_RANGE
+			elif aim_ray.target_position.length()>_normal_reach.length():
+				reach = minf(reach,_normal_reach.length())
+			if aim_ray.get_collision_point().distance_to(aim_ray.global_position)>reach:
+				target = null
 	if target != _aim:
 		_aim = target
 		aim_target_changed.emit(_aim)
@@ -657,6 +664,8 @@ func _update_viewmodel(motion: float) -> void:
 		return
 	var blocked := is_input_blocked()
 	var primary := not blocked and not _is_headless() and Input.is_action_pressed("primary")
+	_viewmodel.vertical_speed = 0.0 if is_on_floor() else velocity.y
+	_viewmodel.landing = clampf(_land_dip/maxf(land_dip_max,0.001),0.0,1.0)
 	_viewmodel.set_motion(_bob, _bob_amount, _sprint_view, motion)
 	_viewmodel.primary_held = primary
 	_viewmodel.placing = _world != null and _world.building != null and _world.building.is_placing()
@@ -669,6 +678,10 @@ func _floor_surface() -> String:
 	if is_local():
 		for i in get_slide_collision_count():
 			var c := get_slide_collision(i).get_collider() as Node
+			if get_slide_collision(i).get_normal().y < 0.55:
+				continue
+			if c is StructurePiece:
+				return "metal"
 			if c and c.has_meta("surface"):
 				return str(c.get_meta("surface"))
 	return DEFAULT_SURFACE
@@ -693,6 +706,9 @@ func _refresh_held_item(stock_changed: bool = false) -> void:
 		_pending_consume = -1.0
 		_pending_use = -1.0
 		_use_cooldown = 0.0
+		if aim_ray != null:
+			var held := Content.get_item(id) if id != "" else null
+			aim_ray.target_position = Vector3.FORWARD*UnlockService.WILD_RANGE if held != null and held.tool_kind=="scanner" else _normal_reach
 	held_item_id = id
 
 

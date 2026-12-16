@@ -53,6 +53,10 @@ static func _load_model(path: String) -> Node3D:
 	var scene := load(path) as PackedScene
 	if scene == null:
 		return null
+	return instantiate_model(scene)
+
+
+static func instantiate_model(scene: PackedScene) -> Node3D:
 	var node := scene.instantiate()
 	if not (node is Node3D):
 		node.free()

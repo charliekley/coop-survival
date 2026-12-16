@@ -12,7 +12,7 @@ const ENTRIES: Array[Array] = [
 	["consume", "Eat or drink the selected hotbar item"], ["drop_item", "Drop the selected item"],
 	["hotbar_next", "Next hotbar slot (also 1-8)"], ["hotbar_prev", "Previous hotbar slot"],
 	["inventory", "Inventory and crafting"], ["build_menu", "Build menu"], ["rotate_piece", "Rotate the piece you're placing"],
-	["deconstruct", "Deconstruct a piece (refund)"], ["research", "Research: blueprints and hints"],
+	["deconstruct", "Dismantle · Shift to move machine"], ["research", "Research: blueprints and hints"],
 	["logs", "Data logs"], ["map", "Map"], ["ping", "Ping where you're looking (co-op)"],
 	["flashlight", "Flashlight"], ["toggle_debug", "Debug overlay (FPS)"], ["pause", "Pause menu"],
 ]

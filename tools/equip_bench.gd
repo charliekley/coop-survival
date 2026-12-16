@@ -32,8 +32,11 @@ func _run() -> void:
 	var ui := (load(App.GAME_UI_SCENE) as PackedScene).instantiate() as GameUI
 	add_child(ui)
 	ui.bind_session(session)
-	for i in 24:
+	var cold := OS.get_cmdline_user_args().has("--cold")
+	print("Slot warming frames ",0 if cold else 24)
+	for i in (0 if cold else 24):
 		await get_tree().process_frame
+	var first: Array[float] = []
 	var warm: Array[float] = []
 	var frames: Array[float] = []
 	for r in ROUNDS:
@@ -46,10 +49,13 @@ func _run() -> void:
 			await get_tree().process_frame
 			var frame := (Time.get_ticks_usec() - t) / 1000.0
 			if r == 0:
+				first.append(elapsed)
 				print("First rotation %s  %.3f ms CPU, %.2f ms frame" % [p.held_item_id, elapsed, frame])
 			else:
 				warm.append(elapsed)
 				frames.append(frame)
+	first.sort()
+	print("First selections median %.3f ms, max %.3f ms" % [first[first.size()/2],first.back()])
 	warm.sort()
 	frames.sort()
 	print("%d repeat switches  CPU median %.3f ms, p95 %.3f ms, max %.3f ms. Frame median %.2f ms, p95 %.2f ms." % [

@@ -83,12 +83,17 @@ func _build() -> void:
 		_tips.append(tip)
 
 
+var _tuck := 0.0
+
+
 func animate(t: float, anim: int, night: float, flash: float, death: float, delta: float) -> void:
 	var running := anim == CreatureAI.Anim.RUN
 	var moving := running or anim == CreatureAI.Anim.WALK
 	_trail = smooth(_trail, TRAIL_RUN if running else (TRAIL_WALK if moving else 0.0), POSE_RATE, delta)
 	_swim = smooth(_swim, FIN_RUN_MULT if running else (FIN_WALK_MULT if moving else 1.0), POSE_RATE, delta)
-	root.position.y = sin(t * BOB_SPEED + phase) * BOB_AMP
+	_tuck = smooth(_tuck,float(anim==CreatureAI.Anim.SLEEP),3.,delta)
+	root.position.y = sin(t * BOB_SPEED + phase) * BOB_AMP*(1.-.75*_tuck)-.45*_tuck
+	root.rotation.x = smooth(root.rotation.x,.19 if anim==CreatureAI.Anim.ALERT else 0.,5.,delta)
 	var motion := MODEL_TENDRIL_MOTION if model != null else 1.0
 	var sway := SWAY_AMP * (MOVE_SWAY if moving else 1.0) * (1.0 - death) * motion
 	var trail := _trail * motion
@@ -102,7 +107,7 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 		_tips[i].rotation.x = -trail * 0.6 + sin(t * SWAY_SPEED * 1.1 + ph) * sway * 0.5
 	var fin_ph := t * FIN_SPEED * _swim + phase
 	for f in _fins:
-		f.rotation.z = signf(f.position.x) * sin(fin_ph) * FIN_AMP * (1.0 - death)
+		f.rotation.z = signf(f.position.x) * sin(fin_ph) * FIN_AMP * (1.0 - death)*(1.-.84*_tuck)+signf(f.position.x)*.56*_tuck
 	_tail.rotation.x = sin(fin_ph - TAIL_LAG) * TAIL_AMP * (1.0 - death)
 	var pulse := 1.0 + sin(t * PULSE_SPEED + phase) * PULSE_AMP * (MODEL_PULSE if model != null else 1.0)
 	_core.scale = Vector3.ONE * pulse

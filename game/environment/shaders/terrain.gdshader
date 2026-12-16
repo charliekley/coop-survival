@@ -242,6 +242,25 @@ void fragment() {
 	bar = mix(bar, barrens_rock * (0.8 + 0.4 * strata), rock_t);
 
 	vec3 ground = meadow * w_meadow + grove * w_grove + bad * w_bad + bar * w_bar;
+	// Share existing noise reads across the mineral crust, dry silt and moss.
+	float broken_edge = coarse*.49 + fine*.25 + macro*.19 + granules*.07;
+	float land_mix = 1.0 - dot(bw,bw);
+	float bedrock = smoothstep(.52,.66,broken_edge + slope*.34);
+	float silt = 1.0 - smoothstep(.31,.47,broken_edge + slope*.24);
+	float turf = smoothstep(.47,.59,fine*.41+coarse*.26+macro*.33);
+	float sediment = smoothstep(.39,.55,granules*.18 + fine*.22 + coarse*.6);
+	vec3 sand = mix(vec3(.33,.211,.126),vec3(.51,.401,.275),sediment);
+	vec3 soil = mix(vec3(.082,.046,.04),vec3(.226,.115,.065),sediment);
+	vec3 moss = mix(vec3(.021,.112,.081),vec3(.156,.32,.106),sediment);
+	vec3 ash = mix(vec3(.048,.034,.039),vec3(.235,.084,.048),sediment);
+	vec3 shelf = mix(vec3(.053,.066,.077),vec3(.205,.224,.247),strata);
+	shelf = mix(shelf,ash,w_bad*.9);
+	shelf *= .83 + .33*fine;
+	float bare = 1.0-rock_t;
+	ground = mix(ground, mix(soil,ash,w_bad), bare*(.12+.24*land_mix));
+	ground = mix(ground, moss, turf*bare*(w_meadow*.65+w_grove*.39));
+	ground = mix(ground, mix(sand,soil,w_grove), silt*bare*(.44+.29*w_bar));
+	ground = mix(ground, shelf, bedrock*(.42+.32*rock_t+.13*land_mix));
 	// Cliff faces: strong layered bands (thick + thin), dark gaps between layers, vertical rain streaks
 	// sampled from the noise stretched along the height (horizontal world coordinates only on walls).
 	float cliff_t = smoothstep(cliff_blend.x, cliff_blend.y, slope + (coarse - 0.5) * 0.1);
@@ -289,7 +308,7 @@ void fragment() {
 		// Screen-space bump of the noise lumps; it fades out on cliffs, where (stretched across steep
 		// faces at a grazing view) its derivatives broke into a woven, burlap-like moire.
 		float noise_h = coarse * bump_coarse * far_fade + fine * bump_fine * grain;
-		float bump_h = noise_h * (1.0 - cliff_t) - crack * w_bad * 0.04 * grain;
+		float bump_h = (noise_h + .009 * (bedrock + .32*turf) * grain) * (1.0 - cliff_t) - crack * w_bad * 0.04 * grain;
 		bump_h *= 1.0 - worn * 0.7;
 		NORMAL = bump(NORMAL, VERTEX, bump_h);
 		// Cliffs get their relief from the rock layers instead: an analytic slope of the thick layers

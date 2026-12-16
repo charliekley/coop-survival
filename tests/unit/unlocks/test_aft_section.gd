@@ -125,3 +125,19 @@ func test_field_cooker_roasts_drifter_meat() -> void:
 	var roast := Content.get_item("drifter_roast")
 	var raw := Content.get_item("drifter_meat")
 	assert_gt(float(roast.consume_effects["hunger"]), float(raw.consume_effects["hunger"]) * 2.0, "cooking is worth it")
+
+
+func test_salvage_reuses_one_surface_per_design() -> void:
+	var meshes := {}
+	for row: Dictionary in ScanProps.LAYOUT:
+		var body := ScanProps.build_prop(row.id, row.key)
+		assert_eq(body.get_node("Scannable").instance_key, row.key)
+		var mesh: Mesh = body.get_node("Salvage").mesh
+		assert_eq(mesh.get_surface_count(), 1)
+		if meshes.has(row.id):
+			assert_same(mesh, meshes[row.id])
+		meshes[row.id] = mesh
+		var box: BoxShape3D = body.find_children("*", "CollisionShape3D", false, false)[0].shape
+		assert_almost_eq(box.size.y, float(SalvageModel.HEIGHTS[row.id]), 0.001)
+		body.free()
+	assert_eq(meshes.size(), 12)

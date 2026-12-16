@@ -37,7 +37,7 @@ mesh_name = "Arm"
 scorch_scale = 0.15
 
 [node name="StatusLight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.0, 0.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.69, 0.59, 0.48)
 mesh = SubResource("lamp")
 material_override = ExtResource("3")
 
@@ -55,3 +55,4 @@ light_energy = 1.2
 spin_path = NodePath("../Arm")
 spin_axis = Vector3(0, 1, 0)
 spin_speed = 1.6
+cycle = 3

@@ -123,8 +123,11 @@ static func hide_detail() -> NoiseTexture2D:
 
 
 static func fix_generated_surface(m: StandardMaterial3D) -> void:
+	# Pigment was baked in bind space, including across joints and UV seams.
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = false
 	m.rim_enabled = true
-	m.rim = 0.24
+	m.rim = 0.39
 	m.rim_tint = 0.68
 	if m.normal_texture == null and DisplayServer.get_name() != "headless":
 		m.normal_texture = hide_detail()
@@ -173,7 +176,7 @@ func set_glow(amount: float, energy: float, floor_frac: float = -1.0) -> void:
 			m.set_shader_parameter("glow_floor", floor_frac)
 	# Textured models: the emission texture glows from floor x energy (day) to energy (night).
 	var lo := energy * maxf(floor_frac, 0.0)
-	_std_energy = maxf(lerpf(lo, energy, clampf(amount, 0.0, 1.0)), MIN_STD_ENERGY)
+	_std_energy = maxf(lerpf(lo, energy, clampf(amount, 0.0, 1.0)) * 1.18, MIN_STD_ENERGY)
 	_apply_std_emission()
 
 
@@ -231,3 +234,7 @@ func _shader_mats() -> Array[ShaderMaterial]:
 	if _clear_mat != null:
 		out.append(_clear_mat)
 	return out
+
+
+static func clear_cache() -> void:
+	_hide = null

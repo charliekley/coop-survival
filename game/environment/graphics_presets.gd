@@ -25,6 +25,9 @@ const INTEGRATED_MAX_SHADOW_SIZE: int = 2048
 ## a radiance map no bigger than this (Sky.RADIANCE_SIZE_64) and a volumetric fog grid capped below.
 const INTEGRATED_MAX_SKY_RADIANCE: int = 1
 const INTEGRATED_MAX_FOG_GRID: int = 48
+## And at night (owner's Iris Plus, device lost again once night fell on High): the moon's shadow map,
+## grass shadow casting and more than two sun/moon shadow splits all stack on top of the flashlight's.
+const INTEGRATED_MAX_SHADOW_SPLITS: int = 2
 ## `render_scale` setting value meaning "use the preset's own scale" (Low 75 %, Medium/High 100 %).
 const RENDER_SCALE_AUTO: float = 0.0
 ## Render scales offered in the settings screen (fraction of the window resolution for the 3D world;
@@ -54,6 +57,9 @@ static func for_adapter(data: GraphicsPresetData, adapter_type: int) -> Graphics
 	safe.volumetric_fog_size = mini(safe.volumetric_fog_size, INTEGRATED_MAX_FOG_GRID)
 	safe.volumetric_fog_depth = mini(safe.volumetric_fog_depth, INTEGRATED_MAX_FOG_GRID)
 	safe.ssao_half_size = true
+	safe.moon_shadows = false
+	safe.grass_shadows = false
+	safe.shadow_splits = mini(safe.shadow_splits, INTEGRATED_MAX_SHADOW_SPLITS)
 	return safe
 
 

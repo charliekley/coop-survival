@@ -151,6 +151,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - **Smoother biome borders**: ground colour, flora mix, pebble/rock tints and ambience use soft biome blend weights (`get_biome_blend`: the gameplay biome map blurred over ~35 m and domain-warped), and the terrain shader breaks the band into interlocking noisy patches, so meadow, grove, badlands and barrens fade into each other instead of meeting along a line. Gameplay biomes (resources, creatures, landforms, the "Entering..." toast) are unchanged.
 
 ### Fixed
+- Integrated graphics lost the GPU device again once night fell on High: there the moon no longer casts shadows, grass casts none, the sun/moon use at most 2 shadow splits and the pod work light casts no shadow (the flashlight keeps its shadow).
 - Beacons take the owner's chosen suit colour (and follow colour changes, and late joiners) instead of a colour derived from their id.
 - Escape pod: the shaded side of the ivory hull no longer reads grey (stronger shade lift and a wider pale-paint range in `prop.gdshader`; bare metal is unchanged).
 - **Vent fields now show scorched ground**: the old transparent overlay mesh never showed in renders; the

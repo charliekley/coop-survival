@@ -81,7 +81,8 @@ func _ready() -> void:
 	_work.light_energy = WORK_ENERGY
 	_work.spot_range = WORK_RANGE
 	_work.spot_angle = WORK_ANGLE_DEG
-	_work.shadow_enabled = true
+	# Integrated GPUs skip this shadow: it stacked with the flashlight's at night on the owner's Iris Plus.
+	_work.shadow_enabled = RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
 	_work.transform = _work_xf
 	add_child(_work)
 	_beacon = _omni(BEACON_POS, BEACON_COLOR, BEACON_ENERGY, BEACON_RANGE, "BeaconLight")

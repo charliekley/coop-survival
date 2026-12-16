@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crash_debris"
+display_name = "Hull Debris"
+tool_kind = ""
+required_tier = 0
+hits_to_break = 3
+drops = {"scrap_metal": 2}
+respawn_time = -1.0
+placement = "debris"
+color = Color(0.6, 0.62, 0.68, 1)
+scannable_id = ""

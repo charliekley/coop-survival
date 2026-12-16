@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "oxygenator"
+display_name = "Oxygenator"
+behaviour = "oxygenator"
+power = -10.0
+params = {"radius": 12.0}

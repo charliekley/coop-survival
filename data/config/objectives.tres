@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="ObjectiveList" load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://game/story/objective_list.gd" id="1"]
+[ext_resource type="Script" path="res://game/story/objective_def.gd" id="2"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2")
+kind = "item"
+target = "pickaxe"
+text = "A pickaxe for the outcrops"
+
+[sub_resource type="Resource" id="o1"]
+script = ExtResource("2")
+kind = "item"
+target = "build_tool"
+text = "A builder for the first camp"
+
+[sub_resource type="Resource" id="o2"]
+script = ExtResource("2")
+kind = "piece"
+target = "o2_tether"
+text = "An air tether for storm cover"
+
+[sub_resource type="Resource" id="o3"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_fabricator"
+text = "The fabricator core at the wreck"
+poi = "crash_site"
+poi_label = "Wreck"
+
+[sub_resource type="Resource" id="o4"]
+script = ExtResource("2")
+kind = "piece"
+target = "fabricator"
+text = "A working fabricator"
+
+[sub_resource type="Resource" id="o5"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_o2_tank"
+text = "Two tank fragments near the crash"
+poi = "crash_site"
+poi_label = "Wreck"
+
+[sub_resource type="Resource" id="o6"]
+script = ExtResource("2")
+kind = "item"
+target = "o2_tank"
+text = "Fit a reserve tank"
+
+[sub_resource type="Resource" id="o7"]
+script = ExtResource("2")
+kind = "piece"
+target = "roof"
+text = "Three walls, a door and a roof"
+
+[sub_resource type="Resource" id="o7b"]
+script = ExtResource("2")
+kind = "piece"
+target = "sleeping_cot"
+text = "A cot to call home"
+
+[sub_resource type="Resource" id="o8"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_power"
+text = "The wreck’s solar array"
+poi = "crash_site"
+poi_label = "Wreck"
+
+[sub_resource type="Resource" id="o9"]
+script = ExtResource("2")
+kind = "piece"
+target = "solar_panel"
+text = "Power for the camp"
+
+[sub_resource type="Resource" id="o10"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_automation"
+text = "Two extractor fragments"
+poi = "crash_site"
+poi_label = "Wreck"
+
+[sub_resource type="Resource" id="o11"]
+script = ExtResource("2")
+kind = "piece"
+target = "auto_extractor"
+text = "An extractor on an ore vein"
+poi = "ore_field"
+poi_label = "Ore field"
+
+[sub_resource type="Resource" id="o12"]
+script = ExtResource("2")
+kind = "log"
+target = "log_aft_pilot"
+text = "A distress call from the stern"
+
+[sub_resource type="Resource" id="o13"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_life_support"
+text = "Two condensers in hydroponics"
+
+[sub_resource type="Resource" id="o14"]
+script = ExtResource("2")
+kind = "blueprint"
+target = "bp_alien_alloy"
+text = "The artifact inside the stone ring"
+poi = "artifact"
+poi_label = "Standing stones"
+
+[sub_resource type="Resource" id="o15"]
+script = ExtResource("2")
+kind = "item"
+target = "alien_alloy"
+text = "Alien alloy from cave crystals and iron"
+poi = "cave"
+poi_label = "Crystal cave"
+
+[sub_resource type="Resource" id="o16"]
+script = ExtResource("2")
+kind = "log"
+target = "log_signal_answer"
+text = "The signal array needs 60 W for 90 s"
+
+[resource]
+script = ExtResource("1")
+objectives = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o7b"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13"), SubResource("o14"), SubResource("o15"), SubResource("o16")])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_aft_pilot"
+display_name = "Landing lights"
+author = "Dev Halloran"
+timestamp = "Stern recorder, 03:06"
+body = "The stern split open like a tin of peaches. Sun got everyone onto the black slab while I counted heads. Then I had to count heads again because she’d included a sack of potatoes.\n\nTaking the slab down. Two condensers still ticking on the wreck. Sun hid the pump diagram across both of them in case we need a way back."
+arc = "aft"
+order = 1
+spawn_poi = "aft_section"
+spawn_offset = Vector3(6, 0, 9)

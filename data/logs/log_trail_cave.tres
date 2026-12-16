@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_trail_cave"
+display_name = "Brake release"
+author = "Tomás Reyes"
+timestamp = "Cave recorder · 3 of 3"
+body = "There’s a second car. Empty, with a brake on it. I wedged the brake open with the good spanner. Don’t tell my brother.\n\nThe car sits under a lake. Give it the weight of twenty-two people in water and it’ll bring our lot up as it sinks.\n\nI’ve left the brake frequency on this recorder. Send it with the other two traces through the array."
+arc = "trail"
+order = 3
+spawn_poi = "cave"
+spawn_offset = Vector3(2, 0, 3)

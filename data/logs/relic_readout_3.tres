@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "relic_readout_3"
+display_name = "Lost property"
+description = "Scanner readout: Relic: Listening."
+author = "Survey receiver"
+timestamp = "Tender relic 3"
+body = "Inside the third disc is a strand of blue thread. Someone tied three knots in it. A fourth has been picked loose.\n\nFor a moment the reader carries the sound of a busy platform."
+arc = "relic"
+order = 3
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

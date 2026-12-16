@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_monolith"
+display_name = "Black Monolith"
+description = "Scanner readout: Black Monolith."
+author = "Field recording"
+timestamp = "Teal Meadows"
+body = "The stone has a slot at waist height. The reader fits.\n\nTwo knocks.\n\n“Sorry,” says Sun. “Had to find something hard enough. Twenty-two of us made it down. Dev wants to know if the captain’s with you.”\n\nThe stone goes cold before you can answer. A second carrier points north, toward the broken stern."
+arc = "survey"
+order = 1
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

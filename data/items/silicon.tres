@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "silicon"
+display_name = "Silicon"
+description = "Refined semiconductor wafers."
+usage = "Needed for circuit boards. Smelt quartz with stone at a smelter."
+icon_path = "res://assets/icons/items/silicon.png"
+category = 1
+color = Color(0.42, 0.45, 0.55, 1)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_lift"
+display_name = "Twenty-two names"
+author = "Dev Halloran"
+timestamp = "The following morning"
+body = "I counted everyone out twice. It was almost dawn by the time we got to your light. Sun got off last with a tray of eggs in her arms. She’d lined it with her jacket.\n\nThe ground has gone quiet. Every few minutes she puts her hand on the tray anyway.\n\nWe’ve fitted the car’s scrubbers to the suits. Each tank lasts twice as long."
+arc = "finale"
+order = 2
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)
+auto_open = true

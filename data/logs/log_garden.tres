@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_garden"
+display_name = "A parcel from below"
+author = "Sun Wei"
+timestamp = "The following morning"
+body = "We slept beside the pump. At breakfast the first tray split open and two hundred little lights ran straight across Dev’s boots. You’d have liked that.\n\nWe can send small things up the overflow pipe. I’m starting with tomato seeds and a note for the captain.\n\nI’ve sent our culture recipe to your suit. You’ll need thirty percent less food and water."
+arc = "finale"
+order = 3
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)
+auto_open = true

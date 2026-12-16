@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_trail_ore"
+display_name = "A pair of rails"
+author = "Tomás Reyes"
+timestamp = "Field tape 2"
+body = "Dug two trenches. Both hit the same smooth alloy under a finger of dirt. One rail runs all the way to the stone ring. The other disappears into the crystal cave.\n\nEvery time the ground kicks, one gets hot and the other gets cold.\n\nTaking a bottle of air into the cave. The dust here sticks to the intake."
+arc = "trail"
+order = 2
+spawn_poi = "ore_field"
+spawn_offset = Vector3(-4, 0, 5)

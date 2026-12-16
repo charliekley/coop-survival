@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lumen_cap"
+display_name = "Lumen Cap"
+description = "A small mushroom cap from the grove floor. It glows on its own after dark."
+usage = "Pick from lumen cap patches in the grove. For bio-lamps and the chem lab."
+icon_path = "res://assets/icons/items/lumen_cap.png"
+category = 0
+max_stack = 50
+color = Color(0.4, 0.95, 0.82, 1)

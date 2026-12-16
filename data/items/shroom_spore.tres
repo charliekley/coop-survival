@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shroom_spore"
+display_name = "Shroom Spore"
+description = "Spores of a giant mushroom. Grows spore sacs."
+usage = "Hold it and press E on a growbed with a free plot to plant it."
+icon_path = "res://assets/icons/items/shroom_spore.png"
+category = 0
+max_stack = 50
+color = Color(0.75, 0.55, 0.9, 1)

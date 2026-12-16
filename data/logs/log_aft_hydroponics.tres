@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_aft_hydroponics"
+display_name = "A borrowed motor"
+author = "Sun Wei"
+timestamp = "Pump diagram · 1 of 3"
+body = "There’s a whole sea under the shelf. Something grows here in trays the size of a city block. The little animals we saw overhead are coming up through the water.\n\nThe pumps keep their eggs dry. The lift runs off the same motor. If we take the car up under load, every tray down here goes under.\n\nIf we could balance the car, we could run it by hand."
+arc = "aft"
+order = 2
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

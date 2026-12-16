@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "power_cell"
+display_name = "Power Cell"
+inputs = {"glow_crystal": 2, "battery_cell": 1}
+outputs = {"power_cell": 1}
+station = "fabricator"
+craft_time = 6.0
+requires_blueprint = "bp_geothermal"

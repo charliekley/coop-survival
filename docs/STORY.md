@@ -1,0 +1,27 @@
+# The Last Crossing
+
+The following notes reveal all three endings. The earlier pitch in story/STORY_BEATS.md is archived background. The live script is in data/logs.
+
+## The open channel
+
+One survivor wakes in an escape pod beside the Meridian. Others can join the expedition at any point. The damaged printer still works well enough to replace the lost scanner. A woman hears its fan through the ground. Her name is Sun Wei, and she counts to forty-one before the connection drops.
+
+A full fabricator supplies enough electrical noise to carry a sentence. Sun asks for a rendezvous at a black stone. Surveying it reveals how many people made it down. Twenty-two are alive, two kilometres below the surface. Their lift uses the same motor as a pump holding back a lake above a nursery.
+
+## Three pieces of evidence
+
+1. Scan both condensers in the aft wreck for the pump plan.
+2. Survey the standing stone ring for the balance table. The artifact inside it supplies a separate design.
+3. Read the field recorder by the crystal cave for the brake signal. The ore field tape points to the cave.
+
+The records can be found in any order, including after the array transmits. One survivor can collect them all. In a shared world the crew can divide the search.
+
+## The reply
+
+The signal array needs 60 W for 90 powered seconds. Two solar panels at noon suffice. The player may leave the reply open and return through Logs. Confirmation commits the choice for that world. Play continues afterward.
+
+- **Lift the crew** brings the survivors home but floods the nursery. The car's scrubbers halve oxygen use.
+- **Keep the pumps on** leaves the survivors below with the hatchlings. Their cultures reduce hunger and thirst drain by 30 percent.
+- **Run the second car** uses lake water as a counterweight. The three records unlock this reply. Both groups survive and both benefits apply.
+
+The ending is told through a final record and changes to survival rates. The returned crew do not spawn as NPCs.

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "beacon"
+display_name = "Beacon"
+description = "A tall light beam in your suit colour. Shows on everyone's compass."
+cost = {"scrap_metal": 2, "plant_fiber": 1}
+snap = 3
+requires_blueprint = "bp_survival_basics"
+machine_id = ""
+build_category = "utility"
+max_health = 50.0
+scene_path = "res://assets/models/building/beacon.tscn"

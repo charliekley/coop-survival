@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wind_turbine"
+display_name = "Wind Turbine"
+behaviour = "generator_wind"
+power = 35.0
+params = {"height_ref": 0.0, "height_span": 30.0, "height_min": 0.4, "height_max": 1.6, "biome_mult": {"meadow": 1.0, "grove": 0.5, "badlands": 1.15, "barrens": 1.4}, "storm_mult": 1.6, "gust_period": 47.0, "rotor_speed": 2.5}

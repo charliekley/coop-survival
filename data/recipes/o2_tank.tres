@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "o2_tank"
+display_name = "Oxygen Tank"
+inputs = {"metal_plate": 2, "resin": 1}
+outputs = {"o2_tank": 1}
+station = "fabricator"
+craft_time = 3.0
+requires_blueprint = "bp_o2_tank"

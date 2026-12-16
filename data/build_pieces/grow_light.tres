@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "grow_light"
+display_name = "Grow Light"
+description = "Powered lamp that lights growbeds indoors, within a few metres."
+cost = {"metal_plate": 1, "circuit_board": 1, "lumen_cap": 2}
+snap = 3
+requires_blueprint = "bp_life_support"
+machine_id = "grow_light"
+build_category = "machine"
+max_health = 100
+scene_path = "res://assets/models/power/grow_light.tscn"

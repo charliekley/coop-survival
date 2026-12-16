@@ -1,0 +1,451 @@
+[gd_resource type="Resource" script_class="EnvironmentConfig" load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://game/environment/environment_config.gd" id="cfg"]
+[ext_resource type="Script" path="res://game/environment/flora_spec.gd" id="spec"]
+[ext_resource type="Script" path="res://game/environment/landmark_spec.gd" id="lm"]
+[ext_resource type="Script" path="res://game/environment/rock_spec.gd" id="rk"]
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("spec")
+id = "ribbon_grass"
+biome_density = Vector4(1.5, 0.6, 0.3, 0.2)
+kind = 1
+density_per_1000m2 = 55
+scale_range = Vector2(0.8, 1.4)
+min_normal_y = 0.7
+biome_bias = 0.0
+grove_boost = 1.0
+visibility_range = 90.0
+glows = true
+sway = 0.25
+variants = 1
+cast_shadow = false
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("spec")
+id = "bulb_tree"
+biome_density = Vector4(1, 1, 0.1, 0.3)
+kind = 0
+density_per_1000m2 = 1.5
+scale_range = Vector2(0.8, 1.4)
+min_normal_y = 0.85
+biome_bias = 0.4
+grove_boost = 4.0
+visibility_range = 220.0
+glows = true
+sway = 0.12
+variants = 3
+cast_shadow = true
+
+[sub_resource type="Resource" id="f2"]
+script = ExtResource("spec")
+id = "mushroom"
+biome_density = Vector4(0.6, 2.5, 0.2, 0.4)
+kind = 2
+density_per_1000m2 = 4
+scale_range = Vector2(0.8, 1.6)
+min_normal_y = 0.8
+biome_bias = -0.4
+grove_boost = 2.0
+visibility_range = 100.0
+glows = true
+sway = 0.0
+variants = 2
+cast_shadow = false
+
+[sub_resource type="Resource" id="f3"]
+script = ExtResource("spec")
+id = "coral_fan"
+biome_density = Vector4(1.4, 0.8, 0.5, 0.6)
+kind = 3
+density_per_1000m2 = 2.5
+scale_range = Vector2(0.8, 1.6)
+min_normal_y = 0.8
+biome_bias = 0.3
+grove_boost = 1.0
+visibility_range = 110.0
+glows = true
+sway = 0.0
+variants = 1
+cast_shadow = false
+
+[sub_resource type="Resource" id="f4"]
+script = ExtResource("spec")
+id = "glow_stalk"
+biome_density = Vector4(0.5, 2, 0.1, 1.2)
+kind = 4
+density_per_1000m2 = 7
+scale_range = Vector2(0.8, 1.5)
+min_normal_y = 0.8
+biome_bias = 0.0
+grove_boost = 3.0
+visibility_range = 100.0
+glows = true
+sway = 0.2
+variants = 1
+cast_shadow = false
+
+[sub_resource type="Resource" id="f5"]
+script = ExtResource("spec")
+id = "pebble"
+biome_density = Vector4(1, 0.6, 2.5, 2)
+kind = 5
+density_per_1000m2 = 8
+scale_range = Vector2(0.6, 1.6)
+min_normal_y = 0.6
+biome_bias = 0.0
+grove_boost = 1.0
+visibility_range = 70.0
+glows = false
+sway = 0.0
+variants = 3
+cast_shadow = false
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("spec")
+id = "giant_mushroom"
+kind = 2
+mesh_path = "res://assets/models/flora/giant_mushroom.glb"
+density_per_1000m2 = 1.4
+biome_density = Vector4(0.04, 1, 0, 0.05)
+scale_range = Vector2(0.8, 1.3)
+min_normal_y = 0.85
+visibility_range = 320.0
+glows = true
+sway = 0.12
+cast_shadow = true
+hue_variation = 0.15
+collision_radius = 0.45
+collision_height = 9.0
+tilt_follow = 0.1
+tilt_jitter_deg = 2.0
+base_radius = 0.5
+base_height = 0.8
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("spec")
+id = "coral_tree"
+kind = 3
+mesh_path = "res://assets/models/flora/coral_tree.glb"
+density_per_1000m2 = 2.5
+biome_density = Vector4(1.2, 0.6, 0.1, 0.2)
+scale_range = Vector2(0.8, 1.5)
+min_normal_y = 0.8
+visibility_range = 130.0
+glows = true
+sway = 0.1
+cast_shadow = true
+hue_variation = 0.25
+collision_radius = 0.0
+collision_height = 0.0
+tilt_follow = 0.25
+tilt_jitter_deg = 4.0
+base_height = 0.5
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("spec")
+id = "tube_cluster"
+kind = 4
+mesh_path = "res://assets/models/flora/tube_cluster.glb"
+density_per_1000m2 = 3.0
+biome_density = Vector4(0.8, 0.3, 0.2, 1.3)
+scale_range = Vector2(0.8, 1.4)
+min_normal_y = 0.8
+visibility_range = 110.0
+glows = true
+sway = 0.04
+cast_shadow = false
+hue_variation = 0.2
+collision_radius = 0.0
+collision_height = 0.0
+
+[sub_resource type="Resource" id="m3"]
+script = ExtResource("spec")
+id = "glow_shrub"
+kind = 4
+mesh_path = "res://assets/models/flora/glow_shrub.glb"
+density_per_1000m2 = 6.0
+biome_density = Vector4(0.5, 2, 0.1, 0.4)
+scale_range = Vector2(0.8, 1.6)
+min_normal_y = 0.8
+visibility_range = 90.0
+glows = true
+sway = 0.12
+cast_shadow = false
+hue_variation = 0.3
+collision_radius = 0.0
+collision_height = 0.0
+
+[sub_resource type="Resource" id="m4"]
+script = ExtResource("spec")
+id = "rock_spire"
+kind = 5
+mesh_path = "res://assets/models/flora/rock_spire.glb"
+density_per_1000m2 = 1.0
+biome_density = Vector4(0.03, 0, 1.6, 0.25)
+scale_range = Vector2(0.7, 1.4)
+min_normal_y = 0.6
+visibility_range = 500.0
+glows = false
+sway = 0.0
+cast_shadow = true
+hue_variation = 0.1
+collision_radius = 1.1
+collision_height = 7.0
+
+[sub_resource type="Resource" id="m5"]
+script = ExtResource("spec")
+id = "crystal_cluster"
+kind = 5
+mesh_path = "res://assets/models/flora/crystal_cluster.glb"
+density_per_1000m2 = 2.5
+biome_density = Vector4(0, 0.1, 0, 1.6)
+scale_range = Vector2(0.7, 1.7)
+min_normal_y = 0.7
+visibility_range = 140.0
+glows = true
+sway = 0.0
+cast_shadow = false
+hue_variation = 0.2
+collision_radius = 0.0
+collision_height = 0.0
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("lm")
+id = "monolith"
+kind = 0
+biome = "meadow"
+crash_distance = Vector2(110, 200)
+min_poi_distance = 70.0
+flat_radius = 8.0
+flat_blend = 10.0
+clear_radius = 14.0
+model_path = "res://assets/models/landmarks/monolith.glb"
+model_scale = 1.35
+glow_floor = 0.6
+light_color = Color(0.3, 1, 0.9, 1)
+light_energy = 1.2
+light_range = 14.0
+light_height = 3.0
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("lm")
+id = "ruin_ring"
+kind = 0
+biome = "barrens"
+crash_distance = Vector2(170, 270)
+min_poi_distance = 70.0
+flat_radius = 20.0
+flat_blend = 12.0
+clear_radius = 24.0
+model_path = "res://assets/models/landmarks/ruin_ring.glb"
+model_scale = 1.25
+glow_floor = 0.6
+light_color = Color(0.3, 1, 0.9, 1)
+light_energy = 1.0
+light_range = 16.0
+light_height = 2.6
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("lm")
+id = "fossil"
+kind = 0
+biome = "badlands"
+crash_distance = Vector2(130, 260)
+min_poi_distance = 70.0
+flat_radius = 22.0
+flat_blend = 14.0
+clear_radius = 30.0
+model_path = "res://assets/models/landmarks/fossil.glb"
+model_scale = 1.4
+glow_floor = 0.0
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("lm")
+id = "geyser_field"
+kind = 1
+biome = "barrens"
+crash_distance = Vector2(120, 260)
+min_poi_distance = 60.0
+clear_radius = 18.0
+model_path = "res://assets/models/landmarks/crystal_geyser.glb"
+model_scale = 1.5
+model_sink = 0.3
+glow_floor = 0.6
+light_color = Color(0.5, 0.9, 1, 1)
+light_energy = 1.2
+light_range = 18.0
+light_height = 3.0
+instances = 4
+spread = 14.0
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("lm")
+id = "glow_pool"
+kind = 2
+biome = "grove"
+crash_distance = Vector2(90, 260)
+min_poi_distance = 50.0
+flat_radius = 5.0
+flat_blend = 6.0
+pad_depth = 1.2
+clear_radius = 12.0
+model_path = "res://assets/models/landmarks/pool_rim.glb"
+model_sink = 0.2
+glow_floor = 0.5
+light_color = Color(0.6, 0.4, 1, 1)
+light_energy = 1.5
+light_range = 16.0
+light_height = 2.0
+water_radius = 10.0
+water_level = 0.85
+water_color = Color(0.14, 0.06, 0.32, 1)
+water_glow = Color(0.45, 1, 0.9, 1)
+
+[sub_resource type="Resource" id="l5"]
+script = ExtResource("lm")
+id = "lost_pod"
+kind = 3
+biome = ""
+crash_distance = Vector2(180, 270)
+min_poi_distance = 70.0
+flat_radius = 12.0
+flat_blend = 26.0
+pad_depth = -1.2
+max_surround_rise = 3.0
+clear_radius = 10.0
+model_path = "res://assets/models/props/lost_pod.glb"
+model_sink = 0.6
+solid = true
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("rk")
+id = "boulder_field"
+mesh_path = "res://assets/models/flora/boulder.glb"
+placement = 0
+density_per_10k_m2 = 1.1
+biome_density = Vector4(1, 0.4, 0.8, 0.9)
+cluster_count = Vector2i(3, 8)
+cluster_radius = 9.0
+scale_range = Vector2(0.6, 1.9)
+min_normal_y = 0.8
+max_normal_y = 1.0
+cliff_reach = 5.0
+sink = 0.15
+max_tilt_deg = 0.0
+collision = 1
+visibility_range = 350.0
+cast_shadow = true
+clear_margin = 2.0
+footprint_radius = 1.3
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("rk")
+id = "outcrop"
+mesh_path = "res://assets/models/rocks/outcrop.glb"
+placement = 0
+density_per_10k_m2 = 0.8
+biome_density = Vector4(0.6, 0.3, 1, 1.3)
+cluster_count = Vector2i(1, 3)
+cluster_radius = 7.0
+scale_range = Vector2(0.8, 1.7)
+min_normal_y = 0.72
+max_normal_y = 1.0
+cliff_reach = 5.0
+sink = 0.15
+max_tilt_deg = 6.0
+collision = 1
+visibility_range = 350.0
+cast_shadow = true
+clear_margin = 2.0
+footprint_radius = 1.8
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("rk")
+id = "standing_slab"
+mesh_path = "res://assets/models/rocks/standing_slab.glb"
+placement = 0
+density_per_10k_m2 = 0.35
+biome_density = Vector4(0.6, 0.2, 0.3, 1.2)
+cluster_count = Vector2i(2, 5)
+cluster_radius = 6.0
+scale_range = Vector2(0.8, 1.4)
+min_normal_y = 0.8
+max_normal_y = 1.0
+cliff_reach = 5.0
+sink = 0.05
+max_tilt_deg = 8.0
+collision = 1
+visibility_range = 300.0
+cast_shadow = true
+clear_margin = 2.0
+footprint_radius = 1.0
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("rk")
+id = "cliff_chunk"
+mesh_path = "res://assets/models/rocks/cliff_chunk.glb"
+placement = 1
+density_per_10k_m2 = 60.0
+biome_density = Vector4(1, 0.6, 1.2, 1)
+cluster_count = Vector2i(1, 1)
+cluster_radius = 0.0
+scale_range = Vector2(0.8, 1.5)
+min_normal_y = 0.05
+max_normal_y = 0.62
+cliff_reach = 5.0
+sink = 0.3
+max_tilt_deg = 4.0
+collision = 1
+visibility_range = 420.0
+cast_shadow = true
+clear_margin = 2.0
+footprint_radius = 2.6
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("rk")
+id = "scree"
+mesh_path = "res://assets/models/rocks/scree.glb"
+placement = 2
+density_per_10k_m2 = 40.0
+biome_density = Vector4(1, 0.5, 1.2, 1)
+cluster_count = Vector2i(1, 3)
+cluster_radius = 3.0
+scale_range = Vector2(0.7, 1.4)
+min_normal_y = 0.75
+max_normal_y = 0.62
+cliff_reach = 5.0
+sink = 0.05
+max_tilt_deg = 0.0
+collision = 0
+visibility_range = 120.0
+cast_shadow = false
+clear_margin = 2.0
+footprint_radius = 2.5
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("rk")
+id = "rock_arch"
+mesh_path = "res://assets/models/rocks/rock_arch.glb"
+placement = 3
+density_per_10k_m2 = 0.25
+biome_density = Vector4(0.15, 0, 1, 0.3)
+cluster_count = Vector2i(1, 1)
+cluster_radius = 0.0
+scale_range = Vector2(0.9, 1.3)
+min_normal_y = 0.85
+max_normal_y = 1.0
+cliff_reach = 5.0
+sink = 0.08
+max_tilt_deg = 0.0
+collision = 2
+visibility_range = 600.0
+cast_shadow = true
+clear_margin = 6.0
+footprint_radius = 6.0
+
+[resource]
+script = ExtResource("cfg")
+flora = Array[ExtResource("spec")]([SubResource("f0"), SubResource("f1"), SubResource("f2"), SubResource("f3"), SubResource("f4"), SubResource("f5"), SubResource("m0"), SubResource("m1"), SubResource("m2"), SubResource("m3"), SubResource("m4"), SubResource("m5")])
+rocks = Array[ExtResource("rk")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5")])
+landmarks = Array[ExtResource("lm")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5")])

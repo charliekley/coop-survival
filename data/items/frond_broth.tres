@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "frond_broth"
+display_name = "Frond Broth"
+description = "Mender frond simmered in water. Quenches thirst and leaves you well fed for a while."
+usage = "Select it and press Q to drink, or click Use in the backpack."
+icon_path = "res://assets/icons/items/frond_broth.png"
+category = 3
+color = Color(0.45, 0.8, 0.6, 1)
+max_stack = 5
+consume_effects = {"thirst": 50.0, "hunger": 10.0, "well_fed": 120.0}

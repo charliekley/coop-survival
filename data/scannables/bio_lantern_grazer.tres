@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ScannableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/scannable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bio_lantern_grazer"
+display_name = "Lantern Grazer"
+description = "Field observation of the Lantern Grazer."
+scan_time = 1.15

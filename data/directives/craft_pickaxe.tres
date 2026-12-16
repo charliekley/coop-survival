@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "craft_pickaxe"
+display_name = "Field tool"
+description = "The damaged pod fabricator builds personal equipment from carried stock and the pod locker.
+
+Pickaxe: 2 scrap metal, 2 stone, 1 rope. Rope: 3 plant fibre."
+order = 40
+kind = "craft"
+target = "pickaxe"
+poi = "pod"
+poi_label = "Pod"
+text = "A pickaxe for the quartz seams"
+hint = "PRINT AT THE DAMAGED FABRICATOR IN THE POD [E]"

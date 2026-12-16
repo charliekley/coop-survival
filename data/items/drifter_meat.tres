@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "drifter_meat"
+display_name = "Drifter Meat"
+description = "Stringy and faintly glowing. Edible raw if you're desperate; much better roasted in a Field Cooker."
+usage = "Select it and press Q to eat, or click Use in the backpack. Better roasted in a Field Cooker."
+icon_path = "res://assets/icons/items/drifter_meat.png"
+category = 3
+color = Color(0.85, 0.4, 0.45, 1)
+max_stack = 10
+consume_effects = {"hunger": 12.0, "thirst": -5.0}

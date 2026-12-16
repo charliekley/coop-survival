@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_room_tone"
+display_name = "The price of a ride"
+author = "Sun Wei"
+timestamp = "Printer diagnostics"
+body = "“There. I can get a whole sentence through while your printer runs. We landed beside a great black stone. Dev set a boot on it and the whole hillside took us down.”\n\n“Try the stone near you. Put the reader against it. I’ll knock.”"
+arc = "radio"
+order = 2
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)
+auto_open = false

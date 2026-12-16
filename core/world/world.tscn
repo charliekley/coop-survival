@@ -1,0 +1,61 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://core/world/world.gd" id="1_world"]
+[ext_resource type="PackedScene" path="res://game/environment/environment.tscn" id="2_env"]
+[ext_resource type="Script" path="res://game/environment/time_service.gd" id="3_time"]
+[ext_resource type="Script" path="res://game/unlocks/unlock_service.gd" id="4_unlock"]
+[ext_resource type="Script" path="res://game/inventory/inventory_service.gd" id="5_inv"]
+[ext_resource type="Script" path="res://game/gathering/gather_service.gd" id="6_gather"]
+[ext_resource type="Script" path="res://game/building/build_service.gd" id="7_build"]
+[ext_resource type="Script" path="res://game/power/power_service.gd" id="8_power"]
+[ext_resource type="Script" path="res://game/crafting/crafting_service.gd" id="9_craft"]
+[ext_resource type="Script" path="res://game/creatures/creature_service.gd" id="10_creat"]
+[ext_resource type="Script" path="res://game/story/story_service.gd" id="11_story"]
+[ext_resource type="Script" path="res://game/survival/survival_service.gd" id="12_surv"]
+[ext_resource type="Script" path="res://game/player/player_service.gd" id="13_players"]
+[ext_resource type="Script" path="res://core/save/save_service.gd" id="14_save"]
+
+[node name="World" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="Environment" parent="." instance=ExtResource("2_env")]
+
+[node name="Entities" type="Node3D" parent="."]
+
+[node name="Services" type="Node" parent="."]
+
+[node name="TimeService" type="Node" parent="Services"]
+script = ExtResource("3_time")
+
+[node name="UnlockService" type="Node" parent="Services"]
+script = ExtResource("4_unlock")
+
+[node name="InventoryService" type="Node" parent="Services"]
+script = ExtResource("5_inv")
+
+[node name="GatherService" type="Node" parent="Services"]
+script = ExtResource("6_gather")
+
+[node name="BuildService" type="Node" parent="Services"]
+script = ExtResource("7_build")
+
+[node name="PowerService" type="Node" parent="Services"]
+script = ExtResource("8_power")
+
+[node name="CraftingService" type="Node" parent="Services"]
+script = ExtResource("9_craft")
+
+[node name="CreatureService" type="Node" parent="Services"]
+script = ExtResource("10_creat")
+
+[node name="StoryService" type="Node" parent="Services"]
+script = ExtResource("11_story")
+
+[node name="SurvivalService" type="Node" parent="Services"]
+script = ExtResource("12_surv")
+
+[node name="PlayerService" type="Node" parent="Services"]
+script = ExtResource("13_players")
+
+[node name="SaveService" type="Node" parent="Services"]
+script = ExtResource("14_save")

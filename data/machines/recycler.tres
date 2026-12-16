@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "recycler"
+display_name = "Salvage Recycler"
+behaviour = "recycler"
+power = -15.0
+link_range = 8.0
+input_slots = 1
+output_slots = 4
+work_time = 5.0
+params = {"batch": {"scrap_metal": 3}, "returns": {"scrap_metal": {"iron_ore": 1}, "pickaxe": {"scrap_metal": 1, "stone": 1}, "scanner": {"scrap_metal": 1}, "build_tool": {"scrap_metal": 2, "rope": 1}, "o2_tank": {"metal_plate": 1}, "metal_plate": {"scrap_metal": 1}, "composite_plate": {"chitin_shard": 1}, "battery_cell": {"copper_wire": 1}, "rope": {"plant_fiber": 1}, "copper_wire": {"scrap_metal": 1}}}

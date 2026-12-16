@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_glow_pool"
+display_name = "Shallows"
+description = "Scanner readout: Glowing Pool."
+author = "Field survey"
+timestamp = "Glow pool"
+body = "Under the violet film a school of lights is moving against the current. The biggest light reaches the shore, unfolds six legs and walks out onto the bank.\n\nA moment later the rest follow."
+arc = "survey"
+order = 5
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

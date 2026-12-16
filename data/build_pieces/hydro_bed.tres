@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hydro_bed"
+display_name = "Growbed"
+description = "Plant one seed. Keep it watered and lit and it grows over time. Hold a seed, water or fertilizer and press E."
+cost = {"stone": 4, "plant_fiber": 4, "resin": 1}
+snap = 3
+requires_blueprint = ""
+machine_id = "hydro_bed"
+build_category = "machine"
+max_health = 120
+scene_path = "res://assets/models/power/hydro_bed.tscn"

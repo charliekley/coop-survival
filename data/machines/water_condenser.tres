@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+build_category = "life_support"
+id = "water_condenser"
+display_name = "Water Collector"
+behaviour = "collector"
+power = 0.0
+link_range = 0.0
+params = {"capacity": 120.0, "rate_mult": 1.0, "bottle_item": "water_pouch", "bottle_cost": 40.0, "drink_mult": 1.0}

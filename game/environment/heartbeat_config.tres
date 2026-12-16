@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="HeartbeatConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/environment/heartbeat_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+period_s = 41.0
+origin_poi = "monolith"
+wave_speed = 45.0
+attack_s = 0.35
+decay_s = 0.9
+flora_gain = 0.8
+terrain_gain = 0.9
+landmark_gain = 1.6
+node_gain = 0.35
+pool_gain = 0.6
+light_gain = 1.5
+thump_sound_id = "heartbeat_thump"
+thump_threshold = 0.3
+hum_sound_id = "landmark_hum"
+hum_landmarks = PackedStringArray("monolith", "ruin_ring")
+hum_pulse_db = 6.0
+hum_max_distance = 32.0
+hum_unit_size = 6.0
+dust_amount = 48
+dust_radius = 9.0
+dust_rise = 0.9
+dust_lifetime = 2.4
+dust_color = Color(0.75, 0.85, 0.9, 0.35)

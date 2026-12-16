@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "relic_readout_2"
+display_name = "A return fare"
+description = "Scanner readout: Relic: Held Pattern."
+author = "Survey receiver"
+timestamp = "Tender relic 2"
+body = "Two discs held together start to turn in opposite directions. One weighs twice as much until you swap hands. Then the heavy one is the light one."
+arc = "relic"
+order = 2
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

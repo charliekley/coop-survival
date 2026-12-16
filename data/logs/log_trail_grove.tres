@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_trail_grove"
+display_name = "The long way round"
+author = "Tomás Reyes"
+timestamp = "Field tape 1"
+body = "Followed a family of lantern grazers to the grove. The smallest one stopped at each fork and waited for me.\n\nThey bedded down by a split in the rock. There’s warm air coming out of it. Something below is running a very large fan.\n\nI’m heading for the ore field to trace the cable."
+arc = "trail"
+order = 1
+spawn_poi = "grove"
+spawn_offset = Vector3(3, 0, -4)

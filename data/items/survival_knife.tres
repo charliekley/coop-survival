@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survival_knife"
+display_name = "Survival Knife"
+description = "Cuts plants faster. Better than fists against wildlife."
+usage = "Hold left click on plants to cut them, or on creatures to fight."
+icon_path = "res://assets/icons/items/survival_knife.png"
+category = 2
+color = Color(0.8, 0.8, 0.85, 1)
+max_stack = 1
+tool_kind = "knife"
+tool_tier = 1
+damage = 12.0
+use_interval = 0.45

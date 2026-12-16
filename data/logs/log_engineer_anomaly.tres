@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_engineer_anomaly"
+display_name = "Two knocks"
+author = "Tomás Reyes"
+timestamp = "Tool channel, 02:51"
+body = "Heard a knocking through the soles of my boots on the way down. Same rhythm as the old freight lift in Cádiz.\n\nI took a spanner to the floor. Two knocks back.\n\nWe were still nine hundred metres up."
+arc = "crash"
+order = 2
+spawn_poi = "crash_site"
+spawn_offset = Vector3(-8, 0, 3)

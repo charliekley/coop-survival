@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_fossil"
+display_name = "Giant bones"
+description = "Scanner readout: Giant Bones."
+author = "Field survey"
+timestamp = "Western shelf"
+body = "Each rib has a flat on its inner edge at the exact same height. The flats carry scratches from small, blunt claws.\n\nA grazer fits in the gap. A whole herd fits inside the chest. For a few winters after it died, this animal was a house."
+arc = "survey"
+order = 3
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

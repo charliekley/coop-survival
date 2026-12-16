@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_mining_drill"
+display_name = "Mining Drill"
+description = "A powered hand drill: mines twice as fast as a pickaxe."
+unlocks_recipes = PackedStringArray("mining_drill")
+unlocks_build_pieces = PackedStringArray()
+default_unlocked = false
+hint = "Scan the survey drill rig at the aft section wreck."
+tier = 3

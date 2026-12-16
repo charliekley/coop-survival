@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "weather_station"
+display_name = "Weather Station"
+description = "Forecast dust storms and sample outdoor hazards. Shares readings with a linked Base Console. Uses 3 W."
+cost = {"metal_plate": 2, "circuit_board": 1, "copper_wire": 1}
+snap = 3
+requires_blueprint = "bp_automation"
+machine_id = "weather_station"
+build_category = "power"
+max_health = 120
+scene_path = "res://assets/models/power/weather_station.tscn"

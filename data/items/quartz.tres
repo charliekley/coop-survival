@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "quartz"
+display_name = "Quartz"
+description = "Clear, glassy crystal broken from rock outcrops. The barrens are full of it."
+usage = "Mine quartz outcrops with a pickaxe. Smelt into glass, or with stone into silicon."
+icon_path = "res://assets/icons/items/quartz.png"
+category = 0
+max_stack = 50
+color = Color(0.82, 0.9, 0.96, 1)

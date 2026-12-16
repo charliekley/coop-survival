@@ -397,3 +397,29 @@ func test_dying_creatures_collapse_to_the_ground_instead_of_shrinking() -> void:
 	assert_gt(absf(vis.root.rotation.z), 1.0, "on its side")
 	vis.animate(1.1, CreatureAI.Anim.DEAD, 0.0, 0.0, 1.0, DT)
 	assert_lt(vis.root.scale.x, 1.0, "sinks away at the very end")
+
+
+func test_regional_pigment_is_local_to_each_animal() -> void:
+	var one := _build("lantern_grazer")
+	var two := _build("lantern_grazer")
+	one.set_region("grove")
+	two.set_region("badlands")
+	var first := one.get_shape().model.get_materials()[0] as StandardMaterial3D
+	var second := two.get_shape().model.get_materials()[0] as StandardMaterial3D
+	assert_ne(first.albedo_color,second.albedo_color)
+	assert_true(first.vertex_color_use_as_albedo)
+	var body := one.get_shape().model.root.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	assert_true(bool(body.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR))
+	one.set_region("unknown")
+	assert_eq(first.albedo_color,Color.WHITE)
+
+
+func test_grazer_folds_legs_and_returns_to_gait() -> void:
+	var v := _build("lantern_grazer")
+	_run(v,CreatureAI.Anim.SLEEP,50)
+	assert_lt(v.root.position.y,-.11)
+	_run(v,CreatureAI.Anim.GROOM,36)
+	assert_gt(_part(v,"Head").rotation.y,.75)
+	_run(v,CreatureAI.Anim.RUN,36)
+	assert_gt(v.root.position.y,-.01)
+	assert_lt(absf(_part(v,"Head").rotation.y),.01)

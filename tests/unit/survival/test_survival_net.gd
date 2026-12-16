@@ -211,3 +211,22 @@ func test_relaxed_world_is_gentler() -> void:
 	assert_gt(float(relaxed["hunger"]), float(normal["hunger"]), "hunger drains slower")
 	var plain := await start_host({}, "local:other", true)
 	assert_false(plain.world.survival.is_relaxed(), "normal by default")
+
+
+func test_backpack_overflow_stays_in_pack() -> void:
+	var host := await start_host({}, "local:host", true)
+	var key := host.local_player_key()
+	var w := host.world
+	var inv := w.inventory.get_player_inventory(key)
+	inv.clear()
+	inv.add("plant_fiber", 6)
+	w.survival._drop_backpack(key, w.get_local_player().global_position)
+	var id := w.survival.get_backpack_ids()[0]
+	inv.add("stone", 100000)
+	w.survival.request_recover(id)
+	assert_true(w.survival.get_backpack_ids().has(id))
+	assert_eq(w.inventory.get_inventory(InventoryService.container_inv_id(id)).count_of("plant_fiber"), 6)
+	inv.clear()
+	w.survival.request_recover(id)
+	assert_eq(inv.count_of("plant_fiber"), 6)
+	assert_false(w.survival.get_backpack_ids().has(id))

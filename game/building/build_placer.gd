@@ -5,6 +5,7 @@ extends Node
 ##   LMB place (mode stays active) · R rotate · RMB / BuildService.cancel_placement() exit.
 ## Created by BuildService.begin_placement(); never instantiate directly.
 
+var moving := 0
 var piece_id: String = ""
 
 var _service: BuildService
@@ -18,6 +19,9 @@ var _reason: String = ""
 var _painting := false
 var _last_cell := Vector3.INF
 var _cooldown := 0.0
+var _guide: MeshInstance3D
+var _guide_ok: Mesh
+var _guide_bad: Mesh
 var _mat_ok: StandardMaterial3D
 var _mat_bad: StandardMaterial3D
 
@@ -29,6 +33,8 @@ func setup(service: BuildService, p_piece_id: String) -> void:
 
 func _ready() -> void:
 	_player = _service.world.get_local_player()
+	if moving != 0:
+		_yaw = BuildService._yaw_of(_service.get_piece_transform(moving))
 	var def := Content.get_build_piece(piece_id)
 	_snap_type = def.snap if def != null else BuildPieceDef.Snap.GRID_FLOOR
 	_mat_ok = _ghost_material(_service.config.ghost_ok_color)
@@ -37,6 +43,7 @@ func _ready() -> void:
 	_ghost.visible = false
 	add_child(_ghost)
 	preview_model(_ghost, def)
+	_install_guides(_service._get_bounds(piece_id))
 	_strip_collision(_ghost)  # after _ready: pieces build their colliders there
 
 
@@ -59,7 +66,7 @@ func _process(delta: float) -> void:
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var cfg := _service.config
-	var hit := _service.aim_raycast(_player)
+	var hit := _service.aim_raycast(_player, moving)
 	var pos: Vector3
 	if hit.is_empty():
 		var end := _player.get_aim_origin() + _player.get_aim_direction() * cfg.aim_range
@@ -71,10 +78,10 @@ func _process(delta: float) -> void:
 		pos.z = snappedf(pos.z, 0.25)
 	elif _snap_type == BuildPieceDef.Snap.GRID_FLOOR and hit.get("collider") is StructurePiece:
 		var tile := hit["collider"] as StructurePiece
-		if tile.kind in [StructurePiece.Kind.FOUNDATION, StructurePiece.Kind.FLOOR, StructurePiece.Kind.ROOF]:
+		if tile.kind in [StructurePiece.Kind.FOUNDATION, StructurePiece.Kind.FLOOR, StructurePiece.Kind.ROOF, StructurePiece.Kind.SKYLIGHT]:
 			pos = extend_edge(pos, tile.global_position, cfg.grid_size)
 	_snapped = _service.snap_transform(piece_id, Transform3D(Basis(Vector3.UP, _yaw), pos))
-	var reason := _service.check_place(_player.player_key, piece_id, _snapped)
+	var reason := _service.check_place(_player.player_key, piece_id, _snapped, moving)
 	var valid := reason == ""
 	if valid != _valid or reason != _reason:
 		_valid = valid
@@ -100,10 +107,17 @@ static func extend_edge(pos: Vector3, center: Vector3, size: float) -> Vector3:
 	return center + axis * size
 
 
+func stop_painting() -> void:
+	_painting = false
+
+
 func _place() -> void:
 	_last_cell = _snapped.origin
 	_cooldown = 0.24
-	_service.request_place(piece_id, _snapped)
+	if moving != 0:
+		_service.request_move(moving, _snapped)
+	else:
+		_service.request_place(piece_id, _snapped)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -168,8 +182,62 @@ func _strip_collision(n: Node) -> void:
 			_strip_collision(c)
 
 
+## Bake solid brackets and socket diamonds in local space once per selection.
+## Only swap the mesh on a validity change. The guide follows the ghost transform.
+func _install_guides(bounds: AABB) -> void:
+	_guide = MeshInstance3D.new()
+	_guide.name = "SnapGuide"
+	_guide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_guide_ok = guide_mesh(bounds, _snap_type, true)
+	_guide_bad = guide_mesh(bounds, _snap_type, false)
+	_ghost.add_child(_guide)
+
+
+static func guide_mesh(bounds: AABB, snap: BuildPieceDef.Snap, valid: bool) -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var finish := StandardMaterial3D.new()
+	finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	finish.albedo_color = Color("aaffec") if valid else Color("ff8161")
+	tool.set_material(finish)
+	var wall := snap == BuildPieceDef.Snap.GRID_WALL
+	var half := bounds.size * 0.5
+	var center := bounds.get_center()
+	center.y = 0.055
+	half.x += 0.04
+	half.z += 0.04
+	var arm := clampf(half.x * 0.25, 0.12, 0.44)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			var point := center + Vector3(x * half.x, 0, z * half.z)
+			_mark(tool, point - Vector3.RIGHT * x * arm * 0.5, Vector3(arm, 0.045, 0.045))
+			if wall:
+				_mark(tool, point + Vector3.UP * arm * 0.5, Vector3(0.045, arm, 0.045))
+			else:
+				_mark(tool, point - Vector3.BACK * z * arm * 0.5, Vector3(0.045, 0.045, arm))
+		if snap == BuildPieceDef.Snap.GRID_FLOOR or wall:
+			_mark(tool, center + Vector3.RIGHT * x * half.x, Vector3(0.16, 0.06, 0.16), PI / 4.0)
+			if not wall:
+				_mark(tool, center + Vector3.BACK * x * half.z, Vector3(0.16, 0.06, 0.16), PI / 4.0)
+	var front := center + Vector3.BACK * (half.z + 0.19)
+	for side: float in [-1.0, 1.0]:
+		var shift := side * 0.09 if valid else 0.0
+		_mark(tool, front + Vector3.RIGHT * shift, Vector3(0.3, 0.05, 0.05), side * PI / 4.0)
+	tool.index()
+	return tool.commit()
+
+
+static func _mark(tool: SurfaceTool, center: Vector3, size: Vector3, yaw: float = 0.0) -> void:
+	var block := BoxMesh.new()
+	block.size = size
+	tool.append_from(block, 0, Transform3D(Basis(Vector3.UP, yaw), center))
+
+
 func _set_material(mat: Material) -> void:
 	for n: Node in _ghost.find_children("*", "GeometryInstance3D", true, false):
+		if n == _guide:
+			_guide.mesh = _guide_ok if mat == _mat_ok else _guide_bad
+			continue
 		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(n as GeometryInstance3D).material_override = mat
 

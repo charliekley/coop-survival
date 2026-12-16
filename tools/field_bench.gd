@@ -1,6 +1,6 @@
 extends Node
 ## Repeatable outdoor load + first map open. Run with --disable-vsync res://tools/field_bench.tscn
-## Optional user args: --samples=180 --shots=user://bench --quality=medium
+## Optional user args: --stress --samples=180 --shots=user://bench --quality=medium
 
 const SEED := 1234
 const WARMUP := 8
@@ -62,10 +62,18 @@ func _run() -> void:
 	w.unlocks.server_unlock(KEY, "bp_fabricator")
 	ui.open_screen("map")
 	print("First map open %d ms" % (Time.get_ticks_msec() - then))
+	var survey := (ui.get_screen("map") as MapScreen).get_map()
+	var frames := 0
+	while survey.is_painting() and frames < 900:
+		await get_tree().process_frame
+		frames += 1
+	print("Chart frames %d, max slice %d us, painted %d pixels, coverage %.2f" % [frames,survey.longest_slice_usec,survey.painted_pixels,survey.coverage])
 	await _shot("map")
 	ui.close_screen()
 	w.time_service.set_time(0.91)
 	await _measure("night")
+	if OS.get_cmdline_user_args().has("--stress"):
+		await _factory(w, p)
 	ui.queue_free()
 	session.shutdown(false)
 	session.queue_free()
@@ -98,3 +106,31 @@ func _shot(label: String) -> void:
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_shots.path_join(label + ".png"))
+
+
+## Fixed layout and spawn points. The isolated benchmark never saves a campaign world.
+func _factory(w: World, p: Player) -> void:
+	var center := w.environment.get_poi("crash_site") + Vector3(55, 0, 0)
+	center.y = w.get_height(center.x, center.z) + 1.0
+	var kinds := ["solar_panel", "battery", "wind_turbine", "water_condenser",
+		"ore_relay", "recovery_pod", "smelter", "power_pole"]
+	var start := Time.get_ticks_msec()
+	var placed := 0
+	for i in 96:
+		var pos := center + Vector3(i % 12 - 5.5, 0, i / 12 - 3.5) * w.building.config.grid_size
+		w.building.server_place("foundation", Transform3D(Basis.IDENTITY, pos), KEY)
+		var kind: String = kinds[i % kinds.size()]
+		if w.building.server_place(kind, Transform3D(Basis.IDENTITY, pos), KEY) > 0:
+			placed += 1
+	var spawned := 0
+	for i in 12:
+		var at := center + Vector3(i * 3 - 16, 0, 18)
+		if w.creatures.server_spawn("lantern_grazer", at) > 0:
+			spawned += 1
+	w.creatures.ai_enabled = true
+	w.time_service.set_time(0.43)
+	w.time_service.server_set_storm(StormCycle.Phase.STORM, 600.0)
+	p.teleport(center + Vector3(0, 12, 33))
+	p.camera.look_at(center)
+	print("Factory setup %d ms, %d machines, %d grazers" % [Time.get_ticks_msec() - start, placed, spawned])
+	await _measure("storm_factory")

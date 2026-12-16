@@ -30,6 +30,15 @@ func is_transfer_source() -> bool:
 	return true
 
 
+func rescan_after_move() -> void:
+	if not resource_locked and machine_def != null and machine_def.item_id.is_empty():
+		_rescan_timer = 0.0
+		var next := _scan_resource()
+		if next != resource_item:
+			progress = 0.0
+		resource_item = next
+
+
 func _scan_resource() -> String:
 	var radius := float(machine_def.params.get("search_radius", 0.0))
 	var best := ""

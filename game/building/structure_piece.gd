@@ -9,7 +9,7 @@ extends StaticBody3D
 ##   wall / door / window wall: origin at the BOTTOM of the wall, centred on the cell edge.
 ##   ramp:                      origin at the bottom level centre; rises towards local -Z.
 
-enum Kind { FOUNDATION, FLOOR, WALL, DOOR_WALL, RAMP, ROOF, WINDOW_WALL }
+enum Kind { FOUNDATION, FLOOR, WALL, DOOR_WALL, RAMP, ROOF, WINDOW_WALL, PANORAMA, SKYLIGHT }
 
 const GLASS_COLOR := Color(0.55, 0.85, 0.95, 0.28)
 const GLASS_THICKNESS := 0.04
@@ -18,6 +18,7 @@ const MULLION := 0.06
 @export var kind: Kind = Kind.FOUNDATION
 
 # Collision remains per piece. Only the opaque shell is shared by all instances of this kind.
+static var _glass: StandardMaterial3D
 static var _shells: Dictionary = {}
 var _batch: SurfaceTool
 var config: BuildConfig
@@ -33,7 +34,7 @@ func _ready() -> void:
 	build()
 	if _batch != null:
 		var finish := ShaderMaterial.new()
-		finish.shader = preload("res://game/building/hull.gdshader")
+		finish.shader = load("res://game/building/hull.gdshader")
 		_batch.set_material(finish)
 		_batch.index()
 		_shells[kind] = _batch.commit()
@@ -53,7 +54,7 @@ func get_local_bounds() -> AABB:
 			return AABB(Vector3(-g / 2.0, -c.foundation_thickness, -g / 2.0), Vector3(g, c.foundation_thickness, g))
 		Kind.FLOOR:
 			return AABB(Vector3(-g / 2.0, -c.floor_thickness, -g / 2.0), Vector3(g, c.floor_thickness, g))
-		Kind.ROOF:
+		Kind.ROOF, Kind.SKYLIGHT:
 			return AABB(Vector3(-g / 2.0, -c.roof_thickness, -g / 2.0), Vector3(g, c.roof_thickness, g))
 		Kind.RAMP:
 			return AABB(Vector3(-g / 2.0, 0.0, -g / 2.0), Vector3(g, c.level_height, g))
@@ -75,6 +76,8 @@ func build() -> void:
 			_build_door_wall()
 		Kind.WINDOW_WALL:
 			_build_window_wall()
+		Kind.PANORAMA, Kind.SKYLIGHT:
+			_build_glazing(kind == Kind.SKYLIGHT)
 		Kind.RAMP:
 			_build_ramp()
 
@@ -90,6 +93,37 @@ func _build_foundation() -> void:
 	_box(Vector3(0, -0.15, 0), Vector3(g + 0.02, 0.06, g + 0.02), materials.accent)
 	_box(Vector3(0, -t - config.foundation_skirt_depth / 2.0 + 0.1, 0),
 		Vector3(g - 0.3, config.foundation_skirt_depth, g - 0.3), materials.dark)
+
+
+## Called once after placement and on restore. Keep generated feet out of the shared
+## shell and out of overlap queries. Flush tiles need no additional surface.
+func fit_supports(height_at: Callable) -> void:
+	if kind != Kind.FOUNDATION or has_node("Feet"):
+		return
+	var inset := config.grid_size * 0.5 - 0.43
+	var start := config.foundation_thickness + config.foundation_skirt_depth - 0.13
+	for corner: Vector2 in [Vector2.ONE, Vector2(-1, 1), Vector2(1, -1), -Vector2.ONE]:
+		var anchor := Vector3(corner.x * inset, 0, corner.y * inset)
+		var pos := to_global(anchor)
+		var depth := pos.y - float(height_at.call(pos.x, pos.z))
+		if not is_finite(depth) or depth <= start:
+			continue
+		if _batch == null:
+			_batch = SurfaceTool.new()
+			_batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var length := depth - start
+		_box(anchor + Vector3.DOWN * (start + length * 0.5), Vector3(0.24, length + 0.2, 0.24), materials.trim)
+		_box(anchor + Vector3.DOWN * (start + length * 0.24), Vector3(0.34, length * 0.48 + 0.05, 0.34), materials.panel)
+		_box(anchor + Vector3.DOWN * (start + length * 0.48), Vector3(0.37, 0.08, 0.37), materials.accent)
+		_box(anchor + Vector3.DOWN * depth, Vector3(0.57, 0.28, 0.57), materials.dark)
+	if _batch != null:
+		var feet := MeshInstance3D.new()
+		feet.name = "Feet"
+		_batch.set_material(($Hull as MeshInstance3D).mesh.surface_get_material(0))
+		_batch.index()
+		feet.mesh = _batch.commit()
+		_batch = null
+		add_child(feet)
 
 
 func _build_deck(t: float, accent_edges: bool) -> void:
@@ -155,13 +189,44 @@ func _build_window_wall() -> void:
 		_box(Vector3(0, y, 0), Vector3(ww + MULLION * 2.0, MULLION, th + 0.02), materials.accent)
 
 
+## Both pieces share one outer frame design in pane coordinates.
+func _build_glazing(horizontal: bool) -> void:
+	var width := config.grid_size
+	var height := width if horizontal else config.level_height
+	var depth := config.roof_thickness if horizontal else config.wall_thickness
+	var mid := Vector3.DOWN * depth * 0.5 if horizontal else Vector3.UP * height * 0.5
+	var rot := Basis(Vector3.RIGHT, -PI * 0.5) if horizontal else Basis.IDENTITY
+	var rail := 0.14
+	_collider(mid, Vector3(width, height, depth), rot)
+	var pane := _box(mid, Vector3(width - rail, height - rail, GLASS_THICKNESS), glass_material(), rot)
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for side: float in [-1.0, 1.0]:
+		var edge := side * (width - rail) * 0.5
+		var rim := side * (height - rail) * 0.5
+		_box(mid + rot.x * edge, Vector3(rail, height, depth), materials.trim, rot)
+		_box(mid + rot.y * rim, Vector3(width - rail * 2.0, rail, depth), materials.panel, rot)
+		for end: float in [-1.0, 1.0]:
+			var corner := mid + rot * Vector3(edge, end * (height * 0.5 - 0.29), 0)
+			_box(corner, Vector3(rail + 0.016, 0.19, depth + 0.01), materials.accent, rot)
+			var brace := mid + rot * Vector3(side * (width * 0.5 - 0.35), end * (height * 0.5 - 0.35), 0)
+			_box(brace, Vector3(0.68, 0.085, depth * 0.72), materials.trim, rot * Basis(Vector3.BACK, -side * end * PI * 0.25))
+
+
 static func glass_material() -> StandardMaterial3D:
+	if _glass != null:
+		return _glass
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = GLASS_COLOR
+	glass.emission_enabled = true
+	glass.emission = Color("469dbd")
+	glass.emission_energy_multiplier = 0.0
+	glass.rim_enabled = true
+	glass.rim = .4
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.roughness = 0.05
 	glass.metallic = 0.3
-	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.cull_mode = BaseMaterial3D.CULL_BACK
+	_glass = glass
 	return glass
 
 
@@ -240,3 +305,36 @@ func _collider(center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY, pa
 	cs.transform = Transform3D(basis, center)
 	(parent if parent else self).add_child(cs)
 	return cs
+
+
+## A finish is two RGB hex values and a surface index. Empty restores the factory material.
+const FINISH_NAMES := ["Matte", "Satin", "Gloss"]
+const FINISH_ROUGHNESS := [0.91, 0.54, 0.23]
+
+
+static func valid_finish(code: String) -> bool:
+	return code.is_empty() or (code.length() == 13 and code.left(12).is_valid_hex_number(false) and code.right(1) in ["0", "1", "2"] and not code.contains("-") and not code.contains("+"))
+
+
+static func finish_material(code: String) -> ShaderMaterial:
+	if code.is_empty() or not valid_finish(code):
+		return null
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://game/building/hull.gdshader")
+	mat.set_shader_parameter("coated", true)
+	mat.set_shader_parameter("enamel", Color(code.left(6)))
+	mat.set_shader_parameter("stripe", Color(code.substr(6, 6)))
+	mat.set_shader_parameter("finish_roughness", FINISH_ROUGHNESS[int(code.right(1))])
+	return mat
+
+
+func apply_finish(mat: ShaderMaterial) -> void:
+	for path: String in ["Hull", "Feet"]:
+		var part := get_node_or_null(path) as MeshInstance3D
+		if part != null:
+			part.material_override = mat
+
+
+static func clear_cache() -> void:
+	_shells.clear()
+	_glass = null

@@ -76,3 +76,15 @@ func test_nodes_are_pushed_out_of_landmarks() -> void:
 	assert_eq(placements[2]["pos"], Vector3(100, 0, 0))
 	assert_eq(placements[3]["pos"], Vector3(8, 2, 0), "dead centre goes along +X")
 	assert_eq(placements.size(), 4, "ids (list order) unchanged")
+
+
+func test_mineral_finishes_share_grain_and_reuse_materials() -> void:
+	var visuals := NodeVisuals.new()
+	visuals.set_config(load(CONFIG_PATH))
+	var colors := {}
+	for id: String in NodeVisuals.MINERALS:
+		var mat := visuals._model_material(id)
+		assert_same(mat, visuals._model_material(id))
+		assert_same(mat.get_shader_parameter("grain_map"), PropModel._noise_texture())
+		colors[mat.get_shader_parameter("seam_color")] = true
+	assert_eq(colors.size(), 9)

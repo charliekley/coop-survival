@@ -77,6 +77,9 @@ func serialize() -> Dictionary:
 		if int(c.def.params.get("persist", 0)) == 0:
 			continue
 		var e := {"id": c.entity_id, "def": c.def.id, "pos": Codec.v3(c.position), "yaw": c.rotation.y, "hp": c.health}
+		if c.nest_slot >= 0:
+			e["nest"] = Codec.v3(c.home)
+			e["slot"] = c.nest_slot
 		if c.leader_id != 0:
 			e["leader"] = c.leader_id
 		list.append(e)
@@ -90,9 +93,9 @@ func deserialize(data: Dictionary) -> void:
 		if def == null:
 			continue
 		var pos := Codec.to_v3(e.get("pos"))
-		var c := _spawn(def, int(e.get("id", 0)), pos, float(e.get("yaw", 0.0)), float(e.get("hp", def.max_health)))
-		if c:
-			c.leader_id = int(e.get("leader", 0))
+		var nest := Codec.to_v3(e.nest) if e.has("nest") else pos
+		_spawn(def, int(e.get("id",0)), pos, float(e.get("yaw",0.0)), float(e.get("hp",def.max_health)),
+			int(e.get("leader",0)), nest, int(e.get("slot",-1)))
 
 
 # --- Spawn / replication ----------------------------------------------------------------------------
@@ -104,6 +107,9 @@ func _spawn_creature(data: Dictionary) -> Node:
 	c.entity_id = int(data["id"])
 	c.name = "C%d" % c.entity_id
 	c.position = data["pos"]
+	c.leader_id = int(data.get("leader",0))
+	c.nest_slot = int(data.get("slot",-1))
+	c.home = data.get("nest",c.position)
 	c.rotation.y = float(data.get("yaw", 0.0))
 	c.net_pos = c.position
 	c.net_yaw = c.rotation.y
@@ -111,24 +117,26 @@ func _spawn_creature(data: Dictionary) -> Node:
 	return c
 
 
-func _spawn(def: CreatureDef, id: int, pos: Vector3, yaw: float, hp: float) -> Creature:
+func _spawn(def: CreatureDef, id: int, pos: Vector3, yaw: float, hp: float, leader := 0, nest := Vector3.INF, slot := -1) -> Creature:
 	var spawner: MultiplayerSpawner = container.get_meta("spawner")
-	var c := spawner.spawn({"id": id, "def": def.id, "pos": pos, "yaw": yaw, "hp": hp}) as Creature
+	var c := spawner.spawn({"id": id, "def": def.id, "pos": pos, "yaw": yaw, "hp": hp, "leader":leader, "nest":pos if not nest.is_finite() else nest, "slot":slot}) as Creature
 	if c:
 		_creatures[id] = c
 	return c
 
 
 ## Server: spawn a creature on the terrain at pos.x/z. Returns entity id (0 on failure).
-func server_spawn(creature_id: String, pos: Vector3) -> int:
+func server_spawn(creature_id: String, pos: Vector3, leader := 0, nest := Vector3.INF, slot := -1) -> int:
 	if not is_server():
 		return 0
 	var def := Content.get_creature(creature_id)
 	if def == null:
 		return 0
 	var ground := Vector3(pos.x, world.get_height(pos.x, pos.z) + float(def.params.get("hover", 0.5)), pos.z)
+	if slot==1:
+		ground.y -= float(def.params.get("hover",.45))*(1.-Creature.YOUNG_SCALE)
 	var id := world.new_entity_id()
-	_spawn(def, id, ground, _rng.randf() * TAU, def.max_health)
+	_spawn(def, id, ground, _rng.randf() * TAU, def.max_health, leader, nest, slot)
 	return id
 
 
@@ -313,6 +321,7 @@ func get_creature_snapshots() -> Array:
 	for c: Creature in _live():
 		out.append({
 			"entity": c.entity_id, "def": c.def.id, "pos": c.position, "key": "",
+			"alarm": c.alarm_source, "calling": c.alarm_source != Vector3.INF,
 			"prey": c.def.params.has("prey"), "predator": c.def.params.has("predator"), "glow": c.def.params.has("glow"),
 		})
 	_creature_snaps = out
@@ -359,7 +368,9 @@ func nearest_player_pos(pos: Vector3) -> Vector3:
 func _physics_process(delta: float) -> void:
 	if not ai_enabled or not is_server() or world == null or not world.is_configured():
 		return
+	var players := world.players.get_all_players()
 	for c: Creature in get_creature_nodes():
+		c.update_interest(delta,players)
 		c.server_step(delta)
 	_director_t += delta
 	if _director_t >= director_interval:
@@ -407,7 +418,9 @@ func server_director_tick() -> void:
 ## lamp light like the leader's spot does (a few tries each; a follower with no good spot is skipped).
 ## Returns how many spawned.
 func server_spawn_group(def: CreatureDef, pos: Vector3, size: int) -> int:
-	var leader := server_spawn(def.id, pos)
+	var family := def.id=="lantern_grazer" and size>1
+	var anchor := Vector3(pos.x,world.get_height(pos.x,pos.z)+.45,pos.z)
+	var leader := server_spawn(def.id, pos, 0, anchor if family else Vector3.INF, 0 if family else -1)
 	if leader == 0:
 		return 0
 	var n := 1
@@ -415,11 +428,10 @@ func server_spawn_group(def: CreatureDef, pos: Vector3, size: int) -> int:
 		var spot := _find_follower_pos(def, pos)
 		if spot == Vector3.INF:
 			continue
-		var id := server_spawn(def.id, spot)
+		var id := server_spawn(def.id, spot, leader, anchor if family else Vector3.INF, n if family else -1)
 		if id == 0:
 			continue
 		n += 1
-		get_creature(id).leader_id = leader
 	return n
 
 
@@ -454,7 +466,65 @@ func _find_spawn_pos(def: CreatureDef, positions: Array) -> Vector3:
 		pos.y = world.get_height(pos.x, pos.z)
 		if not CreatureAI.biome_ok(biome_at(pos), def.spawn):
 			continue
+		if def.id=="lantern_grazer" and not territory_free(pos):
+			continue
 		if CreatureAI.is_valid_spawn_pos(pos, positions, pod, min_d, despawn_distance * 0.9, pod_safe_radius,
 				world.is_safe_from_creatures(pos), half):
 			return pos
 	return Vector3.INF
+
+# A family keeps one ground mesh until its last member leaves, even if the leader dies.
+var _nurseries: Dictionary = {}
+
+
+func watch_nursery(c: Creature) -> void:
+	var key := c.home
+	if not _nurseries.has(key):
+		var site := preload("res://game/creatures/nursery.gd").new()
+		world.add_child(site)
+		site.build(key,world)
+		_nurseries[key] = {"node":site,"members":0}
+	_nurseries[key].members += 1
+	c.tree_exiting.connect(_leave_nursery.bind(key),CONNECT_ONE_SHOT)
+
+
+func _leave_nursery(key: Vector3) -> void:
+	_nurseries[key].members -= 1
+	if _nurseries[key].members==0:
+		if is_instance_valid(_nurseries[key].node):
+			_nurseries[key].node.queue_free()
+		_nurseries.erase(key)
+
+
+func territory_free(at: Vector3) -> bool:
+	for c in _live():
+		if c.nest_slot>=0 and CreatureAI.flat_dist(at,c.home)<28.0:
+			return false
+	for offset in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
+		var p: Vector3 = at+offset*1.5
+		if absf(world.get_height(p.x,p.z)-at.y)>.47:
+			return false
+	return true
+
+
+# One shared snapshot per half second, regardless of herd size.
+var _machine_sources := PackedVector3Array()
+var _noise_at := -1000
+
+
+func nearest_hum(at: Vector3) -> Vector3:
+	var now := Time.get_ticks_msec()
+	if now-_noise_at>=500:
+		_noise_at = now
+		_machine_sources.clear()
+		for m in world.power.get_machines():
+			if m.powered and (m.demand_now>0 or m.output_now>0) and Machine.wants_hum(m.machine_def):
+				_machine_sources.append(m.global_position)
+	var best := Vector3.INF
+	var closest := 9.*9.
+	for pos in _machine_sources:
+		var d := at.distance_squared_to(pos)
+		if d<closest:
+			closest = d
+			best = pos
+	return best

@@ -1,7 +1,7 @@
 # Landfall
 
-First-person co-op survival on an alien planet. Crash-land, scavenge, scan wreckage to learn
-blueprints, build a base, power it, automate production, and survive the night, together.
+First-person solo and co-op survival on an alien planet. Crash-land, scavenge, scan wreckage to learn
+blueprints, build a base, power it, automate production, and survive the night.
 
 > **Engine: Godot 4.7.2-stable (standard, not .NET).** Use exactly this version.
 
@@ -50,6 +50,89 @@ blueprints, build a base, power it, automate production, and survive the night, 
   **F7** next dust-storm phase, **F8** skip 6 hours, **F9** refill stats, **F10** spawn the next creature kind in front of you,
   **F11** jump to night, **F12** freeze/unfreeze creature AI. Handy for trying storms and the
   Signal Array ending without hours of progression.
+
+## Echo update
+
+Listen for a clipped, high call just before a herd scatters. A drifter can pick up the warning from a lantern grazer ten metres away. Keep still in the dark and a stalker may turn after nearby prey. It commits when it charges and gives up for a few seconds after two misses.
+
+Try walking from the meadow onto a metal deck, then into shelter. The ring dies away inside. The badlands and barrens have their own crunch underfoot. Existing saves work without conversion.
+
+## Hearth update
+
+Look for a low ring of woven grass in the meadow. Lantern grazer families drink at the central dew cup around sunrise, walk out to forage and gather again at dusk. A storm warning can send them home early. Approach quietly with the flashlight off to watch. Juveniles have a warm coat, a higher call and a smaller silhouette.
+
+New families appear in existing solo and co-op worlds. Older animals keep their original wandering routine until the population turns over. The nest is scenery. Following the animals is optional.
+
+## Wildlight update
+
+Equip a crafted scanner, aim at a living creature within 14 m and hold primary use for just over a second. Open the PDA with Tab and choose Field guide. The eight species each have a portrait, habitat, field note and behavior entry. This collection is optional and can be completed alone. The small ribbonwings over the grass are ambient wildlife.
+
+Watch for regional markings and light beneath the canopy after dusk. Up to two nearby instruments cast light onto the base at night. Light from the diagnostic console remains during blackouts.
+
+## Relay update
+
+Scan the broken solar array to unlock the Base Console. Build one using two metal plates, one quartz and one copper ore. The console works without power. Check production on its grid, the air at the console and supplies in built crates within 24 m. Under Hull finishes, choose a preset or mix two colors and a surface finish. Applying or restoring paint affects your structures within 24 m.
+
+Scan two extractor fragments to unlock the Weather Station. Connect it to 3 W for outdoor hazards and a countdown to the next storm or clearing. Read it at the mast or on a connected console. If multiple stations share a network, the console shows the nearest powered reading.
+
+## Haven update
+
+Open Build → Decor for a writing desk, supply rack, grove planter, quartz showcase or framed print. These are decorative. The existing sleeping cot still sets your respawn point and lets you sleep through the night.
+
+Scan two auto-extractor fragments to unlock Automation. Sensor Door opens as you approach. Press E from outside the threshold to hold it closed until everyone leaves the approach. Place two Airlock Gates on opposite walls of the same floor tile. Open the first, step to the middle, then use the far gate. The first closes before the second opens. Clear any occupied doorway before trying again. These are interlocking doors. They use the existing base shelter and oxygen rules.
+
+## Homeward update
+
+With the builder equipped, aim at a freestanding machine or storage crate you built. Press **Shift+X** to move it, **R** to rotate, left click to confirm or right click to cancel. If you changed the dismantle key, hold Shift with that binding. Stay within reach of both ends. The source stays in service until the server accepts the move. Machines keep their inventory and settings. Power and transport links depend on the new location. A change of ore restarts automatic extraction.
+
+Open Structures for Panoramic Wall and Glass Ceiling. They use normal wall and roof slots. Glass ceilings let daylight reach growbeds while keeping the room sheltered. Night, storms and opaque roofing can still limit light.
+
+Look for the sunset print near the bunk and the loose ceiling panel over the pod printer. These details need no interaction.
+
+## Afterglow update
+
+Play solo or host a shared world. Existing worlds keep their scan discoveries. Visit the torn bow, take a second look at late wrecks and check the new mineral seams. Six production machines move with the current batch.
+
+The builder marks edges with diamonds and changes the direction marker to an X when blocked. Downhill foundations extend their feet automatically. Press **Ctrl+Z** (Command+Z on macOS) with the builder equipped within **12 seconds** to undo your last paid placement for a full refund. Stay in dismantling range. Reloading clears the undo window. Normal dismantling still has a material cost.
+
+## Traverse update
+
+The scanner and wreck core still unlock navigation. Open **M** and right-click a point for horizontal distance and compass bearing. **Pin pod** replaces the current waypoint. **Clear pin** removes it. The map fills in near your location first. Zooming changes the grid spacing and scale.
+
+Run the following from a Godot 4.7.2 project after import.
+
+- `godot --headless res://tools/pose_audit.tscn` checks held mesh bounds against the near plane. Review fingers and sleeve seams separately.
+- `godot --headless res://tools/equip_bench.tscn -- --cold` starts switching without warm-up. Selection CPU time excludes later model creation and GPU work.
+- `godot --headless res://tools/field_bench.tscn -- --stress --samples=60` reports map open time, fill frames, longest slice and factory timings.
+
+## Research update
+
+Press **J** to browse five research groups. Pick a blueprint to see the scan or study it needs. Hover over a result for its costs. Where available, the footer links to a related blueprint.
+
+Scan the solar array for Power Systems and two extractor fragments for Automation. Use the full fabricator and smelter to make two metal plates, one glass and one copper wire. Build the **Research Terminal** under Processing. Connect it to 10 W and interact with it to spend a specimen on a permanent personal recipe. All studies are optional in solo play.
+
+| Study sample | Crafting ingredients after analysis | Result | Station |
+|---|---|---|---|
+| Chitin shard | One more shard and a water bulb | 2 filtered waters | By hand |
+| Spore sac | One more sac and a plant fiber | 1 medkit | By hand |
+| Lumen cap | One more cap and a plant fiber | 3 resin | Full fabricator |
+
+## Reclaim update
+
+- Before unlocking the compass, a distress readout points to the closest dropped backpack. Extra items stay in the pack until you make space.
+- Choose **Track recipe** to pin one design for this session. It shows backpack contents only. At a station, **Craft with parts** includes nearby crate stock. Review the total before clicking. The station can only make components it knows how to print. Extra batch outputs return with the final item.
+- Open **Queue** for estimated job times. **Make next** moves a later job behind the active one. Canceling a combined job refunds the materials you actually spent.
+- Scan the solar wreck for the **Salvage Recycler** under **Processing**. Scan two extractor fragments to unlock the automation recipes for copper wire. Build with three metal plates, two stone and one copper wire. Supply 15 W. Insert three scrap metal for one iron ore, or dismantle spare gear. The press starts automatically. Removing the input stops it. Transfer links cannot feed the press.
+- The builder reserves space at the pod hatch, log pickups and scan props. Existing structures stay intact.
+
+## Foundation update
+
+See [the 80-item tracker](docs/LANDFALL_BACKLOG.md) for progress.
+
+- Choose **Backups** beside a saved world to make a separate recovered copy. If the primary save is missing or damaged, choose **Recover**. The original folder stays intact.
+- In the crafting book, use **Find a recipe** to search known designs by name. **Star** saves a favorite for this profile. **Favorites** filters the current station.
+- Open **Queue** during fabrication to cancel one job. Materials return to the backpack even if some came from nearby storage. If they will not fit, the job stays in the queue. Free space before retrying.
+- Keep holding the scanner through a brief aim slip. Progress pauses for up to 0.22 seconds. Releasing the button or switching targets resets the scan.
 
 ## The Last Crossing
 

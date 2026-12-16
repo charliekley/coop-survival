@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_spore_patch"
+display_name = "Spore dressings"
+description = "The sac lining seals in seconds when stretched over dry fibers."
+unlocks_recipes = PackedStringArray("spore_patch")
+default_unlocked = false
+hint = "Analyze a specimen at a powered Research Terminal."
+tier = 5

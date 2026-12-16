@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ScannableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/scannable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bio_moss_leviathan"
+display_name = "Moss Leviathan"
+description = "Field observation of the Moss Leviathan."
+scan_time = 1.15

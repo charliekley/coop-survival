@@ -4,6 +4,7 @@ extends Control
 ## function (no pre-made routes: trails only wear into the ground itself), named POIs, placed structures, beacons, backpacks and players (suit colours).
 ## Mouse wheel zooms around the cursor, left-drag pans. Pure presentation; reads the World while visible.
 
+signal chart_ready(percent: float)
 signal waypoint_changed(point: Vector3)
 
 const RESOLUTION := 256
@@ -33,7 +34,24 @@ var player_key: String = ""
 ## POI of the current objective ("" = none): drawn with a gold ring.
 var objective_poi: String = ""
 var _tex: ImageTexture
+const SLICE_USEC := 1700
+const UNKNOWN := Color("0b1b29")
 var _terrain: Image
+var _blank := PackedByteArray()
+var _heights := PackedFloat32Array()
+var _ink := PackedByteArray()
+var _painted := PackedByteArray()
+var _cursor := 0
+var _origin_row := 0
+var _queued_ink := PackedByteArray()
+var _border := 0
+var _step := 0.0
+var _half := 0.0
+var _mask: GrassMask
+var _dirty := false
+var _last_upload := 0
+var painted_pixels := 0
+var longest_slice_usec := 0
 var _chart_revision := -1
 var coverage := 0.0
 var _font: Font
@@ -53,9 +71,22 @@ func _ready() -> void:
 	_font = get_theme_default_font()
 
 
-func _process(_delta: float) -> void:
-	if is_visible_in_tree():
-		refresh_chart()
+## Solo stops simulation while reading. Only live maps need periodic marker updates.
+const LIVE_MARKER_PERIOD := 0.1
+var _marker_time := 0.0
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or world == null:
+		return
+	refresh_chart()
+	if is_painting():
+		_paint_slice()
+	if get_tree().paused:
+		return
+	_marker_time += delta
+	if _marker_time >= LIVE_MARKER_PERIOD:
+		_marker_time = 0.0
 		queue_redraw()
 
 
@@ -68,6 +99,7 @@ func max_span() -> float:
 func reset_view() -> void:
 	view_center = Vector2.ZERO
 	view_span = max_span()
+	queue_redraw()
 
 
 func focus_on(pos: Vector3) -> void:
@@ -101,6 +133,7 @@ func zoom(factor: float, at: Vector2) -> void:
 func _clamp_view() -> void:
 	var lim := (max_span() - view_span) * 0.5
 	view_center = view_center.clamp(-Vector2.ONE * lim, Vector2.ONE * lim)
+	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -155,32 +188,80 @@ func bake() -> void:
 		return
 	var n := TerrainBuilder.grid_size(env.config)
 	var field := env.get_grass()
-	var mask := field.mask if field != null else null
+	_mask = field.mask if field != null else null
 	var terrain := GrassMask.height_image(grid, n)
 	terrain.resize(RESOLUTION, RESOLUTION, Image.INTERPOLATE_BILINEAR)
-	var heights := terrain.get_data().to_float32_array()
-	var step := env.get_world_size() / float(RESOLUTION)
-	var half := env.get_world_size() * 0.5
-	var img := Image.create(RESOLUTION, RESOLUTION, false, Image.FORMAT_RGB8)
-	var light := LIGHT_DIR.normalized()
-	for j in RESOLUTION:
-		var z := (j + 0.5) * step - half
-		for i in RESOLUTION:
-			var k := j * RESOLUTION + i
-			var h := heights[k]
-			var hx := heights[k + mini(1, RESOLUTION - i - 1)] - heights[k - mini(i, 1)]
-			var hz := heights[k + mini(1, RESOLUTION - j - 1) * RESOLUTION] - heights[k - mini(j, 1) * RESOLUTION]
-			var slope := Vector2(hx, hz) / (2.0 * step)
-			var shade := clampf(1.0 + slope.dot(light) * SHADE_STRENGTH, 0.55, 1.35)
-			var x := (i + 0.5) * step - half
-			var w := mask.biome_weights_at(x, z) if mask != null else env.get_biome_weights(x, z)
-			var ink := BIOME_INKS[0] * w.x + BIOME_INKS[1] * w.y + BIOME_INKS[2] * w.z + BIOME_INKS[3] * w.w
-			var contour := absf(h - roundf(h / CONTOUR_STEP) * CONTOUR_STEP)
-			var line := 1.0 - smoothstep(0.0, clampf(slope.length() * step, 0.1, 1.4), contour)
-			img.set_pixel(i, j, ink * (shade - line * 0.18) + Color.WHITE * smoothstep(0.0, 36.0, h) * 0.18)
-	_terrain = img
+	_heights = terrain.get_data().to_float32_array()
+	_step = env.get_world_size() / float(RESOLUTION)
+	_half = env.get_world_size() * 0.5
+	_border = roundi(env.config.rim_margin / _step)
+	_terrain = Image.create(RESOLUTION, RESOLUTION, false, Image.FORMAT_RGB8)
+	_terrain.fill(UNKNOWN)
+	_tex = ImageTexture.create_from_image(_terrain)
+	_blank.resize(64)
+	_painted.resize(RESOLUTION * RESOLUTION)
+	_painted.fill(0)
 	_chart_revision = -1
 	refresh_chart()
+
+
+func is_painting() -> bool:
+	return _cursor < _ink.size()
+
+
+## Paint nearby rows first. Only changed survey pixels pay for biome and contour sampling.
+## The screen runs while solo is paused. Closing it suspends this work without a thread.
+func _paint_slice() -> void:
+	var start := Time.get_ticks_usec()
+	var changed := false
+	while is_painting():
+		var row := _cursor / RESOLUTION
+		var j := posmod(_origin_row + (row+1)/2 * (1 if row%2 else -1),RESOLUTION)
+		var col := _cursor % RESOLUTION
+		var first := j*RESOLUTION+col
+		if _ink.slice(first,first+64) == _blank and _painted.slice(first,first+64) == _blank:
+			_cursor += 64
+			if Time.get_ticks_usec()-start >= SLICE_USEC:
+				break
+			continue
+		for i in range(col,col+64):
+			var k := j*RESOLUTION+i
+			var alpha := _ink[k]
+			if _painted[k] == alpha:
+				continue
+			_painted[k] = alpha
+			changed = true
+			if alpha == 0:
+				_terrain.set_pixel(i,j,UNKNOWN)
+				continue
+			painted_pixels += 1
+			var h := _heights[k]
+			var hx := _heights[k + mini(1, RESOLUTION-i-1)] - _heights[k-mini(i,1)]
+			var hz := _heights[k + mini(1, RESOLUTION-j-1)*RESOLUTION] - _heights[k-mini(j,1)*RESOLUTION]
+			var slope := Vector2(hx,hz)/(2.0*_step)
+			var shade := clampf(1.0 + slope.dot(LIGHT_DIR)*SHADE_STRENGTH,0.55,1.35)
+			var x := (i+.5)*_step-_half
+			var z := (j+.5)*_step-_half
+			var w := _mask.biome_weights_at(x,z) if _mask != null else world.environment.get_biome_weights(x,z)
+			var ink := BIOME_INKS[0]*w.x + BIOME_INKS[1]*w.y + BIOME_INKS[2]*w.z + BIOME_INKS[3]*w.w
+			var contour := absf(h - roundf(h/CONTOUR_STEP)*CONTOUR_STEP)
+			var line := 1.0-smoothstep(0.0,clampf(slope.length()*_step,.18,1.4),contour)
+			var color := ink*(shade-line*.28) + Color.WHITE*smoothstep(0.0,36.0,h)*.18
+			_terrain.set_pixel(i,j,UNKNOWN.lerp(color,alpha/255.0))
+		_cursor += 64
+		if Time.get_ticks_usec()-start >= SLICE_USEC:
+			break
+	_dirty = _dirty or changed
+	if _dirty and (not is_painting() or Time.get_ticks_msec()-_last_upload > 32):
+		_tex.update(_terrain)
+		_last_upload = Time.get_ticks_msec()
+		_dirty = false
+		queue_redraw()
+	if not is_painting() and not _queued_ink.is_empty():
+		_ink = _queued_ink
+		_queued_ink = PackedByteArray()
+		_cursor = 0
+	longest_slice_usec = maxi(longest_slice_usec,Time.get_ticks_usec()-start)
 
 
 func known(poi: String) -> bool:
@@ -192,29 +273,47 @@ func refresh_chart() -> void:
 		return
 	_chart_revision = world.story.chart_revision
 	var n := StoryService.CHART_SIZE
-	var cells := world.story.chart(player_key)
-	var mask := Image.create_from_data(n, n, false, Image.FORMAT_L8, cells)
-	mask.resize(RESOLUTION, RESOLUTION, Image.INTERPOLATE_BILINEAR)
-	var ink := mask.get_data()
-	var img := _terrain.duplicate() as Image
-	var seen := 0
-	var total := 0
-	var border := roundi(world.environment.config.rim_margin / world.environment.get_world_size() * RESOLUTION)
-	for y in RESOLUTION:
-		for x in RESOLUTION:
-			var a := ink[y * RESOLUTION + x]
-			if x >= border and y >= border and x < RESOLUTION - border and y < RESOLUTION - border:
-				total += 1
-				seen += int(a >= 128)
-			if a < 255:
-				var grid := Color("1b3343") if x % 16 == 0 or y % 16 == 0 else Color("0c1b29")
-				img.set_pixel(x, y, grid if a == 0 else grid.lerp(img.get_pixel(x,y), a / 255.0))
-	coverage = seen * 100.0 / maxi(1, total)
-	if _tex == null:
-		_tex = ImageTexture.create_from_image(img)
-	else:
-		_tex.update(img)
-	queue_redraw()
+	var mask := Image.create_from_data(n,n,false,Image.FORMAT_L8,world.story.chart(player_key))
+	# Count charted ground immediately, independent of incremental rendering.
+	# At 2x, the nearest binary cell contributes at least 9/16 of bilinear weight.
+	var visited := mask.duplicate() as Image
+	visited.resize(RESOLUTION,RESOLUTION,Image.INTERPOLATE_NEAREST)
+	var side := RESOLUTION-2*_border
+	coverage = visited.get_region(Rect2i(_border,_border,side,side)).get_data().count(255)*100.0/maxi(1,side*side)
+	chart_ready.emit(coverage)
+	mask.resize(RESOLUTION,RESOLUTION,Image.INTERPOLATE_BILINEAR)
+	# Keep only the latest pending revision so far rows cannot starve on live maps.
+	if is_painting():
+		_queued_ink = mask.get_data()
+		return
+	_ink = mask.get_data()
+	_cursor = 0
+	var local := world.get_local_player()
+	_origin_row = int((local.global_position.z+_half)/_step) if local != null else RESOLUTION/2
+
+
+func _graticule() -> void:
+	var meters := 25.0 if view_span < 240 else (50.0 if view_span < 500 else 100.0)
+	var gap := size.x * meters/view_span
+	var origin := world_to_map(Vector3.ZERO)
+	var lines := Color(.53,.81,.88,.17)
+	var x := fposmod(origin.x,gap)
+	while x < size.x:
+		draw_line(Vector2(x,0),Vector2(x,size.y),lines)
+		x += gap
+	var y := fposmod(origin.y,gap)
+	while y < size.y:
+		draw_line(Vector2(0,y),Vector2(size.x,y),lines)
+		y += gap
+	var corner := Vector2(16,size.y-16)
+	draw_rect(Rect2(corner-Vector2(8,29),Vector2(gap+16,37)),Color("091522db"))
+	draw_string(_font,corner-Vector2(0,9),"%d m" % int(meters),HORIZONTAL_ALIGNMENT_LEFT,-1,13)
+	draw_line(corner,corner+Vector2(gap,0),Color.WHITE,2)
+	for end: float in [0.0,gap]:
+		draw_line(corner+Vector2(end,0),corner+Vector2(end,-5),Color.WHITE,2)
+	draw_circle(Vector2(27,30),21,Color("091522db"))
+	draw_string(_font,Vector2(22,43),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,13)
+	draw_colored_polygon(PackedVector2Array([Vector2(27,12),Vector2(34,29),Vector2(27,25),Vector2(20,29)]),UiStyle.COLOR_TEAL)
 
 
 func is_baked() -> bool:
@@ -233,6 +332,7 @@ func _draw() -> void:
 		var px := float(RESOLUTION) / full
 		var origin := view_center - Vector2.ONE * view_span * 0.5 + Vector2.ONE * full * 0.5
 		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), Rect2(origin * px, Vector2.ONE * view_span * px))
+		_graticule()
 	for key: String in deposits:
 		var dot := world_to_map(deposits[key])
 		draw_circle(dot, 6.0, Color("081822"))

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lumen_resin"
+display_name = "Lumen resin"
+inputs = {"lumen_cap": 1, "plant_fiber": 1}
+outputs = {"resin": 3}
+station = "fabricator"
+craft_time = 2.5
+requires_blueprint = "bp_lumen_resin"

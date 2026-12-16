@@ -5,6 +5,73 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ## [Unreleased]
 
+### Hearth update
+
+- Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.
+- Added juvenile proportions, a smaller collider, amber coat and higher trill. The young can catch up on the route between home and the meadow.
+- Added short reactions to movement, a flashlight beam and active equipment. Grazers come home during a storm warning. Drifters tuck their fins. Fleeing threats takes priority.
+- Kept home, family position and age variant through reload and late joins. Updated the grazer and drifter PDA notes.
+
+### Wildlight update
+
+- Added living scans and an illustrated PDA page for eight species. Saved progress uses each player's existing scan record.
+- Baked distinct vertex markings into seven models, added four regional palettes, adjusted membrane and shell materials and increased the glow on textured animals.
+- Added ribbonwings with articulated wingbeats, gliding and luminous markings. Particle density controls their numbers.
+- Added a two-light pool for nearby instruments, night tint on glazing and brighter luminous plant tissue.
+
+### Relay update
+
+- Added two buildable instruments with new portraits. The Base Console shows network demand, production, shelter, air, nearby storage and a linked Weather Station forecast. The mast samples outdoor hazards and rotates in the wind.
+- Added four hull palettes, RGB pickers, three surface finishes and a factory reset. The host verifies ownership and range. Each structure retains its finish on reload and late join.
+- Added drifting spores, falling ash and localized dust devils, and gave vent plumes a head start and a stronger crosswind.
+
+### Haven update
+
+- Added split sensor doors, interlocking airlock gates and safe closure checks. Kept the manual door and fixed the host animation being reset by its own state update.
+- Added five Decor pieces, seven catalog portraits and a shared quilted sleeping cot model. Preserved existing cot interactions.
+- Varied plant sway, grass silhouettes, seed heads, stem stiffness and distant colors using existing samples.
+- Kept speculative item collection on the main thread with the dummy renderer to avoid a material initialization race. Graphical clients retain threaded loading.
+
+### Homeward update
+
+- Move owned freestanding machines and crates without rebuilding them. Preserve inventory, configuration and job progress. Recheck links, placement rules and extractor resources on relocation.
+- Added Panoramic Wall and Glass Ceiling to Survival Basics, with catalog renders, collision, shelter and objective support. Daylight can reach growbeds through glass.
+- Added personal effects, emergency stores, illuminated hatch markings and cable damage to the lifepod. Blended rock shelves, moss, ash, soil and silt with existing biome noise.
+
+### Afterglow update
+
+- Kept the world scene template alive to prevent orphaned sky textures. Added a three-load renderer audit.
+- Rebuilt eight scan targets, exposed the bow liner, shaded nine mineral deposits and refreshed the build catalog.
+- Linked six machine mechanisms to production progress and power interruptions.
+- Added short full-refund undo for the last paid placement, fitted downhill supports, corner brackets, snap diamonds and a blocked-placement X.
+- Added regression tests for solo and network undo, shared meshes, ore materials, foundation supports, ghost validity and machine cycles.
+
+### Traverse update
+
+- Reworked the survey chart to shade only changed survey pixels in short passes, with immediate coverage, scale, north, distance, bearing and quick pod pinning.
+- Prioritized active hotbar requests without forcing synchronous loading. Kept a stable grip when a model arrives late. Added jump lag and landing movement with camera motion support.
+- Reduced distant pose and idle AI work while preserving movement ticks and close encounters. Added a pose audit, cold equipment benchmark, chart timing and regression tests.
+
+### Research update
+
+- Replaced the research list with five groups, scan progress, illustrated results, costs and links to related blueprints.
+- Added the animated Research Terminal, its building portrait and three optional specimen recipes.
+- Throttled distant cosmetic updates independently of machine production. Added reachability, visual clock, research browser and study authorization tests.
+
+### Reclaim update
+
+- Protected the pod exit, recorder pickups and scan sites. Added an early recovery signal, a modeled pack and partial recovery.
+- Added session recipe tracking, optional intermediate fabrication with cost preview, and queue timing and priority controls.
+- Added a powered salvage press and a new building portrait. Expanded shutdown cleanup for cached meshes, shaders and rock hulls.
+
+### Foundation update
+
+- Added backup discovery and non-destructive restore, staged save checks and failure handling on exit.
+- Added scan grace, recipe search, saved favorites, individual refunds and a full-backpack status.
+- Limited repeat map work and added spatial lookups for ore, foundations and power links.
+- Baked 12 simplified collision hulls and reduced terrain sampling work without changing the height data on the two comparison seeds.
+- Added a factory storm benchmark and the development tracker.
+
 ### Salvage update
 
 - Rebuilt the four starting scan targets with chipped coatings, exposed mechanisms, fractured solar cells and pulsing reader strips. Moved three obstructed targets and turned the front panels toward the escape pod.

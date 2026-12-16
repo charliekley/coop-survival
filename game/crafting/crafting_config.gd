@@ -23,6 +23,8 @@ const PATH := "res://data/config/crafting.tres"
 @export var storage_piece_ids: PackedStringArray = PackedStringArray(["storage_crate", "pod_locker"])
 ## Max count of one "craft N" request.
 @export var max_batch: int = 10
+## Pause progress briefly when aim leaves a target while the button stays held.
+@export var scan_grace_seconds: float = 0.22
 ## How long (s) the scanner waits for the server's answer before it may re-send a scan.
 @export var scan_pending_timeout: float = 2.0
 

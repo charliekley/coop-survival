@@ -550,3 +550,7 @@ func get_foot_position(i: int) -> Vector3:
 ## The rest position of foot `i` (tests).
 func get_foot_rest(i: int) -> Vector3:
 	return _ik[i]["foot"]
+
+
+static func clear_cache() -> void:
+	_dust_tex = null

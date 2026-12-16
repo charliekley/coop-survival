@@ -86,6 +86,11 @@ func _step() -> bool:
 	changed = _build() or changed
 	changed = _farm() or changed
 	changed = _scan() or changed
+	if pieces_built.has("research_terminal") and pieces_built.has("solar_panel"):
+		for bp: String in ResearchTerminal.SAMPLES:
+			if not blueprints.has(bp) and items.has(ResearchTerminal.SAMPLES[bp]):
+				blueprints[bp] = true
+				changed = true
 	return changed
 
 

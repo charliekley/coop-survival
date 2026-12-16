@@ -18,12 +18,12 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 # --- Piece groups (content ids) ---
 @export var foundation_pieces: PackedStringArray = PackedStringArray(["foundation"])
 ## Floors and roofs: share a slot per level and start at level 1.
-@export var deck_pieces: PackedStringArray = PackedStringArray(["floor", "roof"])
+@export var deck_pieces: PackedStringArray = PackedStringArray(["floor", "roof", "skylight"])
 @export var deck_min_level: int = 1
-@export var wall_pieces: PackedStringArray = PackedStringArray(["wall", "door_wall", "window_wall"])
+@export var wall_pieces: PackedStringArray = PackedStringArray(["wall", "door_wall", "sensor_door", "airlock", "window_wall", "panorama"])
 ## Pieces counting as "floor below" / "roof above" for shelter and air.
 @export var shelter_floor_pieces: PackedStringArray = PackedStringArray(["foundation", "floor"])
-@export var shelter_roof_pieces: PackedStringArray = PackedStringArray(["roof", "floor"])
+@export var shelter_roof_pieces: PackedStringArray = PackedStringArray(["roof", "floor", "skylight"])
 @export var shelter_below_range: float = 3.5
 @export var shelter_above_range: float = 4.5
 @export var shelter_level_tolerance: float = 0.1
@@ -31,6 +31,8 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 # --- Validation ---
 @export var place_range: float = 8.0
 @export var deconstruct_range: float = 8.0
+## In-session grace period for the last paid placement.
+@export var undo_seconds: float = 12.0
 @export var door_interact_range: float = 6.0
 @export var require_build_tool: bool = true
 @export var build_tool_item: String = "build_tool"
@@ -49,7 +51,7 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 
 # --- Piece dimensions ---
 @export var foundation_thickness: float = 0.5
-@export var foundation_skirt_depth: float = 1.5
+@export var foundation_skirt_depth: float = 0.52
 @export var floor_thickness: float = 0.2
 @export var roof_thickness: float = 0.3
 @export var wall_thickness: float = 0.25

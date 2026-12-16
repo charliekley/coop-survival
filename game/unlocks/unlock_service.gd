@@ -31,6 +31,8 @@ var _props_root: Node3D
 
 ## Resource nodes are resolved from the live gathering registry.
 const NODE_INSTANCE_PREFIX := "node_"
+const WILD_PREFIX := "wild:"
+const WILD_RANGE := 14.0
 const SCANNER_TOOL_KIND := "scanner"
 const MSEC_PER_S := 1000.0
 
@@ -169,6 +171,8 @@ func server_register_scan(player_key: String, scannable_id: String, instance_key
 	if def == null:
 		return unlocked
 	var rec := _ensure(player_key)
+	if scannable_id.begins_with("bio_"):
+		instance_key = scannable_id
 	var scanned: Array = rec["scanned"]
 	if scanned.has(instance_key):
 		return unlocked
@@ -221,14 +225,33 @@ func request_scan_begin(scannable_id: String, instance_key: String) -> void:
 	_srv_scan_begin.rpc_id(1, scannable_id, instance_key)
 
 
+## The live body determines identity and reach. Only the species goes in the save.
+func _scan_target(instance_key: String) -> Dictionary:
+	if not instance_key.begins_with(WILD_PREFIX):
+		return scannable_instances.get(instance_key,{})
+	var id := instance_key.trim_prefix(WILD_PREFIX).to_int()
+	if id<=0 or instance_key!=WILD_PREFIX+str(id) or world.creatures==null:
+		return {}
+	var animal := world.creatures.get_creature(id)
+	if animal==null or not animal.is_alive():
+		return {}
+	var span := maxf(animal.p("collider_w",1.0), animal.p("collider_d",1.0))
+	return {"id":"bio_"+animal.def.id, "pos":animal.global_position, "timed":true,
+		"reach":WILD_RANGE+1.5+span*.5}
+
+
 @rpc("any_peer", "call_local", "reliable")
 func _srv_scan_begin(scannable_id: String, instance_key: String) -> void:
 	if not is_server():
 		return
 	var key := sender_key()
-	var inst: Dictionary = scannable_instances.get(instance_key, {})
+	var inst := _scan_target(instance_key)
 	if key == "" or not bool(inst.get("timed", false)) or str(inst["id"]) != scannable_id:
 		return
+	if instance_key.begins_with(WILD_PREFIX):
+		var observer := world.players.get_player_by_key(key)
+		if observer == null or not has_scanner(key) or observer.global_position.distance_to(inst.pos)>float(inst.reach):
+			return
 	_scan_starts[key] = {"instance": instance_key, "msec": Time.get_ticks_msec()}
 
 
@@ -249,7 +272,9 @@ func check_scan(player_key: String, scannable_id: String, instance_key: String) 
 		return "unknown scannable"
 	if instance_key == "":
 		return "no instance"
-	var inst: Dictionary = scannable_instances.get(instance_key, {})
+	if scannable_id.begins_with("bio_") and (not instance_key.begins_with(WILD_PREFIX) or get_scan_count(player_key,scannable_id)>0):
+		return "invalid observation"
+	var inst := _scan_target(instance_key)
 	if inst.is_empty():
 		if not instance_key.begins_with(NODE_INSTANCE_PREFIX) or world.gathering == null:
 			return "unknown instance"

@@ -53,6 +53,9 @@ const DEFAULT_PATH := "res://data/config/viewmodel.tres"
 ## Sprint: hands lowered and turned aside, blended in at this rate.
 @export var sprint_position: Vector3 = Vector3(0.02, -0.1, 0.05)
 @export var sprint_rotation: Vector3 = Vector3(-0.35, 0.45, 0.15)
+@export var jump_lag := 0.024
+@export var landing_rebound := 0.028
+@export var air_blend_speed := 11.0
 @export var sprint_blend_speed: float = 7.0
 ## When a use restarts mid-motion, the old motion fades out over this long.
 @export var use_crossfade: float = 0.08

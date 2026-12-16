@@ -180,7 +180,7 @@ func _steam(pos: Vector3, node_name: String) -> GPUParticles3D:
 	pm.spread = 10.0
 	pm.initial_velocity_min = _cfg.steam_height / _cfg.steam_lifetime * 0.7
 	pm.initial_velocity_max = _cfg.steam_height / _cfg.steam_lifetime * 1.2
-	pm.gravity = Vector3(0.25, -0.1, 0.1)
+	pm.gravity = Vector3(0.53, -0.1, 0.17)
 	pm.scale_min = _cfg.steam_size.x
 	pm.scale_max = _cfg.steam_size.y
 	pm.color_ramp = ramp_tex
@@ -198,6 +198,7 @@ func _steam(pos: Vector3, node_name: String) -> GPUParticles3D:
 	p.name = node_name
 	p.amount = _cfg.steam_amount
 	p.lifetime = _cfg.steam_lifetime
+	p.preprocess = minf(1.6,p.lifetime)
 	p.process_material = pm
 	p.draw_pass_1 = quad
 	p.position = pos

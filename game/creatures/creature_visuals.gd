@@ -155,6 +155,37 @@ func build(behaviour: String, phase_seed: float, visual_id: String = "", model_p
 	return root
 
 
+const REGIONAL_TINT := {
+	"grove": Color("c29fff"),
+	"badlands": Color("ffa971"),
+	"barrens": Color("9dcde3"),
+	"meadow": Color("d6ffec"),
+}
+
+
+## Applied once at spawn. Walking across a biome edge cannot recolor a living animal.
+func set_region(region: String) -> void:
+	var tint: Color = REGIONAL_TINT.get(region,Color.WHITE)
+	for mat in _glow_mats:
+		mat.albedo_color = tint
+	if _shape == null or _shape.model == null:
+		return
+	for source in _shape.model.get_materials():
+		var mat := source as StandardMaterial3D
+		if mat == null:
+			continue
+		mat.albedo_color = tint
+		if _shape is DrifterShape:
+			mat.backlight_enabled = true
+			mat.backlight = Color(.58,.32,.46)
+			mat.roughness = .39
+			mat.rim = .68
+			mat.normal_scale = .17
+		elif _shape is CrawlerShape or _shape is MantisShape:
+			mat.roughness = .52
+			mat.normal_scale = .85
+
+
 static func _new_shape(class_id: String) -> CreatureShape:
 	match class_id:
 		"DrifterShape":
@@ -521,3 +552,12 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 	else:
 		root.rotation.z = 0.0
 		root.scale = _scale
+
+
+func juvenile_coat() -> void:
+	if _shape == null or _shape.model == null:
+		return
+	for source in _shape.model.get_materials():
+		var mat := source as StandardMaterial3D
+		if mat != null:
+			mat.albedo_color = mat.albedo_color.lerp(Color("ffb462"),.72)

@@ -45,3 +45,44 @@ The construction catalog in assets/icons/structures.png was rendered directly fr
 ## Salvage update
 
 Procedural wreck meshes, surface wear, wrist seals, glove weave and field stations were built in Godot for this project. Build portraits are rendered from the game models.
+
+## Foundation update
+
+Rock collision data was generated from this project's existing solid rock models with Godot 4.7.2.
+
+
+## Reclaim update
+
+The drop pack and recycling press use original procedural Godot geometry. The construction portrait was rendered from the in-game press.
+
+## Research update
+
+The Research Terminal and its optical collar are procedural models made for Landfall. The build catalog uses in-engine renders.
+
+## Hearth update
+
+Original procedural reed weave, leaf skirt and dew cup. New poses use the existing imported lantern grazer and drifter rigs. The juvenile uses the grazer model and a pitch variation of its existing call.
+
+## Wildlight update
+
+Original vertex markings applied to the existing creature models using tools/blender/wild_markings.py. All inherited model and texture credits remain below. The fauna atlas uses Godot renders of the game models. Ribbonwing mesh, motion shader, field notes and instrument lighting created for this update.
+
+## Relay update
+
+Original procedural Base Console, Weather Station and rotating cups, hull coatings, color swatches and drifting particle shader. The build catalog uses Godot renders of the models.
+
+## Haven update
+
+Original procedural furniture, bed, double door panels and vegetation shader changes. The freestanding print reuses the original Homeward sunset shader. Catalog portraits are rendered from project scenes.
+
+## Homeward update
+
+Original procedural glazing, cabin fittings and sunset print made with Godot geometry and shaders. The terrain uses the existing project noise source. The two new portraits were rendered from project scenes. No new third-party assets.
+
+## Afterglow update
+
+Original project geometry and materials created in Godot for the wrecks, bow liner, machine internals, slope supports, snap markers and mineral shading. Mineral finishes use existing project meshes. Catalog portraits rendered from the in-game scenes. No new third-party assets.
+
+## Traverse update
+
+New map markings, waypoint controls and first-person motion are procedural. No additional third-party assets.

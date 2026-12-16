@@ -113,3 +113,10 @@ func test_glow_pool_water_faces_up() -> void:
 	assert_eq(disc.indices.size(), 12 * 3)
 	for n: Vector3 in disc.normals:
 		assert_gt(n.y, 0.99, "water normal points up")
+
+
+func test_ribbonwings_share_one_small_mesh() -> void:
+	var mesh := preload("res://game/environment/verge.gd").wing_mesh()
+	assert_eq(mesh.get_surface_count(),1)
+	assert_lt(mesh.surface_get_array_len(0),160)
+	assert_gt(mesh.get_aabb().size.x,.25)

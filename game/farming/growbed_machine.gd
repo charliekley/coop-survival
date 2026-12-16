@@ -109,7 +109,18 @@ func sun_reaches() -> bool:
 	var space := get_world_3d().direct_space_state
 	var from := global_position + Vector3.UP * 1.0
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * get_config().sky_ray_height, LAYER_STRUCTURE)
-	return space.intersect_ray(q).is_empty()
+	# Glass stays solid for characters. A second roof above it can still cast shade.
+	var clear_panes: Array[RID] = []
+	while true:
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return true
+		var tile := hit.collider as StructurePiece
+		if tile == null or tile.kind != StructurePiece.Kind.SKYLIGHT:
+			return false
+		clear_panes.append(tile.get_rid())
+		q.exclude = clear_panes
+	return false
 
 
 func is_ripe(plot: Dictionary) -> bool:

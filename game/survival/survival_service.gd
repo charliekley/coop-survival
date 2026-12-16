@@ -542,11 +542,18 @@ func _srv_recover(entity_id: int) -> void:
 			var slot := bp_inv.get_slot(i)
 			if slot.is_empty():
 				continue
-			var left := world.inventory.server_give(key, str(slot["id"]), int(slot["count"]))
+			var left := world.inventory.server_give(key, str(slot["id"]), int(slot["count"]), false)
 			bp_inv.set_slot(i, str(slot["id"]), left)
 		world.inventory.server_changed(inv_id)
 	if bp_inv == null or bp_inv.is_empty():
 		_remove_backpack(entity_id)
+	else:
+		_pack_full.rpc_id(sender_peer())
+
+
+@rpc("authority", "call_local", "reliable")
+func _pack_full() -> void:
+	world.request_ui("message", {"text":"Backpack full. Remaining items are still in the pack."})
 
 
 func _remove_backpack(entity_id: int) -> void:

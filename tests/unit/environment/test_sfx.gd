@@ -63,3 +63,18 @@ func test_which_machines_hum() -> void:
 		assert_true(Machine.wants_hum(Content.get_machine(id)), "%s hums while powered" % id)
 	for id: String in ["solar_panel", "power_pole", "battery", "storage_crate"]:
 		assert_false(Machine.wants_hum(Content.get_machine(id)), "%s is silent" % id)
+
+
+func test_material_steps() -> void:
+	for row in [["ground","meadow",false,"leaves"],["ground","grove",false,"leaves"],
+			["ground","badlands",false,"sand"],["ground","barrens",false,"stone"],
+			["metal","grove",false,"metal"],["metal","grove",true,"cabin"]]:
+		for i in 2:
+			var id := WorldAudio.step_sound(row[0],row[1],row[2],i)
+			assert_eq(id,"footstep_"+str(row[3])+str(i))
+			var sound := Sfx.get_library().find(id)
+			assert_not_null(sound)
+			if sound != null:
+				assert_gt(sound.stream.get_length(),0.2)
+				assert_false(sound.loop)
+	assert_eq(WorldAudio.step_sound("ground","",false,0),"footstep_ground")

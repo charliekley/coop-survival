@@ -10,6 +10,9 @@ extends CreatureBrain
 ## Features switch on by params: `pounce_range`, `flinch_time`, `pack_tactics`, `hunts_prey`,
 ## `return_health_frac`; wreck crawlers use none of them.
 
+var _misses := 0
+var _rest := 0.0
+var _fright := Vector3.ZERO
 var _idle_t: float = 0.0
 var _wander_target: Vector3 = Vector3.ZERO
 var _circle_sign: float = 1.0
@@ -26,6 +29,7 @@ func start(c: Creature) -> void:
 
 
 func tick(c: Creature, delta: float) -> void:
+	_rest = maxf(0.0, _rest - delta)
 	_flinch_cd = maxf(0.0, _flinch_cd - delta)
 	if c.state == CreatureAI.State.WITHDRAW and c.state_time >= c.p("withdraw_run_time", 0.0):
 		c.health = minf(c.def.max_health, c.health + c.p("regen_per_s", 0.0) * delta)
@@ -37,8 +41,21 @@ func decide(c: Creature, _dt: float) -> void:
 	var leash := c.p("leash", 0.0)
 	if leash > 0.0:
 		snaps = CreatureAI.within_leash(snaps, c.home, leash)
-	var target := CreatureAI.pick_hunt_target(c.position, snaps, c.service.get_creature_snapshots(),
+	var animals := c.service.get_creature_snapshots()
+	var target := CreatureAI.pick_hunt_target(c.position, snaps, animals,
 			c.def.aggro_range, c.last_attacker, c.p("hunts_prey") > 0.0, c.entity_id)
+	if c.def.behaviour == Creature.PREDATOR:
+		if c.state == CreatureAI.State.POUNCE or (c.state == CreatureAI.State.CHARGE and c.target_key != ""):
+			# Keep tracking the original mark. Losing it means a miss, never a free hit.
+			target = locked_target(c.target_key, snaps, animals)
+			if not target.is_empty() and CreatureAI.flat_dist(c.position, target["pos"]) > c.def.aggro_range * 1.25:
+				target = {}
+		elif _rest > 0.0:
+			target = {}
+		elif not target.is_empty() and not target.has("entity") and c.p("hunts_prey") > 0.0:
+			var prey := CreatureAI.nearest_flagged(c.position, animals, "prey", 9.0, c.entity_id)
+			if not prey.is_empty() and distracted(c.position, target, prey, c.last_attacker):
+				target = prey
 	var has_target := not target.is_empty()
 	var dist: float = CreatureAI.flat_dist(c.position, target["pos"]) if has_target else INF
 	c.target_key = CreatureService.snapshot_key(target)
@@ -59,11 +76,17 @@ func decide(c: Creature, _dt: float) -> void:
 	if nxt == CreatureAI.State.BITE:
 		# A pounce can miss: the bite only lands if the prey is still in reach when the leap ends.
 		if has_target and dist <= c.p("bite_range", 2.0) + c.p("pounce_reach", 0.0):
+			_misses = 0
 			c.bite(target)
 		else:
 			c.attack_cd = c.def.attack_interval
+			_record_miss(c)
 		nxt = CreatureAI.State.BACKOFF
 		prev = -1
+	if prev == CreatureAI.State.CHARGE and nxt in [CreatureAI.State.STALK, CreatureAI.State.PROWL]:
+		_record_miss(c)
+		if _rest > 0.0:
+			nxt = CreatureAI.State.PROWL
 	if nxt != prev:
 		_on_enter(c, nxt, prev, target, has_target, lit_by)
 	_act(c, target, has_target, dist, role, not lit_by.is_empty())
@@ -104,7 +127,12 @@ func _act(c: Creature, target: Dictionary, has_target: bool, dist: float, role: 
 			else:
 				c.set_move(Vector3.ZERO, 0.0, CreatureAI.Anim.STALK)
 		CreatureAI.State.PROWL:
-			_prowl(c)
+			if _rest > 4.0:
+				c.set_move(c.steer(_fright), c.def.run_speed, CreatureAI.Anim.RUN)
+			elif _rest > 0.0:
+				c.set_move(Vector3.ZERO, 0.0, CreatureAI.Anim.STALK)
+			else:
+				_prowl(c)
 		CreatureAI.State.STALK:
 			_stalk(c, target, role, lit)
 		CreatureAI.State.CHARGE:
@@ -180,3 +208,28 @@ func _prowl(c: Creature) -> void:
 		c.set_move(c.steer(CreatureAI.dir_xz(c.position, _wander_target)), c.def.move_speed * slow, CreatureAI.Anim.WALK)
 	elif c.is_moving():
 		c.set_move(c.steer(CreatureAI.dir_xz(c.position, _wander_target)), c.def.move_speed * slow, CreatureAI.Anim.WALK)
+
+static func locked_target(key: String, players: Array, animals: Array) -> Dictionary:
+	for group: Array in [players, animals]:
+		for snap: Dictionary in group:
+			if CreatureService.snapshot_key(snap) == key and not snap.get("dead", false) and not snap.get("sheltered", false):
+				return snap
+	return {}
+
+
+static func distracted(pos: Vector3, player: Dictionary, prey: Dictionary, attacker: String) -> bool:
+	var distance := CreatureAI.flat_dist(pos, player["pos"])
+	return distance > 10.0 and float(player.get("speed", 0.0)) < 5.0 \
+			and not player.get("flashlight", false) and player["key"] != attacker \
+			and CreatureAI.flat_dist(pos, prey["pos"]) < distance * 0.6
+
+
+func _record_miss(c: Creature) -> void:
+	if c.def.behaviour != Creature.PREDATOR:
+		return
+	_misses += 1
+	if _misses >= 2:
+		_misses = 0
+		_rest = 8.0
+		_fright = c.basis.z.normalized()
+		_circle_sign *= -1.0

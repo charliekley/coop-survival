@@ -47,6 +47,11 @@ var _stalk: Node3D
 var _tail: Node3D
 var _bulb_mat: StandardMaterial3D
 var _dip: float = 0.0
+var _sleep := 0.0
+var _sip := 0.0
+var _wash := 0.0
+var _look := 0.0
+var _greet := 0.0
 
 
 func _bind_model() -> void:
@@ -98,18 +103,35 @@ func animate(t: float, anim: int, night: float, flash: float, death: float, delt
 	var running := anim == CreatureAI.Anim.RUN
 	var speed := LEG_SPEED * (RUN_MULT if running else 1.0)
 	var leg_amp := MODEL_LEG_AMP if model != null else LEG_AMP
+	_sleep = smooth(_sleep,float(anim==CreatureAI.Anim.SLEEP),3.8 if not moving else 13.,delta)
+	_sip = smooth(_sip,float(anim==CreatureAI.Anim.DRINK),POSE_RATE,delta)
+	_wash = smooth(_wash,float(anim==CreatureAI.Anim.GROOM),POSE_RATE,delta)
+	_look = smooth(_look,float(anim==CreatureAI.Anim.ALERT),10.,delta)
+	_greet = smooth(_greet,float(anim==CreatureAI.Anim.GREET),POSE_RATE,delta)
+	var breath := sin(t*2.1+phase)
+	var stroke := sin(t*8.+phase)
 	for lp in _legs:
 		var ph: float = lp.get_meta("phase")
-		lp.rotation.x = sin(t * speed + ph) * leg_amp if moving else smooth(lp.rotation.x, 0.0, POSE_RATE, delta)
-	root.position.y = absf(sin(t * speed * 0.5 + phase)) * HOP_HEIGHT if moving else 0.0
+		var fold := signf(lp.position.z)*.87*_sleep
+		var paw := _wash*(.76+.23*stroke) if lp.position.z<-.07 and lp.position.x<0. else 0.
+		lp.rotation.x = sin(t*speed+ph)*leg_amp if moving else smooth(lp.rotation.x,fold+paw,POSE_RATE,delta)
+		lp.rotation.z = -signf(lp.position.x)*_sleep*.58
+	root.position.y = absf(sin(t*speed*.5+phase))*HOP_HEIGHT if moving else 0.0
+	root.position.y += _sleep*(-.145+.009*breath)-_sip*.042+_greet*.018*breath
+	root.rotation.x = -.08*_sip+.045*_look
 	# Grazing: the head dips to the ground now and then.
 	var graze := maxf(0.0, sin(t * GRAZE_SPEED + phase)) if anim == CreatureAI.Anim.IDLE else 0.0
 	_dip = smooth(_dip, graze * (MODEL_GRAZE_DIP if model != null else GRAZE_DIP), POSE_RATE, delta)
-	_head.rotation.x = -_dip
+	_head.rotation.x = -_dip-_sip*(.46+.066*stroke)-_sleep*.22+_look*.34+_greet*(.16+.11*breath)-_wash*.22
+	_head.rotation.y = _wash*(1.18+.14*stroke)+_sleep*.67+_greet*.23*breath
+	_head.rotation.z = _wash*.36-.22*_sleep+.14*_look*breath
 	_stalk.rotation.x = sin(t * 2.3 + phase) * BULB_SWAY * (1.6 if moving else 1.0)
 	_stalk.rotation.z = cos(t * 1.7 + phase) * BULB_SWAY * 0.6
 	_tail.rotation.y = sin(t * TAIL_WAG_SPEED * (TAIL_RUN_MULT if running else 1.0) + phase) * TAIL_WAG
 	var bulb := lerpf(BULB_DAY, BULB_NIGHT, night) * (1.0 + BULB_FLICKER * sin(t * BULB_FLICKER_SPEED + phase))
+	_tail.rotation.y *= 1.0-_sleep*.94
+	_stalk.rotation.x += _sleep*.97-_look*.26+_greet*.18*stroke
+	bulb *= 1.0-_sleep*.86+_look*.34+_greet*(.4+.36*sin(t*6.))
 	if model != null:
 		model.set_glow(1.0, bulb)
 	else:

@@ -3,6 +3,76 @@
 Claim a task by adding `(@you)` after it in your first commit. Tick it when merged.
 Agent letters refer to the ownership table in `AGENTS.md`.
 
+## Echo update
+
+- [x] 63 Commit to a pursuit, let close prey distract a stalking hunter and disengage after repeated misses.
+- [x] 70 Relay predator sightings between nearby drifters and grazers.
+- [x] 73 Alternate footfalls for five materials and spaces.
+
+## Hearth update
+
+- [x] 62 Drinking, grooming, sleeping, grazing and greeting poses.
+- [x] 65 Woven nurseries, spaced home territories and daily migration to pasture.
+- [x] 66 Grazer and drifter responses to storm warnings, machines, light and movement.
+- [x] 67 Juvenile and adult variants for lantern grazer families.
+- [x] Delivered in Echo.
+
+## Wildlight update
+
+- [x] 58 Instrument lights, glazing, animal glow and luminous foliage.
+- [x] 61 Seven marked models, textured shells and membranes, regional color variants.
+- [x] 64 Small ambient ribbonwings in meadows and groves.
+- [x] 68 Living scans and an illustrated guide to eight species.
+- [x] Delivered in Hearth.
+
+## Relay update
+
+- [x] 38 Custom hull colors, running lights and roughness.
+- [x] 40 Base Console with storage, production, grid and atmosphere.
+- [x] 44 Weather Station with hazard sampling and storm forecast.
+- [x] 57 Spore drift, ash, dust devils and vent steam.
+- [x] Delivered in Wildlight.
+
+## Haven update
+
+- [x] 37 Sensor doors, two-panel slides and interlocked gates.
+- [x] 39 Decorative desk, shelf, quartz display, plant, sunset print and cot refresh.
+- [x] 56 Ground-cover variation and distance-dependent wind response.
+- [x] Delivered in Relay.
+
+## Homeward update
+
+- [x] 32 Move machines and storage in place with inventory, power recalculation and late-join synchronization.
+- [x] 36 Panoramic walls and glass ceilings with daylight for crops.
+- [x] 53 and 55 Cabin details and blended terrain.
+- [ ] Next, expand doors and furniture, then vary vegetation and distant detail.
+
+## Afterglow update
+
+- [x] 19 Fixed the Compatibility sky texture leak across world reloads.
+- [x] 26, 51, 52 and 54 cover production cycles, later scan targets, the bow and mineral finishes.
+- [x] 31, 33 and 34 add placement undo, fitted feet and snap guides.
+- [ ] Next, move machines intact, dress the escape pod and improve terrain transitions. Keep Windows graphics checks open.
+
+## Traverse update
+
+Task 17 shipped. Tasks 8 and 11 have new checks. Keep physical GPU testing open. Production animation and late wreck work are next.
+
+## Research update
+
+Delivered tasks 18, 21 and 42. Test first-person clearance, equipment switching and large factories on Windows with Forward+ next. Keep the four-release Fieldbook cumulative.
+
+## Reclaim update
+
+- [x] Direct placement protection and pre-compass pack recovery.
+- [x] Recipe tracking, combined crafting, queue priority and the Salvage Recycler.
+
+## Foundation update
+
+- [x] Backup recovery, safer saving, scan grace and craft queue refunds.
+- [x] Search, favorites, local spatial queries and the storm factory benchmark.
+- [ ] Continue with [the numbered development tracker](LANDFALL_BACKLOG.md).
+
 ## Salvage update
 
 - [x] Seal first-person wrists during animation and lower the hands at obstructions.

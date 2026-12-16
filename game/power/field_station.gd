@@ -1,20 +1,12 @@
 class_name FieldStation
-extends Machine
+extends StationGeometry
 ## Relay discoveries use the local chart. Healing and power allocation stay on the host.
 @export var medical := false
-const STEEL := Color("456075")
-const FRAME := Color("172f40")
-const PORCELAIN := Color("cfddd9")
-const SIGNAL := Color("ff7429")
-const MINT := Color("38f4c6")
-const LENS := Color("65cffa")
-
 static var _models: Dictionary = {}
 var _rotor: MeshInstance3D
 var _speed := 0.0
 var _phase := 0.0
 var _cycle := 0.0
-var _batch: SurfaceTool
 
 
 func _ready() -> void:
@@ -70,15 +62,11 @@ func deposits(key: String) -> Dictionary:
 		return hits
 	var radius := float(machine_def.params.radius)
 	var source := world.gathering
-	for id in source.get_node_ids():
-		if not source.is_node_alive(id):
-			continue
+	for id in source.minerals_near(global_position, radius):
 		var def := source.get_node_def(id)
-		if def.tool_kind != "pickaxe" or def.id == "rock":
-			continue
 		var point := source.get_node_position(id)
 		var dist := point.distance_squared_to(global_position)
-		if dist > radius * radius or not world.story.explored(key, point):
+		if not world.story.explored(key, point):
 			continue
 		if hits.has(def.id) and global_position.distance_squared_to(hits[def.id]) <= dist:
 			continue
@@ -88,6 +76,9 @@ func deposits(key: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	if _rotor == null:
+		return
+	delta = visual_step(delta)
+	if delta <= 0.0:
 		return
 	_speed = move_toward(_speed, 1.0 if powered else 0.0, delta * 1.8)
 	if _speed <= 0.0:
@@ -100,49 +91,6 @@ func _process(delta: float) -> void:
 
 
 # Batch the fixed and moving geometry separately. Both meshes are shared across the base.
-func _begin() -> void:
-	_batch = SurfaceTool.new()
-	_batch.begin(Mesh.PRIMITIVE_TRIANGLES)
-
-
-func _end() -> ArrayMesh:
-	var finish := StandardMaterial3D.new()
-	finish.vertex_color_use_as_albedo = true
-	finish.vertex_color_is_srgb = true
-	finish.roughness = 0.52
-	finish.metallic = 0.22
-	_batch.set_material(finish)
-	_batch.index()
-	var result := _batch.commit()
-	_batch = null
-	return result
-
-
-func _part(mesh: PrimitiveMesh, pos: Vector3, color: Color, turn: Basis = Basis.IDENTITY) -> void:
-	var a := mesh.get_mesh_arrays()
-	for i: int in a[Mesh.ARRAY_INDEX]:
-		_batch.set_color(color)
-		_batch.set_normal(turn * Vector3(a[Mesh.ARRAY_NORMAL][i]))
-		_batch.add_vertex(pos + turn * Vector3(a[Mesh.ARRAY_VERTEX][i]))
-
-
-func _drum(y: float, radius: float, height: float, tint: Color, taper := 1.0) -> void:
-	var m := CylinderMesh.new()
-	m.bottom_radius = radius
-	m.top_radius = radius * taper
-	m.height = height
-	m.radial_segments = 16
-	m.rings = 1
-	_part(m, Vector3.UP * y, tint)
-
-
-func _bar(pos: Vector3, size: Vector3, tint: Color, yaw := 0.0) -> void:
-	var m := BoxMesh.new()
-	m.size = size
-	var b := Basis(Vector3.UP, yaw)
-	_part(m, b * pos, tint, b)
-
-
 func _body() -> ArrayMesh:
 	_begin()
 	_drum(0.08, 0.55, 0.16, FRAME, 0.9)
@@ -189,3 +137,7 @@ func _head() -> ArrayMesh:
 			_bar(Vector3(0.32*s,0.26,0),Vector3(0.018,0.22,0.018),FRAME)
 			_bar(Vector3(0.32*s,0.374,0),Vector3(0.037,0.054,0.037),SIGNAL)
 	return _end()
+
+
+static func clear_cache() -> void:
+	_models.clear()

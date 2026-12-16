@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "supply_shelf"
+display_name = "Supply Rack"
+description = "Open shelving dressed with folded supplies and sample bottles. Decorative."
+cost = {"scrap_metal": 3, "plant_fiber": 1}
+snap = 3
+requires_blueprint = "bp_survival_basics"
+build_category = "decor"
+max_health = 80.0
+scene_path = "res://assets/models/building/supply_shelf.tscn"

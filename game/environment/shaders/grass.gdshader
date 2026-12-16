@@ -110,6 +110,11 @@ void vertex() {
 		vec4 surf = ground_surface(broot);
 		float hgt = mix(height_min[b], height_max[b], UV.y * 0.7 + h2 * 0.3) * mix(0.4, 1.0, grow) * fade;
 		hgt *= smoothstep(slope_cut.x, slope_cut.y, surf.z);
+		// Stable age and seed heads from existing clump and blade hashes.
+		float age = smoothstep(.14,.92,h4*.68 + UV2.y*.32);
+		float plume = smoothstep(.57,.88,UV2.y)*smoothstep(.38,.79,h4);
+		float close_blade = 1.0-smoothstep(lod_radius*.48,lod_radius,dist);
+		hgt *= mix(.76,1.19,age)+plume*.36;
 		float yaw = UV2.x * 6.2832 + cyaw;
 		vec2 face_dir = vec2(cos(yaw), sin(yaw));
 		vec2 out_dir = length(local) > 0.01 ? normalize(local) : vec2(-face_dir.y, face_dir.x);
@@ -118,9 +123,11 @@ void vertex() {
 		w *= mix(near_widen, 1.0, smoothstep(0.0, near_widen_radius, distance(broot, view_origin.xz)));
 		// Never thinner than about a pixel (thin far blades shimmer).
 		w = max(w, pixel_angle * dist * 0.8);
-		w *= 1.0 - t * t * 0.85 - t * 0.15;
+		w *= (1.0 - t * t * 0.85 - t * 0.15) * mix(1.21,.88,age);
+		w += blade_width[b] * plume * close_blade * smoothstep(.55,.84,t) * (1.-smoothstep(.84,1.,t)) * .86;
 		vec2 bend = out_dir * lean[b] * hgt * t * t;
-		bend += wind_bend(broot, UV.y * 6.2832) * blade_wind * hgt * t * t;
+		float flex = mix(1.31,.66,age) * (1.0-.31*lod_t);
+		bend += wind_bend(broot, UV.y * 6.2832) * blade_wind * hgt * t * t * flex;
 		vec2 away = broot - view_origin.xz;
 		float pd = length(away);
 		float push = (1.0 - smoothstep(push_radius * 0.3, push_radius, pd)) * push_strength * t * t;
@@ -140,7 +147,11 @@ void vertex() {
 		// Ground colour at the root, filtered like the terrain at this distance.
 		vec3 ground = ground_albedo(vec3(broot.x, surf.x, broot.y), m, ground_lod(dist));
 		float ao = mix(1.0 - root_darken, 1.0, smoothstep(0.0, root_fade, t));
-		vec3 tipc = mix(ground, tip * (0.85 + 0.3 * UV2.y), tip_mix);
+		vec3 straw = b == 1 ? vec3(.94,.49,.76) : vec3(.88,.53,.115);
+		vec3 tint = mix(tip * vec3(.57,.84,1.12), tip * vec3(1.44,1.13,.73),age);
+		tint = mix(tint,straw,plume*smoothstep(.41,.78,t));
+		tint = mix(tint,ground,.26*lod_t);
+		vec3 tipc = mix(ground, tint * (0.85 + 0.3 * UV2.y), tip_mix);
 		v_col = mix(ground, tipc, smoothstep(root_fade * 0.4, 1.0, t)) * ao;
 		float pulse = heartbeat_pulse(wp);
 		v_glow = tip * (tip_glow[b] * glow + pulse * 0.5) * t * t;

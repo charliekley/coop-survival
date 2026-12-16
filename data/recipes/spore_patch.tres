@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spore_patch"
+display_name = "Spore dressings"
+inputs = {"spore_sac": 1, "plant_fiber": 1}
+outputs = {"medkit": 1}
+station = "hand"
+craft_time = 2.5
+requires_blueprint = "bp_spore_patch"

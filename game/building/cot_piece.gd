@@ -22,18 +22,17 @@ func _ready() -> void:
 	add_child(shape)
 	interactable = Interactable.new()
 	interactable.name = "CotInteractable"
-	interactable.prompt = "Set respawn / sleep (skips the night when everyone sleeps)"
+	interactable.prompt = "Set respawn / sleep"
 	interactable.interacted.connect(_on_interacted)
 	add_child(interactable)
 	var w := World.of(self)
 	if (w != null and not w.wants_visuals()) or DisplayServer.get_name() == "headless":
 		return
-	_box(Vector3(SIZE.x, 0.08, SIZE.z), Vector3(0, SIZE.y - 0.12, 0), FRAME)
-	for x: float in [-SIZE.x * 0.45, SIZE.x * 0.45]:
-		for z: float in [-SIZE.z * 0.45, SIZE.z * 0.45]:
-			_box(Vector3(0.06, SIZE.y - 0.1, 0.06), Vector3(x, (SIZE.y - 0.1) * 0.5, z), FRAME)
-	_box(Vector3(SIZE.x * 0.92, 0.1, SIZE.z * 0.95), Vector3(0, SIZE.y - 0.03, 0), MATTRESS)
-	_box(Vector3(SIZE.x * 0.7, 0.1, 0.3), Vector3(0, SIZE.y + 0.07, -SIZE.z * 0.36), PILLOW)
+	SalvageModel.new().attach(self, "cot")
+
+
+func get_local_bounds() -> AABB:
+	return AABB(Vector3(-SIZE.x * 0.5, 0, -SIZE.z * 0.5), SIZE)
 
 
 func _on_interacted(_player: Player) -> void:
@@ -47,15 +46,3 @@ func _on_interacted(_player: Player) -> void:
 		w.request_ui("message", {"text": "You can only sleep at night."})
 		return
 	w.time_service.request_sleep(id)
-
-
-func _box(size: Vector3, pos: Vector3, color: Color) -> void:
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
-	m.mesh = b
-	m.position = pos
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	m.material_override = mat
-	add_child(m)

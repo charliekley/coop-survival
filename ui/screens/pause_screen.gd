@@ -51,7 +51,7 @@ func _build_body(body: VBoxContainer) -> void:
 	_main_box.add_child(_save)
 	_main_box.add_child(HSeparator.new())
 	var menu := UiStyle.button("Quit to menu")
-	menu.pressed.connect(func() -> void: App.leave())
+	menu.pressed.connect(_quit_to_menu)
 	_main_box.add_child(menu)
 	var quit := UiStyle.button("Quit game", &"DangerButton")
 	quit.pressed.connect(_on_quit_game)
@@ -119,11 +119,24 @@ func _on_copy() -> void:
 func _on_save() -> void:
 	if session == null or not session.is_server() or world == null or world.save_service == null:
 		return
-	world.save_service.save_now()
-	say("World saved")
+	if _save_before_exit():
+		say("World saved")
+
+
+func _save_before_exit() -> bool:
+	if session == null or not session.is_server() or world == null:
+		return true
+	return world.save_service.save_now() == OK
+
+
+func _quit_to_menu() -> void:
+	if _save_before_exit():
+		App.leave("", false)
 
 
 func _on_quit_game() -> void:
+	if not _save_before_exit():
+		return
 	if session != null:
-		session.shutdown(true)
+		session.shutdown(false)
 	get_tree().quit()

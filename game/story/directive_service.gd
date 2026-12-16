@@ -271,7 +271,7 @@ func _is_met(player_key: String, def: DirectiveDef) -> bool:
 					return true
 			return false
 		DirectiveDef.KIND_BUILD:
-			return world.building != null and not world.building.get_pieces_of(def.target).is_empty()
+			return world.building != null and world.building.objective_count(def.target) > 0
 		DirectiveDef.KIND_LOG:
 			return world.story.has_log(player_key, def.target)
 	return false

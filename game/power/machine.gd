@@ -41,6 +41,10 @@ var resource_item: String = ""
 ## replicates as one property. Server writes it through server_configure(); read with get_settings().
 var settings_text: String = ""
 
+# Cosmetic clock only. Production stays on PowerService ticks.
+var _visual_wait := 0.0
+var _visual_elapsed := 0.0
+var _visual_interval := 0.0
 var _wants_power: bool = false
 var _transfer_timer: float = 0.0
 var _interactable: Interactable
@@ -93,6 +97,28 @@ func _setup_sync() -> void:
 	sync.replication_interval = SYNC_INTERVAL_S
 	add_child(sync)
 	sync.set_multiplayer_authority(1)
+
+
+static func visual_interval(distance_squared: float) -> float:
+	if distance_squared > 55.0 * 55.0:
+		return 0.25
+	if distance_squared > 26.0 * 26.0:
+		return 1.0 / 12.0
+	return 0.0
+
+
+func visual_step(delta: float) -> float:
+	_visual_wait -= delta
+	if _visual_wait <= 0.0:
+		_visual_wait = 0.22 + float(get_instance_id() % 13) * 0.01
+		var camera := get_viewport().get_camera_3d()
+		_visual_interval = visual_interval(global_position.distance_squared_to(camera.global_position)) if camera != null else 0.0
+	_visual_elapsed += delta
+	if _visual_elapsed < _visual_interval:
+		return 0.0
+	var step := _visual_elapsed
+	_visual_elapsed = 0.0
+	return step
 
 
 func _process(_delta: float) -> void:

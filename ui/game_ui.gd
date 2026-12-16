@@ -10,6 +10,7 @@ const SCREEN_SCRIPTS: Array[GDScript] = [
 	preload("res://ui/screens/crafting_screen.gd"),
 	preload("res://ui/screens/build_menu_screen.gd"),
 	preload("res://ui/screens/research_screen.gd"),
+	preload("res://ui/screens/base_screen.gd"),
 	preload("res://ui/screens/map_screen.gd"),
 	preload("res://ui/screens/logs_screen.gd"),
 	preload("res://ui/screens/container_screen.gd"),
@@ -238,6 +239,9 @@ func _on_scan_completed(key: String, scannable_id: String, unlocked: PackedStrin
 	if not _is_local(key):
 		return
 	var def := Content.get_scannable(scannable_id)
+	if scannable_id.begins_with("bio_") and def != null:
+		_toasts.push(def.display_name+"   /   Field guide", ToastHost.Kind.GOOD)
+		return
 	_toasts.push("Scan complete: %s" % (def.display_name if def != null and def.display_name != "" else scannable_id), ToastHost.Kind.GOOD)
 	for bp_id: String in unlocked:
 		if bp_id == "bp_fabricator":

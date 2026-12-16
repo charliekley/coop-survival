@@ -231,9 +231,342 @@ func test_placement_mode_ghost_lifecycle() -> void:
 	assert_true(b.is_placing())
 	assert_eq(b.get_placing_piece(), "foundation")
 	await wait_physics_frames(5)
+	var placer := b._placer
+	assert_eq(placer._guide.get_parent(), placer._ghost)
+	placer._set_material(placer._mat_ok)
+	assert_same(placer._guide.mesh, placer._guide_ok)
+	assert_eq(placer._guide.mesh.get_surface_count(), 1)
+	placer._set_material(placer._mat_bad)
+	assert_same(placer._guide.mesh, placer._guide_bad)
+	assert_null(placer._guide.material_override)
 	b.begin_placement("door_wall")
 	assert_eq(b.get_placing_piece(), "door_wall", "switching piece replaces the placer")
 	await wait_physics_frames(5)
 	b.cancel_placement()
 	assert_false(b.is_placing())
 	await wait_physics_frames(2)
+
+
+func test_protected_pod_and_recorders() -> void:
+	var host := await start_host({}, "local:host", true)
+	var w := host.world
+	var pod := w.environment.get_pod_transform()
+	var t := Transform3D(Basis.IDENTITY, pod * Vector3(0, 0, 2.5))
+	assert_eq(w.building._protected_space("foundation", t), "Keep the pod hatch clear")
+	for pos: Vector3 in w.story.pickup_positions.values():
+		t.origin = pos
+		assert_ne(w.building._protected_space("wall", t), "")
+	t.origin = w.unlocks.scannable_instances["crash_fabricator_0"].pos
+	assert_ne(w.building._protected_space("foundation", t), "")
+	t.origin.y += 10.0
+	assert_eq(w.building._protected_space("foundation", t), "")
+
+
+func test_undo_only_refunds_last_paid_piece_once() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	_stock(host)
+	await _stand_near_origin(host)
+	client.world.building.request_place("foundation", _foundation_xform(host))
+	assert_true(await eventually(func() -> bool: return _built(host).size() == 1))
+	host.world.building.request_undo()
+	assert_eq(_built(host).size(), 1)
+	client.world.building.request_undo()
+	client.world.building.request_undo()
+	assert_true(await eventually(func() -> bool: return _built(host).is_empty()))
+	await wait_physics_frames(5)
+	assert_eq(_count(host, "stone"), 20)
+	assert_eq(_count(host, "scrap_metal"), 20)
+	assert_false(host.world.building._undo.has(CLIENT_KEY))
+
+
+func test_undo_expires_in_simulation_time() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	_stock(host)
+	await _stand_near_origin(host)
+	client.world.building.request_place("foundation", _foundation_xform(host))
+	assert_true(await eventually(func() -> bool: return _built(host).size() == 1))
+	host.world.building._physics_process(13.0)
+	client.world.building.request_undo()
+	assert_true(await eventually(func() -> bool: return not host.world.building._undo.has(CLIENT_KEY)))
+	assert_eq(_built(host).size(), 1)
+
+
+func test_supports_fit_low_corners_without_changing_shell() -> void:
+	var tile := StructurePiece.new()
+	add_child(tile)
+	var deck: Mesh = tile.get_node("Hull").mesh
+	tile.fit_supports(func(_x: float, _z: float) -> float: return -0.15)
+	assert_false(tile.has_node("Feet"))
+	tile.fit_supports(func(x: float, _z: float) -> float: return -3.0 if x > 0 else -0.15)
+	var feet: Mesh = tile.get_node("Feet").mesh
+	assert_eq(feet.get_surface_count(), 1)
+	assert_gt(feet.get_aabb().position.x, 0.0)
+	assert_lt(feet.get_aabb().position.y, -3.0)
+	assert_same(deck, tile.get_node("Hull").mesh)
+	tile.free()
+
+
+func test_solo_host_can_undo() -> void:
+	var host := await start_host({}, "local:host", true)
+	_stock(host, "local:host")
+	var y := host.world.get_height(STAND_X, 0.0) + 1.0
+	host.world.players.server_teleport("local:host", Vector3(STAND_X, y, 0.0))
+	await wait_physics_frames(3)
+	host.world.building.request_place("foundation", _foundation_xform(host))
+	assert_eq(_built(host).size(), 1)
+	host.world.building.request_undo()
+	assert_eq(_built(host).size(), 0)
+	assert_eq(_count(host, "stone", "local:host"), 20)
+
+
+func test_move_crate_keeps_identity_cargo_and_late_join_position() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	var b := host.world.building
+	_stock(host)
+	await _stand_near_origin(host)
+	var pos := Vector3(-4, host.world.get_height(-4, 0), 0)
+	var target := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-4, host.world.get_height(-4, 3), 3))
+	var id := b.server_place("storage_crate", Transform3D(Basis.IDENTITY, pos), CLIENT_KEY)
+	var original := b.get_piece_node(id)
+	var inv_id := InventoryService.container_inv_id(id)
+	host.world.inventory.get_inventory(inv_id).add("copper_ingot", 7)
+	await wait_physics_frames(4)
+	assert_eq(b.check_place(CLIENT_KEY, "storage_crate", target, id), "")
+	assert_ne(b.check_place(CLIENT_KEY, "storage_crate", Transform3D(Basis.IDENTITY, pos * 12), id), "")
+	client.world.building.request_move(id, target)
+	assert_true(await eventually(func() -> bool: return client.world.building.get_piece_transform(id).is_equal_approx(target)))
+	assert_same(original, b.get_piece_node(id))
+	assert_eq(host.world.inventory.get_inventory(inv_id).count_of("copper_ingot"), 7)
+	assert_eq(_count(host, "stone"), 20)
+	var late := await join_client(host, "local:late")
+	assert_true(await eventually(func() -> bool: return late.world.building.get_piece_node(id) != null and late.world.building.get_piece_node(id).global_transform.is_equal_approx(target)))
+	_stock(host, "local:late")
+	late.world.building.request_move(id, Transform3D(Basis.IDENTITY, pos))
+	await wait_physics_frames(6)
+	assert_true(original.global_transform.is_equal_approx(target))
+
+
+func test_solo_move_survives_reload_and_cannot_move_pod() -> void:
+	var key := "local:host"
+	var host := await start_host({}, key, true)
+	var b := host.world.building
+	_stock(host, key)
+	host.world.players.server_teleport(key, Vector3(-6, host.world.get_height(-6, 0) + 1, 0))
+	await wait_physics_frames(4)
+	var start := Transform3D(Basis.IDENTITY, Vector3(-4, host.world.get_height(-4, 0), 0))
+	var target := Transform3D(Basis.IDENTITY, Vector3(-4, host.world.get_height(-4, 3), 3))
+	var id := b.server_place("storage_crate", start, key)
+	var inv_id := InventoryService.container_inv_id(id)
+	host.world.inventory.get_inventory(inv_id).add("copper_ingot", 7)
+	var pod: int = b.get_pod_fixtures().values()[0]
+	var before := b.get_piece_transform(pod)
+	b.request_move(pod, target)
+	assert_eq(before, b.get_piece_transform(pod))
+	b.begin_placement("storage_crate", id)
+	b.cancel_placement()
+	assert_eq(start, b.get_piece_transform(id))
+	b.request_move(id, target)
+	assert_true(b.get_piece_transform(id).is_equal_approx(target))
+	assert_eq(host.world.save_service.save_now(), OK)
+	host.shutdown(false)
+	await wait_physics_frames(5)
+	var restored := await start_host({"new": false}, key, true)
+	assert_true(restored.world.building.get_piece_transform(id).is_equal_approx(target))
+	assert_eq(restored.world.inventory.get_inventory(inv_id).count_of("copper_ingot"), 7)
+
+
+func test_move_processor_retains_recipe_progress_and_power_links() -> void:
+	var key := "local:host"
+	var host := await start_host({}, key, true)
+	var w := host.world
+	w.power.auto_tick = false
+	_stock(host, key)
+	w.players.server_teleport(key, Vector3(-6, w.get_height(-6, 0) + 1, 0))
+	await wait_physics_frames(4)
+	var start := Transform3D(Basis.IDENTITY, Vector3(-4, w.get_height(-4, 0), 0))
+	var target := Transform3D(Basis.IDENTITY, Vector3(-4, w.get_height(-4, 3), 3))
+	var id := w.building.server_place("smelter", start, key)
+	var smelter := w.building.get_piece_node(id) as ProcessorMachine
+	smelter.recipe_id = "smelt_iron"
+	smelter.progress = 0.37
+	assert_true(w.building.can_select_machine(id, key))
+	var output := w.inventory.get_inventory(smelter.get_output_inventory_id())
+	output.add("iron_ingot", 3)
+	var network_events := [0]
+	w.power.networks_changed.connect(func() -> void: network_events[0] += 1)
+	w.building.request_move(id, target)
+	assert_true(smelter.global_transform.is_equal_approx(target))
+	assert_eq(network_events[0], 1)
+	assert_eq(smelter.recipe_id, "smelt_iron")
+	assert_almost_eq(smelter.progress, 0.37, 0.001)
+	assert_eq(output.count_of("iron_ingot"), 3)
+	w.building.request_move(id, Transform3D(Basis.IDENTITY, target.origin * 100))
+	assert_true(smelter.global_transform.is_equal_approx(target))
+
+
+func test_sensor_door_auto_open_hold_and_close() -> void:
+	var host := await start_host({}, "local:host", true)
+	var w := host.world
+	var b := w.building
+	var at := Vector3(-4, w.get_height(-4, 0), 0)
+	var id := b.server_place("sensor_door", Transform3D(Basis.IDENTITY, at), "local:host")
+	var door := b.get_piece_node(id) as DoorPiece
+	w.players.server_teleport("local:host", at + Vector3(0, 0.5, 1.3))
+	await wait_physics_frames(3)
+	b._update_doors(0.2)
+	assert_true(door.is_open)
+	assert_true(door._door_shape.disabled)
+	b.request_toggle_door(id)
+	assert_false(door.is_open)
+	b._update_doors(0.3)
+	assert_false(door.is_open, "manual closure stays shut until the player leaves")
+	w.players.server_teleport("local:host", at + Vector3(0, 0.5, 3.0))
+	b._update_doors(0.2)
+	w.players.server_teleport("local:host", at + Vector3(0, 0.5, 1.3))
+	b._update_doors(0.2)
+	assert_true(door.is_open)
+	w.players.server_teleport("local:host", at + Vector3(0, 0.5, 3.0))
+	b._update_doors(0.45)
+	assert_true(door.is_open)
+	b._update_doors(1.15)
+	assert_false(door.is_open)
+	assert_eq(b.objective_count("door_wall"), 1)
+
+
+func test_airlock_interlocks_and_protects_occupied_threshold() -> void:
+	var host := await start_host({}, "local:host", true)
+	var w := host.world
+	var b := w.building
+	var at := Vector3(-4, w.get_height(-4, 0), -2)
+	var first := b.server_place("airlock", Transform3D(Basis.IDENTITY, at), "local:host")
+	var last := b.server_place("airlock", Transform3D(Basis.IDENTITY, at + Vector3.BACK * 4), "local:host")
+	var a := b.get_piece_node(first) as DoorPiece
+	var z := b.get_piece_node(last) as DoorPiece
+	w.players.server_teleport("local:host", at + Vector3(0, 0.5, 2))
+	await wait_physics_frames(2)
+	b.request_toggle_door(first)
+	assert_true(a.is_open)
+	w.players.server_teleport("local:host", at + Vector3.UP * 0.4)
+	b.request_toggle_door(last)
+	assert_true(a.is_open)
+	assert_false(z.is_open)
+	w.players.server_teleport("local:host", at + Vector3(0, 0.5, 2))
+	b.request_toggle_door(last)
+	assert_false(a.is_open)
+	assert_false(z.is_open)
+	b._update_doors(0.7)
+	assert_true(z.is_open)
+	assert_false(a.is_open)
+	b.request_toggle_door(first)
+	b.request_toggle_door(last)
+	b._update_doors(1.0)
+	assert_true(z.is_open)
+	assert_false(a.is_open)
+
+
+func test_sensor_state_replicates_to_client() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	await _stand_near_origin(host)
+	var pos := host.world.players.get_player_by_key(CLIENT_KEY).global_position - Vector3.BACK
+	var id := host.world.building.server_place("sensor_door", Transform3D(Basis.IDENTITY, pos))
+	assert_true(await eventually(func() -> bool:
+		var door := client.world.building.get_piece_node(id) as DoorPiece
+		return door != null and door.is_open))
+
+
+func test_relay_finish_scope_reset_and_save() -> void:
+	var key := "local:host"
+	var host := await start_host({}, key, true)
+	var b := host.world.building
+	var xf := _foundation_xform(host)
+	var mine := b.server_place("foundation",xf,key)
+	b.server_place("wall",xf.translated(Vector3.RIGHT*2),CLIENT_KEY)
+	b.server_place("foundation",xf.translated(Vector3.RIGHT*25),key)
+	var code := "145265ffee001"
+	assert_eq(b.server_paint(key,xf.origin,"ffffff0000003"),0)
+	assert_eq(b.server_paint(key,xf.origin,"12345zff55000"),0)
+	assert_eq(b.server_paint(key,xf.origin,code),1)
+	assert_eq(b._finishes,{mine:code})
+	assert_eq(host.world.save_service.save_now(),OK)
+	host.shutdown(false)
+	await wait_physics_frames(5)
+	var restored := await start_host({"new":false},key,true)
+	b = restored.world.building
+	assert_eq(b._finishes,{mine:code})
+	assert_eq(b.server_paint(key,xf.origin,""),1)
+	assert_true(b._finishes.is_empty())
+
+
+func test_relay_reports_without_power_and_excludes_distant_storage() -> void:
+	var key := "local:host"
+	var host := await start_host({}, key, true)
+	var w := host.world
+	w.power.auto_tick = false
+	var point := Vector3(-6,w.get_height(-6,0),0)
+	var xf := Transform3D(Basis.IDENTITY,point)
+	var id := w.building.server_place("base_console",xf,key)
+	for x in [3,6,26]:
+		var crate := w.building.server_place("storage_crate",xf.translated(Vector3.LEFT*x),key)
+		w.inventory.get_inventory(InventoryService.container_inv_id(crate)).add("iron_ore",5)
+	w.power.tick(.25)
+	var console := w.power.get_machine(id) as BaseConsole
+	var report := console.survey(key)
+	assert_eq(report.crates,2)
+	assert_eq(report.occupied,2)
+	assert_eq(report.stock,{"iron_ore":10})
+	assert_eq(report.produced,0.0)
+	assert_ne(console.server_configure(key,{"action":"paint","code":5}),"")
+
+
+func test_relay_late_join_remote_survey_and_repaint() -> void:
+	var host := await start_host()
+	var b := host.world.building
+	var xf := Transform3D(Basis.IDENTITY,Vector3(-4,host.world.get_height(-4,0),0))
+	var id := b.server_place("base_console",xf,CLIENT_KEY)
+	var wall := b.server_place("wall",xf.translated(Vector3.RIGHT*2),CLIENT_KEY)
+	b.server_paint(CLIENT_KEY,xf.origin,"2222223333331")
+	var client := await join_client(host)
+	await _stand_near_origin(host)
+	await eventually(func() -> bool: return client.world.power.get_machine(id) != null)
+	assert_eq(client.world.building._finishes.get(wall,""),"2222223333331")
+	var console := client.world.power.get_machine(id) as BaseConsole
+	var reports := []
+	console.received.connect(func(info: Dictionary) -> void: reports.append(info))
+	client.world.power.request_configure(id,{"action":"paint","code":"00ff000000001"})
+	await eventually(func() -> bool: return not reports.is_empty())
+	assert_eq(b._finishes.get(wall,""),"00ff000000001")
+	assert_eq(client.world.building._finishes.get(wall,""),"00ff000000001")
+	if not reports.is_empty():
+		assert_eq(reports[0].painted,1)
+
+
+func test_weather_forecast_grid_and_blackout() -> void:
+	var key := "local:host"
+	var host := await start_host({},key,true)
+	var w := host.world
+	w.power.auto_tick = false
+	w.time_service.paused = true
+	var xf := Transform3D(Basis.IDENTITY,Vector3(-24,w.get_height(-24,0),0))
+	var id := w.building.server_place("base_console",xf,key)
+	var console := w.power.get_machine(id) as BaseConsole
+	w.building.server_place("weather_station",xf.translated(Vector3.LEFT*3),key)
+	w.power.tick(.6)
+	assert_eq(console.survey(key).weather,"")
+	w.time_service.set_time(w.power.config.solar_peak_time)
+	w.building.server_place("solar_panel",xf.translated(Vector3.RIGHT*3),key)
+	w.time_service.server_set_storm(StormCycle.Phase.CLEAR,60)
+	w.power.tick(.6)
+	assert_true(str(console.survey(key).weather).begins_with("Dust storm in 1:30"))
+	w.time_service.server_set_storm(StormCycle.Phase.WARNING,11)
+	w.power.tick(.6)
+	assert_true(str(console.survey(key).weather).begins_with("Dust storm in 0:11"))
+	w.time_service.server_set_storm(StormCycle.Phase.STORM,76)
+	w.power.tick(.6)
+	assert_true(str(console.survey(key).weather).begins_with("Clearing in 1:16"))
+	w.time_service.set_time(fposmod(w.power.config.solar_peak_time+.5,1))
+	w.power.tick(.6)
+	assert_eq(console.survey(key).weather,"")

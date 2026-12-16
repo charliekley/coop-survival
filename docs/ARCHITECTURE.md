@@ -610,7 +610,7 @@ BuildPlacer.extend_edge offsets grid previews before the existing snap and valid
 
 The host samples each player's position every 350 ms and stamps a 45 m radius on a 128 × 128 grid at default world size. StoryService serializes the grid as base64 per player. A joining player receives their own grid and reliable cell updates when new terrain is uncovered. Map visibility is a presentation choice. The authoritative host performs no map rendering. The local chart composites terrain only on open or while visible with new survey data.
 
-The build catalog uses one 1536 × 1792 atlas. Run tools/render_build_catalog.tscn with a windowed Godot editor or runtime to regenerate it and the ID table after changing models. The current atlas has 38 portraits in six columns. The renderer derives the row count from the number of pieces.
+The build catalog uses one 1536 × 1792 atlas. Run tools/render_build_catalog.tscn with a windowed Godot editor or runtime to regenerate it and the ID table after changing models. The current atlas has 39 portraits in six columns. The renderer derives the row count from the number of pieces.
 
 MainMenu creates a Descent canvas for Start World. Scene resources preload on a background thread. Main-thread builders report bounded progress to the canvas between batches. It pumps window events and presents the 2D layer, then restores 3D and fades out on the first rendered world frame. The loading overlay is absent during headless tests and command-line quick starts.
 
@@ -620,3 +620,83 @@ MainMenu creates a Descent canvas for Start World. Scene resources preload on a 
 SalvageModel bakes vertex colors, normals, surface UVs and a finish selector in UV2.x into one cached indexed mesh per wreck. ScanProps owns the original interaction and collision. The shader reuses PropModel's noise and animates the reader strip without per-frame scripts.
 
 FieldStation shares a fixed chassis and moving head per machine design. Power and healing use the machine network on the host. MapScreen queries powered relays while open, filters live deposits through the personal survey and reuses the ordinary waypoint signal.
+
+
+## Foundation update
+
+The save service stages writes next to the target, checks the write and length, rotates readable backups and renames the temporary file over the current save. The world selector can restore a dated copy into a different directory. This is a file-level safeguard and does not validate every subsystem payload.
+
+Crafting jobs use authority-issued session tickets for cancellation. Reload creates fresh tickets. The host checks ownership and backpack capacity before removing a job. Favorites are local profile settings.
+
+Mineral buckets follow the gathering layout. The foundation index follows placement and removal. Power groups use a local neighbor search at the maximum link radius before the exact distance check. Solo maps redraw on view or survey changes. Live markers refresh at 10 Hz.
+
+For a fixed-seed stress scene run `godot --disable-vsync res://tools/field_bench.tscn -- --stress --samples=180 --quality=medium`. Compare identical settings and hardware. The final pass adds 96 machines, foundations and 12 grazers in a dust storm. Headless runs verify setup only.
+
+Run `godot --headless res://tools/bake_rock_hulls.tscn` after editing solid rocks. The resource in game/environment/rock_hulls.res stores the original simplified convex hulls by geometry hash. Unrecognized geometry still uses the runtime simplifier. Path bounds filter only the local terrain fade. Full distance queries remain available for gameplay.
+
+
+## Reclaim update
+
+The builder checks placement bounds against the hatch and registered pickups and props before accepting a player request. Restore and scripted spawning bypass player placement checks. Recovery leaves overflow in the original container.
+
+Combined jobs reserve ingredients once. The host recalculates the plan for the requesting player and rejects changed input costs. Each ticket saves the actual paid materials and final outputs with any surplus. Old queues fall back to recipe defaults. The active job cannot be displaced. Clients can only move waiting tickets in their own queues.
+
+The recycler has one manually loaded input and four output slots. Data defines batch quantities and returns. It checks capacity before drawing power and again before consuming input. Its visible press follows replicated progress.
+
+## Research update
+
+ResearchScreen builds its branches from live blueprint gates. The client sends only a study ID to PowerService, which checks distance and identity. ResearchTerminal resolves the specimen on the host and uses the existing per-player unlock record. StationGeometry batches static and moving parts separately. Machine.visual_step accumulates cosmetic time for a single visual driver per machine. PowerService simulation never uses this clock.
+
+## Hearth update
+
+CreatureService assigns a single nest position and a slot to every member of a new lantern grazer group. Optional fields nest and slot in the existing creature record carry the same data into the spawner on reload. The first follower is the juvenile. An absent slot keeps the prior behavior. Client visuals share one ground mesh per home and release it when the last member leaves. Territory spacing applies to the population director. The normal distance despawn rules still apply.
+
+GrazerBrain on the host checks immediate threats before transient stimuli and daily travel. Powered sources share a half-second position cache. The route uses the existing steering and terrain constraints. A blocked path pauses before another attempt. Poses travel through the existing replicated animation value. Join with the same game build for the additional pose IDs.
+
+## Wildlight update
+
+A creature carries a Scannable with a wild entity key. The local scanner extends its existing ray to 14 m and keeps normal use distances for all other targets. The host resolves the living entity on both scan requests, including scanner possession, current position and a timing check at completion. A single bio species key is recorded in the existing unlock arrays. The guide reads the local counts and displays regions from a static atlas.
+
+The vertex color channel carries bind-space pigments. The imported UV, normal and emission maps remain available. Per-animal materials receive the local spawn palette. Moving across a boundary does not change a coat.
+
+Verge is built only on visual clients. It selects the two nearest eligible instruments at night and reuses shadowless lights. The ground relative ribbonwing patch updates its instance transforms when crossing 10 m cell boundaries or changing particle density. A single shared mesh uses shader motion. Neither system affects physics, shelter, AI, saved state or replication.
+
+## Relay update
+
+The console uses the existing PowerService configuration RPC. The server verifies player distance and identity, derives the center from the machine, checks ownership and sends the report only to the operator. Reports are requested once per second while open. The grid defines production scope. A 24 m sphere defines the shared crate summary and owner-only structural paint. Pod fixtures are excluded.
+
+The existing per-entity state dictionary optionally contains coat, two six-digit RGB values followed by a roughness preset index. An absent key retains the original material. Clients take the current paint set from the host, including on late join. Each finish shares one shader material across shells. Glass keeps its own material.
+
+Weather Station samples outdoor air at the mast every half second while powered. Its timer includes the warning phase. Ambient drift uses two client-side MultiMeshes with shader motion and preset-dependent instance counts. Headless simulation skips them.
+
+## Haven update
+
+BuildService checks living avatars near sensor doors on the host every 0.15 simulation seconds. The narrower approach and wider release zone avoid chatter. Airlock gates use existing wall slot keys one grid unit along either normal. A clear, open neighbor closes before the requested gate opens. Opening a competing gate cancels pending requests for adjacent gates. Closing checks player clearance. The host publishes only state transitions through the existing door RPC. Only the open flag persists. An interrupted interlock can reload with both gates closed, and either can be operated manually. There is no new atmospheric simulation.
+
+Decor is a normal build category. Furnishing scenes expose get_local_bounds using the same dimensions as their collision box. The cot keeps its original ID and interactions. Cached geometry and a finish flag in UV2 distinguish new equipment from wrecks. The grass shader varies growth from stable lattice keys. Headless viewmodel requests use the existing queue but collect synchronously, avoiding cross-thread work with the dummy renderer.
+
+## Homeward update
+
+BuildService.begin_placement accepts an optional moving entity ID. A nonzero ID selects the relocation preview. BuildService.request_move sends the entity ID and destination to the host. It checks identity, life, tool, both distances, a buildable free-standing Machine, ownership, protected areas, player and structure collisions, and vent requirements. The old body is excluded only from its own overlap and preview ray. The authoritative transform changes in place and power links recompute. The original purchase is the only payment. No replacement container or new undo ticket is created. Extractors rescan, resetting progress if the ore changes.
+
+The spawner retains original spawn data. A reliable move snapshot corrects that transform for late joiners, including updates arriving before spawn. The registry stores the final transform for saving. The save schema is unchanged.
+
+Glazing reuses deck and wall slot groups. BuildService.objective_count includes structural alternatives while exact ID queries remain unchanged. Solid roof glass counts toward shelter. GrowbedMachine.sun_reaches skips only skylight bodies and checks for further blockers. The lifepod details use a cached mesh culled beyond 18 metres.
+
+## Afterglow update
+
+Session retains the PackedScene template as private metadata on each live world. Dropping the template immediately after instantiation can orphan the original sky radiance textures before the first Compatibility frame. The scene is released with its world and is outside save state. Run tools/world_reload_audit.tscn with a rendering display to check repeated sessions.
+
+BuildService.request_undo() sends a reliable request without a target ID. The server records one successful paid placement per player key with a simulation-time expiry. Undo validates ownership, life, tool and distance before consuming the record and sharing the dismantling path. Only this path requests the full recipe cost. The existing rescue and overflow rules apply. Direct spawns, loads and pod fixtures grant no undo record. The save schema is unchanged.
+
+StructurePiece.fit_supports(height_at) samples four corners once after a foundation spawns. Its optional local mesh shares the hull material and leaves bounds and collision unchanged. BuildPlacer prepares two guide meshes at selection and swaps on validity changes. MachineFx follows replicated progress without modifying production. SalvageModel caches a surface per design. NodeVisuals reuses one finish per mineral and the shared noise map.
+
+## Traverse update
+
+WorldMap caches a 256-square height field and painted survey weights. Coverage uses a nearest-neighbor binary mask cropped to the playable rim. The visual edge uses bilinear weights. One pending revision prevents live map starvation. The UI advances work while paused and stops when closed. Viewmodel collects threaded scenes on the main thread, attaching a maximum of one finished scene per frame. Idle AI checks all players periodically. Distant poses accumulate elapsed time without throttling physics.
+
+## Echo update
+
+Host brains only. The cached creature snapshot carries the direct predator location for one-hop warnings. A listener flees for 2.4 s without rebroadcasting. A stalker keeps the selected snapshot key through charge and pounce. A missing or sheltered target cannot be replaced at landing. The eight-second break after two misses includes disengagement. No save or RPC format changes.
+
+WorldAudio resolves terrain at step cadence. For the local player a supporting StructurePiece takes precedence over terrain. Shelter takes precedence over both. Remote proxies lack slide contacts and use biome or shelter. Each of the ten short mono one-shots uses the shared Sfx library. CreatureSounds changes the pitch on entering RUN, with a six-second cooldown per animal.

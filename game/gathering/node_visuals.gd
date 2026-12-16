@@ -6,6 +6,18 @@ extends RefCounted
 ## ResourceNodeDef.color. One instance per GatherService caches meshes and materials.
 ## Models are authored at roughly 1 m scale; the ResourceNode applies the per-node scale.
 
+## Seam tint, translucency styling and residual heat.
+const MINERALS := {
+	"copper_vein":[Color("42c79f"),.22,0.0],
+	"iron_vein":[Color("db7442"),.0,0.0],
+	"titanium_seam":[Color("86bafa"),.08,0.0],
+	"quartz_outcrop":[Color("a6d9ff"),1.0,0.0],
+	"glow_crystal_node":[Color("51f8e6"),1.0,.25],
+	"lithium_salt_crust":[Color("ef99bc"),.86,0.0],
+	"sulfur_crust":[Color("eabb36"),.47,0.0],
+	"magmatite_vein":[Color("ff5819"),.04,1.0],
+	"umbral_vein":[Color("9874ea"),.63,.19],
+}
 var _meshes: Dictionary = {}
 var _materials: Dictionary = {}
 ## node id -> Array[Mesh] (empty = no model, use the procedural look).
@@ -99,9 +111,17 @@ func _model_material(id: String) -> ShaderMaterial:
 	if _model_mats.has(id):
 		return _model_mats[id]
 	var m := ShaderMaterial.new()
-	m.shader = load(EnvMaterials.FLORA_SHADER) as Shader
-	m.set_shader_parameter("sway", 0.0)
-	m.set_shader_parameter("hue_variation", 0.0)
+	if MINERALS.has(id):
+		var spec: Array = MINERALS[id]
+		m.shader = load("res://game/gathering/mineral.gdshader") as Shader
+		m.set_shader_parameter("grain_map",PropModel._noise_texture())
+		m.set_shader_parameter("seam_color",spec[0])
+		m.set_shader_parameter("crystal",spec[1])
+		m.set_shader_parameter("warmth",spec[2])
+	else:
+		m.shader = load(EnvMaterials.FLORA_SHADER) as Shader
+		m.set_shader_parameter("sway",0.0)
+		m.set_shader_parameter("hue_variation",0.0)
 	m.set_shader_parameter("glow", _night_glow)
 	m.set_shader_parameter("glow_floor", float(_config.model_glow_floor.get(id, _config.model_glow_floor_default)))
 	m.set_shader_parameter("roughness", float(_config.model_roughness.get(id, _config.model_roughness_default)))

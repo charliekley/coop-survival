@@ -39,15 +39,27 @@ var _by_piece: Dictionary = {}
 var _slots: Dictionary = {}
 ## Vector2i cell -> Array of entity ids of shelter-relevant pieces
 var _cells: Dictionary = {}
-var _foundations: Dictionary = {}
+var _foundation_cells: Dictionary = {}
 ## Oxygen tethers (see TetherNetwork). Rebuilt lazily on every peer when pieces change.
 var tethers: TetherNetwork = TetherNetwork.new()
 var _tethers_dirty: bool = false
 var _tether_lines: MeshInstance3D
+# Spawner keeps the original transform. Late joiners also need the latest move.
+var _moves: Dictionary = {}
+const FINISH_RADIUS := 24.0
+var _finishes: Dictionary = {}
+var _coat_materials: Dictionary = {}
 var _pending_states: Dictionary = {}
 var _bounds_cache: Dictionary = {}
 var _query_shape: BoxShape3D = BoxShape3D.new()
 var _placer: BuildPlacer
+var _undo: Dictionary = {}  # player key -> last paid piece and expiry in simulation time
+var _undo_clock := 0.0
+const SENSOR_STEP := 0.15
+const SENSOR_HOLD := 1.05
+var _sensor_clock := 0.0
+var _cycling: Dictionary = {}
+var _sealing: Dictionary = {}
 ## Server: the escape pod's fixtures (config.pod_fixtures) have been placed in this world (saved).
 var _pod_fitted: bool = false
 
@@ -93,6 +105,8 @@ func serialize() -> Dictionary:
 		var state: Dictionary = {}
 		if node != null and node.has_method("serialize_entity"):
 			state = node.call("serialize_entity")
+		if _finishes.has(id):
+			state["coat"] = _finishes[id]
 		list.append({"id": id, "piece": e["piece"], "xform": Codec.xform(e["xform"]), "owner": e["owner"], "state": state})
 	return {"pieces": list, "pod_fitted": _pod_fitted}
 
@@ -116,6 +130,10 @@ func on_peer_ready(info: PlayerInfo) -> void:
 		server_fit_pod()
 	if info.peer_id == multiplayer.get_unique_id():
 		return
+	if not _finishes.is_empty():
+		_cl_finish.rpc_id(info.peer_id, _finishes)
+	if not _moves.is_empty():
+		_cl_moves.rpc_id(info.peer_id, _moves)
 	var states: Dictionary = {}
 	for id: int in _pieces:
 		var node := get_piece_node(id)
@@ -140,6 +158,18 @@ func get_pieces_of(piece_id: String) -> Array[Dictionary]:
 		var e: Dictionary = _pieces[id]
 		out.append({"id": id, "pos": (e["xform"] as Transform3D).origin, "owner": str(e["owner"])})
 	return out
+
+
+## Objectives accept equivalent structural variants without changing exact item queries.
+func objective_count(piece: String) -> int:
+	var total := get_pieces_of(piece).size()
+	if piece == "door_wall":
+		total += get_pieces_of("airlock").size() + get_pieces_of("sensor_door").size()
+	elif piece == "roof":
+		total += get_pieces_of("skylight").size()
+	elif piece == "wall":
+		total += get_pieces_of("panorama").size() + get_pieces_of("window_wall").size()
+	return total
 
 
 ## entity_id -> piece_id for all placed pieces.
@@ -326,18 +356,29 @@ func _level_of(piece_id: String, y: float, base: float) -> int:
 	return clampi(roundi((y - base) / config.level_height), min_level, config.max_levels)
 
 
+func _foundation_cell(x: float, z: float) -> Vector2i:
+	var width := maxf(0.01, config.neighbor_range)
+	return Vector2i(floori(x / width), floori(z / width))
+
+
 ## Foundation top height near (x, z): the nearest foundation within neighbor_range, else terrain.
 func _base_height(x: float, z: float) -> float:
 	var best_id := -1
 	var best_d := INF
-	for id: int in _foundations:
-		var o: Vector3 = (_pieces[id]["xform"] as Transform3D).origin
-		var d := Vector2(o.x - x, o.z - z).length()
-		if d > config.neighbor_range:
-			continue
-		if d < best_d - 0.001 or (absf(d - best_d) <= 0.001 and id < best_id):
-			best_id = id
-			best_d = d
+	var cell := _foundation_cell(x, z)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var nearby := cell + Vector2i(dx, dz)
+			if not _foundation_cells.has(nearby):
+				continue
+			for id: int in _foundation_cells[nearby]:
+				var o: Vector3 = (_pieces[id]["xform"] as Transform3D).origin
+				var d := Vector2(o.x - x, o.z - z).length()
+				if d > config.neighbor_range:
+					continue
+				if d < best_d - 0.001 or (absf(d - best_d) <= 0.001 and id < best_id):
+					best_id = id
+					best_d = d
 	if best_id >= 0:
 		return (_pieces[best_id]["xform"] as Transform3D).origin.y
 	return _terrain_height(x, z) + config.foundation_terrain_offset
@@ -374,13 +415,13 @@ func _slot_key(piece_id: String, xform: Transform3D) -> String:
 # --- Validation ------------------------------------------------------------------------------------
 
 ## "" if `player_key` may place `piece_id` at `xform` (unlocked, affordable, no overlap...), else a reason.
-func check_place(player_key: String, piece_id: String, xform: Transform3D) -> String:
+func check_place(player_key: String, piece_id: String, xform: Transform3D, moving: int = 0) -> String:
 	var def := Content.get_build_piece(piece_id)
 	if def == null:
 		return "Unknown piece"
 	if not def.buildable:
 		return "Can't be built"
-	if not world.unlocks.is_build_piece_unlocked(player_key, piece_id):
+	if moving == 0 and not world.unlocks.is_build_piece_unlocked(player_key, piece_id):
 		return "Blueprint not unlocked"
 	if def.scene_path == "":
 		return "Piece not available yet"
@@ -389,26 +430,59 @@ func check_place(player_key: String, piece_id: String, xform: Transform3D) -> St
 		return "No inventory"
 	if config.require_build_tool and inv.count_of(config.build_tool_item) <= 0:
 		return "Requires a builder tool"
-	if not inv.has_items(def.cost):
+	if moving == 0 and not inv.has_items(def.cost):
 		return "Not enough materials"
 	var player := world.players.get_player_by_key(player_key)
 	if player == null:
 		return "No player"
-	if not xform.origin.is_finite():
+	if not xform.is_finite():
 		return "Invalid position"
+	if moving != 0:
+		if not _pieces.has(moving) or _pieces[moving].piece != piece_id or not get_piece_node(moving) is Machine or def.snap != BuildPieceDef.Snap.FREE:
+			return "Only freestanding machines can move"
+		if _pieces[moving].owner != player_key or player_key == config.pod_owner:
+			return "Only the original builder can move this"
+		if player.global_position.distance_to(get_piece_transform(moving).origin) > config.deconstruct_range:
+			return "Move closer to the machine"
 	var t := snap_transform(piece_id, xform)
 	if player.global_position.distance_to(t.origin) > config.place_range:
 		return "Too far away"
 	if def.snap != BuildPieceDef.Snap.FREE and _slots.has(_slot_key(piece_id, t)):
 		return "Already built here"
+	var blocked := _protected_space(piece_id, t)
+	if not blocked.is_empty():
+		return blocked
 	if _overlaps(piece_id, t, config.player_mask):
 		return "Blocked by a player"
-	if def.snap == BuildPieceDef.Snap.FREE and _overlaps(piece_id, t, config.structure_mask):
+	if def.snap == BuildPieceDef.Snap.FREE and _overlaps(piece_id, t, config.structure_mask, moving):
 		return "Blocked by a structure"
 	return MachinePlacement.check(world, def, t)
 
 
-func _overlaps(piece_id: String, t: Transform3D, mask: int) -> bool:
+## The same rule runs in the placement preview and before server payment.
+## Test the actual rotated footprint, including thin walls crossing an approach.
+func _protected_space(piece_id: String, t: Transform3D) -> String:
+	var bounds := t * _get_bounds(piece_id)
+	var pod := world.environment.get_pod_transform()
+	var exit := pod * AABB(Vector3(-1.12, -0.45, 0.9), Vector3(2.24, 2.9, 2.65))
+	if bounds.intersects(exit):
+		return "Keep the pod hatch clear"
+	if world.story != null:
+		for at: Vector3 in world.story.pickup_positions.values():
+			if bounds.intersects(AABB(at - Vector3(0.85, 0.4, 0.85), Vector3(1.7, 2.4, 1.7))):
+				return "Leave room to reach the recorder"
+	if world.unlocks != null:
+		for entry: Dictionary in ScanProps.LAYOUT:
+			var scan: Dictionary = world.unlocks.scannable_instances.get(entry.key, {})
+			if scan.is_empty():
+				continue
+			var pos: Vector3 = scan.pos
+			if bounds.intersects(AABB(pos - Vector3(1.55, 0.4, 1.55), Vector3(3.1, 2.85, 3.1))):
+				return "Keep the scan site accessible"
+	return ""
+
+
+func _overlaps(piece_id: String, t: Transform3D, mask: int, moving: int = 0) -> bool:
 	if world == null or not world.is_inside_tree():
 		return false
 	var b := _get_bounds(piece_id)
@@ -417,6 +491,8 @@ func _overlaps(piece_id: String, t: Transform3D, mask: int) -> bool:
 	q.shape = _query_shape
 	q.transform = Transform3D(t.basis, t * b.get_center())
 	q.collision_mask = mask
+	if moving != 0:
+		q.exclude = [(get_piece_node(moving) as Machine).get_rid()]
 	return not world.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
@@ -436,6 +512,13 @@ func _get_bounds(piece_id: String) -> AABB:
 				var merged := false
 				for n: Node in inst.find_children("*", "CollisionShape3D", true, false):
 					var cs := n as CollisionShape3D
+					if cs.shape is CylinderShape3D:
+						var cylinder := cs.shape as CylinderShape3D
+						var half := Vector3(cylinder.radius, cylinder.height * 0.5, cylinder.radius)
+						var local := cs.transform * AABB(-half, half * 2.0)
+						result = result.merge(local) if merged else local
+						merged = true
+						continue
 					var box := cs.shape as BoxShape3D
 					if box == null:
 						continue
@@ -459,6 +542,48 @@ func _get_bounds(piece_id: String) -> AABB:
 
 # --- Placement / removal ---------------------------------------------------------------------------
 
+func request_move(id: int, destination: Transform3D) -> void:
+	_srv_move.rpc_id(1, id, destination)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_move(id: int, destination: Transform3D) -> void:
+	if not is_server() or not destination.is_finite() or not _pieces.has(id):
+		return
+	var key := sender_key()
+	if key.is_empty() or world.survival.is_dead(key):
+		return
+	var piece: String = _pieces[id].piece
+	var reason := check_place(key, piece, destination, id)
+	if not reason.is_empty():
+		_reject(key, reason)
+		return
+	var changes := {}
+	changes[id] = snap_transform(piece, destination)
+	_cl_moves.rpc(changes)
+
+
+@rpc("authority", "call_local", "reliable")
+func _cl_moves(changes: Dictionary) -> void:
+	var refresh := false
+	for id: int in changes:
+		var destination: Transform3D = changes[id]
+		_moves[id] = destination
+		var machine := get_piece_node(id) as Machine
+		if machine == null or not _pieces.has(id):
+			continue
+		_pieces[id].xform = destination
+		machine.global_transform = destination
+		machine.reset_physics_interpolation()
+		if machine is ExtractorMachine and is_server():
+			machine.rescan_after_move()
+		if _placer != null and _placer.moving == id:
+			cancel_placement()
+		refresh = true
+	if refresh:
+		world.power._recompute()
+
+
 ## Client: ask the server to place a piece (pays cost from the caller's inventory).
 func request_place(piece_id: String, xform: Transform3D) -> void:
 	_srv_place.rpc_id(1, piece_id, xform)
@@ -480,10 +605,43 @@ func _srv_place(piece_id: String, xform: Transform3D) -> void:
 	if not world.inventory.server_take(InventoryService.player_inv_id(key), def.cost):
 		_reject(key, "Not enough materials")
 		return
-	if server_place(piece_id, snapped, key) == 0:
+	var placed := server_place(piece_id, snapped, key)
+	if placed == 0:
 		for item: Variant in def.cost:
 			world.inventory.server_give(key, str(item), int(def.cost[item]))
 		_reject(key, "Could not place")
+		return
+	_undo[key] = {"id": placed, "expires": _undo_clock + config.undo_seconds}
+
+
+func _physics_process(delta: float) -> void:
+	if (_by_piece.has("sensor_door") and not _by_piece["sensor_door"].is_empty()) or not _cycling.is_empty() or not _sealing.is_empty():
+		if is_server():
+			_update_doors(delta)
+	if not _undo.is_empty():
+		_undo_clock += delta
+
+
+func request_undo() -> void:
+	_srv_undo.rpc_id(1)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _srv_undo() -> void:
+	if not is_server():
+		return
+	var key := sender_key()
+	if key.is_empty():
+		return
+	if not _undo.has(key) or _undo_clock >= float(_undo[key].expires):
+		_undo.erase(key)
+		_reject(key, "No recent placement")
+		return
+	var id := int(_undo[key].id)
+	if not _pieces.has(id) or _pieces[id].owner != key:
+		_undo.erase(key)
+		return
+	_try_remove(key, id, true)
 
 
 ## Server: place without cost checks (loading, tests, bots). The transform is used as given
@@ -562,8 +720,11 @@ func request_deconstruct(entity_id: int) -> void:
 func _srv_deconstruct(entity_id: int) -> void:
 	if not is_server():
 		return
-	var key := sender_key()
-	if key == "" or not _pieces.has(entity_id):
+	_try_remove(sender_key(), entity_id, false)
+
+
+func _try_remove(key: String, entity_id: int, undo: bool) -> void:
+	if key == "" or not _pieces.has(entity_id) or world.survival.is_dead(key):
 		return
 	var player := world.players.get_player_by_key(key)
 	var inv := world.inventory.get_player_inventory(key)
@@ -579,11 +740,13 @@ func _srv_deconstruct(entity_id: int) -> void:
 	if player.global_position.distance_to(get_piece_transform(entity_id).origin) > config.deconstruct_range:
 		_reject(key, "Too far away")
 		return
-	server_remove(entity_id, key)
+	if undo:
+		_undo.erase(key)
+	server_remove(entity_id, key, undo)
 
 
 ## Server: remove a piece; refund to `refund_to_key` if not "".
-func server_remove(entity_id: int, refund_to_key: String = "") -> void:
+func server_remove(entity_id: int, refund_to_key: String = "", full_refund: bool = false) -> void:
 	if not is_server() or not _pieces.has(entity_id):
 		return
 	var node := get_piece_node(entity_id)
@@ -596,7 +759,7 @@ func server_remove(entity_id: int, refund_to_key: String = "") -> void:
 		var def := Content.get_build_piece(piece_id)
 		if def != null:
 			for item: Variant in def.cost:
-				var n := floori(float(def.cost[item]) * def.refund_ratio)
+				var n := int(def.cost[item]) if full_refund else floori(float(def.cost[item]) * def.refund_ratio)
 				if n > 0:
 					world.inventory.server_give(refund_to_key, str(item), n)
 	_unregister(entity_id)
@@ -661,8 +824,105 @@ func _srv_toggle_door(entity_id: int) -> void:
 		return
 	if player.global_position.distance_to(node.global_position) > config.door_interact_range:
 		return
-	node.call("set_open", not bool(node.get("is_open")))
-	_cl_piece_state.rpc(entity_id, node.call("serialize_entity"))
+	var door := node as DoorPiece
+	if door == null or world.survival.is_dead(key):
+		return
+	if door.is_open:
+		if _near_door(door, 0.63):
+			_reject(key, "Doorway occupied")
+			return
+		door.hold_closed = door.mode == DoorPiece.Mode.SENSOR
+		_set_door(entity_id, false)
+	elif door.mode == DoorPiece.Mode.AIRLOCK:
+		_cycle_airlock(entity_id, key)
+	else:
+		door.hold_closed = false
+		_set_door(entity_id, true)
+
+
+func _set_door(id: int, opened: bool) -> void:
+	var door := get_piece_node(id) as DoorPiece
+	if door == null or opened == door.is_open:
+		return
+	door.clear_time = 0.0
+	if opened:
+		_sealing.erase(id)
+	elif door.mode == DoorPiece.Mode.AIRLOCK:
+		_sealing[id] = config.door_slide_time
+	_cl_piece_state.rpc(id, {"open": opened})
+
+
+func _near_door(door: DoorPiece, depth: float) -> bool:
+	for player in world.players.get_all_players():
+		if world.survival.is_dead(player.player_key):
+			continue
+		var p := door.to_local(player.global_position)
+		if absf(p.z) < depth and absf(p.x) < config.door_width * 0.5 + 0.36 and p.y > -1.6 and p.y < config.door_height:
+			return true
+	return false
+
+
+## Opposite wall slots one tile apart form a vestibule. Check both sides
+## so a line of three gates cannot accidentally open an adjacent pair.
+func _opposite_gates(door: DoorPiece) -> Array[int]:
+	var ids: Array[int] = []
+	for side: float in [-1.0, 1.0]:
+		var xf := door.global_transform
+		xf.origin += xf.basis.z * config.grid_size * side
+		var other := int(_slots.get(_slot_key("airlock", xf), 0))
+		if other != 0 and _pieces[other].piece == "airlock":
+			ids.append(other)
+	return ids
+
+
+func _cycle_airlock(id: int, key: String) -> void:
+	var door := get_piece_node(id) as DoorPiece
+	var opposite := _opposite_gates(door)
+	for other in opposite:
+		var gate := get_piece_node(other) as DoorPiece
+		if gate.is_open and _near_door(gate, 0.63):
+			_reject(key, "Far doorway occupied")
+			return
+	var delay := 0.0
+	for other in opposite:
+		_cycling.erase(other)
+		_set_door(other, false)
+		delay = maxf(delay, float(_sealing.get(other, 0.0)))
+	if delay > 0.0:
+		_cycling[id] = delay + 0.15
+	else:
+		_cycling.erase(id)
+		_set_door(id, true)
+
+
+func _update_doors(delta: float) -> void:
+	for id: int in _sealing.keys():
+		_sealing[id] -= delta
+		if _sealing[id] <= 0.0:
+			_sealing.erase(id)
+	for id: int in _cycling.keys():
+		_cycling[id] -= delta
+		if _cycling[id] <= 0.0:
+			_cycling.erase(id)
+			_set_door(id, true)
+	_sensor_clock += delta
+	if _sensor_clock < SENSOR_STEP:
+		return
+	var elapsed := _sensor_clock
+	_sensor_clock = 0.0
+	for id: int in _by_piece.get("sensor_door", {}):
+		var door := get_piece_node(id) as DoorPiece
+		if door == null:
+			continue
+		if _near_door(door, 2.1 if door.is_open else 1.72):
+			door.clear_time = 0.0
+			if not door.hold_closed and not door.is_open:
+				_set_door(id, true)
+		else:
+			door.hold_closed = false
+			door.clear_time += elapsed
+			if door.is_open and door.clear_time >= SENSOR_HOLD:
+				_set_door(id, false)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -698,7 +958,7 @@ func _spawn_piece(data: Dictionary) -> Node:
 	if root == null:
 		push_warning("BuildService: no scene for piece '%s', using placeholder" % piece_id)
 		root = Node3D.new()
-	var xform := Codec.to_xform(data["xform"])
+	var xform: Transform3D = _moves.get(id, Codec.to_xform(data["xform"]))
 	root.name = "P%d" % id
 	root.set_meta("entity_id", id)
 	root.set_meta("piece_id", piece_id)
@@ -710,6 +970,12 @@ func _spawn_piece(data: Dictionary) -> Node:
 
 
 func _on_piece_ready(root: Node3D, id: int, piece_id: String, state: Dictionary) -> void:
+	if root is StructurePiece and piece_id == "foundation":
+		root.fit_supports(_terrain_height)
+	if root is StructurePiece:
+		var coat := str(_finishes.get(id, state.get("coat", "") if is_server() else ""))
+		if not coat.is_empty() and StructurePiece.valid_finish(coat):
+			_set_coat(id, coat)
 	if root.has_method("on_placed"):
 		root.call("on_placed", world, id)
 	if root.has_method("apply_replicated_state"):
@@ -734,7 +1000,10 @@ func _register(id: int, piece_id: String, xform: Transform3D, owner_key: String)
 	if def.snap == BuildPieceDef.Snap.GRID_FLOOR or def.snap == BuildPieceDef.Snap.GRID_WALL:
 		_slots[_slot_key(piece_id, xform)] = id
 	if config.foundation_pieces.has(piece_id):
-		_foundations[id] = true
+		var bucket := _foundation_cell(xform.origin.x, xform.origin.z)
+		if not _foundation_cells.has(bucket):
+			_foundation_cells[bucket] = {}
+		_foundation_cells[bucket][id] = true
 	if config.shelter_floor_pieces.has(piece_id) or config.shelter_roof_pieces.has(piece_id):
 		var cell := _cell_of(xform.origin)
 		var list: Array = _cells.get(cell, [])
@@ -743,14 +1012,26 @@ func _register(id: int, piece_id: String, xform: Transform3D, owner_key: String)
 
 
 func _unregister(id: int) -> void:
+	_finishes.erase(id)
+	_cycling.erase(id)
+	_sealing.erase(id)
+	_moves.erase(id)
+	if _placer != null and _placer.moving == id:
+		cancel_placement()
 	if not _pieces.has(id):
 		return
 	var e: Dictionary = _pieces[id]
+	if _undo.has(e.owner) and _undo[e.owner].id == id:
+		_undo.erase(e.owner)
 	var xform: Transform3D = e["xform"]
 	var key := _slot_key(e["piece"], xform)
 	if _slots.get(key, 0) == id:
 		_slots.erase(key)
-	_foundations.erase(id)
+	var bucket := _foundation_cell(xform.origin.x, xform.origin.z)
+	if _foundation_cells.has(bucket):
+		_foundation_cells[bucket].erase(id)
+		if _foundation_cells[bucket].is_empty():
+			_foundation_cells.erase(bucket)
 	var cell := _cell_of(xform.origin)
 	if _cells.has(cell):
 		var list: Array = _cells[cell]
@@ -768,13 +1049,14 @@ func _unregister(id: int) -> void:
 # --- Client-side placement mode (local player only) ------------------------------------------------
 
 ## Enter placement mode with a ghost preview for piece_id (the BuildPlacer handles input).
-func begin_placement(piece_id: String) -> void:
+func begin_placement(piece_id: String, moving: int = 0) -> void:
 	cancel_placement()
 	if not Content.has_build_piece(piece_id) or world == null or world.get_local_player() == null:
 		return
 	_placer = BuildPlacer.new()
 	_placer.name = "BuildPlacer"
 	_placer.setup(self, piece_id)
+	_placer.moving = moving
 	add_child(_placer)
 	placement_changed.emit(true, piece_id)
 
@@ -798,10 +1080,12 @@ func get_placing_piece() -> String:
 
 ## Aim ray from the player's camera against world + structures. Returns the intersect_ray result
 ## (empty dictionary when nothing was hit within range).
-func aim_raycast(player: Player) -> Dictionary:
+func aim_raycast(player: Player, moving: int = 0) -> Dictionary:
 	var from := player.get_aim_origin()
 	var q := PhysicsRayQueryParameters3D.create(from, from + player.get_aim_direction() * config.aim_range, config.aim_mask)
 	q.exclude = [player.get_rid()]
+	if moving != 0 and get_piece_node(moving) is Machine:
+		q.exclude = [player.get_rid(), (get_piece_node(moving) as Machine).get_rid()]
 	return player.get_world_3d().direct_space_state.intersect_ray(q)
 
 
@@ -817,6 +1101,14 @@ func get_aimed_piece_id(player: Player) -> int:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not is_moving() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_Z and event.is_command_or_control_pressed() and world != null:
+		var local := world.get_local_player()
+		if local != null and local.is_local() and not local.is_input_blocked() and local.held_item_id == config.build_tool_item:
+			get_viewport().set_input_as_handled()
+			if _placer != null:
+				_placer.stop_painting()
+			request_undo()
+		return
 	if is_placing() or world == null or not event.is_action_pressed("deconstruct"):
 		return
 	var player := world.get_local_player()
@@ -825,8 +1117,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	if config.require_build_tool and player.held_item_id != config.build_tool_item:
 		return
 	var id := get_aimed_piece_id(player)
-	if id != 0:
+	if _pieces.has(id) and not player.is_input_blocked():
+		if event is InputEventWithModifiers and event.shift_pressed:
+			get_viewport().set_input_as_handled()
+			var def := Content.get_build_piece(_pieces[id].piece)
+			if not get_piece_node(id) is Machine or not def.buildable or def.snap != BuildPieceDef.Snap.FREE:
+				_notify_rejected("Only freestanding machines can move")
+			elif _pieces[id].owner != player.player_key:
+				_notify_rejected("Only the original builder can move this")
+			else:
+				begin_placement(_pieces[id].piece, id)
+			return
 		request_deconstruct(id)
+
+
+func is_moving() -> bool:
+	return _placer != null and _placer.moving != 0
+
+
+func can_select_machine(id: int, key: String) -> bool:
+	if not _pieces.has(id) or _pieces[id].owner != key:
+		return false
+	var def := Content.get_build_piece(_pieces[id].piece)
+	return def != null and def.buildable and def.snap == BuildPieceDef.Snap.FREE and get_piece_node(id) is Machine
 
 
 func placement_summary() -> String:
@@ -836,8 +1149,57 @@ func placement_summary() -> String:
 	var inv := world.inventory.get_local_inventory()
 	if def == null or inv == null:
 		return ""
+	if _placer.moving != 0:
+		return "Move " + def.display_name + "    " + _placer.reason()
 	var stock := PackedStringArray()
 	for id: String in def.cost:
 		stock.append("%s %d/%d" % [Content.item_name(id), inv.count_of(id), def.cost[id]])
 	var state := _placer.reason()
 	return def.display_name + "    " + ("   ".join(stock) if state in ["", "Not enough materials"] else state)
+
+
+## The console supplies its own position on the host. A caller never supplies target IDs.
+func finish_targets(owner: String, center: Vector3) -> Array[int]:
+	var ids: Array[int] = []
+	for id: int in _pieces:
+		var e: Dictionary = _pieces[id]
+		if e.owner == owner and center.distance_squared_to(e.xform.origin) <= FINISH_RADIUS * FINISH_RADIUS and get_piece_node(id) is StructurePiece:
+			ids.append(id)
+	return ids
+
+
+func server_paint(owner: String, center: Vector3, code: String) -> int:
+	if not is_server() or owner.is_empty() or owner == config.pod_owner or not StructurePiece.valid_finish(code):
+		return 0
+	var changes := {}
+	for id in finish_targets(owner, center):
+		changes[id] = code
+	if not changes.is_empty():
+		_cl_finish.rpc(changes)
+	return changes.size()
+
+
+@rpc("authority", "call_local", "reliable")
+func _cl_finish(changes: Dictionary) -> void:
+	for id: int in changes:
+		_set_coat(id, changes[id])
+	# Do not retain unused materials after repainting an entire room.
+	var used := {}
+	for coat: String in _finishes.values():
+		used[coat] = true
+	for coat: String in _coat_materials.keys():
+		if not used.has(coat):
+			_coat_materials.erase(coat)
+
+
+func _set_coat(id: int, code: String) -> void:
+	if code.is_empty():
+		_finishes.erase(id)
+	else:
+		_finishes[id] = code
+	var piece := get_piece_node(id) as StructurePiece
+	if piece == null or DisplayServer.get_name() == "headless":
+		return
+	if not code.is_empty() and not _coat_materials.has(code):
+		_coat_materials[code] = StructurePiece.finish_material(code)
+	piece.apply_finish(_coat_materials.get(code))

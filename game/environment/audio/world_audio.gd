@@ -51,9 +51,28 @@ func _is_local(player_key: String) -> bool:
 
 func _on_player_spawned(p: Player) -> void:
 	# Footsteps of every player (you hear your friend walking), positioned in 3D.
-	p.footstep.connect(func(_surface: String) -> void:
+	p.footstep.connect(func(surface: String) -> void:
 		if is_instance_valid(p):
-			Sfx.play_3d(_world, "footstep_ground", p.global_position))
+			var pos := p.global_position
+			var indoor := _world.is_sheltered(pos + Vector3.UP * 0.45)
+			var biome := "" if indoor or surface == "metal" else _world.environment.get_biome_id(pos.x,pos.z)
+			var side := int(p.get_meta(&"step_side", 0))
+			p.set_meta(&"step_side", 1 - side)
+			Sfx.play_3d(_world, step_sound(surface, biome, indoor, side), pos))
+
+
+static func step_sound(surface: String, biome: String, indoor: bool, side: int) -> String:
+	var material := surface
+	if indoor:
+		material = "cabin"
+	elif material == "ground":
+		match biome:
+			"badlands": material = "sand"
+			"barrens": material = "stone"
+			"meadow", "grove": material = "leaves"
+	if material in ["cabin","leaves","sand","metal","stone"]:
+		return "footstep_" + material + str(side % 2)
+	return "footstep_ground"
 
 
 ## Plays the per-hit gather sound for a resource node (called by GatherService's hit fx, every peer).

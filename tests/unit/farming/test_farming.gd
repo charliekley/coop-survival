@@ -360,3 +360,19 @@ func test_farm_machines_stay_off_the_power_grid() -> void:
 	assert_eq(w.power.get_network_stats(lamp)["machines"], 1, "lamp is alone")
 	assert_eq(w.power.get_network_stats(bed)["machines"], 1)
 	assert_eq(w.power.get_network_stats(col)["machines"], 1)
+
+
+func test_skylight_admits_sun_until_an_opaque_roof_blocks_it() -> void:
+	var host := await _solo()
+	var w := host.world
+	var bed := PowerTestHelper.spawn(w, "hydro_bed", FAR) as GrowbedMachine
+	for height: float in [3.0, 6.0]:
+		w.building.server_place("skylight", Transform3D(Basis.IDENTITY, FAR + Vector3.UP * height), KEY)
+	await wait_physics_frames(3)
+	assert_true(bed.sun_reaches())
+	w.time_service.set_time(NIGHT)
+	assert_false(bed.sun_reaches())
+	w.time_service.set_time(DAY)
+	w.building.server_place("roof", Transform3D(Basis.IDENTITY, FAR + Vector3.UP * 9.0), KEY)
+	await wait_physics_frames(3)
+	assert_false(bed.sun_reaches())

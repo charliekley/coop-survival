@@ -22,6 +22,7 @@ var _seed_edit: LineEdit
 var _difficulty: OptionButton
 var _port_edit: LineEdit
 var _error: Label
+var _recovery_dir := ""
 var _confirm_dir: String = ""
 
 
@@ -87,6 +88,8 @@ func refresh() -> void:
 		_list.add_child(UiStyle.label("No saved worlds yet. Create one below.", UiStyle.VARIATION_DIM))
 	for w: Dictionary in worlds:
 		_list.add_child(_make_row(w))
+		if _recovery_dir == str(w.dir):
+			_show_backups(w)
 	if _name_edit.text == "":
 		_name_edit.text = _unique_name(DEFAULT_WORLD_NAME, worlds)
 
@@ -128,7 +131,15 @@ func _make_row(w: Dictionary) -> Control:
 	else:
 		var load_btn := UiStyle.button("Load", &"AccentButton")
 		load_btn.pressed.connect(func() -> void: _choose({"world_name": str(w["world_name"]), "new": false}))
-		row.add_child(load_btn)
+		if not w.get("needs_recovery", false):
+			row.add_child(load_btn)
+		else:
+			load_btn.free()
+		var recover := UiStyle.button("Recover" if w.get("needs_recovery", false) else "Backups")
+		recover.pressed.connect(func() -> void:
+			_recovery_dir = "" if _recovery_dir == str(w.dir) else str(w.dir)
+			refresh())
+		row.add_child(recover)
 		var del := UiStyle.button("Delete")
 		del.pressed.connect(func() -> void:
 			_confirm_dir = str(w["dir"])
@@ -158,3 +169,40 @@ func _choose(opts: Dictionary) -> void:
 		opts["port"] = int(_port_edit.text.strip_edges())
 	Settings.set_value("last_world", str(opts["world_name"]))
 	world_chosen.emit(opts)
+
+
+func _show_backups(w: Dictionary) -> void:
+	var path := save_root.path_join(str(w.dir)).path_join("world.json")
+	var count := 0
+	for i in range(1, Content.core_config.save_backups + 1):
+		var source := "%s.bak%d" % [path, i]
+		var data := SaveIO.read_json(source, 0, true)
+		if data.is_empty() or int(data.get("schema_version", 0)) > GameConstants.SAVE_SCHEMA_VERSION:
+			continue
+		count += 1
+		var stamp := Time.get_datetime_string_from_unix_time(int(data.get("saved_unix", 0)), true)
+		var restore := UiStyle.button("Restore as new world   ·   Backup %d   ·   %s UTC" % [i, stamp])
+		restore.pressed.connect(_restore_copy.bind(source, str(w.world_name)))
+		_list.add_child(restore)
+	if count == 0:
+		_list.add_child(UiStyle.label("No readable backups for this version.", UiStyle.VARIATION_WARN))
+
+
+func _restore_copy(source: String, original: String) -> void:
+	var data := SaveIO.read_json(source, 0, true)
+	if data.is_empty() or int(data.get("schema_version", 0)) > GameConstants.SAVE_SCHEMA_VERSION:
+		_error.text = "This backup is unavailable."
+		return
+	var title := _unique_name(original + " Recovered", SaveIO.list_worlds(save_root))
+	var path := SaveIO.world_dir(save_root, title).path_join("world.json")
+	if SaveIO.has_save(path):
+		_error.text = "That recovery name is in use."
+		return
+	data.world.info.world_name = title
+	var result := SaveIO.write_atomic(path, JSON.stringify(data), 0)
+	if result != OK:
+		_error.text = "Recovery failed. " + error_string(result)
+		return
+	_recovery_dir = ""
+	refresh()
+	_error.text = "Restored as " + title

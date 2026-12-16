@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pot"
+display_name = "Grove Planter"
+description = "A hardy fan of blue-green leaves in a fired resin pot. No watering needed."
+cost = {"resin": 2, "plant_fiber": 3}
+snap = 3
+requires_blueprint = "bp_survival_basics"
+build_category = "decor"
+max_health = 80.0
+scene_path = "res://assets/models/building/pot.tscn"

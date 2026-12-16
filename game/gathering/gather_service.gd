@@ -18,6 +18,9 @@ const CONFIG_PATH := "res://data/config/gathering.tres"
 var config: GatherConfig
 var container: Node3D
 
+## Static mineral coordinates, rebuilt with the node layout. Life state stays live.
+const MINERAL_CELL_M := 64.0
+var _minerals: Dictionary = {}
 var _defs: Array[ResourceNodeDef] = []
 var _pos: PackedVector3Array = PackedVector3Array()
 var _yaw: PackedFloat32Array = PackedFloat32Array()
@@ -125,6 +128,11 @@ func _set_nodes(def_ids: Array[String], placements: Array[Dictionary]) -> void:
 		var p := placements[i]
 		_defs.append(def)
 		_pos.append(p["pos"])
+		if def.tool_kind == "pickaxe" and def.id != "rock":
+			var cell := _mineral_cell(p["pos"])
+			if not _minerals.has(cell):
+				_minerals[cell] = []
+			_minerals[cell].append(_defs.size())
 		_yaw.append(float(p["yaw"]))
 		_scale.append(float(p["scale"]))
 		_alive.append(1)
@@ -132,6 +140,7 @@ func _set_nodes(def_ids: Array[String], placements: Array[Dictionary]) -> void:
 
 
 func _clear_nodes() -> void:
+	_minerals.clear()
 	_defs.clear()
 	_pos.clear()
 	_yaw.clear()
@@ -232,6 +241,22 @@ func is_node_alive(node_id: int) -> bool:
 
 func get_node_def(node_id: int) -> ResourceNodeDef:
 	return _defs[node_id - 1] if node_id >= 1 and node_id <= _defs.size() else null
+
+
+static func _mineral_cell(pos: Vector3) -> Vector2i:
+	return Vector2i(floori(pos.x / MINERAL_CELL_M), floori(pos.z / MINERAL_CELL_M))
+
+
+func minerals_near(center: Vector3, radius: float) -> Array[int]:
+	var ids: Array[int] = []
+	var low := _mineral_cell(center - Vector3.ONE * radius)
+	var high := _mineral_cell(center + Vector3.ONE * radius)
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			for id: int in _minerals.get(Vector2i(x, z), []):
+				if is_node_alive(id) and center.distance_squared_to(_pos[id - 1]) <= radius * radius:
+					ids.append(id)
+	return ids
 
 
 ## Ids of all nodes (alive or not).

@@ -54,16 +54,31 @@ var hit_seq: int = 0
 var state: int = CreatureAI.State.GRAZE
 var state_time: float = 0.0
 var dead: bool = false
+var alarm_source := Vector3.INF  # Only direct sightings may warn neighbours.
 var last_attacker: String = ""
 var home: Vector3 = Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 ## Herd leader entity id (lantern grazer families); 0 = none. Saved with persistent creatures.
 var leader_id: int = 0
+var nest_slot := -1
+const YOUNG_SCALE := .66
+
+
 ## Key of the player (or "c<id>" of the creature) this creature is hunting; "" = none. Pack tactics use it.
 var target_key: String = ""
 var attack_cd: float = 0.0
 var brain: CreatureBrain
 var _decide_t: float = 0.0
+var _range_timer := 0.0
+var _distant := false
+var _pose_time := 0.0
+var _last_pose := -1
+
+## Cosmetic cadence. Movement, audio and server timers keep running every tick.
+const MID_POSE_RANGE := 38.0
+const FAR_POSE_RANGE := 76.0
+const DISTANT_THINK_RANGE := 90.0
+const DISTANT_DECISION_PERIOD := 0.35
 var _move_dir: Vector3 = Vector3.ZERO
 var _move_speed: float = 0.0
 var _death_t: float = 0.0
@@ -93,6 +108,10 @@ func p(key: String, fallback: float = 0.0) -> float:
 	return float(def.params.get(key, fallback))
 
 
+func life_scale() -> float:
+	return YOUNG_SCALE if nest_slot==1 else 1.0
+
+
 func _ready() -> void:
 	world = World.of(self)
 	service = world.creatures
@@ -104,16 +123,26 @@ func _ready() -> void:
 	_pivot = Node3D.new()
 	_pivot.name = "Pivot"
 	add_child(_pivot)
-	_pivot.add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id, CreatureModel.path_for(def.id, def.params)))
+	var mount := _pivot
+	if nest_slot==1:
+		mount = Node3D.new()
+		mount.scale = Vector3.ONE*life_scale()
+		_pivot.add_child(mount)
+	mount.add_child(_visuals.build(def.behaviour, float(entity_id) * 1.7, def.id, CreatureModel.path_for(def.id, def.params)))
 	if _visuals.get_shape() != null:
-		_visuals.get_shape().hover = float(def.params.get("hover", 0.0))
+		_visuals.get_shape().hover = float(def.params.get("hover", 0.0))*life_scale()
 		_visuals.get_shape().use_environment(world.environment)
+	if world.environment != null and world.wants_visuals():
+		_visuals.set_region(world.environment.get_biome_id(home.x,home.z))
+		if nest_slot==1:
+			_visuals.juvenile_coat()
+		if nest_slot>=0:
+			service.watch_nursery(self)
 	_follow_graphics()
 	_snap_ticks()
 	_sounds = CreatureSounds.new(self)
 	rng.seed = entity_id * 7919 + 13
 	if world.is_server():
-		home = position
 		brain = CreatureBrain.for_behaviour(def.behaviour)
 		brain.start(self)
 
@@ -133,15 +162,28 @@ func _apply_graphics(data: GraphicsPresetData) -> void:
 	_draw_distance = DetailCulling.apply(roots, data)
 
 
-## False when the creature is past its draw distance from the active camera (nothing to animate).
-func _is_drawn() -> bool:
-	if _draw_distance <= 0.0 or not is_inside_tree():
+static func pose_interval(distance_squared: float) -> float:
+	if distance_squared >= FAR_POSE_RANGE*FAR_POSE_RANGE:
+		return 1.0/10.0
+	if distance_squared >= MID_POSE_RANGE*MID_POSE_RANGE:
+		return 1.0/24.0
+	return 0.0
+
+
+func _pose_due(delta: float) -> bool:
+	_pose_time += delta
+	if anim == CreatureAI.Anim.DEAD or _flash > 0.0:
 		return true
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return true
+	var dist := cam.global_position.distance_squared_to(global_position)
 	var reach := _draw_distance + ANIMATE_MARGIN
-	return cam.global_position.distance_squared_to(global_position) < reach * reach
+	if _draw_distance > 0.0 and dist > reach*reach:
+		_pose_time = 0.0
+		_last_pose = -1
+		return false
+	return anim != _last_pose or _pose_time >= pose_interval(dist)
 
 
 func _build_collider() -> void:
@@ -152,7 +194,7 @@ func _build_collider() -> void:
 	var cs := CollisionShape3D.new()
 	if def.params.has("collider_radius") or (def.behaviour == GRAZER and not def.params.has("collider_h")):
 		var sph := SphereShape3D.new()
-		sph.radius = p("collider_radius", BASE_COLLIDER_RADIUS)
+		sph.radius = p("collider_radius", BASE_COLLIDER_RADIUS)*life_scale()
 		cs.shape = sph
 	else:
 		var box := BoxShape3D.new()
@@ -167,6 +209,11 @@ func _build_collider() -> void:
 	_interactable.target_id = entity_id
 	_interactable.used.connect(_on_used)
 	add_child(_interactable)
+	if Content.get_scannable("bio_"+def.id) != null:
+		var subject := Scannable.new()
+		subject.scannable_id = "bio_"+def.id
+		subject.instance_key = UnlockService.WILD_PREFIX+str(entity_id)
+		add_child(subject)
 
 
 func _build_sync() -> void:
@@ -223,9 +270,11 @@ func _process(delta: float) -> void:
 	_interactable.use_prompt = str(def.params.get("hidden_prompt", ATTACK_PROMPT)) \
 		if anim == CreatureAI.Anim.HIDDEN else ATTACK_PROMPT
 	_anim_clock += delta
-	if anim != CreatureAI.Anim.DEAD and not _is_drawn():
+	if not _pose_due(delta):
 		return
-	_visuals.animate(_anim_clock, anim, _night_amount(), _flash / FLASH_TIME, _death_progress, delta)
+	_visuals.animate(_anim_clock, anim, _night_amount(), _flash / FLASH_TIME, _death_progress, _pose_time)
+	_last_pose = anim
+	_pose_time = 0.0
 
 
 func _physics_process(_delta: float) -> void:
@@ -276,6 +325,26 @@ func _night_amount() -> float:
 # --- Server: AI -------------------------------------------------------------------------------------
 
 ## One server step. Decisions at `decision_interval`; movement every call.
+## Use all players on the host. Stagger checks so herds do not all update on the same tick.
+func update_interest(delta: float,players: Array) -> void:
+	_range_timer -= delta
+	if _range_timer > 0.0:
+		return
+	_range_timer = 0.16 + float(entity_id % 11)*0.01
+	_distant = not players.is_empty()
+	for player: Player in players:
+		var offset := player.global_position-global_position
+		if offset.x*offset.x + offset.z*offset.z < DISTANT_THINK_RANGE*DISTANT_THINK_RANGE:
+			_distant = false
+			break
+
+
+func decision_period(normal: float) -> float:
+	if _distant and target_key.is_empty() and _attack_anim_t <= 0.0 and attack_cd <= 0.0:
+		return maxf(normal,DISTANT_DECISION_PERIOD)
+	return normal
+
+
 func server_step(delta: float) -> void:
 	if dead:
 		_death_t -= delta
@@ -286,7 +355,7 @@ func server_step(delta: float) -> void:
 	attack_cd = maxf(0.0, attack_cd - delta)
 	brain.tick(self, delta)
 	_decide_t += delta
-	if _decide_t >= p("decision_interval", 0.1):
+	if _decide_t >= decision_period(p("decision_interval",0.1)):
 		var dt := _decide_t
 		_decide_t = 0.0
 		brain.decide(self, dt)
@@ -365,7 +434,7 @@ func is_moving() -> bool:
 
 
 func ground_y(pos: Vector3) -> float:
-	return world.get_height(pos.x, pos.z) + p("hover", 0.5)
+	return world.get_height(pos.x, pos.z) + p("hover", 0.5)*life_scale()
 
 
 func can_stand(pos: Vector3) -> bool:

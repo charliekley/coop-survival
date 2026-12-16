@@ -38,7 +38,7 @@ static func is_met(world: World, player_key: String, o: ObjectiveDef) -> bool:
 		"blueprint":
 			return world.unlocks != null and world.unlocks.is_blueprint_unlocked(player_key, o.target)
 		"piece":
-			return world.building != null and world.building.get_pieces_of(o.target).size() >= o.count
+			return world.building != null and world.building.objective_count(o.target) >= o.count
 		"log":
 			return world.story != null and world.story.has_log(player_key, o.target)
 	return false

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "research_terminal"
+display_name = "Research Terminal"
+description = "A 10 W specimen reader. Analyze samples to discover alternative recipes."
+cost = {"metal_plate": 2, "glass": 1, "copper_wire": 1}
+snap = 3
+requires_blueprint = "bp_power"
+machine_id = "research_terminal"
+build_category = "processing"
+max_health = 120
+scene_path = "res://assets/models/power/research_terminal.tscn"

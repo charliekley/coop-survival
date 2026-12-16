@@ -39,6 +39,9 @@ var _dirty: bool = false
 var _title: Label
 var _footer: Label
 var _queue_label: Label
+var _cancel: MenuButton
+var _search: LineEdit
+var _starred: Button
 var _queue_bar: ProgressBar
 var _seen_remaining: float = -1.0
 var _seen_msec: int = 0
@@ -61,6 +64,9 @@ func setup(world: World, p_station: String = "hand", entity_id: int = 0) -> void
 func set_station(p_station: String, entity_id: int) -> void:
 	station = p_station
 	station_entity_id = entity_id
+	if _search != null:
+		_search.clear()
+		_starred.set_pressed_no_signal(false)
 	_trail.clear()
 	_category = -1
 	_offset = 0
@@ -83,6 +89,18 @@ func _build() -> void:
 	add_child(index)
 	_title = UiStyle.label("Crafting", UiStyle.VARIATION_SMALL)
 	index.add_child(_title)
+	var filters := HBoxContainer.new()
+	index.add_child(filters)
+	_search = LineEdit.new()
+	_search.placeholder_text = "Find a recipe"
+	_search.clear_button_enabled = true
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.text_changed.connect(func(_text: String) -> void: _filter_changed())
+	filters.add_child(_search)
+	_starred = UiStyle.button("Favorites")
+	_starred.toggle_mode = true
+	_starred.pressed.connect(_filter_changed)
+	filters.add_child(_starred)
 	_tabs = HFlowContainer.new()
 	index.add_child(_tabs)
 	_list = GridContainer.new()
@@ -100,7 +118,17 @@ func _build() -> void:
 	index.add_child(_footer)
 	_queue_label = UiStyle.label("", UiStyle.VARIATION_DIM)
 	_queue_label.visible = false
-	index.add_child(_queue_label)
+	var queue_row := HBoxContainer.new()
+	index.add_child(queue_row)
+	_queue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_queue_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	queue_row.add_child(_queue_label)
+	_cancel = MenuButton.new()
+	_cancel.text = "Queue"
+	_cancel.visible = false
+	_cancel.about_to_popup.connect(_list_jobs)
+	_cancel.get_popup().index_pressed.connect(_queue_action)
+	queue_row.add_child(_cancel)
 	_queue_bar = ProgressBar.new()
 	_queue_bar.max_value = 1.0
 	_queue_bar.show_percentage = false
@@ -169,6 +197,7 @@ func _update_queue_bar() -> void:
 	var jobs: Array = _world.crafting.get_queue(_world.session.local_player_key())
 	_queue_bar.visible = not jobs.is_empty()
 	_queue_label.visible = _queue_bar.visible
+	_cancel.visible = _queue_bar.visible
 	if jobs.is_empty():
 		return
 	var job: Dictionary = jobs[0]
@@ -188,6 +217,63 @@ func _update_queue_bar() -> void:
 	var behind := jobs.size() - 1
 	_queue_label.text = "%s %s  %d%%%s" % ["Printing" if station_id > 0 else "Making",
 		PdaCatalog.recipe_title(r) if r != null else "", int(p * 100.0), ("  (+%d queued)" % behind) if behind > 0 else ""]
+
+
+	if p >= 1.0 and r != null:
+		var inv := _world.inventory.get_local_inventory()
+		if inv != null and not inv.can_add_all(job.get("result", r.outputs)):
+			_queue_label.text = "Backpack full · Make room for " + PdaCatalog.recipe_title(r)
+
+
+func _list_jobs() -> void:
+	var popup := _cancel.get_popup()
+	popup.clear()
+	var jobs := _world.crafting.get_queue(_world.local_player_key())
+	for index in jobs.size():
+		var job: Dictionary = jobs[index]
+		var recipe := Content.get_recipe(str(job.recipe))
+		if recipe == null:
+			continue
+		var seconds := float(job.duration) * (1.0 - _queue_bar.value) if index == 0 else float(job.duration)
+		var title := "%d. %s   ·   %.1f s" % [index + 1, PdaCatalog.recipe_title(recipe), seconds]
+		popup.add_item(title + "     Cancel and refund", int(job.ticket))
+		if index >= 2:
+			popup.add_item("    Make next   ·   " + PdaCatalog.recipe_title(recipe))
+			popup.set_item_metadata(popup.item_count - 1, job.ticket)
+
+
+func _queue_action(index: int) -> void:
+	var popup := _cancel.get_popup()
+	var promote: Variant = popup.get_item_metadata(index)
+	if promote == null:
+		_world.crafting.request_cancel(popup.get_item_id(index))
+	else:
+		_world.crafting.request_next(int(promote))
+
+
+func _filter_changed() -> void:
+	_offset = 0
+	_category = -1
+	_trail.clear()
+	refresh()
+
+
+func _toggle_favorite(id: String) -> void:
+	var ids: Array = Settings.get_value("favorite_recipes", []).duplicate()
+	if ids.has(id):
+		ids.erase(id)
+	else:
+		ids.append(id)
+	Settings.set_value("favorite_recipes", ids)
+	refresh()
+
+
+func _filtered() -> Array[RecipeDef]:
+	var recipes := get_listed_recipes()
+	var query := _search.text.strip_edges()
+	var ids: Array = Settings.get_value("favorite_recipes", [])
+	return recipes.filter(func(r: RecipeDef) -> bool:
+		return (not _starred.button_pressed or ids.has(r.id)) and (query.is_empty() or PdaCatalog.recipe_title(r).findn(query) >= 0))
 
 
 func _request_stock() -> void:
@@ -227,7 +313,7 @@ func refresh() -> void:
 	if _world == null or _world.crafting == null:
 		_show_page(null)
 		return
-	var recipes := get_listed_recipes()
+	var recipes := _filtered()
 	if not recipes.any(func(r: RecipeDef) -> bool: return r.id == _selected_id):
 		_selected_id = _first_craftable(recipes)
 	var groups := PdaCatalog.group_by_category(recipes,
@@ -268,7 +354,7 @@ func refresh() -> void:
 			_pager.add_child(next)
 	_pager.visible = _pager.get_child_count() > 0
 	if recipes.is_empty():
-		_tabs.add_child(UiStyle.label("No designs recovered", UiStyle.VARIATION_DIM))
+		_tabs.add_child(UiStyle.label("No matches" if _starred.button_pressed or not _search.text.is_empty() else "No designs recovered", UiStyle.VARIATION_DIM))
 	var hidden := get_hidden_count()
 	_footer.text = DISCOVER_HINT % [hidden, "" if hidden == 1 else "s"] if hidden > 0 else ""
 	_footer.remove_theme_color_override(&"font_color")
@@ -304,7 +390,7 @@ func get_hidden_count() -> int:
 
 
 func _browse(category: int, offset: int) -> void:
-	var items := get_listed_recipes().filter(func(r: RecipeDef) -> bool: return PdaCatalog.recipe_category(r) == category)
+	var items := _filtered().filter(func(r: RecipeDef) -> bool: return PdaCatalog.recipe_category(r) == category)
 	if offset >= 0 and offset < items.size():
 		select_recipe(items[offset].id)
 
@@ -324,6 +410,8 @@ func _open_design(recipe_id: String) -> void:
 
 func _follow(id: String) -> void:
 	if _selected_id != id:
+		_search.clear()
+		_starred.set_pressed_no_signal(false)
 		_trail.append(_selected_id)
 		_open_design(id)
 
@@ -424,6 +512,11 @@ func _show_page(r: RecipeDef) -> void:
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(head)
+	var favorite := UiStyle.button("Unstar" if Settings.get_value("favorite_recipes", []).has(r.id) else "Star")
+	favorite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	favorite.tooltip_text = "Toggle favorite"
+	favorite.pressed.connect(_toggle_favorite.bind(r.id))
+	top.add_child(favorite)
 	head.add_child(UiStyle.label(PdaCatalog.recipe_title(r), UiStyle.VARIATION_HEADER))
 	var makes := int(r.outputs.get(out_id, 1))
 	var seconds := _world.crafting.duration(r, station)
@@ -432,7 +525,16 @@ func _show_page(r: RecipeDef) -> void:
 		UiStyle.VARIATION_DIM))
 	if def != null and def.description != "":
 		_page.add_child(_wrap(def.description, &""))
-	_page.add_child(UiStyle.label("Ingredients", UiStyle.VARIATION_DIM))
+	var ingredients := HBoxContainer.new()
+	_page.add_child(ingredients)
+	ingredients.add_child(UiStyle.label("Ingredients", UiStyle.VARIATION_DIM))
+	ingredients.add_child(UiStyle.spacer())
+	var pinned := _world.crafting.pinned_recipe == r.id
+	var pin := UiStyle.button("Unpin" if pinned else "Track recipe")
+	pin.pressed.connect(func() -> void:
+		_world.crafting.pinned_recipe = "" if pinned else r.id
+		refresh())
+	ingredients.add_child(pin)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override(&"h_separation", 8)
@@ -464,6 +566,16 @@ func _show_page(r: RecipeDef) -> void:
 	many.pressed.connect(func() -> void: _craft(r.id, BULK_COUNT))
 	buttons.add_child(many)
 	if not ok:
+		var plan := _world.crafting.plan_parts(_world.local_player_key(), r.id, station, have_count)
+		if not plan.is_empty():
+			var costs := PackedStringArray()
+			for item: String in plan.paid:
+				costs.append("%d %s" % [plan.paid[item], Content.item_name(item)])
+			var combined := UiStyle.button("Craft with parts   ·   %.1f s" % plan.seconds, &"AccentButton")
+			combined.pressed.connect(_world.crafting.request_with_parts.bind(r.id, station_entity_id, plan.paid))
+			buttons.add_child(combined)
+			_page.add_child(_wrap("Total cost   ·   " + ", ".join(costs), UiStyle.VARIATION_DIM))
+			return
 		var names: PackedStringArray = []
 		for id: String in missing_inputs(r):
 			names.append(Content.item_name(id))

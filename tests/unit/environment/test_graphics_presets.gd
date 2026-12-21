@@ -77,3 +77,13 @@ func test_integrated_gpus_drop_sdfgi_and_cap_shadows() -> void:
 	assert_true(high.sky_twinkle, "the shared preset resource keeps its twinkle")
 	assert_true(high.sdfgi, "the shared preset resource is not modified")
 	assert_eq(GraphicsPresets.for_adapter(high, RenderingDevice.DEVICE_TYPE_DISCRETE_GPU), high)
+
+
+func test_safe_mode_is_lighter_than_low() -> void:
+	var low := GraphicsPresets.load_preset("low")
+	var safe := GraphicsPresets.safe_mode()
+	assert_lt(safe.shadow_splits, low.shadow_splits)
+	assert_lt(safe.shadow_max_distance, low.shadow_max_distance)
+	assert_false(safe.local_shadows)
+	assert_false(safe.volumetric_fog or safe.ssao or safe.sdfgi or safe.sky_twinkle)
+	assert_true(low.local_shadows, "the shared preset resource is untouched")

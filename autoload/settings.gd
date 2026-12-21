@@ -14,6 +14,8 @@ const DEFAULTS: Dictionary = {
 	"camera_motion": true,  # head bob, sprint FOV kick, landing dip
 	"show_hints": true,  # HUD guidance: pod directives and the objective card (progress still tracks)
 	"graphics_preset": "medium",  # "low" | "medium" | "high" (Low on integrated GPUs until chosen)
+	"safe_graphics": 0,  # CrashGuard.Level; raised by itself after the graphics driver resets
+	"adaptive_resolution": true,  # lower the 3D resolution while the frame rate stays low
 	"fullscreen": false,
 	"vol_master": 1.0,
 	"vol_music": 0.8,
@@ -54,7 +56,8 @@ func get_value(key: String, default_value: Variant = null) -> Variant:
 	if _values.has(key):
 		return _values[key]
 	if key == "graphics_preset":
-		return default_graphics_preset(RenderingServer.get_video_adapter_type())
+		return default_graphics_preset(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+			if GpuInfo.is_integrated_gpu() else RenderingServer.get_video_adapter_type())
 	return DEFAULTS.get(key, default_value)
 
 

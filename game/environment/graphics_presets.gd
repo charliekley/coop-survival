@@ -28,6 +28,8 @@ const INTEGRATED_MAX_FOG_GRID: int = 48
 ## And at night (owner's Iris Plus, device lost again once night fell on High): the moon's shadow map,
 ## grass shadow casting and more than two sun/moon shadow splits all stack on top of the flashlight's.
 const INTEGRATED_MAX_SHADOW_SPLITS: int = 2
+const SAFE_SHADOW_DISTANCE: float = 28.0
+const SAFE_PARTICLE_DENSITY: float = 0.2
 ## `render_scale` setting value meaning "use the preset's own scale" (Low 75 %, Medium/High 100 %).
 const RENDER_SCALE_AUTO: float = 0.0
 ## Render scales offered in the settings screen (fraction of the window resolution for the 3D world;
@@ -59,7 +61,18 @@ static func for_adapter(data: GraphicsPresetData, adapter_type: int) -> Graphics
 	safe.ssao_half_size = true
 	safe.moon_shadows = false
 	safe.grass_shadows = false
+	safe.local_shadows = false
 	safe.shadow_splits = mini(safe.shadow_splits, INTEGRATED_MAX_SHADOW_SPLITS)
+	return safe
+
+
+## Lowest-risk version of the Low preset, used while the "safe_graphics" setting is on (CrashGuard).
+static func safe_mode() -> GraphicsPresetData:
+	var safe := load_preset("low").duplicate() as GraphicsPresetData
+	safe.shadow_splits = 1
+	safe.shadow_max_distance = SAFE_SHADOW_DISTANCE
+	safe.local_shadows = false
+	safe.particle_density = SAFE_PARTICLE_DENSITY
 	return safe
 
 
@@ -88,7 +101,11 @@ static func apply_render_scale(viewport: Viewport, data: GraphicsPresetData, ren
 
 static func apply(viewport: Viewport, environment: Environment, preset: String,
 		render_scale: float = RENDER_SCALE_AUTO) -> GraphicsPresetData:
-	var data := for_adapter(load_preset(preset), RenderingServer.get_video_adapter_type())
+	var data := load_preset(preset)
+	if int(Settings.get_value("safe_graphics")) > 0:
+		data = safe_mode()
+	elif GpuInfo.is_integrated_gpu():
+		data = for_adapter(data, RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU)
 	var forward_plus := RenderingServer.get_current_rendering_method() == FORWARD_PLUS
 	if viewport != null:
 		viewport.msaa_3d = data.msaa_3d as Viewport.MSAA

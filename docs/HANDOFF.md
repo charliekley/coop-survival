@@ -143,6 +143,12 @@ and checks every node kind and scan source is placed (add new scan props to `Sca
 - Dec 2026 crash on the owner's laptop: "Vulkan device was lost" (TDR), last pass SKY_PASS, on High. Fix:
   `GraphicsPresets.for_adapter` gives integrated GPUs the static sky, a 64 px radiance map, a fog grid
   capped at 48 and half-size SSAO on every preset. If it recurs, ask for `%APPDATA%\Godot\app_userdata\Landfall\logs\godot.log`.
+- Second crash (night, Dec 16): the breadcrumbs named only UI and blit passes, so the cause is not proven.
+  The owner's driver reports Vulkan 1.2.177 (about 2021): suggest updating it from Intel's site first.
+- Safety net (Dec 21): `CrashGuard` (`core/crash_guard.gd`) leaves a marker while a world runs. If the
+  previous log shows a lost device, `safe_graphics` rises: 1 = `GraphicsPresets.safe_mode()`, 2 = OpenGL via
+  `user://renderer.cfg` (the project's `project_settings_override`). `FrameGovernor` caps fps and scales
+  resolution. Weak-GPU checks go through `GpuInfo`, never the raw adapter type (OpenGL reports "other").
 - Inventory rule (owner request): tools go to the hotbar first, materials to the backpack first.
 
 Measured with a capture under xvfb (software GL, so frame times there are meaningless; counts are what

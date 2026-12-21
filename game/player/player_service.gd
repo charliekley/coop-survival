@@ -263,15 +263,18 @@ func _show_ping_marker(player_key: String, pos: Vector3) -> void:
 	add_child(root)
 	root.global_position = pos
 	_ping_markers[player_key] = root
+	# Held by id: a newer ping frees this marker before its timer ends.
+	var marker_id := root.get_instance_id()
 	get_tree().create_timer(ping_lifetime_s).timeout.connect(func() -> void:
-		if _ping_markers.get(player_key) == root:
+		var current: Variant = _ping_markers.get(player_key)
+		if is_instance_valid(current) and (current as Node).get_instance_id() == marker_id:
 			_clear_ping_marker(player_key))
 
 
 func _clear_ping_marker(player_key: String) -> void:
-	var n: Node = _ping_markers.get(player_key)
-	if n != null and is_instance_valid(n):
-		n.queue_free()
+	var n: Variant = _ping_markers.get(player_key)
+	if is_instance_valid(n):
+		(n as Node).queue_free()
 	_ping_markers.erase(player_key)
 
 

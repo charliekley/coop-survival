@@ -230,8 +230,10 @@ func _mix_machines(pos: Vector3, machines: Array[Machine]) -> void:
 		_cue_cooldown = 0.55
 	var keep := {}
 	for m in selected:
-		var voice := _voices.get(m.entity_id) as AudioStreamPlayer3D
-		if not is_instance_valid(voice):
+		# Moving a machine rebuilds its node and frees the voice under it, so check before casting.
+		var kept: Variant = _voices.get(m.entity_id)
+		var voice: AudioStreamPlayer3D = kept if is_instance_valid(kept) else null
+		if voice == null:
 			voice = Sfx.play_3d(m,"drive_" + family(m.machine_def.behaviour) + "_run",m.global_position)
 			if voice != null:
 				voice.seek(fposmod(float(m.entity_id)*0.317,2.0))

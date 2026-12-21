@@ -14,6 +14,8 @@ extends Resource
 @export_enum("1:1", "2:2", "4:4") var shadow_splits: int = 4
 ## Large flora (trees, giant mushrooms, spires) casts shadows (small flora never does).
 @export var flora_shadows: bool = true
+## Shadows from fixed lamps such as the pod's work light. The flashlight keeps its own.
+@export var local_shadows: bool = true
 @export_group("Screen space")
 @export var ssao: bool = true
 ## SSAO quality (RenderingServer.EnvironmentSSAOQuality) and half-resolution buffer.

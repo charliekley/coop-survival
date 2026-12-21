@@ -81,16 +81,21 @@ func _ready() -> void:
 	_work.light_energy = WORK_ENERGY
 	_work.spot_range = WORK_RANGE
 	_work.spot_angle = WORK_ANGLE_DEG
-	# Integrated GPUs skip this shadow: it stacked with the flashlight's at night on the owner's Iris Plus.
-	_work.shadow_enabled = RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
 	_work.transform = _work_xf
 	add_child(_work)
 	_beacon = _omni(BEACON_POS, BEACON_COLOR, BEACON_ENERGY, BEACON_RANGE, "BeaconLight")
 	if _env != null:
+		_env.graphics_applied.connect(_apply_graphics)
+		if _env.graphics != null:
+			_apply_graphics(_env.graphics)
 		_env.night_glow_changed.connect(_on_night_glow)
 		_on_night_glow(_env.get_night_glow())
 	else:
 		_set_night(false)
+
+
+func _apply_graphics(data: GraphicsPresetData) -> void:
+	_work.shadow_enabled = data.local_shadows
 
 
 func is_night_mode() -> bool:

@@ -147,6 +147,7 @@ var _sky: SkyDirector
 var _dust: StormDust
 var _particle_density: float = 1.0
 var _audio: AudioDirector
+var _governor: FrameGovernor
 var _heartbeat_fx: HeartbeatFx
 var _biomes: BiomeMap = BiomeMap.new()
 var _wear: GroundWear
@@ -271,6 +272,11 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 		var verge := preload("res://game/environment/verge.gd").new()
 		_generated.add_child(verge)
 		verge.setup(self)
+		if _governor == null and not _is_headless():
+			_governor = FrameGovernor.new()
+			_governor.name = "FrameGovernor"
+			add_child(_governor)
+			_governor.scale_changed.connect(func(_f: float) -> void: _apply_render_scale())
 		apply_graphics_preset(str(Settings.get_value("graphics_preset", GraphicsPresets.DEFAULT_PRESET)))
 	report_loading(0.87)
 	_built = true
@@ -651,6 +657,7 @@ func apply_graphics_preset(preset: String) -> void:
 		return
 	var data := GraphicsPresets.apply(get_viewport(), world_env.environment, preset, _render_scale_setting())
 	graphics = data
+	_apply_render_scale()
 	if _sky != null:
 		_sky.set_moon_shadows(data.moon_shadows)
 		_sky.set_shadow_distance(data.shadow_max_distance)
@@ -682,8 +689,20 @@ func apply_graphics_preset(preset: String) -> void:
 func _on_setting_changed(key: String, value: Variant) -> void:
 	if key == "graphics_preset":
 		apply_graphics_preset(str(value))
-	elif key == "render_scale" and graphics != null:
-		GraphicsPresets.apply_render_scale(get_viewport(), graphics, float(value))
+	elif key == "safe_graphics":
+		apply_graphics_preset(str(Settings.get_value("graphics_preset", GraphicsPresets.DEFAULT_PRESET)))
+	elif key == "render_scale":
+		_apply_render_scale(float(value))
+
+
+## The chosen 3D resolution, lowered while the frame governor finds the GPU overloaded.
+func _apply_render_scale(setting: float = _render_scale_setting()) -> void:
+	if graphics == null:
+		return
+	var scale := GraphicsPresets.resolve_render_scale(graphics, setting)
+	if _governor != null:
+		scale *= _governor.factor()
+	GraphicsPresets.apply_render_scale(get_viewport(), graphics, scale)
 
 
 ## The player's render scale override (GraphicsPresets.RENDER_SCALE_AUTO = follow the preset).

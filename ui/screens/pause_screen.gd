@@ -9,6 +9,7 @@ const CONTROLS_HEIGHT := 440.0
 var _main_box: VBoxContainer
 var _settings: SettingsPanel
 var _controls: ScrollContainer
+var _settings_scroll: ScrollContainer
 var _invite: Button
 var _join_row: HBoxContainer
 var _join_label: Label
@@ -59,7 +60,12 @@ func _build_body(body: VBoxContainer) -> void:
 	_settings = SettingsPanel.new()
 	_settings.custom_minimum_size.x = SETTINGS_MIN_WIDTH
 	_settings.visible = false
-	body.add_child(_settings)
+	_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var settings_scroll := make_scroll(CONTROLS_HEIGHT)
+	settings_scroll.visible = false
+	settings_scroll.add_child(_settings)
+	body.add_child(settings_scroll)
+	_settings_scroll = settings_scroll
 	_controls = make_scroll(CONTROLS_HEIGHT)
 	_controls.name = "Controls"
 	_controls.visible = false
@@ -80,6 +86,7 @@ func _show_settings(on: bool) -> void:
 func show_page(page: String) -> void:
 	_main_box.visible = page == "main"
 	_settings.visible = page == "settings"
+	_settings_scroll.visible = _settings.visible
 	_controls.visible = page == "controls"
 	_body.get_node("BackButton").visible = page != "main"
 	if page == "settings":

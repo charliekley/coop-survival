@@ -5,6 +5,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ## [Unreleased]
 
+### Stability update
+
+- Landfall now notices when the graphics driver reset last time. The next launch turns on the new Safe
+  graphics setting, a second reset switches to the OpenGL compatibility renderer, and the menu says so.
+- Added adaptive resolution: the 3D resolution eases down while frames stay slow and returns after a
+  quiet spell. Integrated graphics are capped at 60 fps, and every PC idles at 15 fps in the background.
+- Integrated graphics are also recognised under the OpenGL renderer, which reports no adapter type.
+- Fixed errors when a map ping replaced an earlier one, and a machine sound that could outlive its machine.
+- Settings scroll instead of running off a 1280x720 screen, and menu messages have a readable strip.
+- Added `tools/run_tests_parallel.sh`, the full suite split over several processes.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

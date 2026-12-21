@@ -14,6 +14,7 @@ and `README.md`. Do not open the project in any other version: it rewrites files
 ```bash
 # Linux/CI (headless). Install Godot 4.7.2 as `godot` on PATH, or set GODOT=/path/to/godot.
 tools/run_tests.sh                                   # full GUT suite (unit + multiplayer integration)
+tools/run_tests_parallel.sh                          # the same suite over 4 processes (much faster locally)
 tools/run_tests.sh -gselect=test_inventory           # one test script
 tools/run_tests.sh -gdir=res://tests/unit/building   # one folder
 godot --headless --path . --import                   # refresh class cache after adding class_name files

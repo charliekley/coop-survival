@@ -9,6 +9,9 @@ enum HostMode { SOLO, STEAM, DIRECT }
 const STEAM_UNAVAILABLE_TEXT := "Steam unavailable (start Steam / install GodotSteam)"
 const STEAM_TOOLTIP_DISABLED := "Steam is not available. Start Steam (and install GodotSteam) to use this."
 const MESSAGE_SECONDS := 10.0
+## Long notes (after a crash) stay up long enough to read.
+const MESSAGE_SECONDS_PER_LETTER := 0.12
+const MESSAGE_BACKGROUND := Color(0.02, 0.03, 0.06, 0.88)
 const STATUS_POLL_S := 1.0
 const COLUMN_WIDTH := 340.0
 const PAGE_WIDTH := 640.0
@@ -59,11 +62,16 @@ func _ready() -> void:
 		stack.add_child(p)
 	_message = UiStyle.label("", UiStyle.VARIATION_WARN)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_message.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_message.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_message.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_message.offset_left = 48
 	_message.offset_right = -48
-	_message.offset_bottom = -16
+	_message.offset_top = 8
+	var strip := StyleBoxFlat.new()
+	strip.bg_color = MESSAGE_BACKGROUND
+	strip.set_corner_radius_all(6)
+	strip.set_content_margin_all(8)
+	_message.add_theme_stylebox_override(&"normal", strip)
+	_message.visible = false
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_message)
 	_show_page(Page.MAIN)
@@ -75,6 +83,7 @@ func _process(delta: float) -> void:
 		_message_timer -= delta
 		if _message_timer <= 0.0:
 			_message.text = ""
+			_message.visible = false
 	_poll += delta
 	if _poll >= STATUS_POLL_S:
 		_poll = 0.0
@@ -86,7 +95,8 @@ func show_message(msg: String) -> void:
 	if _message == null:
 		return
 	_message.text = msg
-	_message_timer = MESSAGE_SECONDS
+	_message.visible = msg != ""
+	_message_timer = maxf(MESSAGE_SECONDS, msg.length() * MESSAGE_SECONDS_PER_LETTER)
 
 
 func get_message_text() -> String:
@@ -142,7 +152,7 @@ func _build_main_column() -> Control:
 func _menu_button(text: String, on_press: Callable, variation: StringName = &"") -> Button:
 	var b := UiStyle.button(text, variation)
 	b.pressed.connect(on_press)
-	b.custom_minimum_size.y = 44
+	b.custom_minimum_size.y = 40
 	return b
 
 
@@ -203,7 +213,10 @@ func _build_join_ip_page() -> Control:
 func _build_settings_page() -> Control:
 	var box := _page_box("Settings")
 	_settings = SettingsPanel.new()
-	box.add_child(_settings)
+	_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var scroll := UiScreen.make_scroll(CONTROLS_HEIGHT)
+	scroll.add_child(_settings)
+	box.add_child(scroll)
 	box.add_child(_back_button())
 	return box
 

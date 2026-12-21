@@ -43,11 +43,14 @@ var _game_ui: Node
 var _args: Dictionary = {}
 ## Set by the menu's Dev Mode button: cheats on for this game, cleared on return to the menu.
 var _dev_mode: bool = false
+## Shown once by the first main menu after a crash (see CrashGuard).
+var _crash_message: String = ""
 
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	_args = parse_args(OS.get_cmdline_user_args() + OS.get_cmdline_args())
+	Settings.changed.connect(_on_setting_changed)
 	Platform.lobby_join_requested.connect(func(lobby_id: int) -> void: join("steam", str(lobby_id)))
 
 
@@ -63,10 +66,11 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if session:
-			if session.is_server() and session.world != null and session.world.is_configured():
+			if is_instance_valid(session) and session.is_server() and session.world != null and session.world.is_configured():
 				if session.world.save_service.save_now() != OK:
 					return
 			session.shutdown(false)
+			_mark_clean()
 		get_tree().quit()
 
 
@@ -105,6 +109,7 @@ func boot(root: Node) -> void:
 	if _args.has("selftest"):
 		_selftest()
 		return
+	_check_last_run()
 	var world_name := str(_args.get("world", DEV_WORLD_NAME))
 	var opts := {"world_name": world_name, "new": _args.has("new")}
 	if _args.has("seed"):
@@ -125,6 +130,30 @@ func boot(root: Node) -> void:
 		show_main_menu()
 
 
+## After a lost graphics device: start on safer graphics and say so in the menu.
+func _check_last_run() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var kind := CrashGuard.take_last_crash(Settings.profile_dir())
+	var level := int(Settings.get_value("safe_graphics"))
+	if kind == CrashGuard.Kind.GPU_LOST:
+		level = CrashGuard.next_level(level)
+		Settings.set_value("safe_graphics", level)
+	var old := CrashGuard.is_old_driver(RenderingServer.get_video_adapter_api_version(),
+		RenderingServer.get_current_rendering_method())
+	_crash_message = CrashGuard.message(kind, level, old)
+
+
+func _on_setting_changed(key: String, value: Variant) -> void:
+	if key == "safe_graphics":
+		CrashGuard.write_renderer(int(value))
+
+
+func _mark_clean() -> void:
+	if DisplayServer.get_name() != "headless":
+		CrashGuard.mark_clean(Settings.profile_dir())
+
+
 ## --selftest: verify an exported build can load all content, then quit (used by CI).
 func _selftest() -> void:
 	var errs := Content.validate_all()
@@ -140,6 +169,9 @@ func show_main_menu(message: String = "") -> void:
 	if ResourceLoader.exists(MAIN_MENU_SCENE):
 		_menu = (load(MAIN_MENU_SCENE) as PackedScene).instantiate()
 		main_root.add_child(_menu)
+		if message == "":
+			message = _crash_message
+		_crash_message = ""
 		if message != "" and _menu.has_method("show_message"):
 			_menu.call("show_message", message)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -204,6 +236,8 @@ func _after_start(s: Session, err: Error) -> Error:
 		main_root.add_child(_game_ui)
 		if _game_ui.has_method("bind_session"):
 			_game_ui.call("bind_session", s)
+	if DisplayServer.get_name() != "headless":
+		CrashGuard.mark_running(Settings.profile_dir())
 	session_started.emit(s)
 	return OK
 
@@ -222,4 +256,5 @@ func _clear_game() -> void:
 	if is_instance_valid(session):
 		session.shutdown(false)
 		session.queue_free()
+		_mark_clean()
 	session = null

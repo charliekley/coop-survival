@@ -8,11 +8,16 @@ const SLIDER_STEP := 0.01
 const SENSITIVITY_RANGE := Vector2(0.1, 3.0)
 const FOV_RANGE := Vector2(60.0, 110.0)
 const VOLUME_KEYS: Dictionary = {"vol_master": "Master volume", "vol_music": "Music volume", "vol_sfx": "SFX volume", "vol_ambient": "Ambient volume"}
+## In CrashGuard.Level order.
+const SAFE_LABELS: PackedStringArray = ["Off", "Safe", "Compatibility"]
 const LABEL_WIDTH := 200.0
 const SWATCH_SIZE := 14
 
 var _preset: OptionButton
 var _render_scale: OptionButton
+var _adaptive: CheckButton
+var _safe: OptionButton
+var _restart_note: Label
 var _fullscreen: CheckButton
 var _camera_motion: CheckButton
 var _show_hints: CheckButton
@@ -38,6 +43,18 @@ func _ready() -> void:
 		_render_scale.add_item(_percent(step))
 	_render_scale.item_selected.connect(_on_render_scale_selected)
 	add_child(_row("Render scale", _render_scale))
+	_adaptive = CheckButton.new()
+	_adaptive.tooltip_text = "Lowers the 3D resolution while the frame rate stays low, and restores it afterwards."
+	_adaptive.toggled.connect(func(on: bool) -> void: Settings.set_value("adaptive_resolution", on))
+	add_child(_row("Adaptive resolution", _adaptive))
+	_safe = OptionButton.new()
+	_safe.tooltip_text = "For PCs where the graphics driver resets. Safe draws the lightest version of the world. Compatibility also switches to OpenGL."
+	for text: String in SAFE_LABELS:
+		_safe.add_item(text)
+	_safe.item_selected.connect(_on_safe_selected)
+	add_child(_row("Safe graphics", _safe))
+	_restart_note = UiStyle.label("Close and reopen Landfall to change renderer.", UiStyle.VARIATION_WARN)
+	add_child(_restart_note)
 	_fullscreen = CheckButton.new()
 	_fullscreen.toggled.connect(func(on: bool) -> void: Settings.set_value("fullscreen", on))
 	add_child(_row("Fullscreen", _fullscreen))
@@ -78,6 +95,9 @@ func reload() -> void:
 	var idx := PRESETS.find(str(Settings.get_value("graphics_preset", "medium")))
 	_preset.select(maxi(idx, 0))
 	_reload_render_scale()
+	_adaptive.set_pressed_no_signal(bool(Settings.get_value("adaptive_resolution")))
+	_safe.select(clampi(int(Settings.get_value("safe_graphics")), 0, SAFE_LABELS.size() - 1))
+	_update_safe()
 	_fullscreen.set_pressed_no_signal(bool(Settings.get_value("fullscreen", false)))
 	_camera_motion.set_pressed_no_signal(bool(Settings.get_value("camera_motion", true)))
 	_show_hints.set_pressed_no_signal(bool(Settings.get_value("show_hints", true)))
@@ -95,6 +115,23 @@ func get_render_scale_option() -> OptionButton:
 func _on_preset_selected(i: int) -> void:
 	Settings.set_value("graphics_preset", PRESETS[i])
 	_reload_render_scale()
+
+
+func get_safe_option() -> OptionButton:
+	return _safe
+
+
+func _on_safe_selected(i: int) -> void:
+	Settings.set_value("safe_graphics", i)
+	_update_safe()
+
+
+## The safe level replaces the preset, so the preset picker is greyed out while it is on.
+func _update_safe() -> void:
+	var level := _safe.selected
+	_preset.disabled = level > CrashGuard.Level.OFF
+	_restart_note.visible = DisplayServer.get_name() != "headless" \
+		and CrashGuard.needs_restart(level, RenderingServer.get_current_rendering_method())
 
 
 ## Item 0 is Auto (the preset's own scale, shown in brackets); item i is RENDER_SCALE_STEPS[i - 1].

@@ -196,6 +196,22 @@ static func effect(item_id: String, which: int, n: int) -> String:
 	return "keeps growing at %d%% speed when dark or dry" % roundi(cfg.hardy_per_level * n * 100.0)
 
 
+## effect() in a word or two, for tables.
+static func short_effect(item_id: String, which: int, n: int) -> String:
+	var cfg := load(FarmConfig.CONFIG_PATH) as FarmConfig
+	var crop := crop_of(item_id)
+	if crop == null:
+		return ""
+	match which:
+		Trait.YIELD:
+			return "+%d crop" % cfg.bonus_harvest(crop, n)
+		Trait.GROWTH:
+			return "+%d%% speed" % roundi(cfg.growth_per_level * n * 100.0)
+		Trait.THRIFT:
+			return "-%d%% water" % roundi(cfg.thrift_per_level * n * 100.0)
+	return "%d%% if dark, dry" % roundi(cfg.hardy_per_level * n * 100.0)
+
+
 ## Forgets derived definitions (tests, exit).
 static func clear_cache() -> void:
 	var tree := Engine.get_main_loop() as SceneTree

@@ -47,7 +47,10 @@ func _set_badge(text: String) -> void:
 		_badge.modulate = UiStyle.COLOR_TEAL
 		_badge.add_theme_constant_override(&"outline_size", 5)
 		_badge.add_theme_color_override(&"font_outline_color", Color(0.02, 0.08, 0.12))
-		_badge.position = Vector2(-4, -6)
+		_badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		_badge.offset_top = -6
+		_badge.offset_right = 0
+		_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(_badge)
 	_badge.text = text
 

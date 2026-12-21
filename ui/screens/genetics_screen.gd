@@ -33,6 +33,7 @@ var _bar: ProgressBar
 var _status: Label
 var _out_icon: ItemIconView
 var _out_text: Label
+var _out_traits: Label
 var _collect: Button
 var _result: Label
 
@@ -149,7 +150,7 @@ func _build_odds(parent: VBoxContainer) -> void:
 	table.add_theme_constant_override(&"h_separation", 14)
 	table.add_theme_constant_override(&"v_separation", 7)
 	panel.add_child(table)
-	for head: String in ["Trait", "A", "B", "Seedling odds", ""]:
+	for head: String in ["Trait", "A", "B", "Seedling odds", "At best"]:
 		table.add_child(UiStyle.label(head, UiStyle.VARIATION_DIM))
 	for i in SeedGenes.TRAIT_COUNT:
 		var trait_name := UiStyle.label(SeedGenes.NAMES[i])
@@ -165,6 +166,7 @@ func _build_odds(parent: VBoxContainer) -> void:
 		var gain := UiStyle.label("", UiStyle.VARIATION_SMALL)
 		gain.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		gain.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		gain.mouse_filter = Control.MOUSE_FILTER_STOP
 		table.add_child(gain)
 		_rows.append({"a": pa, "b": pb, "odds": odds, "gain": gain})
 
@@ -177,9 +179,14 @@ func _build_output(parent: VBoxContainer) -> void:
 	_out_icon.custom_minimum_size = Vector2(44, 44)
 	row.add_child(_out_icon)
 	_out_text = UiStyle.label("")
-	_out_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_out_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	row.add_child(_out_text)
+	_out_traits = UiStyle.label("", UiStyle.VARIATION_SMALL)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.add_theme_constant_override(&"separation", -2)
+	text.add_child(_out_text)
+	text.add_child(_out_traits)
+	row.add_child(text)
 	_collect = UiStyle.button("Collect seeds")
 	_collect.pressed.connect(_send.bind({"action": "collect"}))
 	row.add_child(_collect)
@@ -378,8 +385,8 @@ func _show_odds() -> void:
 			continue
 		odds.text = odds_text(table[i])
 		var best := int(table[i][0][0])
-		gain.text = "%d: %s" % [best, SeedGenes.effect(_a, i, best)] if best > 0 else ""
-		gain.tooltip_text = gain.text
+		gain.text = SeedGenes.short_effect(_a, i, best) if best > 0 else ""
+		gain.tooltip_text = "At level %d: %s" % [best, SeedGenes.effect(_a, i, best)] if best > 0 else ""
 
 
 ## "65% level 2 / 35% level 1".
@@ -403,12 +410,14 @@ func _show_output() -> void:
 	var shown := id if id != "" else _lab.get_last_result()
 	SeedGenes.ensure(shown)
 	_out_icon.set_item(shown)
+	_out_icon.visible = shown != ""
 	_out_icon.modulate.a = 1.0 if count > 0 else 0.45
-	var traits := " · ".join(trait_list(shown)) if SeedGenes.is_bred(shown) else "no traits"
+	_out_traits.visible = shown != ""
+	_out_traits.text = "   ".join(trait_list(shown)) if SeedGenes.is_bred(shown) else "No traits"
 	if count > 0:
-		_out_text.text = "%d × %s   (%s)" % [count, Content.item_name(id), traits]
+		_out_text.text = "%d × %s" % [count, Content.item_name(id)]
 	elif shown != "":
-		_out_text.text = "Last result: %s   (%s)" % [Content.item_name(shown), traits]
+		_out_text.text = "Last result: %s" % Content.item_name(shown)
 	else:
 		_out_text.text = "Finished seeds appear here"
 

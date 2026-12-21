@@ -86,3 +86,7 @@ Original project geometry and materials created in Godot for the wrecks, bow lin
 ## Traverse update
 
 New map markings, waypoint controls and first-person motion are procedural. No additional third-party assets.
+
+## Harvest update
+
+The Logistics Terminal, Atmospheric Processor, Genetics Lab and crate markers are original geometry built in project code. The canister icons and models come from the project's own icon and Blender scripts. No new third-party assets.

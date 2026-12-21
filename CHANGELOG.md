@@ -16,6 +16,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Settings scroll instead of running off a 1280x720 screen, and menu messages have a readable strip.
 - Added `tools/run_tests_parallel.sh`, the full suite split over several processes.
 
+### Harvest update
+
+- Added the Logistics Terminal (Automation blueprint, 6 W). It lists everything in crates on its power network or within 24 m, with search and a category filter. Take any amount, store one item, or file every matching backpack stack. It names the crates holding an item and outlines them in the world for a few seconds.
+- Added the Atmospheric Processor (Geothermal blueprint, 18 W) and reusable gas canisters. Argon is richest in the barrens, methane in the grove and vapour beside thermal vents. Dust storms double the intake. The build preview and the machine screen show the rate.
+- Added five recipes that use the gases for more titanium, umbral alloy, polymer and battery acid, and a cheaper heat core. Each returns the empty canister.
+- Added the Genetics Lab (Chemistry blueprint, 12 W). Study plant samples, then cross seeds for yield, growth, low thirst and hardiness, three levels each. The odds are on screen before you commit, and parents are never used up.
+- Growbeds honour seed traits and return the same line at harvest. Bred seeds show a +N badge. Existing saves load unchanged.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

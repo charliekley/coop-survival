@@ -353,6 +353,12 @@ func _make_model() -> void:
 	_disc(c + Vector3.UP * 1.34, .014, .1, LENS)
 	# Sequencer: angled display on a tower with a sample tray and keys.
 	_bar(Vector3(.45, 1.12, -.26), Vector3(.62, .4, .3), PORCELAIN)
+	# Cutting ports and vents on the tower.
+	for i in 3:
+		_bar(Vector3(.22 + i * .13, 1.1, -.108), Vector3(.1, .13, .012), FRAME)
+		_bar(Vector3(.22 + i * .13, 1.075, -.1), Vector3(.05, .05, .016), [MINT, LENS, SIGNAL][i])
+	for i in 4:
+		_bar(Vector3(.67, 1.04 + i * .035, -.106), Vector3(.12, .014, .012), STEEL)
 	_bar(Vector3(.45, 1.5, -.27), Vector3(.76, .54, .14), FRAME)
 	for side: float in [-1.0, 1.0]:
 		_bar(Vector3(.45 + .39 * side, 1.5, -.24), Vector3(.05, .57, .22), PORCELAIN)

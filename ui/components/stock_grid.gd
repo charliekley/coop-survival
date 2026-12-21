@@ -50,6 +50,8 @@ func _make_cell(index: int) -> Button:
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.offset_top = 2
+	row.offset_bottom = -4
 	row.add_theme_constant_override(&"separation", 6)
 	b.add_child(row)
 	var icon := ItemIconView.new()
@@ -64,7 +66,10 @@ func _make_cell(index: int) -> Button:
 	row.add_child(text)
 	var title := UiStyle.label("", UiStyle.VARIATION_SMALL)
 	title.add_theme_font_size_override(&"font_size", 13)
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.add_theme_constant_override(&"line_spacing", -4)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.max_lines_visible = 2
+	title.custom_minimum_size.x = CELL_SIZE.x - ICON_SIZE.x - 20.0
 	text.add_child(title)
 	var count := UiStyle.label("", UiStyle.VARIATION_GOOD)
 	text.add_child(count)

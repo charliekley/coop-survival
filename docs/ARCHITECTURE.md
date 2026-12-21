@@ -712,3 +712,15 @@ WorldAudio polls PowerService's existing registry at 5 Hz on visual peers. It se
 ModBench.JOBS is shared by the menu, host validation, PDA and progression simulator. PowerService checks distance and sender. The bench checks power, life state, ingredients and space after removing inputs on a copy. The request carries only a job key. The press animation uses the existing progress property and two shared mesh surfaces.
 
 InventoryService appends Module to the three original slots on peer readiness. Suit effects use the existing equipment stats. ScanController and UnlockService both use scan_seconds. The hit bonus applies to the mining drill on valid tool nodes. Damaged relays have a 25% bonus roll on hull debris. The rebuild route keeps previously depleted saves playable.
+
+## Harvest update
+
+The three machines take their actions through `PowerService.request_configure`, which checks sender and distance. The machine validates the rest and answers the one peer by RPC on its own node.
+
+**LogisticsTerminal** defines connected as a StorageMachine on the same power network or within `BuildService.FINISH_RADIUS`. The locker owned by the pod is excluded. The host keeps one stock snapshot with a revision, rebuilt only after an inventory or crate change. An open screen polls with its revision and receives data only when that is stale. Takes and stores resolve against live inventories in the same call, so a stale client list cannot lose or duplicate items. StockGrid draws any number of entries with a fixed pool of cells.
+
+**AtmosphericProcessor** samples biome, vents, sky and storm on a throttle. Rates live in MachineDef.params.
+
+**Bred seeds** carry their traits in the item id: `bulbstalk_seed~2101` is yield 2, growth 1, low thirst 0, hardiness 1. A wild seed is always the plain id. Slots stay `{id, count}`, so stacks, links, pickups, snapshots and saves need no change and lines never merge. `SeedGenes.ensure(id)` derives the ItemDef on first sight. Inventory, pickups and the held item call it. Any new path that brings item ids in from the network or a file without an Inventory must call it too. There are at most 255 derived definitions per crop, and malformed ids are ignored. A build older than this one drops bred seeds it cannot recognise.
+
+**GeneticsLab** keeps its job, studied samples and last result in the replicated and saved `settings_text`. Materials wait in the input buffer until the job finishes, so cancelling or dismantling returns them. The screen and the host both use `odds_for()` and `problem_with()`.

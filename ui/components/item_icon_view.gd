@@ -5,6 +5,8 @@ extends Control
 var _tex: TextureRect
 var _label: Label
 var _item_id: String = ""
+## "+3" on bred seeds, made the first time this view shows one.
+var _badge: Label
 
 
 func _init() -> void:
@@ -27,12 +29,27 @@ func _init() -> void:
 
 func set_item(item_id: String) -> void:
 	_item_id = item_id
+	_set_badge("+%d" % SeedGenes.rank(item_id) if SeedGenes.is_bred(item_id) else "")
 	if item_id == "":
 		_tex.texture = null
 		_label.text = ""
 		return
 	_tex.texture = ItemIcons.get_icon(item_id)
 	_label.text = ItemIcons.initials(item_id) if ItemIcons.needs_initials(item_id) else ""
+
+
+func _set_badge(text: String) -> void:
+	if _badge == null:
+		if text == "":
+			return
+		_badge = UiStyle.label("", UiStyle.VARIATION_SMALL)
+		_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_badge.modulate = UiStyle.COLOR_TEAL
+		_badge.add_theme_constant_override(&"outline_size", 5)
+		_badge.add_theme_color_override(&"font_outline_color", Color(0.02, 0.08, 0.12))
+		_badge.position = Vector2(-4, -6)
+		add_child(_badge)
+	_badge.text = text
 
 
 func get_item_id() -> String:
@@ -46,5 +63,6 @@ func get_initials_text() -> String:
 ## Icon for things that are not items (building pieces, blueprints): tinted square + initials.
 func set_generated(tint: Color, initials_text: String) -> void:
 	_item_id = ""
+	_set_badge("")
 	_tex.texture = ItemIcons.get_tinted_icon(tint)
 	_label.text = initials_text

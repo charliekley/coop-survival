@@ -725,6 +725,7 @@ func _refresh_held_item(stock_changed: bool = false) -> void:
 
 func _rebuild_held_mesh() -> void:
 	_shown_held_id = held_item_id
+	SeedGenes.ensure(held_item_id)  # a friend may hold a bred seed this peer has never seen
 	var held_def: ItemDef = Content.get_item(held_item_id) if held_item_id != "" else null
 	if _viewmodel != null:
 		_held_mesh = _viewmodel.equip(held_def)

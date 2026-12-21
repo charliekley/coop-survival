@@ -87,6 +87,7 @@ func can_add_all(items: Dictionary) -> bool:
 func add(item_id: String, count: int, empty_order: PackedInt32Array = PackedInt32Array()) -> int:
 	if count <= 0 or item_id.is_empty():
 		return 0
+	SeedGenes.ensure(item_id)
 	var stack := _max_stack(item_id)
 	var left := count
 	for s: Dictionary in slots:
@@ -152,6 +153,7 @@ func take_slot(index: int, count: int = -1) -> Dictionary:
 
 
 func set_slot(index: int, item_id: String, count: int) -> void:
+	SeedGenes.ensure(item_id)
 	slots[index] = {} if count <= 0 or item_id.is_empty() else {"id": item_id, "count": count}
 	changed.emit()
 
@@ -238,5 +240,6 @@ func load_data(data: Dictionary) -> void:
 		if d.is_empty() or int(d.get("count", 0)) <= 0:
 			slots.append({})
 		else:
+			SeedGenes.ensure(str(d["id"]))
 			slots.append({"id": str(d["id"]), "count": int(d["count"])})
 	changed.emit()

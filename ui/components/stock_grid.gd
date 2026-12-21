@@ -11,6 +11,8 @@ const CELL_SIZE := Vector2(146, 58)
 const ICON_SIZE := Vector2(42, 42)
 const GAP := 6
 
+var _columns := COLUMNS
+var _rows := ROWS
 var _entries: Array = []  # [[item_id, count], ...]
 var _cells: Array[Button] = []
 var _icons: Array[ItemIconView] = []
@@ -20,15 +22,17 @@ var _bar: VScrollBar
 var _selected := ""
 
 
-func _init() -> void:
+func _init(columns: int = COLUMNS, rows: int = ROWS) -> void:
+	_columns = columns
+	_rows = rows
 	add_theme_constant_override(&"separation", GAP)
 	var grid := GridContainer.new()
-	grid.columns = COLUMNS
+	grid.columns = _columns
 	grid.add_theme_constant_override(&"h_separation", GAP)
 	grid.add_theme_constant_override(&"v_separation", GAP)
-	grid.custom_minimum_size = Vector2(COLUMNS, ROWS) * (CELL_SIZE + Vector2.ONE * GAP) - Vector2.ONE * GAP
+	grid.custom_minimum_size = Vector2(_columns, _rows) * (CELL_SIZE + Vector2.ONE * GAP) - Vector2.ONE * GAP
 	add_child(grid)
-	for i in COLUMNS * ROWS:
+	for i in _columns * _rows:
 		grid.add_child(_make_cell(i))
 	_bar = VScrollBar.new()
 	_bar.step = 1.0
@@ -75,11 +79,11 @@ func _make_cell(index: int) -> Button:
 func set_entries(entries: Array, selected: String) -> void:
 	_entries = entries
 	_selected = selected
-	var rows := ceili(float(entries.size()) / COLUMNS)
-	_bar.max_value = maxi(rows, ROWS)
-	_bar.page = ROWS
-	_bar.modulate.a = 1.0 if rows > ROWS else 0.0
-	_bar.set_value_no_signal(clampf(_bar.value, 0.0, maxf(0.0, rows - ROWS)))
+	var rows := ceili(float(entries.size()) / _columns)
+	_bar.max_value = maxi(rows, _rows)
+	_bar.page = _rows
+	_bar.modulate.a = 1.0 if rows > _rows else 0.0
+	_bar.set_value_no_signal(clampf(_bar.value, 0.0, maxf(0.0, rows - _rows)))
 	_draw_window()
 
 
@@ -102,7 +106,7 @@ func visible_ids() -> PackedStringArray:
 
 
 func _first() -> int:
-	return int(_bar.value) * COLUMNS
+	return int(_bar.value) * _columns
 
 
 func _draw_window() -> void:

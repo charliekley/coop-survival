@@ -13,6 +13,7 @@ const SCREEN_SCRIPTS: Array[GDScript] = [
 	preload("res://ui/screens/mod_screen.gd"),
 	preload("res://ui/screens/base_screen.gd"),
 	preload("res://ui/screens/logistics_screen.gd"),
+	preload("res://ui/screens/genetics_screen.gd"),
 	preload("res://ui/screens/map_screen.gd"),
 	preload("res://ui/screens/logs_screen.gd"),
 	preload("res://ui/screens/container_screen.gd"),

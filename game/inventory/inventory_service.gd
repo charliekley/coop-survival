@@ -107,6 +107,7 @@ func deserialize(data: Dictionary) -> void:
 		_remove_pickup(id)
 	for p: Variant in data.get("pickups", []):
 		var d: Dictionary = p
+		SeedGenes.ensure(str(d.get("item", "")))
 		if Content.has_item(str(d.get("item", ""))) and int(d.get("count", 0)) > 0:
 			_spawn_pickup_node(str(d["item"]), int(d["count"]), Codec.to_v3(d.get("pos")))
 
@@ -757,6 +758,7 @@ func _spawn_pickup(data: Variant) -> Node:
 	var d: Dictionary = data
 	var p := ItemPickup.new()
 	var id := int(d["id"])
+	SeedGenes.ensure(str(d["item"]))
 	p.setup(id, str(d["item"]), int(d["count"]), d["pos"], request_pickup)
 	_pickup_nodes[id] = p
 	p.tree_exiting.connect(func() -> void: _pickup_nodes.erase(id))

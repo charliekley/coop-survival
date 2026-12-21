@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "genetics_lab"
+display_name = "Genetics Lab"
+behaviour = "genetics_lab"
+power = -12.0
+link_range = 8.0
+input_slots = 2
+output_slots = 2
+work_time = 30.0
+params = {"medium": "bio_paste", "seeds": 2, "study_time": 8.0, "samples": {"spore_sac": 0, "plant_fiber": 1, "water_bulb": 2, "lumen_cap": 3}}

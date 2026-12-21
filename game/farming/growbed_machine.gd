@@ -133,25 +133,35 @@ func machine_tick(delta: float) -> void:
 	if _light_timer <= 0.0:
 		_light_timer = get_config().light_check_interval
 		_lit_now = _measure_light()
+	var cfg := get_config()
 	var growing := _lit_now and water > 0.0
-	var mult := get_config().fertilizer_mult if fert_left > 0.0 else 1.0
+	var mult := cfg.fertilizer_mult if fert_left > 0.0 else 1.0
 	var active := 0
+	var enduring := false
+	var thirst := 0.0
 	for plot: Dictionary in plots:
 		if plot.is_empty() or is_ripe(plot):
 			continue
 		active += 1
-		if growing:
-			var crop := get_config().get_crop(str(plot["seed"]))
-			plot["growth"] = minf(1.0, float(plot["growth"]) + delta * mult / maxf(1.0, crop.grow_seconds))
+		var genes := SeedGenes.levels(plot["seed"])
+		# Hardy plants crawl on in a dark or dry bed; the others stop.
+		var pace: float = 1.0 if growing else cfg.hardy_per_level * genes[SeedGenes.Trait.HARDY]
+		if pace <= 0.0:
+			continue
+		enduring = enduring or not growing
+		var crop := cfg.get_crop(plot["seed"])
+		var speed: float = mult * pace * (1.0 + cfg.growth_per_level * genes[SeedGenes.Trait.GROWTH])
+		plot["growth"] = minf(1.0, float(plot["growth"]) + delta * speed / maxf(1.0, crop.grow_seconds))
+		thirst += pace * maxf(0.0, 1.0 - cfg.thrift_per_level * genes[SeedGenes.Trait.THRIFT])
+	water = maxf(0.0, water - cfg.water_use_per_s * thirst * delta)
 	if growing and active > 0:
-		water = maxf(0.0, water - get_config().water_use_per_s * active * delta)
 		fert_left = maxf(0.0, fert_left - delta)
 	lit = _lit_now
 	_update_views()
-	set_status(_status_line(active))
+	set_status(_status_line(active, enduring))
 
 
-func _status_line(active: int) -> String:
+func _status_line(active: int, enduring: bool = false) -> String:
 	var planted := 0
 	var ripe := 0
 	var best := 0.0
@@ -167,6 +177,8 @@ func _status_line(active: int) -> String:
 		return "Empty"
 	if ripe > 0 and active == 0:
 		return "Ripe: harvest"
+	if enduring:
+		return "Hardy: slow growth %d%% (%s)" % [roundi(best * PERCENT), "dry" if water <= 0.0 else "dark"]
 	if water <= 0.0:
 		return "Needs water"
 	if not lit:
@@ -263,15 +275,17 @@ func server_harvest(key: String) -> bool:
 	for i in plots.size():
 		if not is_ripe(plots[i]):
 			continue
-		var crop := get_config().get_crop(str(plots[i]["seed"]))
+		var planted := str(plots[i]["seed"])
+		var crop := get_config().get_crop(planted)
 		plots[i] = {}
 		got = true
 		if crop == null:
 			continue
 		if Content.has_item(crop.harvest_item):
-			world.inventory.server_give(key, crop.harvest_item, crop.harvest_count)
+			world.inventory.server_give(key, crop.harvest_item,
+				crop.harvest_count + get_config().bonus_harvest(crop, SeedGenes.level(planted, SeedGenes.Trait.YIELD)))
 		if crop.seed_return > 0:
-			world.inventory.server_give(key, crop.seed_item, crop.seed_return)
+			world.inventory.server_give(key, planted, crop.seed_return)
 	if got:
 		_update_views()
 	return got
@@ -377,7 +391,9 @@ func _rebuild_plot(holder: Node3D, view: String) -> void:
 		plant.add_child(_node_visuals.build(def, rng))
 	else:
 		_build_mushroom(plant, crop, stage >= cfg.ripe_stage())
-	plant.scale = Vector3.ONE * scale_ * (1.0 if plot_count() == 1 else 0.9)
+	# Heavy-yield lines stand visibly bigger.
+	var bulk := 1.0 + 0.08 * SeedGenes.level(view.get_slice(VIEW_SEP, 0), SeedGenes.Trait.YIELD)
+	plant.scale = Vector3.ONE * scale_ * bulk * (1.0 if plot_count() == 1 else 0.9)
 
 
 func _build_mushroom(plant: Node3D, crop: CropDef, ripe: bool) -> void:

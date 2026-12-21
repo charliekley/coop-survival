@@ -38,6 +38,8 @@ func current_rate() -> float:
 	rate *= float(cfg.collector_biome_mult.get(biome_id(), 1.0))
 	if world.time_service != null and world.time_service.is_night():
 		rate *= cfg.collector_night_mult
+	if world.time_service != null:
+		rate *= world.time_service.weather.collector_at(global_position)
 	return rate
 
 

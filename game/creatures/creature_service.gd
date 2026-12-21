@@ -329,7 +329,7 @@ func get_creature_snapshots() -> Array:
 	return out
 
 
-## [{key, pos, sheltered, dead, speed, yaw, pitch, flashlight}] for every player; cached for
+## [{key, pos, sheltered, dead, speed, yaw, pitch, flashlight, sight}] for every player; cached for
 ## `snapshot_interval` while AI runs. Yaw, head pitch and the flashlight replicate from the owning client.
 func get_player_snapshots() -> Array:
 	var now := Time.get_ticks_msec()
@@ -346,6 +346,7 @@ func get_player_snapshots() -> Array:
 			"key": p.player_key, "pos": pos, "sheltered": world.is_safe_from_creatures(pos),
 			"dead": world.survival.is_dead(p.player_key), "speed": float(_speeds.get(p.player_key, 0.0)),
 			"yaw": p.rotation.y, "pitch": p.head_pitch, "flashlight": p.flashlight_on,
+			"sight": world.time_service.weather.sight_at(pos) if world.time_service != null else 1.0,
 		})
 	_snapshots = out
 	_snap_msec = now

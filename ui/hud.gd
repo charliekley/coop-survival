@@ -354,6 +354,10 @@ func _poll() -> void:
 			parts.append("Sheltered")
 		if world.time_service != null and world.time_service.storm.phase != StormCycle.Phase.CLEAR:
 			parts.append("DUST STORM" if world.time_service.is_storm() else "Storm incoming")
+		elif world.time_service != null and not sheltered:
+			var sky := world.time_service.weather.name_at(player.global_position)
+			if sky != "":
+				parts.append(sky)
 		if world.survival != null:
 			var fed := float(world.survival.get_local_stats().get("well_fed", 0.0))
 			if fed > 0.0:

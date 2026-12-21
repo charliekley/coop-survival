@@ -12,6 +12,8 @@ var _service: BuildService
 var _player: Player
 var _ghost: Node3D
 var _yaw: float = 0.0
+## Cell where the player turned the ghost by hand: no automatic facing there.
+var _turned_cell := Vector2i.MAX
 var _snap_type: BuildPieceDef.Snap = BuildPieceDef.Snap.GRID_FLOOR
 var _snapped: Transform3D = Transform3D.IDENTITY
 var _valid: bool = false
@@ -78,9 +80,11 @@ func _process(delta: float) -> void:
 		pos.z = snappedf(pos.z, 0.25)
 	elif _snap_type == BuildPieceDef.Snap.GRID_FLOOR and hit.get("collider") is StructurePiece:
 		var tile := hit["collider"] as StructurePiece
-		if tile.kind in [StructurePiece.Kind.FOUNDATION, StructurePiece.Kind.FLOOR, StructurePiece.Kind.ROOF, StructurePiece.Kind.SKYLIGHT]:
-			pos = extend_edge(pos, tile.global_position, cfg.grid_size)
-	_snapped = _service.snap_transform(piece_id, Transform3D(Basis(Vector3.UP, _yaw), pos))
+		if tile.kind in StructurePiece.TILE_KINDS:
+			pos = extend_half(pos, tile.global_transform, cfg.grid_size) if tile.angled \
+				else extend_edge(pos, tile.global_position, cfg.grid_size)
+	var yaw := _yaw if _service._cell_of(pos) == _turned_cell else _service.suggest_yaw(piece_id, pos, _yaw)
+	_snapped = _service.snap_transform(piece_id, Transform3D(Basis(Vector3.UP, yaw), pos))
 	var reason := _service.check_place(_player.player_key, piece_id, _snapped, moving)
 	var valid := reason == ""
 	if valid != _valid or reason != _reason:
@@ -105,6 +109,15 @@ static func extend_edge(pos: Vector3, center: Vector3, size: float) -> Vector3:
 		return pos
 	var axis := Vector3.RIGHT * signf(d.x) if absf(d.x) > absf(d.z) else Vector3.BACK * signf(d.z)
 	return center + axis * size
+
+
+## Same for a triangular tile: its short sides reach the neighbours, its long side the other half of the cell.
+static func extend_half(pos: Vector3, tile: Transform3D, size: float) -> Vector3:
+	var local := tile.affine_inverse() * pos
+	if local.x + local.z > -size * 0.2 or minf(local.x, local.z) > -size * 0.30:
+		return pos
+	var axis := Vector3.LEFT if local.x < local.z else Vector3.FORWARD
+	return tile.origin + tile.basis * axis * size
 
 
 func stop_painting() -> void:
@@ -136,6 +149,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			else _service.config.grid_rotate_step_deg
 		if Input.is_key_pressed(KEY_SHIFT):
 			step = -step
+		if _service.config.half_tile_pieces.has(piece_id):
+			_yaw = BuildService._yaw_of(_snapped)
+			_turned_cell = _service._cell_of(_snapped.origin)
 		_yaw = wrapf(_yaw + deg_to_rad(step), 0.0, TAU)
 	elif event.is_action_pressed("secondary"):
 		get_viewport().set_input_as_handled()
@@ -188,18 +204,23 @@ func _install_guides(bounds: AABB) -> void:
 	_guide = MeshInstance3D.new()
 	_guide.name = "SnapGuide"
 	_guide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_guide_ok = guide_mesh(bounds, _snap_type, true)
-	_guide_bad = guide_mesh(bounds, _snap_type, false)
+	var half_tile := _service.config.half_tile_pieces.has(piece_id)
+	_guide_ok = guide_mesh(bounds, _snap_type, true, half_tile)
+	_guide_bad = guide_mesh(bounds, _snap_type, false, half_tile)
 	_ghost.add_child(_guide)
 
 
-static func guide_mesh(bounds: AABB, snap: BuildPieceDef.Snap, valid: bool) -> Mesh:
+static func guide_mesh(bounds: AABB, snap: BuildPieceDef.Snap, valid: bool, half_tile: bool = false) -> Mesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var finish := StandardMaterial3D.new()
 	finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	finish.albedo_color = Color("aaffec") if valid else Color("ff8161")
 	tool.set_material(finish)
+	if half_tile:
+		_half_guide(tool, bounds.size.x, valid)
+		tool.index()
+		return tool.commit()
 	var wall := snap == BuildPieceDef.Snap.GRID_WALL
 	var half := bounds.size * 0.5
 	var center := bounds.get_center()
@@ -225,6 +246,25 @@ static func guide_mesh(bounds: AABB, snap: BuildPieceDef.Snap, valid: bool) -> M
 		_mark(tool, front + Vector3.RIGHT * shift, Vector3(0.3, 0.05, 0.05), side * PI / 4.0)
 	tool.index()
 	return tool.commit()
+
+
+## Brackets on the three corners of a triangular tile, diamonds on its sides, chevrons (or a blocked
+## X) in front of the long side.
+static func _half_guide(tool: SurfaceTool, size: float, valid: bool) -> void:
+	var corners := StructurePiece.half_tile_corners(size, -0.04)
+	for i in 3:
+		var a := Vector3(corners[i].x, 0.055, corners[i].y)
+		for other: int in [(i + 1) % 3, (i + 2) % 3]:
+			var b := Vector3(corners[other].x, 0.055, corners[other].y)
+			var way := (b - a).normalized()
+			var yaw := atan2(-way.z, way.x)
+			_mark(tool, a + way * 0.22, Vector3(0.44, 0.045, 0.045), yaw)
+			if other == (i + 1) % 3:
+				_mark(tool, (a + b) * 0.5, Vector3(0.16, 0.06, 0.16), yaw + PI / 4.0)
+	var out := Vector3(1, 0, 1).normalized()
+	for side: float in [-1.0, 1.0]:
+		var shift := Vector3(1, 0, -1).normalized() * side * (0.09 if valid else 0.0)
+		_mark(tool, Vector3.UP * 0.055 + out * 0.26 + shift, Vector3(0.3, 0.05, 0.05), PI / 4.0 + side * PI / 4.0)
 
 
 static func _mark(tool: SurfaceTool, center: Vector3, size: Vector3, yaw: float = 0.0) -> void:

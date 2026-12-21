@@ -570,3 +570,58 @@ func test_weather_forecast_grid_and_blackout() -> void:
 	w.time_service.set_time(fposmod(w.power.config.solar_peak_time+.5,1))
 	w.power.tick(.6)
 	assert_eq(console.survey(key).weather,"")
+
+
+func test_triangular_room_holds_air_for_both_and_survives_reload() -> void:
+	var host := await start_host()
+	var b := host.world.building
+	var ground := b.snap_transform("foundation", Transform3D(Basis.IDENTITY, Vector3(80, 0, 80)))
+	var y := ground.origin.y
+	var kit: Array = [
+		["tri_foundation", ground],
+		["tri_roof", ground.translated(Vector3.UP * 3.0)],
+		["angled_door_wall", b.snap_transform("angled_door_wall", ground)],
+		["wall", Transform3D(Basis.IDENTITY, ground.origin + Vector3(0, 0, -2))],
+		["wall", Transform3D(Basis(Vector3.UP, PI / 2.0), ground.origin + Vector3(-2, 0, 0))],
+	]
+	for e: Array in kit:
+		assert_gt(b.server_place(e[0], b.snap_transform(e[0], e[1]), "local:host"), 0, e[0])
+	var inside := Vector3(79.2, y + 1.0, 79.2)
+	var outside := Vector3(80.8, y + 1.0, 80.8)
+	assert_true(b.is_enclosed(inside))
+	assert_false(b.is_enclosed(outside), "the open half of the cell is outdoors")
+	var client := await join_client(host)
+	assert_true(await eventually(func() -> bool: return _built(client).size() == kit.size()))
+	assert_true(client.world.building.is_enclosed(inside), "the client agrees")
+	assert_false(client.world.building.is_enclosed(outside))
+	var data: Dictionary = JSON.parse_string(JSON.stringify(b.serialize()))
+	for id: int in b.get_pieces():
+		b.server_remove(id)
+	assert_false(b.is_enclosed(inside))
+	await wait_physics_frames(3)
+	b.deserialize(data)
+	assert_true(b.is_enclosed(inside), "restored from the save")
+	assert_false(b.is_enclosed(outside))
+
+
+func test_client_builds_two_halves_and_undoes_one() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	_stock(host)
+	await _stand_near_origin(host)
+	await eventually(func() -> bool: return _count(client, "build_tool") == 1 and _count(client, "stone") == 20)
+	var b := host.world.building
+	var first := b.snap_transform("tri_foundation", Transform3D(Basis.IDENTITY, Vector3.ZERO))
+	client.world.building.request_place("tri_foundation", first)
+	assert_true(await eventually(func() -> bool: return _built(client).size() == 1))
+	assert_eq(b.check_place(CLIENT_KEY, "foundation", first), "Already built here", "a whole tile no longer fits")
+	# The same request again fills the other half instead of failing.
+	client.world.building.request_place("tri_foundation", first)
+	assert_true(await eventually(func() -> bool: return _built(client).size() == 2))
+	assert_eq(b.check_place(CLIENT_KEY, "tri_foundation", first), "Already built here")
+	client.world.building.request_undo()
+	assert_true(await eventually(func() -> bool: return _built(client).size() == 1), "undo takes back one half")
+	assert_eq(_count(host, "stone"), 18)
+	# A railing needs a tile; a crafted request for thin air is refused by the host.
+	assert_eq(b.check_place(CLIENT_KEY, "angled_railing", first), "")
+	assert_eq(b.check_place(CLIENT_KEY, "railing", Transform3D(Basis.IDENTITY, Vector3(-8, first.origin.y, 2))), "Needs a floor under it")

@@ -16,6 +16,7 @@ var _node: Node
 var _in_id: String = ""
 var _out_id: String = ""
 var _status: Label
+var _detail: Label
 var _desc: Label
 var _power: Label
 var _net: Label
@@ -44,6 +45,8 @@ func _build_body(body: VBoxContainer) -> void:
 	body.add_child(_desc)
 	_status = UiStyle.label("")
 	body.add_child(_status)
+	_detail = UiStyle.label("", UiStyle.VARIATION_DIM)
+	body.add_child(_detail)
 	_power = UiStyle.label("")
 	body.add_child(_power)
 	_net = UiStyle.label("", UiStyle.VARIATION_DIM)
@@ -149,10 +152,14 @@ func _process(delta: float) -> void:
 func _update_info() -> void:
 	if _node == null or not is_instance_valid(_node):
 		_status.text = "Machine unavailable."
+		_detail.visible = false
 		_power.text = ""
 		_net.text = ""
 		_progress.visible = false
 		return
+	_detail.visible = _node.has_method("get_detail_text")
+	if _detail.visible:
+		_detail.text = str(_node.call("get_detail_text"))
 	var settings := str(_node.get("settings_text"))
 	if settings != _config_text:
 		_config_text = settings

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "atmospheric_processor"
+display_name = "Atmospheric Processor"
+behaviour = "atmospheric_processor"
+power = -18.0
+link_range = 8.0
+input_slots = 2
+output_slots = 3
+work_time = 75.0
+params = {"canister": "gas_canister", "biomes": {"meadow": ["argon_canister", 0.25], "grove": ["methane_canister", 1.0], "badlands": ["argon_canister", 0.4], "barrens": ["argon_canister", 1.0]}, "vent": ["vapor_canister", 1.0], "gas_vent_radius": 4.5, "storm_mult": 2.0}

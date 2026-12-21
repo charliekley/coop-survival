@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "argon_canister"
+display_name = "Argon Canister"
+description = "Inert gas. Shields molten metal from the air, so less of it burns off. Richest in the barrens."
+usage = "Load it into an Arc Furnace with titanium or umbral ore."
+icon_path = "res://assets/icons/items/argon_canister.png"
+category = 1
+color = Color(0.62, 0.84, 1.0, 1)
+max_stack = 10

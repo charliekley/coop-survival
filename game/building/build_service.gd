@@ -1155,7 +1155,8 @@ func placement_summary() -> String:
 	for id: String in def.cost:
 		stock.append("%s %d/%d" % [Content.item_name(id), inv.count_of(id), def.cost[id]])
 	var state := _placer.reason()
-	return def.display_name + "    " + ("   ".join(stock) if state in ["", "Not enough materials"] else state)
+	var hint := AtmosphericProcessor.placement_hint(world, Content.get_machine(def.machine_id), _placer.get_snapped_transform().origin)
+	return def.display_name + "    " + ("   ".join(stock) if state in ["", "Not enough materials"] else state) + ("    " + hint if hint != "" else "")
 
 
 ## The console supplies its own position on the host. A caller never supplies target IDs.

@@ -253,6 +253,10 @@ func _farm() -> bool:
 		has_bed = has_bed or m.behaviour == "growbed"
 		if m.behaviour == "collector":
 			changed = _obtain(str(m.params.get("bottle_item", "")), "collector:" + pid) or changed
+		# The Atmospheric Processor fills empty canisters with every gas its places offer.
+		if m.behaviour == "atmospheric_processor" and items.has(str(m.params["canister"])):
+			for place: Array in [m.params["vent"]] + (m.params["biomes"] as Dictionary).values():
+				changed = _obtain(str(place[0]), "gas:" + pid) or changed
 	if has_bed:
 		for c: CropDef in _farm_cfg.crops:
 			if items.has(c.seed_item):
@@ -296,6 +300,8 @@ func item_uses() -> Dictionary:
 		var m := Content.get_machine(mid)
 		for k: Variant in (m.params.get("fuels", {}) as Dictionary):
 			_use(uses, str(k), "fuel:" + mid)
+		if m.params.has("canister"):
+			_use(uses, str(m.params["canister"]), "gas:" + mid)
 	for c: CropDef in _farm_cfg.crops:
 		_use(uses, c.seed_item, "seed")
 	for k: Variant in _farm_cfg.bed_water_items:

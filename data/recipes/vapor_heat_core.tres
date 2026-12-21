@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "vapor_heat_core"
+display_name = "Vapour Heat Core"
+description = "Superheated vapour keeps one piece of magmatite molten: a third of the usual rock."
+inputs = {"magmatite": 1, "vapor_canister": 1}
+outputs = {"heat_core": 1, "gas_canister": 1}
+station = "arc_furnace"
+craft_time = 20.0
+requires_blueprint = "bp_geothermal"

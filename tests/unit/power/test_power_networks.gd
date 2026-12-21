@@ -269,3 +269,52 @@ func test_cycle_tracks_work_freezes_and_returns_home() -> void:
 	fx._machine.free()
 	fx._cycle_part.free()
 	fx.free()
+
+
+func test_relay_repair_distance_power_and_retooling() -> void:
+	var host := await _solo()
+	var w := host.world
+	var key := w.local_player_key()
+	var bench := PowerTestHelper.spawn(w,"mod_bench",FAR)
+	var inv := w.inventory.get_local_inventory()
+	inv.clear()
+	inv.add("metal_plate",2)
+	inv.add("resin",1)
+	assert_ne(bench.server_configure(key,{"job":"rebuild"}),"")
+	PowerTestHelper.spawn(w,"solar_panel",FAR+Vector3.RIGHT*4)
+	PowerTestHelper.advance(w,1.0)
+	assert_true(bench.powered)
+	assert_eq(bench.get_power_demand(),8.0)
+	w.get_local_player().teleport(FAR+Vector3.RIGHT*20)
+	w.power.request_configure(bench.entity_id,{"job":"rebuild"})
+	assert_eq(inv.count_of("metal_plate"),2)
+	w.get_local_player().teleport(FAR+Vector3.RIGHT*2)
+	w.power.request_configure(bench.entity_id,{"job":"rebuild"})
+	assert_eq(inv.count_of("broken_relay"),1)
+	assert_ne(bench.server_configure(key,{"job":"repair"}),"")
+	assert_eq(inv.count_of("broken_relay"),1)
+	inv.add("copper_wire",1)
+	assert_eq(bench.server_configure(key,{"job":"repair"}),"")
+	assert_eq(inv.count_of("reserve_mod"),1)
+	var base := w.survival.get_max_oxygen(key)
+	assert_true(w.inventory.server_equip(key,0))
+	assert_eq(w.survival.get_max_oxygen(key),base+25.0)
+	assert_true(w.inventory.server_unequip(key,3))
+	for job: String in ["lens","drive","lung"]:
+		for id: String in ModBench.JOBS[job][1]:
+			if id != "reserve_mod":
+				inv.add(id,ModBench.JOBS[job][1][id])
+		assert_eq(bench.server_configure(key,{"job":job}),"")
+		assert_eq(inv.count_of("reserve_mod"),0)
+		assert_eq(bench.server_configure(key,{"job":"un"+job}),"")
+		assert_eq(inv.to_counts(),{"reserve_mod":1})
+	assert_ne(bench.server_configure(key,{"job":"free"}),"")
+
+
+func test_relay_strip_requires_room_for_both_outputs() -> void:
+	var pack := Inventory.new("full",1)
+	pack.add("broken_relay",1)
+	assert_eq(ModBench.reason(pack,"strip"),"Backpack full")
+	assert_eq(pack.to_counts(),{"broken_relay":1})
+	pack.resize(2)
+	assert_eq(ModBench.reason(pack,"strip"),"")

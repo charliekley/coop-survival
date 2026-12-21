@@ -339,6 +339,8 @@ func server_hit(key: String, node_id: int, item_id: String) -> bool:
 				power = config.knife_flora_multiplier
 		elif def.tool_kind != "" and held.tool_kind == def.tool_kind:
 			power = maxi(1, int(held.stats.get(config.gather_power_stat, 1)))
+			if held.id == "mining_drill":
+				power += int(world.inventory.get_equipment_stat(key,"drill_boost"))
 	var hits := int(_hits.get(node_id, 0)) + power
 	_hits[node_id] = hits
 	_rpc_hit_fx.rpc(node_id)

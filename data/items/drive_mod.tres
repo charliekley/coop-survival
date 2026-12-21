@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "drive_mod"
+display_name = "Torque Module"
+description = "The mining drill delivers three points per hit instead of two."
+usage = "Equip in the Module slot. Swap it out from the backpack."
+icon_path = "res://assets/icons/items/drive_mod.svg"
+category = 4
+color = Color(1.0, 0.733, 0.322, 1)
+max_stack = 1
+equip_slot = "module"
+stats = {"drill_boost": 1}

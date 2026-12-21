@@ -19,6 +19,7 @@ const THUMB_JOINTS := 2
 const THUMB_CURL_SHARE := 0.6
 
 var side: String = SIDE_RIGHT
+var _index_extension := 0.0
 var curl: float = 0.0
 var _skeleton: Skeleton3D
 var _grip: Node3D
@@ -81,7 +82,7 @@ func _add_finger(bone_name: String, wrap: float) -> void:
 	if i < 0:
 		return
 	_fingers[i] = [_skeleton.get_bone_rest(i).basis.get_rotation_quaternion(),
-		_skeleton.get_bone_global_rest(i).basis.orthonormalized(), wrap]
+		_skeleton.get_bone_global_rest(i).basis.orthonormalized(), wrap, bone_name.begins_with("Index")]
 
 
 func get_skeleton() -> Skeleton3D:
@@ -98,14 +99,16 @@ func get_finger_bone_count() -> int:
 
 
 ## Closes (+) or opens (-) every finger by `radians` per joint from the modelled fist.
-func set_curl(radians: float) -> void:
-	if is_equal_approx(curl,radians):
+func set_curl(radians: float, index_extension := 0.0) -> void:
+	if is_equal_approx(curl,radians) and is_equal_approx(_index_extension,index_extension):
 		return
+	_index_extension = index_extension
 	curl = radians
 	for i: int in _fingers:
 		var data: Array = _fingers[i]
 		var g: Basis = data[1]
-		var turn := Basis(Vector3.UP, radians * float(data[2]))
+		var bend := radians - (index_extension if data[3] else 0.0)
+		var turn := Basis(Vector3.UP, bend * float(data[2]))
 		_skeleton.set_bone_pose_rotation(i, (data[0] as Quaternion) * Quaternion(g.inverse() * turn * g))
 
 

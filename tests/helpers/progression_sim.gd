@@ -86,6 +86,12 @@ func _step() -> bool:
 	changed = _build() or changed
 	changed = _farm() or changed
 	changed = _scan() or changed
+	if pieces_built.has("mod_bench") and pieces_built.has("solar_panel"):
+		for job: String in ModBench.JOBS:
+			var recipe: Array = ModBench.JOBS[job]
+			if items.has_all(recipe[1].keys()):
+				for id: String in recipe[2]:
+					changed = _obtain(id,"mod_bench:"+job) or changed
 	if pieces_built.has("research_terminal") and pieces_built.has("solar_panel"):
 		for bp: String in ResearchTerminal.SAMPLES:
 			if not blueprints.has(bp) and items.has(ResearchTerminal.SAMPLES[bp]):
@@ -277,6 +283,9 @@ func item_uses() -> Dictionary:
 	var uses: Dictionary = {}
 	for id: String in Content.items:
 		uses[id] = []
+	for job: String in ModBench.JOBS:
+		for id: String in ModBench.JOBS[job][1]:
+			_use(uses,id,"mod_bench:"+job)
 	for rid: String in Content.recipes:
 		for k: Variant in (Content.get_recipe(rid).inputs as Dictionary):
 			_use(uses, str(k), "recipe:" + rid)

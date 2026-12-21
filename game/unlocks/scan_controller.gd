@@ -70,7 +70,7 @@ func step(delta: float, pressing: bool, target: Scannable) -> void:
 		world.unlocks.request_scan_begin(def.id, target.instance_key)
 	_active = true
 	progress_s += delta
-	var fraction := clampf(progress_s / maxf(def.scan_time, 0.01), 0.0, 1.0)
+	var fraction := clampf(progress_s / maxf(world.unlocks.scan_seconds(key,def), 0.01), 0.0, 1.0)
 	world.unlocks.scan_progress.emit(def.id, fraction)
 	if fraction >= 1.0:
 		_pending[target.instance_key] = _config.scan_pending_timeout

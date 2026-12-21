@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mod_bench"
+display_name = "Modification Bench"
+description = "Restore damaged relays and build swappable suit modules. Draws 8 W."
+cost = {"metal_plate": 2, "scrap_metal": 2, "copper_wire": 1}
+snap = 3
+requires_blueprint = "bp_power"
+machine_id = "mod_bench"
+build_category = "processing"
+max_health = 120
+scene_path = "res://assets/models/power/mod_bench.tscn"

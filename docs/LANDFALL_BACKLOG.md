@@ -1,12 +1,12 @@
 # Landfall / Development backlog
 
-**Echo · 15 December 2026** | 53 delivered · 3 in progress · 24 open
+**Refit · 21 December 2026** | 59 delivered · 3 in progress · 18 open
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
 **Design goals** — Keep every campaign route playable solo. Preserve forgiving oxygen in clear air and progression from damaged pod printer to player-built fabricator. Favor discovery, physical interactions and optional guidance. Measure frame times before and after costly changes.
 
-**Next pass** — Start with 74 for machine sound cues, then 71 and 72 for first-person interactions and hand motion. Continue 8, 11 and 16 on physical hardware. Append each release to Landfall-Fieldbook.html with matching captures whenever possible. Continue through Industry, Homestead, Expedition, Living Planet, Meridian and Final Polish.
+**Next pass** — Start with 29 and 30. Give tools distinct tradeoffs and check the first expedition for repeat trips. Then tackle 46 for linked storage. Continue 8, 11 and 16 on physical hardware. Append each release to Landfall-Fieldbook.html with matching captures whenever possible. Continue through Industry, Homestead, Expedition, Living Planet, Meridian and Final Polish.
 
 ## 01–10 • Reliability and solo play
 
@@ -17,7 +17,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 05 Allow a brief break in aim during a scan without losing progress.
 - [x] 06 Explain why a craft is waiting at 100% when the backpack is full.
 - [x] 07 Cancel individual queued crafts and refund materials safely.
-- [ ] 08 Check every first-person item for clipping while sprinting, jumping, consuming, mining and looking down. **In progress** — The pose audit covered 66 held items across 7,524 sampled states. Review skinning, wrist seams and self-intersection visually at multiple FOVs.
+- [ ] 08 Check every first-person item for clipping while sprinting, jumping, consuming, mining and looking down. **In progress** — The pose audit covered 71 held items across 12,141 sampled states including all three new reaches. Review skinning, wrist seams and self-intersection visually at multiple FOVs.
 - [x] 09 Prevent direct placement across the pod hatch, recorders and story scan props. Keep testing indirect paths around large bases.
 - [x] 10 Make death backpack recovery easier before navigation unlocks.
 
@@ -42,8 +42,8 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 24 Offer automatic intermediate crafting with a total cost preview using known recipes available at the current station.
 - [x] 25 Expand the crafting queue with individual controls. The Queue menu lists remaining times and lets you cancel or promote a waiting job.
 - [x] 26 Animate internal machine mechanisms as each output is produced.
-- [ ] 27 Let players salvage, repair or dismantle damaged equipment.
-- [ ] 28 Give rare resources several worthwhile uses.
+- [x] 27 Let players salvage, repair or dismantle damaged equipment.
+- [x] 28 Give rare resources several worthwhile uses.
 - [ ] 29 Add equipment variants with meaningful tradeoffs.
 - [ ] 30 Rebalance the first expedition around discovery and reduce repeated material gathering.
 
@@ -68,7 +68,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 44 Weather Station — forecast storms and local atmospheric hazards.
 - [ ] 45 Survey Rover — carry cargo and travel long distances.
 - [ ] 46 Logistics Terminal — search and retrieve connected storage.
-- [ ] 47 Equipment Modification Bench — customize suits, tools and scanners.
+- [x] 47 Equipment Modification Bench — customize suits, tools and scanners.
 - [ ] 48 Atmospheric Processor — collect gases for advanced materials.
 - [ ] 49 Genetics Lab — study plants and breed improved crops.
 - [ ] 50 Portable Expedition Kit — temporary shelter, storage and emergency power.
@@ -101,10 +101,10 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 
 ## 71–80 • Animation, sound and story
 
-- [ ] 71 Animate gathering, opening containers and operating terminals.
-- [ ] 72 Improve hand weight, momentum, finger positions and transitions.
+- [x] 71 Animate gathering, opening containers and operating terminals.
+- [x] 72 Improve hand weight, momentum, finger positions and transitions.
 - [x] 73 Vary footsteps by metal, sand, stone, vegetation and interiors.
-- [ ] 74 Give machines recognizable startup, running, shutdown and fault sounds.
+- [x] 74 Give machines recognizable startup, running, shutdown and fault sounds.
 - [ ] 75 Add adaptive music for exploration, danger and story discoveries.
 - [ ] 76 Replace explanatory text with environmental clues.
 - [ ] 77 Build connected spacecraft interiors and crew quarters.
@@ -123,6 +123,20 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 | Explorer | Vehicles, specialized suits, drones |
 | Researcher | Alien technology, advanced fabrication |
 | The Crossing | Endgame machinery and permanent decisions |
+
+## Refit playtest
+
+Find a Damaged Relay in hull debris, or use the bench to rebuild one with two metal plates and resin. Scan the broken solar array to unlock Power Systems. Build a Modification Bench from two metal plates, two scrap and a copper wire. Supply 8 W and compare Salvage, Upgrade and Reset. Check a power outage and try stripping a relay with one free slot and no existing material stacks.
+
+Restore the relay with a copper wire. Equip Reserve to add 25 oxygen alongside your tank. Move it back into your backpack before upgrading. Prism shortens scans by 35%. Torque lets a mining drill finish a six-point titanium seam in two hits. Gill cancels 85% of the extra drain in thin air. Keep spares to swap without losing materials. Reset recovers the Reserve module and consumes the specialty parts.
+
+Load a copy of an older world and check existing equipment. The fourth slot should start empty. Save with a module equipped and load again. Balance and visual review on Windows are still pending. The project keeps its 4.7.2 pin. Final automated checks used a disposable copy with Godot 4.8.
+
+## Touch playtest
+
+Select an empty slot and harvest a fiber plant. Try again holding the scanner. Open a storage crate, then approach a fabricator with a two-handed drill. Check the index finger at full extension and watch the support hand return. Switch slots during a reach and check for a stray left hand. Look straight down and repeat. The reach is a camera-space gesture, so its fingertips can miss the world prop. An open UI can cover some of the animation.
+
+Stand near a powered, empty smelter. Add a recipe, fill the output and clear it. Disconnect its power mid-batch, then restore it. Compare the smelter to the oxygenator, biomass generator and weather station. A fault sounds once on transition. Approach an already-running factory and check that its motors fade into hearing without replaying a row of startup sounds.
 
 ## Echo playtest
 

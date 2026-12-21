@@ -25,7 +25,7 @@ func _run() -> void:
 			bounds.append(to_model * mesh.get_aabb())
 		var worst := -INF
 		var phase := ""
-		for pose: String in ["equip","sprint","look_down","use","hold","jump"]:
+		for pose: String in ["equip","sprint","look_down","use","hold","jump","tap","gather","crate"]:
 			for frame in STEPS+1:
 				var t := float(frame)/STEPS
 				vm._equip_t = t if pose == "equip" else 1.0
@@ -36,6 +36,11 @@ func _run() -> void:
 				vm._lift = lerpf(-vm.config.jump_lag,vm.config.landing_rebound,t) if pose == "jump" else 0.0
 				vm._walk = vm._sprint
 				vm._bob_phase = TAU*t
+				if pose in ["tap","gather","crate"]:
+					if frame == 0:
+						vm._gesture = ""
+						vm.gesture(pose)
+					vm._gesture_t = t
 				vm._apply()
 				checked += 1
 				var xf := camera.global_transform.affine_inverse()*model.global_transform

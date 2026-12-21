@@ -79,6 +79,10 @@ static func recipe_title(r: RecipeDef) -> String:
 ## Item ids the player knows: inputs and outputs of known recipes, plus what they carry.
 static func known_items(world: World, player_key: String) -> Array[String]:
 	var seen: Dictionary = {}
+	if world != null and world.unlocks.is_blueprint_unlocked(player_key,"bp_power"):
+		for job: Array in ModBench.JOBS.values():
+			for id: String in job[2]:
+				seen[id] = true
 	for r: RecipeDef in known_recipes(world, player_key):
 		for k: Variant in r.inputs:
 			seen[str(k)] = true

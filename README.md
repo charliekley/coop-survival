@@ -51,6 +51,18 @@ blueprints, build a base, power it, automate production, and survive the night.
   **F11** jump to night, **F12** freeze/unfreeze creature AI. Handy for trying storms and the
   Signal Array ending without hours of progression.
 
+## Refit update
+
+Look for damaged relays in hull debris. The broken solar array scan unlocks the Modification Bench under Processing. It draws 8 W. If you already picked the wreck clean, two metal plates and resin give you a replacement relay.
+
+Restore the wiring for a Reserve module or strip the relay for parts. Equip one module at a time in the backpack. To specialize, move Reserve back to your pack and choose Prism for scanning, Torque for the mining drill or Gill for thin air. Reset sacrifices the rare parts. Swapping intact modules is free. Everything is available in solo play.
+
+## Touch update
+
+The left glove reaches for plants and crates, then returns to the tool. Try the drill at a terminal. Aiming with a heavy tool takes a little longer for the hands to follow. Camera control and hit timing stay immediate.
+
+Processors now go quiet when idle. Listen for a double beat at the smelter, a fan at the oxygenator and a motor at the extractor. A descending alert signals lost power under load or a full output. Works in existing solo worlds.
+
 ## Echo update
 
 Listen for a clipped, high call just before a herd scatters. A drifter can pick up the warning from a lantern grazer ten metres away. Keep still in the dark and a stalker may turn after nearby prey. It commits when it charges and gives up for a few seconds after two misses.

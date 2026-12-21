@@ -93,6 +93,18 @@ func select_item(item_id: String) -> void:
 	var key := _world.local_player_key() if _world != null else ""
 	_made_from.text = _links("Made from", PdaCatalog.recipes_making(_world, key, item_id), true)
 	_used_in.text = _links("Used in", PdaCatalog.recipes_using(_world, key, item_id), false)
+	if _world != null and _world.unlocks.is_blueprint_unlocked(key,"bp_power"):
+		var bench_uses := PackedStringArray()
+		for job: String in ModBench.JOBS:
+			var spec: Array = ModBench.JOBS[job]
+			if job.begins_with("un"):
+				continue
+			if spec[2].has(item_id) and job != "strip":
+				_made_from.text = "Modification Bench   /   " + UiStyle.format_items(spec[1])
+			if spec[1].has(item_id):
+				bench_uses.append(spec[0])
+		if not bench_uses.is_empty():
+			_used_in.text += ("\n" if _used_in.text != "" else "") + "Bench   /   " + ", ".join(bench_uses)
 	_made_from.visible = _made_from.text != ""
 	_used_in.visible = _used_in.text != ""
 

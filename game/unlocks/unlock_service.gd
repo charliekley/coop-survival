@@ -255,6 +255,11 @@ func _srv_scan_begin(scannable_id: String, instance_key: String) -> void:
 	_scan_starts[key] = {"instance": instance_key, "msec": Time.get_ticks_msec()}
 
 
+func scan_seconds(key: String, def: ScannableDef) -> float:
+	var reduction := world.inventory.get_equipment_stat(key,"scan_reduction")
+	return def.scan_time * (1.0 - clampf(reduction,0.0,0.5))
+
+
 ## Server: does the player carry a scanner (any item with tool_kind "scanner") in their backpack?
 func has_scanner(player_key: String) -> bool:
 	var inv := world.inventory.get_player_inventory(player_key) if world.inventory != null else null
@@ -301,7 +306,7 @@ func check_scan(player_key: String, scannable_id: String, instance_key: String) 
 		if str(start.get("instance", "")) != instance_key:
 			return "scan not started"
 		var elapsed := float(Time.get_ticks_msec() - int(start["msec"])) / MSEC_PER_S
-		if elapsed < Content.get_scannable(scannable_id).scan_time * config.scan_time_tolerance:
+		if elapsed < scan_seconds(player_key, Content.get_scannable(scannable_id)) * config.scan_time_tolerance:
 			return "too fast"
 	return ""
 

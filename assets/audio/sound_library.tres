@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SoundLibrary" load_steps=79 format=3]
+[gd_resource type="Resource" script_class="SoundLibrary" load_steps=105 format=3]
 
 [ext_resource type="Script" path="res://game/environment/audio/sound_library.gd" id="lib"]
 [ext_resource type="Script" path="res://game/environment/audio/sound_def.gd" id="def"]
@@ -41,6 +41,19 @@
 [ext_resource type="AudioStream" path="res://assets/audio/footstep_leaves1.wav" id="wfootstep_leaves1"]
 [ext_resource type="AudioStream" path="res://assets/audio/footstep_cabin0.wav" id="wfootstep_cabin0"]
 [ext_resource type="AudioStream" path="res://assets/audio/footstep_cabin1.wav" id="wfootstep_cabin1"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_press_run.wav" id="wdrive_press_run"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_press_on.wav" id="wdrive_press_on"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_press_off.wav" id="wdrive_press_off"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_rotor_run.wav" id="wdrive_rotor_run"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_rotor_on.wav" id="wdrive_rotor_on"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_rotor_off.wav" id="wdrive_rotor_off"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_air_run.wav" id="wdrive_air_run"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_air_on.wav" id="wdrive_air_on"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_air_off.wav" id="wdrive_air_off"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_relay_run.wav" id="wdrive_relay_run"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_relay_on.wav" id="wdrive_relay_on"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_relay_off.wav" id="wdrive_relay_off"]
+[ext_resource type="AudioStream" path="res://assets/audio/drive_fault.wav" id="wdrive_fault"]
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("def")
 id = "footstep_ground"
@@ -421,6 +434,149 @@ pitch_variation = 0.055
 loop = false
 max_distance = 25.0
 
+[sub_resource type="Resource" id="drive_press_run"]
+script = ExtResource("def")
+id = "drive_press_run"
+stream = ExtResource("wdrive_press_run")
+bus = &"SFX"
+volume_db = -17.0
+pitch_variation = 0.012
+loop = true
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_press_on"]
+script = ExtResource("def")
+id = "drive_press_on"
+stream = ExtResource("wdrive_press_on")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_press_off"]
+script = ExtResource("def")
+id = "drive_press_off"
+stream = ExtResource("wdrive_press_off")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_rotor_run"]
+script = ExtResource("def")
+id = "drive_rotor_run"
+stream = ExtResource("wdrive_rotor_run")
+bus = &"SFX"
+volume_db = -17.0
+pitch_variation = 0.012
+loop = true
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_rotor_on"]
+script = ExtResource("def")
+id = "drive_rotor_on"
+stream = ExtResource("wdrive_rotor_on")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_rotor_off"]
+script = ExtResource("def")
+id = "drive_rotor_off"
+stream = ExtResource("wdrive_rotor_off")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_air_run"]
+script = ExtResource("def")
+id = "drive_air_run"
+stream = ExtResource("wdrive_air_run")
+bus = &"SFX"
+volume_db = -17.0
+pitch_variation = 0.012
+loop = true
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_air_on"]
+script = ExtResource("def")
+id = "drive_air_on"
+stream = ExtResource("wdrive_air_on")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_air_off"]
+script = ExtResource("def")
+id = "drive_air_off"
+stream = ExtResource("wdrive_air_off")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_relay_run"]
+script = ExtResource("def")
+id = "drive_relay_run"
+stream = ExtResource("wdrive_relay_run")
+bus = &"SFX"
+volume_db = -17.0
+pitch_variation = 0.012
+loop = true
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_relay_on"]
+script = ExtResource("def")
+id = "drive_relay_on"
+stream = ExtResource("wdrive_relay_on")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_relay_off"]
+script = ExtResource("def")
+id = "drive_relay_off"
+stream = ExtResource("wdrive_relay_off")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
+[sub_resource type="Resource" id="drive_fault"]
+script = ExtResource("def")
+id = "drive_fault"
+stream = ExtResource("wdrive_fault")
+bus = &"SFX"
+volume_db = -11.0
+pitch_variation = 0.012
+loop = false
+max_distance = 24.0
+unit_size = 3.5
+
 [resource]
 script = ExtResource("lib")
-sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("footstep_cabin1"), SubResource("footstep_cabin0"), SubResource("footstep_leaves1"), SubResource("footstep_leaves0"), SubResource("footstep_stone1"), SubResource("footstep_stone0"), SubResource("footstep_sand1"), SubResource("footstep_sand0"), SubResource("footstep_metal1"), SubResource("footstep_metal0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21"), SubResource("s22"), SubResource("s23"), SubResource("s24"), SubResource("s25"), SubResource("s26"), SubResource("s27")])
+sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("drive_fault"), SubResource("drive_relay_off"), SubResource("drive_relay_on"), SubResource("drive_relay_run"), SubResource("drive_air_off"), SubResource("drive_air_on"), SubResource("drive_air_run"), SubResource("drive_rotor_off"), SubResource("drive_rotor_on"), SubResource("drive_rotor_run"), SubResource("drive_press_off"), SubResource("drive_press_on"), SubResource("drive_press_run"), SubResource("footstep_cabin1"), SubResource("footstep_cabin0"), SubResource("footstep_leaves1"), SubResource("footstep_leaves0"), SubResource("footstep_stone1"), SubResource("footstep_stone0"), SubResource("footstep_sand1"), SubResource("footstep_sand0"), SubResource("footstep_metal1"), SubResource("footstep_metal0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21"), SubResource("s22"), SubResource("s23"), SubResource("s24"), SubResource("s25"), SubResource("s26"), SubResource("s27")])

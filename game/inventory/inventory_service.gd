@@ -27,7 +27,7 @@ const PLAYER_SLOTS := 32
 const HOTBAR_SLOTS := 8
 ## Equipment slot ids in slot order: tank (O2), suit (thruster pack), layer (heat-shield weave / mantle).
 ## New slots go at the end; older saves' equipment inventories grow to fit in on_peer_ready.
-const EQUIP_SLOTS: PackedStringArray = ["tank", "suit", "layer"]
+const EQUIP_SLOTS: PackedStringArray = ["tank", "suit", "layer", "module"]
 
 ## Max distance (m) between a player and a container/machine position (see register_container_locator).
 @export var container_reach: float = 6.0

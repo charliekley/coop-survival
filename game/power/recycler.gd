@@ -41,7 +41,6 @@ func _process(delta: float) -> void:
 	_press.position.y = move_toward(_press.position.y, -SLIDE * depth, delta * 1.5)
 	if int(powered) != _light_state:
 		_light_state = int(powered)
-		_update_hum()
 
 
 func serialize_entity() -> Dictionary:

@@ -223,3 +223,18 @@ func test_client_observation_is_personal_and_replicated() -> void:
 	await eventually(func() -> bool: return client.world.unlocks.get_scan_count(key,bio)==1)
 	assert_eq(w.unlocks.get_scan_count(key,bio),1)
 	assert_eq(w.unlocks.get_scan_count(w.local_player_key(),bio),0)
+
+
+func test_prism_changes_scan_time_only_when_equipped() -> void:
+	var host := await _solo()
+	var w := host.world
+	var target := w.get_node("ScanProps/crash_fabricator_0/Scannable") as Scannable
+	_move_to(host,"crash_fabricator_0")
+	var def := Content.get_scannable("crashed_fabricator")
+	w.inventory.get_local_inventory().set_slot(8,"lens_mod",1)
+	assert_eq(w.unlocks.scan_seconds(KEY,def),def.scan_time)
+	assert_true(w.inventory.server_equip(KEY,8))
+	assert_almost_eq(w.unlocks.scan_seconds(KEY,def),0.65*def.scan_time,0.001)
+	var ctl: ScanController = w.get_local_player().get_node("ScanController")
+	ctl.step(def.scan_time*0.66,true,target)
+	assert_true(w.unlocks.is_blueprint_unlocked(KEY,"bp_fabricator"))

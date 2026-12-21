@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "bp_power"
 display_name = "Power Systems"
-description = "Generate and store power for your first grid. Run a recycler, ore relay, research terminal or base console."
+description = "Generate and store power for your first grid. Run a recycler, ore relay, modification bench, research terminal or base console."
 unlocks_recipes = PackedStringArray()
-unlocks_build_pieces = PackedStringArray("solar_panel", "biomass_generator", "power_pole", "oxygenator", "battery", "ore_relay", "recycler", "research_terminal", "base_console")
+unlocks_build_pieces = PackedStringArray("solar_panel", "biomass_generator", "power_pole", "oxygenator", "battery", "ore_relay", "recycler", "mod_bench", "research_terminal", "base_console")
 default_unlocked = false
 hint = "Scan the broken solar array."
 tier = 2

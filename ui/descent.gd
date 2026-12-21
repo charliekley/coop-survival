@@ -58,10 +58,13 @@ func advance(progress: float) -> void:
 	_busy = false
 
 
-func finish(ok: bool) -> void:
+## `world`: when given, its materials are compiled behind this screen first (ShaderWarmup).
+func finish(ok: bool, world: World = null) -> void:
 	if ok:
 		advance(1.0)
 	get_viewport().disable_3d = _prior
+	if ok and world != null:
+		await ShaderWarmup.run(world)
 	remove_from_group(&"world_descent")
 	if ok:
 		await RenderingServer.frame_post_draw

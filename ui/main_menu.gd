@@ -136,7 +136,7 @@ func _build_main_column() -> Control:
 	col.add_child(_menu_button("Host (Direct IP)", func() -> void: _open_worlds(HostMode.DIRECT)))
 	col.add_child(_menu_button("Join (Direct IP)", func() -> void: _show_page(Page.JOIN_IP)))
 	if App.dev_mode_available():
-		var dev := _menu_button("Dev Mode", func() -> void: App.start_dev())
+		var dev := _menu_button("Dev Mode", func() -> void: _launch(App.start_dev))
 		dev.name = "DevModeButton"
 		dev.tooltip_text = "Solo on the dev world with playtest cheats (F6-F12). Not in release builds."
 		col.add_child(dev)
@@ -259,6 +259,15 @@ func _open_worlds(mode: HostMode) -> void:
 
 
 func _on_world_chosen(options: Dictionary) -> void:
+	await _launch(func() -> Error:
+		match _host_mode:
+			HostMode.STEAM: return App.host("steam", options)
+			HostMode.DIRECT: return App.host("enet", options)
+		return App.start_solo(options))
+
+
+## Runs `start` behind the descent screen.
+func _launch(start: Callable) -> void:
 	if _launching:
 		return
 	_launching = true
@@ -280,13 +289,9 @@ func _on_world_chosen(options: Dictionary) -> void:
 				await get_tree().process_frame
 			keep.append(ResourceLoader.load_threaded_get(path))
 		overlay.advance(0.08)
-	var err := OK
-	match _host_mode:
-		HostMode.SOLO: err = App.start_solo(options)
-		HostMode.STEAM: err = App.host("steam", options)
-		HostMode.DIRECT: err = App.host("enet", options)
+	var err: Error = start.call()
 	if overlay != null:
-		overlay.finish(err == OK)
+		overlay.finish(err == OK, App.session.world if err == OK and App.session != null else null)
 	keep.clear()
 
 

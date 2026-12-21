@@ -14,6 +14,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Integrated graphics are also recognised under the OpenGL renderer, which reports no adapter type.
 - Fixed errors when a map ping replaced an earlier one, and a machine sound that could outlive its machine.
 - Settings scroll instead of running off a 1280x720 screen, and menu messages have a readable strip.
+- Creatures and lighting are prepared behind the loading screen, so the first stalker after dark no longer
+  freezes the game while its shaders compile. Dev Mode now uses the loading screen too.
+- Autosave runs every 90 seconds instead of every 3 minutes (a save takes a few milliseconds).
+- Added `tools/soak_test.tscn`, a long-play leak and stall check.
 - Added `tools/run_tests_parallel.sh`, the full suite split over several processes.
 
 ### Hearth update

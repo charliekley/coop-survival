@@ -52,3 +52,29 @@ test used the Compatibility renderer with Mesa llvmpipe at 1280 × 720. To repea
 `--rendering-method gl_compatibility` before the scene path. The normal project renderer is unchanged.
 Both original and revised scenes reported two OpenGL texture leaks at shutdown on that driver.
 TAA and volumetric fog require Forward+. Run the windowed tests on the target GPU for frame rates.
+
+## Long play and nightfall
+
+`tools/soak_test.tscn` hops between points of interest through many day/night cycles, opens screens and
+prints objects, memory, draw calls and the worst frame of each stop. It fails when objects keep growing.
+
+```sh
+godot --headless --path . res://tools/soak_test.tscn -- --seconds=55
+godot --rendering-method gl_compatibility --path . res://tools/soak_test.tscn -- --seconds=60 --quality=low
+```
+
+Dec 21 2026, headless: 327 stops (36 days), objects 10,810 to 11,455, no orphans, worst frame 25 ms,
+save 2 to 9 ms. Video memory on Forward+ at 1600x900 near the pod: Low 174 MB, Medium 248 MB.
+
+### First-use compile stalls (software renderers, busy machine; compare ratios, not milliseconds)
+
+| First appearance, Forward+ Low | Without warm-up | After `ShaderWarmup` |
+|---|---|---|
+| Stalker | 14,475 ms | 261 ms |
+| Drifter | 8,074 ms | 287 ms |
+| Lantern grazer | 6,144 ms | 174 ms |
+
+`ShaderWarmup` draws every creature and each sun/moon combination behind the loading screen, for solo,
+hosted and Dev Mode games. Joining clients do not warm up yet. Nightfall itself adds only two pipelines on
+Forward+. On the OpenGL renderer every sun, moon or shadowed-lamp combination is a new version of each
+material; the warm-up shortens but does not remove that first-dusk stall (still seconds in software).

@@ -1,0 +1,108 @@
+class_name ShaderWarmup
+extends Node
+## Draws the world under every combination of sun and moon light behind the loading screen, so the graphics driver
+## compiles them there. Without it each creature froze the game when it first appeared, usually just
+## after dark, and the OpenGL renderer rebuilt every material at the first dusk.
+##
+##   await ShaderWarmup.run(world)
+##
+## Purely visual: the replicated clock, the sounds and the player are left alone.
+
+## Overview points: enough variety to see every ground, plant, wreck and machine material.
+const OWN_VIEW := "player"
+const VIEWS: PackedStringArray = [OWN_VIEW, "pod", "grove", "ore_field"]
+const VIEW_OFFSET := Vector3(16.0, 13.0, 16.0)
+## Frames per view: the first draws and compiles, the second lets shadows and lights catch up.
+const FRAMES := 2
+const CAST_DISTANCE := 11.0
+const CAST_SPACING := 3.0
+const CAST_FIT := 2.4
+## Give up between views after this long; the rest then compiles during play as before.
+const BUDGET_MS := 15000
+
+var _budget_ms: int = BUDGET_MS
+var _camera: Camera3D
+var _cast: Node3D
+
+
+static func run(world: World, budget_ms: int = BUDGET_MS) -> void:
+	if world == null or not world.is_inside_tree() or world.environment == null or not world.wants_visuals():
+		return
+	var warm := ShaderWarmup.new()
+	warm._budget_ms = budget_ms
+	world.add_child(warm)
+	await warm._draw_looks(world)
+	if is_instance_valid(warm):
+		warm.queue_free()
+
+
+func _draw_looks(world: World) -> void:
+	var env := world.environment
+	var player := world.get_local_player()
+	var before := get_viewport().get_camera_3d()
+	_camera = Camera3D.new()
+	add_child(_camera)
+	_camera.make_current()
+	_cast = _build_cast()
+	_camera.add_child(_cast)
+	var lamp := SpotLight3D.new()
+	lamp.shadow_enabled = true
+	lamp.spot_range = 30.0
+	_camera.add_child(lamp)
+	var began := Time.get_ticks_msec()
+	var hours := env.distinct_light_hours()
+	for h: int in hours.size():
+		env.preview_time(hours[h])
+		lamp.visible = h % 2 == 0
+		for view: String in VIEWS:
+			if view != OWN_VIEW:
+				_camera.make_current()
+				_aim(env, env.get_poi(view))
+			elif is_instance_valid(player) and player.is_inside_tree():
+				player.camera.make_current()
+			for i in FRAMES:
+				await get_tree().process_frame
+				if not _still_running(world):
+					return
+			if Time.get_ticks_msec() - began > _budget_ms:
+				break
+		if Time.get_ticks_msec() - began > _budget_ms:
+			break
+	env.end_preview()
+	if is_instance_valid(player) and player.is_inside_tree():
+		player.camera.make_current()
+	elif is_instance_valid(before) and before.is_inside_tree():
+		before.make_current()
+	await get_tree().process_frame
+
+
+func _still_running(world: World) -> bool:
+	return is_inside_tree() and is_instance_valid(world) and world.is_inside_tree() \
+		and not world.is_queued_for_deletion()
+
+
+func _aim(env: GameEnvironment, at: Vector3) -> void:
+	var eye := at + VIEW_OFFSET
+	eye.y = maxf(eye.y, env.get_height(eye.x, eye.z) + 3.0)
+	_camera.look_at_from_position(eye, at, Vector3.UP)
+
+
+## One of each creature, small and in view, since they first appear after dark.
+func _build_cast() -> Node3D:
+	var root := Node3D.new()
+	var x := -1.5 * CAST_SPACING
+	for id: String in Content.creatures:
+		var def: CreatureDef = Content.creatures[id]
+		var path := CreatureModel.path_for(id, def.params)
+		if path == "" or not ResourceLoader.exists(path):
+			continue
+		var model := CreatureModel.load_model(path)
+		if model == null or model.root == null:
+			continue
+		var holder := Node3D.new()
+		holder.position = Vector3(x, -1.0, -CAST_DISTANCE)
+		holder.scale = Vector3.ONE * CAST_FIT / CAST_DISTANCE
+		holder.add_child(model.root)
+		root.add_child(holder)
+		x += CAST_SPACING * 0.5
+	return root

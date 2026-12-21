@@ -149,6 +149,8 @@ and checks every node kind and scan source is placed (add new scan props to `Sca
   previous log shows a lost device, `safe_graphics` rises: 1 = `GraphicsPresets.safe_mode()`, 2 = OpenGL via
   `user://renderer.cfg` (the project's `project_settings_override`). `FrameGovernor` caps fps and scales
   resolution. Weak-GPU checks go through `GpuInfo`, never the raw adapter type (OpenGL reports "other").
+- `ShaderWarmup` compiles creature and lighting shaders behind the loading screen (first stalker: 14.5 s to
+  0.26 s on software Vulkan). Numbers and the soak test: `docs/PERFORMANCE_CHECKS.md`. New creatures are included automatically.
 - Inventory rule (owner request): tools go to the hotbar first, materials to the backpack first.
 
 Measured with a capture under xvfb (software GL, so frame times there are meaningless; counts are what

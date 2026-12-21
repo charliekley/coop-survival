@@ -164,6 +164,12 @@ func apply(t: float, force: bool = false) -> void:
 		_sky_mat.set_shader_parameter("twilight_amount", sunset)
 
 
+## Which directional lights draw at time `t`. Renderers build separate shaders for each combination.
+func lighting_key(t: float) -> int:
+	apply(t, true)
+	return int(_sun.visible) | int(_moon.visible) << 1
+
+
 func _orbit(angle: float, tilt_deg: float, azimuth_deg: float) -> Vector3:
 	var v := Vector3(-cos(angle), sin(angle), 0.0)
 	return v.rotated(Vector3.RIGHT, deg_to_rad(tilt_deg)).rotated(Vector3.UP, deg_to_rad(azimuth_deg)).normalized()

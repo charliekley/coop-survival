@@ -60,6 +60,8 @@ signal graphics_applied(data: GraphicsPresetData)
 signal wear_changed(area: Rect2)
 
 ## night_glow_changed fires when the glow moved at least this much (or reached 0 / 1).
+## Samples of the day checked for distinct lighting (one per 10 in-game minutes).
+const LIGHT_SCAN_STEPS := 144
 const GLOW_SIGNAL_STEP: float = 0.01
 ## Ambient particle systems (smoke, geyser plumes) join this group; their amount follows the preset.
 const PARTICLE_GROUP: StringName = &"env_particles"
@@ -148,6 +150,7 @@ var _dust: StormDust
 var _particle_density: float = 1.0
 var _audio: AudioDirector
 var _governor: FrameGovernor
+var _previewing: bool = false
 var _heartbeat_fx: HeartbeatFx
 var _biomes: BiomeMap = BiomeMap.new()
 var _wear: GroundWear
@@ -620,9 +623,16 @@ func follow_heartbeat(material: ShaderMaterial, gain: float) -> void:
 
 func set_time_of_day(t: float) -> void:
 	time_of_day = fposmod(t, 1.0)
-	if _sky == null:
+	if _sky == null or _previewing:
 		return
 	_sky.apply(time_of_day, not _built)
+	_apply_night_glow()
+	if _audio != null:
+		_audio.set_night(_sky.night_amount > 0.5)
+		_audio.set_night_amount(_sky.night_amount)
+
+
+func _apply_night_glow() -> void:
 	var glow := get_night_glow()
 	if _mats != null:
 		_mats.set_night_glow(glow)
@@ -630,9 +640,38 @@ func set_time_of_day(t: float) -> void:
 	if absf(glow - _last_glow) >= GLOW_SIGNAL_STEP or (glow != _last_glow and (glow == 0.0 or glow == 1.0)):
 		_last_glow = glow
 		night_glow_changed.emit(glow)
-	if _audio != null:
-		_audio.set_night(_sky.night_amount > 0.5)
-		_audio.set_night_amount(_sky.night_amount)
+
+
+## Shows the light of another hour without touching the clock or the sounds (ShaderWarmup).
+func preview_time(t: float) -> void:
+	if _sky == null:
+		return
+	_previewing = true
+	_sky.apply(fposmod(t, 1.0), true)
+	_apply_night_glow()
+
+
+## One hour for every combination of sun and moon the day goes through, darkest first.
+func distinct_light_hours() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if _sky == null:
+		return out
+	var seen := {}
+	for i in LIGHT_SCAN_STEPS:
+		var t := float(i) / LIGHT_SCAN_STEPS
+		var key := _sky.lighting_key(t)
+		if not seen.has(key):
+			seen[key] = true
+			out.append(t)
+	_sky.apply(time_of_day, true)
+	return out
+
+
+func end_preview() -> void:
+	_previewing = false
+	if _sky != null:
+		_sky.apply(time_of_day, true)
+	set_time_of_day(time_of_day)
 
 
 ## Dust storm look: 0 = clear .. 1 = full storm (thicker, dust-tinted fog). Cheap when unchanged.

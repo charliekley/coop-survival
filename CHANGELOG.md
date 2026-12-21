@@ -21,6 +21,9 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Added eight side-grades that trade one strength for another: Chipper Pick, Breaker Maul, Harvest Sickle, Wide-Band Scanner, Longsight Scanner, Rebreather Flask, Twin-Bottle Rig and Scute Harness. The host enforces yield, seam hardness, swing pace, scan reach and time, refill speed and bite damage.
 - Item and recipe cards list what a side-grade gains in green and what it costs in red, computed from the item data.
 - Added a tool locker beside the lost escape pod. Scanning it teaches the crew's tool patterns.
+- Rebalanced the first expedition. Hull debris gives 4 scrap, Fiberleaf 4 fiber and loose stones 4 stone. Rope takes 2 fiber and the Builder 2 scrap and 1 rope. Reaching a powered room takes about 12 nodes instead of 30, and 6 pieces of debris instead of 16.
+- Added four emergency supply cases, one each near the wreck, the signal, the grove and the lost pod. Each opens once and stays open for everyone. Existing worlds get them too.
+- Added an expedition audit that walks the first hour on three seeds and fails when the gathering budget creeps up.
 
 ### Hearth update
 

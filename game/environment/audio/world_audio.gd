@@ -103,6 +103,8 @@ static func gather_sound_for(def: ResourceNodeDef) -> String:
 			return "gather_plant"
 		"debris":
 			return "gather_metal"
+		"cache":
+			return "door"
 		_:
 			return "gather_rock"
 

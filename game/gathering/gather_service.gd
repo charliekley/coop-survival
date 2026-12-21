@@ -95,33 +95,38 @@ func deserialize(data: Dictionary) -> void:
 func on_world_configured() -> void:
 	if not is_server():
 		return
-	var pois: Dictionary = {}
-	for n: String in world.environment.get_poi_names():
-		pois[n] = world.environment.get_poi(n)
-	var landmark_sites: Array[Vector3] = []
-	for id: String in world.environment.get_landmarks():
-		landmark_sites.append(world.environment.get_poi(id))
-	var groups := {"vent_fields": world.environment.get_vent_fields(), "landmarks": landmark_sites}
 	world.environment.report_loading(0.89)
-	var placements := NodePlacer.generate(int(world.info.get("seed", 0)), pois, world.environment.get_world_size(),
-			world.get_height, config, world.environment.get_biome_id, groups)
-	var zones: Array[Vector3] = []
-	for id: String in world.environment.get_landmarks():
-		var spec := world.environment.get_landmark_spec(id)
-		var at := world.environment.get_poi(id)
-		zones.append(Vector3(at.x, at.z, spec.clear_radius * config.landmark_keepout))
-	# Nobody mines standing in a vent's mouth.
-	for v: Vector3 in world.environment.get_vent_sites():
-		zones.append(Vector3(v.x, v.z, config.vent_keepout))
-	# Solid rock formations: nodes inside a boulder or an outcrop could not be reached.
-	zones.append_array(world.environment.get_rock_zones())
-	NodePlacer.push_out_of(placements, zones, world.get_height)
+	var placements := plan_nodes(world.environment, int(world.info.get("seed", 0)), config)
 	var def_ids: Array[String] = []
 	for p: Dictionary in placements:
 		def_ids.append(str(p["def"]))
 	world.environment.report_loading(0.94)
 	_set_nodes(def_ids, placements)
 	world.environment.report_loading(0.96)
+
+
+## Where every node of a world goes (list order = node id - 1): the placement table, with landmarks, vents
+## and solid rock kept clear. Pure: the same built environment and seed always give the same list.
+static func plan_nodes(env: GameEnvironment, world_seed: int, cfg: GatherConfig) -> Array[Dictionary]:
+	var pois: Dictionary = {}
+	for n: String in env.get_poi_names():
+		pois[n] = env.get_poi(n)
+	var landmark_sites: Array[Vector3] = []
+	var zones: Array[Vector3] = []
+	for id: String in env.get_landmarks():
+		var spec := env.get_landmark_spec(id)
+		var at := env.get_poi(id)
+		landmark_sites.append(at)
+		zones.append(Vector3(at.x, at.z, spec.clear_radius * cfg.landmark_keepout))
+	var groups := {"vent_fields": env.get_vent_fields(), "landmarks": landmark_sites}
+	var placements := NodePlacer.generate(world_seed, pois, env.get_world_size(), env.get_height, cfg, env.get_biome_id, groups)
+	# Nobody mines standing in a vent's mouth.
+	for v: Vector3 in env.get_vent_sites():
+		zones.append(Vector3(v.x, v.z, cfg.vent_keepout))
+	# Solid rock formations: nodes inside a boulder or an outcrop could not be reached.
+	zones.append_array(env.get_rock_zones())
+	NodePlacer.push_out_of(placements, zones, env.get_height)
+	return placements
 
 
 func _set_nodes(def_ids: Array[String], placements: Array[Dictionary]) -> void:

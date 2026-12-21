@@ -24,6 +24,8 @@ func test_every_node_has_a_game_sized_model() -> void:
 	var defs := _defs()
 	assert_gt(defs.size(), 9, "all resource nodes found")
 	for def: ResourceNodeDef in defs:
+		if def.placement == CacheVisual.PLACEMENT:
+			continue   # built in code, see test_supply_caches.gd
 		var meshes := FloraScatter.load_model_meshes(cfg.model_dir.path_join(def.id + ".glb"))
 		assert_gt(meshes.size(), 1, "%s has a model with variants" % def.id)
 		for m: Mesh in meshes:

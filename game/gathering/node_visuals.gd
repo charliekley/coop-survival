@@ -54,6 +54,8 @@ func get_model_materials() -> Array[ShaderMaterial]:
 
 ## Build the visual for `def`. `rng` supplies deterministic per-node variation.
 func build(def: ResourceNodeDef, rng: RandomNumberGenerator) -> Node3D:
+	if def.placement == CacheVisual.PLACEMENT:
+		return CacheVisual.new(def)
 	var root := Node3D.new()
 	root.name = "Visual"
 	var models := _model_meshes(def.id)
@@ -85,6 +87,7 @@ func collision_size(def: ResourceNodeDef) -> Vector2:
 	match def.placement:
 		"flora": return Vector2(0.35, 1.0)
 		"debris": return Vector2(0.9, 0.8)
+		CacheVisual.PLACEMENT: return CacheVisual.COLLISION
 		"ore": return Vector2(0.85, 1.0)
 		"cave": return Vector2(0.7, 1.0)
 		_: return Vector2(0.75, 0.8)

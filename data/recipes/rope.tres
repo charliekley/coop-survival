@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "rope"
 display_name = "Rope"
-inputs = {"plant_fiber": 3}
+inputs = {"plant_fiber": 2}
 outputs = {"rope": 1}
 station = "hand"
 craft_time = 1.0

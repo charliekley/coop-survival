@@ -22,8 +22,15 @@ const EMBER := Color("ff6831")
 static var _models: Dictionary = {}
 static var _finish: ShaderMaterial
 var _factory_finish := false
+var _tint := RUST
 var _st := SurfaceTool.new()
 var _frame := Transform3D.IDENTITY
+
+
+## Like attach(), for models drawn in several colours: `id` must name the colour as well (one mesh each).
+func attach_tinted(body: Node3D, id: String, tint: Color) -> float:
+	_tint = tint
+	return attach(body, id)
 
 
 func attach(body: Node3D, id: String) -> float:
@@ -63,7 +70,13 @@ func attach(body: Node3D, id: String) -> float:
 			"feed_screw": _feed_screw()
 			"arc_gate": _arc_gate()
 			"extractor_skirt": _extractor_skirt()
-			_: _box(Vector3.UP*.5,Vector3.ONE,STEEL)
+			_:
+				if id.begins_with(CacheVisual.LID):
+					_supply_lid()
+				elif id.begins_with(CacheVisual.CASE_PREFIX):
+					_supply_case()
+				else:
+					_box(Vector3.UP*.5,Vector3.ONE,STEEL)
 		_st.index()
 		_st.set_material(_finish)
 		_models[id] = _st.commit()
@@ -762,3 +775,44 @@ func _locker() -> void:
 	_box(Vector3(-.84,.9,.05),Vector3(.05,.2,.05),RUST)
 	_frame = Transform3D.IDENTITY
 	_box(Vector3(.52,.03,.62),Vector3(.44,.05,.1),STEEL,0,Basis(Vector3.UP,.7))
+
+
+## Supply case (CacheVisual): skids, a ribbed ivory tub and the marker mast.
+func _supply_case() -> void:
+	for side: float in [-1.,1.]:
+		_box(Vector3(side*.33,.045,0),Vector3(.12,.11,.74),RUBBER)
+		_box(Vector3(side*.5,.31,0),Vector3(.045,.4,.5),_tint)
+		_box(Vector3(side*.535,.34,0),Vector3(.03,.05,.24),STEEL)
+		for z: float in [-1.,1.]:
+			_box(Vector3(side*.46,.31,z*.27),Vector3(.1,.46,.1),DARK)
+		_drum(Vector3(side*.26,.5,.325),.03,.09,STEEL)
+	_box(Vector3(0,.13,0),Vector3(.98,.08,.6),DARK)
+	_box(Vector3(0,.31,.285),Vector3(.9,.4,.05),BONE)
+	_box(Vector3(0,.31,-.285),Vector3(.9,.4,.05),BONE)
+	_box(Vector3(0,.31,0),Vector3(.88,.32,.52),RUBBER)
+	_box(Vector3(0,.39,.313),Vector3(.58,.075,.014),_tint)
+	_box(Vector3(-.1,.27,.313),Vector3(.3,.12,.012),BONE,4)
+	_reader(Vector3(.26,.2,.3))
+	# What the foam held.
+	for i in 3:
+		_box(Vector3(-.28+i*.28,.475,0),Vector3(.2,.012,.36),DARK)
+	# Mast: rod, pennant and lamp.
+	_drum(Vector3(-.47,2.1,-.33),.024,3.6,STEEL)
+	_box(Vector3(-.47,.4,-.33),Vector3(.09,.12,.09),DARK)
+	_box(Vector3(-.12,3.55,-.33),Vector3(.68,.44,.014),_tint)
+	_box(Vector3(-.12,3.55,-.33),Vector3(.6,.1,.022),BONE)
+	_drum(Vector3(-.47,3.92,-.33),.085,.08,DARK)
+	_box(Vector3(-.47,4.07,-.33),Vector3(.13,.2,.13),Color("ffb347"),3)
+	_box(Vector3(-.47,4.07,-.33),Vector3(.13,.2,.13),Color("ffb347"),3,Basis(Vector3.UP,PI*.25))
+	_drum(Vector3(-.47,4.2,-.33),.08,.05,DARK)
+
+
+## The lid, hinged along its back edge.
+func _supply_lid() -> void:
+	_box(Vector3(0,.045,.3),Vector3(.98,.09,.64),BONE)
+	_box(Vector3(0,.1,.3),Vector3(.66,.025,.4),_tint)
+	for side: float in [-1.,1.]:
+		_box(Vector3(side*.43,.055,.3),Vector3(.09,.115,.67),DARK)
+		_box(Vector3(side*.26,.02,.632),Vector3(.09,.1,.03),STEEL)
+	_box(Vector3(0,.116,.3),Vector3(.32,.008,.16),BONE,4)
+	_box(Vector3(0,-.004,.3),Vector3(.84,.012,.5),RUBBER)

@@ -6,12 +6,12 @@
 script = ExtResource("1")
 id = "salvage_materials"
 display_name = "Salvage"
-description = "Pod stores hold no raw material. Hull scrap is usable. Local stone and plant fibre are suitable for basic tools.
+description = "Pod stores hold no raw material. Hull scrap is usable, and one good piece goes a long way. Local stone and plant fibre are suitable for basic tools.
 
-Required for a field tool: 2 scrap metal, 2 stone, 3 plant fibre."
+Required for a field tool: 2 scrap metal, 2 stone, 2 plant fibre."
 order = 30
 kind = "obtain"
-items = {"scrap_metal": 2, "stone": 2, "plant_fiber": 3}
+items = {"scrap_metal": 2, "stone": 2, "plant_fiber": 2}
 poi = "crash_site"
 poi_label = "Wreck"
 text = "Scrap, stone and fiber for tools"

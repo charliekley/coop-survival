@@ -73,9 +73,9 @@ func test_client_stores_in_locker_crafts_at_workbench_and_sleeps_in_bunk() -> vo
 	var locker_inv := w.inventory.get_inventory(InventoryService.container_inv_id(locker))
 	locker_inv.clear()
 	w.inventory.server_changed(locker_inv.inventory_id)
-	w.inventory.server_give(CLIENT_KEY, "plant_fiber", 3)
+	w.inventory.server_give(CLIENT_KEY, "plant_fiber", 2)
 	await eventually(func() -> bool:
-		return client.world.inventory.get_local_inventory().count_of("plant_fiber") == 3)
+		return client.world.inventory.get_local_inventory().count_of("plant_fiber") == 2)
 	var locker_inv_id := InventoryService.container_inv_id(locker)
 	client.world.inventory.request_open(locker_inv_id)
 	await wait_physics_frames(3)
@@ -86,7 +86,7 @@ func test_client_stores_in_locker_crafts_at_workbench_and_sleeps_in_bunk() -> vo
 			slot = i
 	assert_gt(slot, -1)
 	client.world.inventory.request_move(InventoryService.player_inv_id(CLIENT_KEY), slot, locker_inv_id, 0)
-	assert_true(await eventually(func() -> bool: return locker_inv.count_of("plant_fiber") == 3), "stored in locker")
+	assert_true(await eventually(func() -> bool: return locker_inv.count_of("plant_fiber") == 2), "stored in locker")
 	assert_eq(w.inventory.get_player_inventory(CLIENT_KEY).count_of("plant_fiber"), 0)
 	client.world.inventory.request_close(locker_inv_id)
 	# The workbench crafts from the locker next to it.

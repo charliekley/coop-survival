@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GatherConfig" load_steps=43 format=3]
+[gd_resource type="Resource" script_class="GatherConfig" load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://game/gathering/gather_config.gd" id="1"]
 [ext_resource type="Script" path="res://game/gathering/node_spawn_rule.gd" id="2"]
@@ -293,6 +293,38 @@ radius_min = 0.0
 radius_max = 3.0
 chance = 0.5
 
+[sub_resource type="Resource" id="r40"]
+script = ExtResource("2")
+node_id = "cache_hull"
+count = 1
+poi = "monolith"
+radius_min = 18.0
+radius_max = 30.0
+
+[sub_resource type="Resource" id="r41"]
+script = ExtResource("2")
+node_id = "cache_rigging"
+count = 1
+poi = "crash_site"
+radius_min = 28.0
+radius_max = 42.0
+
+[sub_resource type="Resource" id="r42"]
+script = ExtResource("2")
+node_id = "cache_survey"
+count = 1
+poi = "lost_pod"
+radius_min = 12.0
+radius_max = 22.0
+
+[sub_resource type="Resource" id="r43"]
+script = ExtResource("2")
+node_id = "cache_galley"
+count = 1
+poi = "grove"
+radius_min = 8.0
+radius_max = 26.0
+
 [resource]
 script = ExtResource("1")
-rules = Array[ExtResource("2")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24"), SubResource("r25"), SubResource("r26"), SubResource("r27"), SubResource("r28"), SubResource("r29"), SubResource("r30"), SubResource("r31"), SubResource("r32"), SubResource("r33"), SubResource("r34"), SubResource("r35"), SubResource("r36"), SubResource("r37"), SubResource("r38"), SubResource("r39")])
+rules = Array[ExtResource("2")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24"), SubResource("r25"), SubResource("r26"), SubResource("r27"), SubResource("r28"), SubResource("r29"), SubResource("r30"), SubResource("r31"), SubResource("r32"), SubResource("r33"), SubResource("r34"), SubResource("r35"), SubResource("r36"), SubResource("r37"), SubResource("r38"), SubResource("r39"), SubResource("r40"), SubResource("r41"), SubResource("r42"), SubResource("r43")])

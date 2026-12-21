@@ -731,3 +731,11 @@ stats, read from the item in the hands or summed over worn gear by `get_equipmen
 
 `GearTradeoffs.lines()` derives the green and red card lines from the same data. A new stat needs an entry in
 its `STATS` table. Bench modules stay in the Module slot and add to these; no side-grade uses that slot.
+
+### Supply cases and the first-expedition budget
+
+Supply cases are ordinary resource nodes with `placement = "cache"`, one hit, no respawn, and `count = 1` rules at
+the end of `gathering.tres`. `CacheVisual` keeps the opened case visible; `is_node_alive` false means emptied.
+`GatherService.plan_nodes(env, seed, config)` is the pure node plan of a world, shared by the service and tests.
+`tests/helpers/expedition_audit.gd` walks the directive chain over that plan and consumes what it gathers;
+`test_first_expedition.gd` pins nodes, hits, units, returns to the pod and repeats of one node kind.

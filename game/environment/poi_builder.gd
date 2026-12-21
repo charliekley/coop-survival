@@ -222,6 +222,10 @@ func _build_wreck() -> void:
 		liner.transform = Transform3D(hull_basis,crash+HULL_OFFSET)
 		_parent.add_child(liner)
 		SalvageModel.new().attach(liner,"hull_liner")
+	var interior := WreckInterior.new()
+	interior.transform = WreckInterior.frame(_env)
+	interior.build(_visual)
+	_parent.add_child(interior)
 	# Burnt-out engine nacelle, nose down in the dirt.
 	var nac_basis := Basis(Vector3.UP, deg_to_rad(NACELLE_YAW_DEG)) * Basis(Vector3.BACK, deg_to_rad(NACELLE_ROLL_DEG)) \
 		* Basis(Vector3.RIGHT, deg_to_rad(NACELLE_PITCH_DEG))

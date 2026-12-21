@@ -38,6 +38,8 @@ func _init() -> void:
 	for entry: Dictionary in ScanProps.LAYOUT:
 		var sid := str(entry["id"])
 		scan_instances[sid] = int(scan_instances.get(sid, 0)) + 1
+	for sid: String in WreckInterior.SCANS:
+		scan_instances[sid] = 1
 	for sid: String in Content.scannables:
 		if sid.begins_with(ScanProps.LANDMARK_PREFIX):
 			scan_instances[sid] = 1

@@ -40,7 +40,11 @@ func _build_body(body: VBoxContainer) -> void:
 	body.add_child(row)
 	_list = VBoxContainer.new()
 	_list.custom_minimum_size.x = 682
-	row.add_child(_list)
+	var scroll := make_scroll()
+	scroll.custom_minimum_size.x = 696
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
+	row.add_child(scroll)
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"InnerPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL

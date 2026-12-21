@@ -652,6 +652,8 @@ func _protected_space(piece_id: String, t: Transform3D) -> String:
 	var exit := pod * AABB(Vector3(-1.12, -0.45, 0.9), Vector3(2.24, 2.9, 2.65))
 	if bounds.intersects(exit):
 		return "Keep the pod hatch clear"
+	if WreckInterior.blocks_way(WreckInterior.frame(world.environment), bounds):
+		return "Keep the way through the wreck clear"
 	if world.story != null:
 		for at: Vector3 in world.story.pickup_positions.values():
 			if bounds.intersects(AABB(at - Vector3(0.85, 0.4, 0.85), Vector3(1.7, 2.4, 1.7))):

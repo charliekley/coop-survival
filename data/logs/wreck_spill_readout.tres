@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wreck_spill_readout"
+display_name = "What fell up"
+description = "Scanner readout: Spill Pattern."
+author = "Survey receiver"
+timestamp = "Wreck, crew section"
+body = "Broth and coffee, dried across the ceiling panels. The trays are bent on their upper edges. Nothing from the meal ever reached the deck.\n\nThe spill pattern shows eleven seconds of steady upward pull, then a soft stop."
+arc = "wreck"
+order = 2
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

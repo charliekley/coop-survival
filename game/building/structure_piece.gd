@@ -182,11 +182,13 @@ func _build_deck(t: float, accent_edges: bool) -> void:
 		_prism_collider(-t, 0.0)
 		_prism(0.0, -t, 0.0, materials.trim)
 		_prism(0.15, -0.03, 0.01, materials.panel)
+		_prism(0.15, -t - 0.01, 0.03 - t, materials.panel)
 		_prism(-0.02, -t * 0.5 - 0.03, -t * 0.5 + 0.03, materials.accent)
 		return
 	_collider(Vector3(0, -t / 2.0, 0), Vector3(g, t, g))
 	_box(Vector3(0, -t / 2.0, 0), Vector3(g, t, g), materials.trim)
 	_box(Vector3(0, -0.01, 0), Vector3(g - 0.3, 0.04, g - 0.3), materials.panel)
+	_box(Vector3(0, 0.01 - t, 0), Vector3(g - 0.3, 0.04, g - 0.3), materials.panel)
 	var strip := 0.06
 	for side: float in [-1.0, 1.0]:
 		_box(Vector3(0, -t * 0.5, side * (g / 2.0 + 0.005)), Vector3(g, strip, 0.04), materials.accent)
@@ -217,7 +219,7 @@ func _build_door_wall() -> void:
 	_wall_visual(-g / 2.0, -dw / 2.0, 0.0, h, th)
 	_wall_visual(dw / 2.0, g / 2.0, 0.0, h, th)
 	_wall_visual(-dw / 2.0, dw / 2.0, dh, h, th)
-	_wall_trim(g, h, th)
+	_wall_trim(g, h, th, dw)
 	# Orange door frame around the opening.
 	var f := 0.08
 	for s: float in [-1.0, 1.0]:
@@ -400,14 +402,20 @@ func _wall_visual(x0: float, x1: float, y0: float, y1: float, th: float) -> void
 			Vector3(0.03, y1 - y0 - 0.2, th - 0.02), materials.trim)
 
 
-func _wall_trim(g: float, h: float, th: float) -> void:
+## `opening` leaves the skirting out across a doorway, so nothing lies at shin height when it is open.
+func _wall_trim(g: float, h: float, th: float, opening: float = 0.0) -> void:
+	var run := (g - opening) * 0.5
 	for side: float in [-1.0, 1.0]:
 		var x := side * (g * 0.5 - 0.095)
 		_box(Vector3(x, h * 0.5, 0), Vector3(0.19, h, th + 0.06), materials.trim)
 		_box(Vector3(x, h - 0.46, 0), Vector3(0.055, 0.44, th + 0.075), materials.accent)
-	_box(Vector3(0, 0.15, 0), Vector3(g, 0.3, th), materials.trim)
+		if opening > 0.0:
+			_box(Vector3(side * (g - run) * 0.5, 0.15, 0), Vector3(run, 0.3, th), materials.trim)
+			_box(Vector3(side * (g - run) * 0.5, 0.45, 0), Vector3(run, 0.07, th + 0.02), materials.accent)
 	_box(Vector3(0, h - 0.075, 0), Vector3(g, 0.15, th), materials.trim)
-	_box(Vector3(0, 0.45, 0), Vector3(g, 0.07, th + 0.02), materials.accent)
+	if opening <= 0.0:
+		_box(Vector3(0, 0.15, 0), Vector3(g, 0.3, th), materials.trim)
+		_box(Vector3(0, 0.45, 0), Vector3(g, 0.07, th + 0.02), materials.accent)
 
 
 func _box(center: Vector3, size: Vector3, mat: Material, basis: Basis = Basis.IDENTITY, parent: Node3D = null) -> MeshInstance3D:

@@ -712,3 +712,22 @@ WorldAudio polls PowerService's existing registry at 5 Hz on visual peers. It se
 ModBench.JOBS is shared by the menu, host validation, PDA and progression simulator. PowerService checks distance and sender. The bench checks power, life state, ingredients and space after removing inputs on a copy. The request carries only a job key. The press animation uses the existing progress property and two shared mesh surfaces.
 
 InventoryService appends Module to the three original slots on peer readiness. Suit effects use the existing equipment stats. ScanController and UnlockService both use scan_seconds. The hit bonus applies to the mining drill on valid tool nodes. Damaged relays have a 25% bonus roll on hull debris. The rebuild route keeps previously depleted saves playable.
+
+## Outfitter update
+
+### Side-grades
+
+A side-grade is an ordinary `ItemDef` whose `variant_of` names the item it stands in for. Its effects are
+stats, read from the item in the hands or summed over worn gear by `get_equipment_stat` (negatives allowed):
+
+| Stat | Read from | Enforced by |
+|---|---|---|
+| `gather_yield`, `no_seeds`, `max_hardness` (most hits a seam may take) | swung tool | host, `GatherService.check_hit/server_hit` |
+| `use_interval` | swung tool | host, `_swing_ready`: a token bucket that tolerates bunched packets (`swing_burst_s`) |
+| `scan_reach`, `wild_range`, `scan_time` | scanner in the hands | host, `UnlockService`; a scan from beyond the normal reach must be begun and timed |
+| `scan_cone`, `scan_steady` | scanner in the hands | local aim only (`Player._widen_aim`, `ScanController`) |
+| `o2_refill`, `o2_capacity`, `creature_guard` | worn gear | host, `SurvivalService` |
+| `sprint_speed`, `stamina_drain` (worn), `held_speed` (held) | player | owner, like all movement |
+
+`GearTradeoffs.lines()` derives the green and red card lines from the same data. A new stat needs an entry in
+its `STATS` table. Bench modules stay in the Module slot and add to these; no side-grade uses that slot.

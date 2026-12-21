@@ -525,6 +525,10 @@ func _show_page(r: RecipeDef) -> void:
 		UiStyle.VARIATION_DIM))
 	if def != null and def.description != "":
 		_page.add_child(_wrap(def.description, &""))
+	if def != null and GearTradeoffs.is_side_grade(def):
+		var tradeoffs := GearTradeoffs.new()
+		tradeoffs.show_item(def, ItemCard.TEXT_WIDTH)
+		_page.add_child(tradeoffs)
 	var ingredients := HBoxContainer.new()
 	_page.add_child(ingredients)
 	ingredients.add_child(UiStyle.label("Ingredients", UiStyle.VARIATION_DIM))

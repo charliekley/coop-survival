@@ -49,7 +49,8 @@ func setup(p_id: int, p_def: ResourceNodeDef, pos: Vector3, yaw: float, node_sca
 	_collision.position = Vector3(0, size.y * 0.5, 0)
 	add_child(_collision)
 
-	var it := Interactable.new()
+	var it := NodeInteractable.new()
+	it.def = p_def
 	it.name = "Interactable"
 	it.use_prompt = _prompt_for(p_def, config)
 	it.target_id = p_id

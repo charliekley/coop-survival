@@ -13,6 +13,7 @@ const HEIGHTS := {
 	"crashed_fabricator":1.5, "tank_fragment":1.1, "solar_array_wreck":1.6, "extractor_fragment":1.6,
 	"aft_condenser":1.9, "aft_thruster":1.0, "survey_drill":2.4, "alien_artifact":4.8,
 	"chem_lab_fragment":1.4, "arc_furnace_fragment":1.6, "geothermal_probe":1.3, "assembler_fragment":1.2,
+	"tool_locker":1.7,
 }
 const BRASS := Color("dca658")
 const RUBBER := Color("15232b")
@@ -46,6 +47,7 @@ func attach(body: Node3D, id: String) -> float:
 			"arc_furnace_fragment": _kiln()
 			"geothermal_probe": _probe()
 			"assembler_fragment": _gantry()
+			"tool_locker": _locker()
 			"alien_artifact": _artifact()
 			"cabin": _cabin()
 			"sensor_leaf", "seal_leaf": _leaf(id == "seal_leaf")
@@ -717,3 +719,46 @@ func _poster() -> void:
 	_box(Vector3(0,1.412,.053),Vector3(.921,.738,.016),BONE,10)
 	for i in 4:
 		_box(Vector3(-.376+i*.156,.965,.053),Vector3(.128,.015,.01),BLUE)
+
+
+## The lost pod's tool locker: a leaning cabinet with its door hanging open. The tools are gone; their
+## outlines are still painted inside, which is what gets scanned.
+func _locker() -> void:
+	var lean := Transform3D(Basis(Vector3.BACK,.07)*Basis(Vector3.RIGHT,-.05),Vector3(-.18,-.04,-.05))
+	_frame = lean
+	_box(Vector3(0,.86,-.24),Vector3(.98,1.62,.07),DARK)
+	for side: float in [-1.,1.]:
+		_box(Vector3(side*.48,.86,0),Vector3(.075,1.64,.52),CERAMIC)
+		_box(Vector3(side*.52,.86,.02),Vector3(.02,1.1,.07),RUST)
+		_box(Vector3(side*.43,.86,.262),Vector3(.05,1.52,.03),STEEL)
+	for y: float in [.06,1.66]:
+		_box(Vector3(0,y,0),Vector3(1.04,.1,.56),CERAMIC)
+	_box(Vector3(0,1.58,.272),Vector3(.62,.1,.025),RUST,1)
+	_box(Vector3(0,.44,.02),Vector3(.9,.035,.44),STEEL)
+	for i in 4:
+		_drum(Vector3(-.3+i*.2,1.42,-.17),.016,.12,STEEL,FRONT)
+	# Outlines on the back wall: a pick, a maul and a sickle.
+	var paint := Basis(Vector3.BACK,.12)
+	_box(Vector3(-.27,1.02,-.202),Vector3(.026,.52,.008),BONE,0,paint)
+	_box(Vector3(-.3,1.27,-.202),Vector3(.25,.034,.008),BONE,0,paint)
+	_box(Vector3(0,.96,-.202),Vector3(.036,.6,.008),BONE,0,paint)
+	_box(Vector3(-.04,1.27,-.202),Vector3(.2,.1,.008),BONE,0,paint)
+	_box(Vector3(.27,.8,-.202),Vector3(.032,.2,.008),BONE)
+	for i in 7:
+		var a := -.5+i*.52
+		_box(Vector3(.27-.12*cos(a)+.12,1.02+.13*sin(a),-.202),Vector3(.03,.085,.008),BONE,0,Basis(Vector3.BACK,a))
+	# A dropped tray, and spares nobody took.
+	_box(Vector3(.05,.17,.12),Vector3(.74,.13,.36),BLUE,0,Basis(Vector3.UP,.13))
+	_drum(Vector3(-.12,.51,.06),.05,.09,BRASS)
+	_box(Vector3(.2,.5,.03),Vector3(.22,.085,.16),RUST,0,Basis(Vector3.UP,.4))
+	# The door, sprung off its lower hinge.
+	_frame = lean*Transform3D(Basis(Vector3.UP,1.95)*Basis(Vector3.BACK,-.06),Vector3(.52,.0,.27))
+	_box(Vector3(-.46,.87,0),Vector3(.92,1.5,.055),CERAMIC)
+	_box(Vector3(-.46,.87,.034),Vector3(.74,1.27,.014),DARK)
+	_box(Vector3(-.46,1.27,.046),Vector3(.5,.26,.012),BLUE,2)
+	_box(Vector3(-.46,.79,.046),Vector3(.5,.42,.01),BONE,4)
+	for y: float in [.35,1.42]:
+		_drum(Vector3(0,y,0),.035,.16,STEEL)
+	_box(Vector3(-.84,.9,.05),Vector3(.05,.2,.05),RUST)
+	_frame = Transform3D.IDENTITY
+	_box(Vector3(.52,.03,.62),Vector3(.44,.05,.1),STEEL,0,Basis(Vector3.UP,.7))

@@ -16,6 +16,12 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Settings scroll instead of running off a 1280x720 screen, and menu messages have a readable strip.
 - Added `tools/run_tests_parallel.sh`, the full suite split over several processes.
 
+### Outfitter update
+
+- Added eight side-grades that trade one strength for another: Chipper Pick, Breaker Maul, Harvest Sickle, Wide-Band Scanner, Longsight Scanner, Rebreather Flask, Twin-Bottle Rig and Scute Harness. The host enforces yield, seam hardness, swing pace, scan reach and time, refill speed and bite damage.
+- Item and recipe cards list what a side-grade gains in green and what it costs in red, computed from the item data.
+- Added a tool locker beside the lost escape pod. Scanning it teaches the crew's tool patterns.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

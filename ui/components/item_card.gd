@@ -21,6 +21,7 @@ var _name: Label
 var _section: Label
 var _desc: Label
 var _facts: Label
+var _tradeoffs: GearTradeoffs
 var _item_id: String = ""
 
 
@@ -48,6 +49,8 @@ func _init() -> void:
 	add_child(_desc)
 	_facts = _wrapping_label(UiStyle.VARIATION_DIM)
 	add_child(_facts)
+	_tradeoffs = GearTradeoffs.new()
+	add_child(_tradeoffs)
 
 
 func _wrapping_label(variation: StringName) -> Label:
@@ -67,6 +70,7 @@ func show_item(item_id: String, count: int = 0) -> void:
 	_desc.text = def.description if def != null else ""
 	_facts.text = facts_text(def)
 	_facts.visible = _facts.text != ""
+	_tradeoffs.show_item(def, TEXT_WIDTH)
 
 
 ## Placeholder when nothing is selected: a title and an optional hint underneath.
@@ -77,6 +81,7 @@ func show_empty(message: String, hint: String = "") -> void:
 	_section.text = ""
 	_desc.text = hint
 	_facts.visible = false
+	_tradeoffs.visible = false
 
 
 func get_item_id() -> String:
@@ -100,7 +105,8 @@ static func facts_text(def: ItemDef) -> String:
 		var v := float(def.consume_effects[k])
 		if v != 0.0:
 			parts.append("%s %s%d" % [str(EFFECT_NAMES.get(str(k), str(k).capitalize())), "+" if v > 0.0 else "", int(v)])
-	for k: Variant in def.stats:
+	# A side-grade's stats are spelled out as gains and costs below (GearTradeoffs).
+	for k: Variant in ({} if GearTradeoffs.is_side_grade(def) else def.stats):
 		var stat_name := str(STAT_NAMES.get(str(k), str(k).capitalize()))
 		if PERCENT_STATS.has(str(k)):
 			parts.append("%s %d%%" % [stat_name, roundi(float(def.stats[k]) * PERCENT)])

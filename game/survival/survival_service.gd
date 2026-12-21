@@ -240,7 +240,8 @@ func server_tick(delta: float) -> void:
 		s["hazards"] = hazards
 		s["filtering"] = filtering
 		s["o2_rate"] = 0.0 if breathable or filtering else config.oxygen_drain_per_s * o2_mult
-		var died := SurvivalModel.step(s, delta, breathable, max_o2, config, o2_mult, needs_mult, filtering)
+		var refill := 1.0 + maxf(0.0, world.inventory.get_equipment_stat(key, config.refill_stat)) if world.inventory != null else 1.0
+		var died := SurvivalModel.step(s, delta, breathable, max_o2, config, o2_mult, needs_mult, filtering, refill)
 		_dirty[key] = true
 		if died:
 			_kill(key, SurvivalModel.dominant_cause(s))
@@ -291,9 +292,12 @@ func oxygen_seconds(oxygen: float) -> float:
 	return oxygen / maxf(0.001, rate)
 
 
-## Server: damage a creature deals to a player, after the world's difficulty.
-func creature_damage(amount: float) -> float:
-	return amount * (config.relaxed_creature_damage_mult if is_relaxed() else 1.0)
+## Server: damage a creature deals to a player, after the world's difficulty and what `player_key` wears.
+func creature_damage(amount: float, player_key: String = "") -> float:
+	var guard := 0.0
+	if player_key != "" and world != null and world.inventory != null:
+		guard = clampf(world.inventory.get_equipment_stat(player_key, config.creature_guard_stat), 0.0, config.max_creature_guard)
+	return amount * (config.relaxed_creature_damage_mult if is_relaxed() else 1.0) * (1.0 - guard)
 
 
 ## Server: send dirty snapshots now.

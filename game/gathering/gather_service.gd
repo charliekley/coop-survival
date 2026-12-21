@@ -14,6 +14,10 @@ signal node_state_changed(node_id: int, alive: bool)
 signal harvested(player_key: String, node_id: int, drops: Dictionary)
 
 const CONFIG_PATH := "res://data/config/gathering.tres"
+## ItemDef.stats of side-grade tools (see docs/ARCHITECTURE.md "Side-grades").
+const STAT_YIELD := "gather_yield"
+const STAT_MAX_HARDNESS := "max_hardness"
+const STAT_NO_SEEDS := "no_seeds"
 
 var config: GatherConfig
 var container: Node3D
@@ -34,6 +38,8 @@ var _hits: Dictionary = {}
 var _depleted: Dictionary = {}
 ## Server: player_key -> Time.get_ticks_msec() of the last accepted hit.
 var _last_hit_msec: Dictionary = {}
+## Server: player_key -> ticks (ms) at which their tool has recovered from the swings so far.
+var _swing_ready_msec: Dictionary = {}
 ## Server: when false the respawn clock only advances through server_tick() (tests).
 var auto_tick: bool = true
 
@@ -300,8 +306,43 @@ func _srv_hit(node_id: int, item_id: String) -> void:
 		return
 	if check_hit(key, node_id, item_id) != "":
 		return
+	if not _swing_ready(key, item_id, now):
+		return
 	_last_hit_msec[key] = now
 	server_hit(key, node_id, item_id)
+
+
+## Server: a slow tool stays slow. Swings may arrive bunched up by the network, so a player can be up to
+## `swing_burst_s` ahead of the tool's own pace, never further.
+func _swing_ready(key: String, item_id: String, now: int) -> bool:
+	var held := Content.get_item(item_id) if item_id != "" else null
+	if held == null or config.min_hit_interval_s <= 0.0:
+		return true
+	var ready := maxi(now, int(_swing_ready_msec.get(key, 0)))
+	if ready - now > int(config.swing_burst_s * 1000.0):
+		return false
+	_swing_ready_msec[key] = ready + int(held.use_interval * config.swing_pace_tolerance * 1000.0)
+	return true
+
+
+func on_peer_left(info: PlayerInfo) -> void:
+	_last_hit_msec.erase(info.player_key)
+	_swing_ready_msec.erase(info.player_key)
+
+
+## Everyone: a light tool (`max_hardness`) cannot break seams that take more hits than that.
+static func is_too_hard(held: ItemDef, def: ResourceNodeDef) -> bool:
+	var limit := int(held.get_stat(STAT_MAX_HARDNESS)) if held != null else 0
+	return limit > 0 and def != null and def.tool_kind == held.tool_kind and def.hits_to_break > limit
+
+
+## Everyone: units a side-grade adds to each ordinary drop of the nodes it is made for.
+func extra_yield(held: ItemDef, def: ResourceNodeDef) -> int:
+	if held == null or def == null:
+		return 0
+	var suited := held.tool_kind == def.tool_kind if def.tool_kind != "" else \
+			def.placement == config.flora_placement and held.tool_kind == config.knife_tool_kind
+	return maxi(0, int(held.get_stat(STAT_YIELD))) if suited else 0
 
 
 ## Server: validate a hit; "" = OK, otherwise the reason.
@@ -325,6 +366,8 @@ func check_hit(key: String, node_id: int, item_id: String) -> String:
 	if def.tool_kind != "":
 		if held == null or held.tool_kind != def.tool_kind or held.tool_tier < def.required_tier:
 			return "wrong tool"
+	if is_too_hard(held, def):
+		return "too hard"
 	return ""
 
 
@@ -350,10 +393,15 @@ func server_hit(key: String, node_id: int, item_id: String) -> bool:
 	_hits.erase(node_id)
 	_depleted[node_id] = def.respawn_time if def.respawn_time > 0.0 else -1.0
 	_apply_alive(node_id, false, true)
-	for item: String in def.drops:
-		world.inventory.server_give(key, item, int(def.drops[item]))
+	var extra := extra_yield(held, def)
 	var all_drops: Dictionary = def.drops.duplicate()
+	for item: String in def.drops:
+		all_drops[item] = int(def.drops[item]) + extra
+		world.inventory.server_give(key, item, int(all_drops[item]))
+	var seedless := held != null and def.placement == config.flora_placement and held.get_stat(STAT_NO_SEEDS) > 0.0
 	for bonus: String in def.bonus_drops:
+		if seedless:
+			break
 		if randf() < float(def.bonus_drops[bonus]):
 			world.inventory.server_give(key, bonus, 1)
 			all_drops[bonus] = int(all_drops.get(bonus, 0)) + 1

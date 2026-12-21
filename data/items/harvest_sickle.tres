@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "harvest_sickle"
+display_name = "Harvest Sickle"
+description = "A hooked quartz edge for the hydroponics bay. It takes the whole stem and crushes the seed heads."
+usage = "Hold left click on plants. Use bare hands or a knife when you want seeds."
+icon_path = "res://assets/icons/items/harvest_sickle.png"
+category = 2
+color = Color(0.75, 0.9, 0.35, 1)
+max_stack = 1
+tool_kind = "knife"
+tool_tier = 1
+damage = 3.0
+use_interval = 0.45
+variant_of = "survival_knife"
+stats = {"gather_yield": 2, "no_seeds": 1}

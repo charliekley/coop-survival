@@ -456,7 +456,8 @@ func _update_prompt() -> void:
 				lines.append(title + "   ·   Unscanned")
 			u = ""
 	if u != "":
-		lines.append("[LMB] " + u)
+		var node_aim := _aim as NodeInteractable
+		lines.append(u if node_aim != null and node_aim.is_refused(player.held_item_id) else "[LMB] " + u)
 	_reticle.set_target(not lines.is_empty())
 	_prompt.text = "\n".join(lines)
 

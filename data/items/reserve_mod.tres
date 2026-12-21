@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "reserve_mod"
+display_name = "Reserve Module"
+description = "Adds 25 oxygen capacity alongside your tank."
+usage = "Equip in the Module slot. Swap it out from the backpack."
+icon_path = "res://assets/icons/items/reserve_mod.svg"
+category = 4
+color = Color(0.4, 0.843, 0.984, 1)
+max_stack = 1
+equip_slot = "module"
+stats = {"o2_capacity": 25}

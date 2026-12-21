@@ -244,6 +244,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		apply_look((event as InputEventMouseMotion).relative)
 	elif event.is_action_pressed("interact") and _aim:
+		if _viewmodel != null:
+			var subject := _aim.get_parent()
+			if subject is StorageMachine:
+				_viewmodel.gesture("crate")
+			elif subject is ItemPickup or subject is GrowbedMachine:
+				_viewmodel.gesture("gather")
+			elif subject is Machine:
+				_viewmodel.gesture("tap")
 		_aim.interact(self)
 	elif event.is_action_pressed("consume") and _world and _world.inventory:
 		consume_selected()
@@ -446,6 +454,9 @@ func use_primary() -> bool:
 
 func _apply_use(item_id: String) -> bool:
 	if _aim:
+		var node := _aim.get_parent() as ResourceNode
+		if node != null and node.def != null and node.def.tool_kind == "" and _viewmodel != null:
+			_viewmodel.gesture("gather")
 		_aim.use(self, item_id)
 		return true
 	return false

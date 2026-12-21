@@ -60,7 +60,6 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _light_state != int(powered):
 		_light_state = int(powered)
-		_update_hum()
 	if not powered:
 		return
 	delta = visual_step(delta)

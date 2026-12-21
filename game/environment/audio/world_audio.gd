@@ -11,6 +11,13 @@ extends Node
 ## Minimum health drop (points) that plays the hurt sound.
 @export var hurt_threshold: float = 0.5
 
+const VOICES := 6
+const RANGE_SQ := 24.0 * 24.0
+enum Drive { IDLE, RUN, FAULT }
+var _mix_timer := 0.0
+var _cue_cooldown := 0.0
+var _states := {}
+var _voices := {}
 var _world: World
 var _last_health: float = -1.0
 var _low_o2: bool = false
@@ -36,6 +43,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_mix_timer -= delta
+	_cue_cooldown -= delta
+	if _mix_timer <= 0.0:
+		_mix_timer = 0.2
+		var listener := _world.get_local_player()
+		if listener != null:
+			_mix_machines(listener.global_position, _world.power.get_machines())
 	if not _low_o2:
 		_beep_accum = 0.0
 		return
@@ -147,3 +161,83 @@ func _on_stats_changed(player_key: String, stats: Dictionary) -> void:
 	_last_health = health
 	var max_o2 := maxf(1.0, float(stats.get("max_oxygen", 1.0)))
 	_low_o2 = not bool(stats.get("dead", false)) and float(stats.get("oxygen", max_o2)) / max_o2 < low_oxygen_fraction
+
+## The player hears a small set of nearby drives. Host power simulation is untouched.
+static func family(behaviour: String) -> String:
+	match behaviour:
+		"generator_biomass", "extractor": return "rotor"
+		"processor", "assembler", "recycler": return "press"
+		"oxygenator", "recovery_pod": return "air"
+		_: return "relay"
+
+
+static func drive_state(m: Machine) -> int:
+	if m.machine_def.behaviour == "generator_biomass":
+		return Drive.RUN if m.powered else Drive.IDLE
+	if m.status_text == "Output full":
+		return Drive.FAULT
+	if m.demand_now <= 0.0:
+		return Drive.IDLE
+	return Drive.RUN if m.powered else Drive.FAULT
+
+
+static func cue(before: int, now: int, kind: String) -> String:
+	if before < 0 or before == now:
+		return ""
+	if now == Drive.FAULT:
+		return "drive_fault"
+	if now == Drive.RUN:
+		return "drive_" + kind + "_on"
+	return "drive_" + kind + "_off" if before == Drive.RUN else ""
+
+
+func _mix_machines(pos: Vector3, machines: Array[Machine]) -> void:
+	var nearby := {}
+	var selected: Array[Machine] = []
+	var distances: Array[float] = []
+	var event := ""
+	var source: Machine
+	var closest := INF
+	for m in machines:
+		if not Machine.wants_hum(m.machine_def):
+			continue
+		var d := pos.distance_squared_to(m.global_position)
+		if d > RANGE_SQ:
+			continue
+		var id := m.entity_id
+		var state := drive_state(m)
+		nearby[id] = state
+		var prior := int(_states.get(id, -1))
+		if prior != state and _cue_cooldown <= 0.0 and d < closest:
+			var sound := cue(prior,state,family(m.machine_def.behaviour))
+			if sound != "" and (event != "drive_fault" or sound == event):
+				event = sound
+				source = m
+				closest = d
+		if state == Drive.RUN:
+			# Give current voices a small advantage near the distance cutoff.
+			var score := d * (0.84 if _voices.has(id) else 1.0)
+			var slot := distances.bsearch(score,false)
+			if slot < VOICES:
+				distances.insert(slot,score)
+				selected.insert(slot,m)
+				if selected.size() > VOICES:
+					distances.pop_back()
+					selected.pop_back()
+	_states = nearby
+	if source != null:
+		Sfx.play_3d(source,event,source.global_position)
+		_cue_cooldown = 0.55
+	var keep := {}
+	for m in selected:
+		var voice := _voices.get(m.entity_id) as AudioStreamPlayer3D
+		if not is_instance_valid(voice):
+			voice = Sfx.play_3d(m,"drive_" + family(m.machine_def.behaviour) + "_run",m.global_position)
+			if voice != null:
+				voice.seek(fposmod(float(m.entity_id)*0.317,2.0))
+		if voice != null:
+			keep[m.entity_id] = voice
+	for id: int in _voices:
+		if not keep.has(id) and is_instance_valid(_voices[id]):
+			Sfx.stop(_voices[id])
+	_voices = keep

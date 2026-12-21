@@ -9,7 +9,7 @@ extends UiScreen
 ##  - Directives: the escape pod computer's first-steps directives (done, current, locked).
 
 const GRID_COLUMNS := 8
-const EQUIP_CAPTIONS: PackedStringArray = ["Tank", "Suit", "Layer"]
+const EQUIP_CAPTIONS: PackedStringArray = ["Tank", "Suit", "Layer", "Module"]
 const PDA_SIZE := Vector2(1120, 620)
 const TABS: PackedStringArray = ["Backpack", "Crafting", "Databank", "Discoveries", "Directives", "Field guide"]
 const TAB_WIDTH := 150.0

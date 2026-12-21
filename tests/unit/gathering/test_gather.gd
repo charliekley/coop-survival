@@ -220,3 +220,16 @@ func test_gathering_and_pickups_survive_save_reload() -> void:
 	assert_eq(int(g2._hits.get(partial, 0)), 2, "hit count restored")
 	assert_false(g2.get_node_visual(id).visible)
 	assert_eq(host2.world.inventory.get_pickup_ids().size(), 1, "pickup restored")
+
+
+func test_torque_needs_both_module_and_drill() -> void:
+	var host := await start_host({}, HOST_KEY, true)
+	var g := host.world.gathering
+	var inv := host.world.inventory.get_local_inventory()
+	inv.set_slot(0,"drive_mod",1)
+	inv.set_slot(1,"mining_drill",1)
+	var vein := _first_node(g,"titanium_seam")
+	assert_ne(vein,0)
+	assert_true(host.world.inventory.server_equip(HOST_KEY,0))
+	assert_false(g.server_hit(HOST_KEY,vein,"mining_drill"))
+	assert_true(g.server_hit(HOST_KEY,vein,"mining_drill"))

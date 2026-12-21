@@ -3,6 +3,18 @@
 Claim a task by adding `(@you)` after it in your first commit. Tick it when merged.
 Agent letters refer to the ownership table in `AGENTS.md`.
 
+## Refit update
+
+- [x] 27 Salvage, rebuild, strip and repair a damaged suit relay.
+- [x] 28 Give rare finds new uses in modules for scanning, drilling and thin air.
+- [x] 47 Add an 8 W Modification Bench and a swappable Module slot.
+
+## Touch update
+
+- [x] 71 First-person reaches for harvesting, pickups, storage and terminals.
+- [x] 72 Equip grip, wrist inertia and independent pointing finger.
+- [x] 74 Four machine sound families and a shared fault cue.
+
 ## Echo update
 
 - [x] 63 Commit to a pursuit, let close prey distract a stalking hunter and disengage after repeated misses.

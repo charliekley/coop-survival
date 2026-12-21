@@ -700,3 +700,15 @@ WorldMap caches a 256-square height field and painted survey weights. Coverage u
 Host brains only. The cached creature snapshot carries the direct predator location for one-hop warnings. A listener flees for 2.4 s without rebroadcasting. A stalker keeps the selected snapshot key through charge and pounce. A missing or sheltered target cannot be replaced at landing. The eight-second break after two misses includes disengagement. No save or RPC format changes.
 
 WorldAudio resolves terrain at step cadence. For the local player a supporting StructurePiece takes precedence over terrain. Shelter takes precedence over both. Remote proxies lack slide contacts and use biome or shelter. Each of the ten short mono one-shots uses the shared Sfx library. CreatureSounds changes the pitch on entering RUN, with a six-second cooldown per animal.
+
+## Touch update
+
+Player requests cosmetic gestures on the local Viewmodel. Only the left skeleton leaves the grip. Each frame begins from the two-handed profile transform or a fixed offscreen start. New items and active swings cancel reaches. The pose audit adds three paths at 19 samples each to the six existing paths for every item. It checks model bounds against the camera near plane. It cannot evaluate skinned fingers.
+
+WorldAudio polls PowerService's existing registry at 5 Hz on visual peers. It selects up to six working drives within 24 m using a bounded sorted list and a slight preference for continuing voices. The mixer remembers states for nearby machines, including inaudible ones, so entering the radius never plays a startup cue. One transition per 0.55 s limits simultaneous alerts. Motor loops are children of the owning machine. The simulator, RPCs and save schema are unchanged.
+
+## Refit update
+
+ModBench.JOBS is shared by the menu, host validation, PDA and progression simulator. PowerService checks distance and sender. The bench checks power, life state, ingredients and space after removing inputs on a copy. The request carries only a job key. The press animation uses the existing progress property and two shared mesh surfaces.
+
+InventoryService appends Module to the three original slots on peer readiness. Suit effects use the existing equipment stats. ScanController and UnlockService both use scan_seconds. The hit bonus applies to the mining drill on valid tool nodes. Damaged relays have a 25% bonus roll on hull debris. The rebuild route keeps previously depleted saves playable.

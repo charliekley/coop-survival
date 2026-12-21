@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mod_bench"
+display_name = "Modification Bench"
+behaviour = "mod_bench"
+power = -8.0
+link_range = 8.0

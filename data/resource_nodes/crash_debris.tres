@@ -10,6 +10,7 @@ tool_kind = ""
 required_tier = 0
 hits_to_break = 3
 drops = {"scrap_metal": 2}
+bonus_drops = {"broken_relay": 0.25}
 respawn_time = -1.0
 placement = "debris"
 color = Color(0.6, 0.62, 0.68, 1)

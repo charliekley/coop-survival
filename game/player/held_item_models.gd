@@ -106,6 +106,15 @@ static func build_primitive(def: ItemDef) -> Node3D:
 
 
 static func _generic(root: Node3D, def: ItemDef, accent: Color) -> void:
+	if def != null and (def.id == "broken_relay" or def.equip_slot == "module"):
+		_box(root,Vector3(.061,.14,.05),Vector3.ZERO,DARK)
+		_box(root,Vector3(.116,.117,.04),Vector3(0,.076,0),METAL)
+		_box(root,Vector3(.098,.088,.008),Vector3(0,.08,.023),DARK)
+		_box(root,Vector3(.092,.012,.009),Vector3(0,.047,.026),accent)
+		_box(root,Vector3(.029,.029,.008),Vector3(0,.086,.029),accent,def.id != "broken_relay")
+		for i in 4:
+			_box(root,Vector3(.011,.019,.018),Vector3((i-1.5)*.024,.143,0),Color("e7ac56"))
+		return
 	var cat := def.category if def != null else ItemDef.Category.RESOURCE
 	match cat:
 		ItemDef.Category.CONSUMABLE:

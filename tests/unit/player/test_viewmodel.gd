@@ -363,3 +363,49 @@ func test_jump_lag_respects_reduced_camera_motion() -> void:
 	vm.landing = 1.0
 	_settle(vm)
 	assert_gt(vm._lift,0.01)
+
+
+func test_reach_from_empty_hand_and_release() -> void:
+	var vm := _vm()
+	vm.gesture("gather")
+	vm.advance(0.19)
+	assert_true(vm.visible)
+	assert_true(vm.get_left_arm().visible)
+	assert_false(vm.get_rig().visible)
+	var extended := vm.get_left_arm().position.z
+	vm.advance(0.1)
+	assert_gt(vm.get_left_arm().position.z,extended)
+	vm.advance(0.4)
+	assert_false(vm.visible)
+
+
+func test_tap_restores_two_handed_hold_and_switch_cancels() -> void:
+	var vm := _vm()
+	_hold(vm,"mining_drill")
+	_settle(vm)
+	var original := vm.get_left_arm().transform
+	vm.gesture("tap")
+	vm.advance(.21)
+	assert_gt(vm.get_left_arm().position.distance_to(original.origin),0.05)
+	assert_gt(vm.get_left_arm()._index_extension,0.6)
+	_settle(vm)
+	assert_true(original.is_equal_approx(vm.get_left_arm().transform))
+	assert_eq(vm.get_left_arm()._index_extension,0.0)
+	vm.gesture("crate")
+	vm.advance(.21)
+	_hold(vm,"scanner")
+	assert_false(vm.get_left_arm().visible)
+	assert_true(vm.get_rig().visible)
+	assert_eq(vm._gesture,"")
+
+
+func test_swing_has_priority_over_an_unfinished_reach() -> void:
+	var vm := _vm()
+	_hold(vm,"pickaxe")
+	_settle(vm)
+	vm.gesture("crate")
+	vm.advance(0.19)
+	vm.play_use()
+	assert_true(vm.is_using())
+	assert_eq(vm._gesture,"")
+	assert_true(vm.get_left_arm().visible)

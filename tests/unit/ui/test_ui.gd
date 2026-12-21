@@ -826,3 +826,36 @@ func test_guide_hides_unobserved_species() -> void:
 	pda._guide._show_entry(7)
 	assert_eq(pda._guide._selected,1)
 	ui.close_screen()
+
+
+func test_bench_can_restore_and_equip_in_solo() -> void:
+	var pair := await _make_ui()
+	var host: Session = pair[0]
+	var ui: GameUI = pair[1]
+	var w := host.world
+	w.time_service.set_time(0.5)
+	var at := w.get_local_player().global_position+Vector3.RIGHT*2
+	var bench := PowerTestHelper.spawn(w,"mod_bench",at)
+	PowerTestHelper.spawn(w,"solar_panel",at+Vector3.RIGHT*3)
+	PowerTestHelper.advance(w,0.5)
+	var pack := w.inventory.get_local_inventory()
+	pack.clear()
+	pack.add("broken_relay",1)
+	pack.add("copper_wire",1)
+	bench._on_interacted(w.get_local_player())
+	var menu := ui.get_current_screen() as ModScreen
+	assert_not_null(menu)
+	if menu == null:
+		return
+	assert_false(menu._action.disabled)
+	menu._submit()
+	assert_true(menu._action.disabled)
+	assert_eq(pack.count_of("reserve_mod"),1)
+	menu._select("Upgrade","lung")
+	assert_true(menu._action.disabled)
+	pack.add("stalker_gland",1)
+	pack.add("chitin_shard",1)
+	menu._refresh()
+	menu._submit()
+	assert_true(w.inventory.server_equip(w.local_player_key(),0))
+	assert_almost_eq(w.survival.get_thin_air_resist(w.local_player_key()),0.85,0.001)

@@ -217,3 +217,16 @@ func test_generated_worlds_place_every_scan_source() -> void:
 			if int(have.get(sid, 0)) < s.scans_required:
 				bad.append("%s (%d placed, %d required)" % [sid, int(have.get(sid, 0)), s.scans_required])
 		assert_eq(bad.size(), 0, "seed %d: scan sources missing: %s" % [world_seed, bad])
+
+
+func test_each_bench_job_uses_known_items_and_has_a_solo_path() -> void:
+	assert_true(_sim.pieces_built.has("mod_bench"))
+	assert_true(_sim.pieces_built.has("solar_panel"))
+	for key: String in ModBench.JOBS:
+		var job: Array = ModBench.JOBS[key]
+		for side: Dictionary in [job[1],job[2]]:
+			assert_false(side.is_empty())
+			for id: String in side:
+				assert_true(Content.has_item(id),id)
+				assert_true(_sim.items.has(id),id)
+				assert_gt(int(side[id]),0)

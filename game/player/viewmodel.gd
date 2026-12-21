@@ -39,6 +39,10 @@ var _requests: Dictionary[String,String] = {}
 # Preserve the same queued grip and collection order on a single thread there.
 var _threaded_models := DisplayServer.get_name() != "headless"
 var _accent: Color = SuitPalette.color(SuitPalette.DEFAULT_ID)
+var _gesture := ""
+var _gesture_t := 0.0
+var _gesture_length := 0.5
+var _lag := Vector2.ZERO
 var _time: float = 0.0
 var _equip_t: float = 1.0
 var _use_t: float = -1.0
@@ -211,6 +215,10 @@ func set_item(def: ItemDef, model: Node3D) -> void:
 		if item_def == null or _prepared.get(item_def.id) != _model:
 			_model.queue_free()
 	_model = null
+	_gesture = ""
+	_rig.visible = true
+	_lag = Vector2.ZERO
+	_look = Vector2.ZERO
 	item_def = def
 	_use_t = -1.0
 	_fade_t = 1.0
@@ -285,6 +293,8 @@ func play_consume() -> float:
 func _start_use() -> float:
 	if not profile.has_use_motion():
 		return 0.0
+	if _gesture != "":
+		_finish_gesture()
 	if is_using():
 		_fade_from = profile.sample_use(_use_t)
 		_fade_t = 0.0
@@ -338,7 +348,13 @@ func get_rest_transform() -> Transform3D:
 ## One animation step (called from _process; tests call it directly).
 func advance(delta: float) -> void:
 	_time += delta
+	if _gesture != "":
+		_gesture_t += delta / _gesture_length
+		if _gesture_t >= 1.0:
+			_finish_gesture()
 	if profile == null:
+		if _gesture != "":
+			_pose_gesture()
 		return
 	var camera := get_parent() as Camera3D
 	if camera != null and camera.is_inside_tree():
@@ -359,6 +375,9 @@ func advance(delta: float) -> void:
 	var target_lift := -clampf(vertical_speed/7.0,-0.7,1.0)*config.jump_lag + landing*config.landing_rebound
 	_lift = lerpf(_lift,target_lift,1.0-exp(-config.air_blend_speed*delta))
 	_sprint = lerpf(_sprint, 1.0 if _sprinting else 0.0, 1.0 - exp(-config.sprint_blend_speed * delta))
+	# A drill follows turns more slowly than a pocket tool.
+	var response := 13.0 if profile.two_handed else 23.0
+	_lag = _lag.lerp(_look, 1.0 - exp(-response * delta))
 	_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-config.look_sway_return * delta))
 	_apply()
 
@@ -375,8 +394,13 @@ func _offset() -> Array:
 	var m := _motion_scale
 	pos.y += sin(_time * TAU * config.idle_rate) * config.idle_amplitude * m
 	pos.x += sin(_time * TAU * config.idle_rate * 0.5) * config.idle_amplitude * 0.5 * m
-	rot.y += _look.x * m
-	rot.x += _look.y * m
+	rot.y += _lag.x * m
+	rot.x += _lag.y * m
+	rot.z -= _lag.x * 0.31 * m
+	if _gesture != "":
+		var free := _reach_amount()
+		pos += Vector3(0.048, -0.066, 0.0) * free
+		rot.z -= 0.09 * free
 	# Walk bob: a figure eight, one side-to-side per two strides.
 	var w := _walk * m * (1.0 - _hold * 0.5)
 	pos.x += cos(_bob_phase) * config.bob_side * w
@@ -436,6 +460,11 @@ func _apply() -> void:
 	# Use motion: position in camera space, rotation about the fist.
 	_rig.transform = Transform3D(motion.basis * base.basis, base.origin + motion.origin)
 	_pose_arms()
+	if _right != null:
+		var tension := (0.025 * _hold + 0.018 * _sprint) - 0.16 * (1.0 - smoothstep(0.05,0.82,_equip_t))
+		_right.set_curl(profile.finger_curl + snappedf(tension,0.005))
+	if _gesture != "":
+		_pose_gesture()
 
 
 ## Points the forearms along the profile's reach directions: the right one by bending the wrist, the
@@ -455,3 +484,63 @@ func _pose_arms() -> void:
 	back = back.normalized()
 	_left.transform = Transform3D(Basis(handle.cross(back), handle, back), on_handle.origin)
 	_left.aim_forearm(_left.transform.basis.inverse() * profile.left_reach, config.max_wrist_bend)
+
+## Cosmetic only. Leave requests, menus and tool hit timing on the original input frame.
+func gesture(kind: String) -> void:
+	if _left == null or _gesture != "" or is_using() or kind not in ["gather","crate","tap"]:
+		return
+	_gesture = kind
+	_gesture_t = 0.0
+	_gesture_length = 0.43 if kind == "tap" else (0.57 if kind == "crate" else 0.48)
+	visible = true
+	_rig.visible = profile != null
+	_left.visible = true
+	_apply()
+	if profile == null:
+		_pose_gesture()
+
+
+func _reach_amount() -> float:
+	return smoothstep(0.0,0.43,_gesture_t) * (1.0 - smoothstep(0.58,1.0,_gesture_t))
+
+
+func _pose_gesture() -> void:
+	var t := _gesture_t
+	var reach := _reach_amount()
+	var contact := smoothstep(0.32,0.55,t)
+	var support := profile != null and profile.two_handed
+	var start := _left.transform if support else Transform3D(Basis.IDENTITY, Vector3(-0.25,-0.4,-0.30))
+	var target := Vector3(-0.077,-0.105,-0.47)
+	var turn := Vector3(-0.12,-0.28,0.36)
+	var curl := -0.72 + 0.64 * contact
+	var point := 0.0
+	match _gesture:
+		"tap":
+			target = Vector3(-0.055,-0.034,-0.47)
+			target.z += 0.038 * smoothstep(0.45,0.61,t)
+			turn = Vector3(0.16,0.23,0.09)
+			curl = -0.105
+			point = 0.74
+		"crate":
+			target.y += 0.07 * smoothstep(0.47,0.7,t)
+			target.z += 0.078 * contact
+			turn.z += 0.42 * contact
+		"gather":
+			var pinch := smoothstep(0.45,0.69,t)
+			curl = -0.86 + 0.79 * pinch
+			target.x = -0.047 - 0.058 * pinch
+			target.y = -0.053 - 0.073 * pinch
+			target.z += 0.11 * pinch
+	_left.transform = start.interpolate_with(Transform3D(Basis.from_euler(turn),target),reach)
+	_left.position.x -= 0.04 * sin(PI * reach)
+	_left.set_curl(lerpf(profile.left_finger_curl if support else -0.28,curl,reach),point * reach)
+	var elbow := Vector3(-0.36,-0.48,1.0)
+	if support:
+		elbow = profile.left_reach.lerp(elbow,reach)
+	_left.aim_forearm(_left.basis.inverse() * elbow,config.max_wrist_bend)
+
+func _finish_gesture() -> void:
+	_gesture = ""
+	_left.visible = profile != null and profile.two_handed
+	_left.set_curl(profile.left_finger_curl if profile else 0.0)
+	visible = profile != null

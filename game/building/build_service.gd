@@ -602,16 +602,17 @@ func check_place(player_key: String, piece_id: String, xform: Transform3D, movin
 	var def := Content.get_build_piece(piece_id)
 	if def == null:
 		return "Unknown piece"
-	if not def.buildable:
+	var carried := def.deploy_item != ""
+	if not def.buildable and not carried:
 		return "Can't be built"
-	if moving == 0 and not world.unlocks.is_build_piece_unlocked(player_key, piece_id):
+	if moving == 0 and not carried and not world.unlocks.is_build_piece_unlocked(player_key, piece_id):
 		return "Blueprint not unlocked"
 	if def.scene_path == "":
 		return "Piece not available yet"
 	var inv := world.inventory.get_player_inventory(player_key)
 	if inv == null:
 		return "No inventory"
-	if config.require_build_tool and inv.count_of(config.build_tool_item) <= 0:
+	if config.require_build_tool and not carried and inv.count_of(config.build_tool_item) <= 0:
 		return "Requires a builder tool"
 	if moving == 0 and not inv.has_items(def.cost):
 		return "Not enough materials"
@@ -805,6 +806,8 @@ func _srv_place(piece_id: String, xform: Transform3D) -> void:
 			world.inventory.server_give(key, str(item), int(def.cost[item]))
 		_reject(key, "Could not place")
 		return
+	if def.deploy_item != "":
+		return   # packed up through its own panel, not undone
 	_undo[key] = {"id": placed, "expires": _undo_clock + config.undo_seconds}
 
 
@@ -926,7 +929,7 @@ func _try_remove(key: String, entity_id: int, undo: bool) -> void:
 		return
 	var def := Content.get_build_piece(str(_pieces[entity_id]["piece"]))
 	if def != null and not def.buildable:
-		_reject(key, "Part of the escape pod")
+		_reject(key, "Part of the escape pod" if def.deploy_item == "" else "Open it with E to pack it up")
 		return
 	if config.require_build_tool and inv.count_of(config.build_tool_item) <= 0:
 		_reject(key, "Requires a builder tool")
@@ -979,6 +982,12 @@ func _rescue_contents(node: Node3D, to_key: String) -> void:
 				world.inventory.server_give(to_key, item, int(counts[item]))
 			else:
 				world.inventory.server_spawn_pickup(item, int(counts[item]), node.global_position + Vector3.UP * config.rescue_drop_lift)
+
+
+## Server: a short message for one player (their HUD message line).
+func server_notify(key: String, text: String) -> void:
+	if is_server():
+		_reject(key, text)
 
 
 func _reject(key: String, reason: String) -> void:

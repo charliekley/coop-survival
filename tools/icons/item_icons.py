@@ -524,6 +524,8 @@ def _merge_processed():
     globals().update(item_icons_processed.drawings(sys.modules[__name__]))
     import item_icons_gear
     globals().update(item_icons_gear.drawings(sys.modules[__name__]))
+    import item_icons_variants
+    globals().update(item_icons_variants.drawings(sys.modules[__name__]))
 
 
 def main():

@@ -14,6 +14,10 @@ signal node_state_changed(node_id: int, alive: bool)
 signal harvested(player_key: String, node_id: int, drops: Dictionary)
 
 const CONFIG_PATH := "res://data/config/gathering.tres"
+## ItemDef.stats of side-grade tools (see docs/ARCHITECTURE.md "Side-grades").
+const STAT_YIELD := "gather_yield"
+const STAT_MAX_HARDNESS := "max_hardness"
+const STAT_NO_SEEDS := "no_seeds"
 
 var config: GatherConfig
 var container: Node3D
@@ -34,6 +38,8 @@ var _hits: Dictionary = {}
 var _depleted: Dictionary = {}
 ## Server: player_key -> Time.get_ticks_msec() of the last accepted hit.
 var _last_hit_msec: Dictionary = {}
+## Server: player_key -> ticks (ms) at which their tool has recovered from the swings so far.
+var _swing_ready_msec: Dictionary = {}
 ## Server: when false the respawn clock only advances through server_tick() (tests).
 var auto_tick: bool = true
 
@@ -89,35 +95,40 @@ func deserialize(data: Dictionary) -> void:
 func on_world_configured() -> void:
 	if not is_server():
 		return
-	var pois: Dictionary = {}
-	for n: String in world.environment.get_poi_names():
-		pois[n] = world.environment.get_poi(n)
-	var landmark_sites: Array[Vector3] = []
-	for id: String in world.environment.get_landmarks():
-		landmark_sites.append(world.environment.get_poi(id))
-	var groups := {"vent_fields": world.environment.get_vent_fields(), "landmarks": landmark_sites}
 	world.environment.report_loading(0.89)
-	var placements := NodePlacer.generate(int(world.info.get("seed", 0)), pois, world.environment.get_world_size(),
-			world.get_height, config, world.environment.get_biome_id, groups)
-	var zones: Array[Vector3] = []
-	for id: String in world.environment.get_landmarks():
-		var spec := world.environment.get_landmark_spec(id)
-		var at := world.environment.get_poi(id)
-		zones.append(Vector3(at.x, at.z, spec.clear_radius * config.landmark_keepout))
-	# Nobody mines standing in a vent's mouth.
-	for v: Vector3 in world.environment.get_vent_sites():
-		zones.append(Vector3(v.x, v.z, config.vent_keepout))
-	# Nor inside the crash wreck's rooms.
-	zones.append(WreckInterior.node_keepout(world.environment))
-	# Solid rock formations: nodes inside a boulder or an outcrop could not be reached.
-	zones.append_array(world.environment.get_rock_zones())
-	NodePlacer.push_out_of(placements, zones, world.get_height)
+	var placements := plan_nodes(world.environment, int(world.info.get("seed", 0)), config)
 	var def_ids: Array[String] = []
 	for p: Dictionary in placements:
 		def_ids.append(str(p["def"]))
 	world.environment.report_loading(0.94)
 	_set_nodes(def_ids, placements)
 	world.environment.report_loading(0.96)
+
+
+## Where every node of a world goes (list order = node id - 1): the placement table, with landmarks, vents
+## and solid rock kept clear. Pure: the same built environment and seed always give the same list.
+static func plan_nodes(env: GameEnvironment, world_seed: int, cfg: GatherConfig) -> Array[Dictionary]:
+	var pois: Dictionary = {}
+	for n: String in env.get_poi_names():
+		pois[n] = env.get_poi(n)
+	var landmark_sites: Array[Vector3] = []
+	var zones: Array[Vector3] = []
+	for id: String in env.get_landmarks():
+		var spec := env.get_landmark_spec(id)
+		var at := env.get_poi(id)
+		landmark_sites.append(at)
+		zones.append(Vector3(at.x, at.z, spec.clear_radius * cfg.landmark_keepout))
+	var groups := {"vent_fields": env.get_vent_fields(), "landmarks": landmark_sites}
+	var placements := NodePlacer.generate(world_seed, pois, env.get_world_size(), env.get_height, cfg, env.get_biome_id, groups)
+	# Nobody mines standing in a vent's mouth.
+	for v: Vector3 in env.get_vent_sites():
+		zones.append(Vector3(v.x, v.z, cfg.vent_keepout))
+	# Nor inside the crash wreck's rooms.
+	zones.append(WreckInterior.node_keepout(env))
+	# Solid rock formations: nodes inside a boulder or an outcrop could not be reached.
+	zones.append_array(env.get_rock_zones())
+	NodePlacer.push_out_of(placements, zones, env.get_height)
+	return placements
 
 
 func _set_nodes(def_ids: Array[String], placements: Array[Dictionary]) -> void:
@@ -302,8 +313,43 @@ func _srv_hit(node_id: int, item_id: String) -> void:
 		return
 	if check_hit(key, node_id, item_id) != "":
 		return
+	if not _swing_ready(key, item_id, now):
+		return
 	_last_hit_msec[key] = now
 	server_hit(key, node_id, item_id)
+
+
+## Server: a slow tool stays slow. Swings may arrive bunched up by the network, so a player can be up to
+## `swing_burst_s` ahead of the tool's own pace, never further.
+func _swing_ready(key: String, item_id: String, now: int) -> bool:
+	var held := Content.get_item(item_id) if item_id != "" else null
+	if held == null or config.min_hit_interval_s <= 0.0:
+		return true
+	var ready := maxi(now, int(_swing_ready_msec.get(key, 0)))
+	if ready - now > int(config.swing_burst_s * 1000.0):
+		return false
+	_swing_ready_msec[key] = ready + int(held.use_interval * config.swing_pace_tolerance * 1000.0)
+	return true
+
+
+func on_peer_left(info: PlayerInfo) -> void:
+	_last_hit_msec.erase(info.player_key)
+	_swing_ready_msec.erase(info.player_key)
+
+
+## Everyone: a light tool (`max_hardness`) cannot break seams that take more hits than that.
+static func is_too_hard(held: ItemDef, def: ResourceNodeDef) -> bool:
+	var limit := int(held.get_stat(STAT_MAX_HARDNESS)) if held != null else 0
+	return limit > 0 and def != null and def.tool_kind == held.tool_kind and def.hits_to_break > limit
+
+
+## Everyone: units a side-grade adds to each ordinary drop of the nodes it is made for.
+func extra_yield(held: ItemDef, def: ResourceNodeDef) -> int:
+	if held == null or def == null:
+		return 0
+	var suited := held.tool_kind == def.tool_kind if def.tool_kind != "" else \
+			def.placement == config.flora_placement and held.tool_kind == config.knife_tool_kind
+	return maxi(0, int(held.get_stat(STAT_YIELD))) if suited else 0
 
 
 ## Server: validate a hit; "" = OK, otherwise the reason.
@@ -327,6 +373,8 @@ func check_hit(key: String, node_id: int, item_id: String) -> String:
 	if def.tool_kind != "":
 		if held == null or held.tool_kind != def.tool_kind or held.tool_tier < def.required_tier:
 			return "wrong tool"
+	if is_too_hard(held, def):
+		return "too hard"
 	return ""
 
 
@@ -352,10 +400,15 @@ func server_hit(key: String, node_id: int, item_id: String) -> bool:
 	_hits.erase(node_id)
 	_depleted[node_id] = def.respawn_time if def.respawn_time > 0.0 else -1.0
 	_apply_alive(node_id, false, true)
-	for item: String in def.drops:
-		world.inventory.server_give(key, item, int(def.drops[item]))
+	var extra := extra_yield(held, def)
 	var all_drops: Dictionary = def.drops.duplicate()
+	for item: String in def.drops:
+		all_drops[item] = int(def.drops[item]) + extra
+		world.inventory.server_give(key, item, int(all_drops[item]))
+	var seedless := held != null and def.placement == config.flora_placement and held.get_stat(STAT_NO_SEEDS) > 0.0
 	for bonus: String in def.bonus_drops:
+		if seedless:
+			break
 		if randf() < float(def.bonus_drops[bonus]):
 			world.inventory.server_give(key, bonus, 1)
 			all_drops[bonus] = int(all_drops.get(bonus, 0)) + 1

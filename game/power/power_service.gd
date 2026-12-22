@@ -22,6 +22,8 @@ var auto_tick: bool = true
 var vent_provider: Callable
 
 var _machines: Array[Machine] = []
+## Deployed field shelters among them (asked for shelter by creatures, storms and sound).
+var _shelters: Array[FieldShelter] = []
 ## Array of Array[Machine]; machines sorted by entity id inside, networks sorted by first id.
 var _networks: Array = []
 var _net_of: Dictionary = {}
@@ -40,6 +42,7 @@ func on_world_configured() -> void:
 	if not _air_registered:
 		_air_registered = true
 		world.register_air_provider(_is_oxygenated)
+		world.register_shelter_provider(_is_in_field_shelter)
 
 
 func _exit_tree() -> void:
@@ -53,6 +56,8 @@ func register_machine(m: Machine) -> void:
 	if _machines.has(m):
 		return
 	_machines.append(m)
+	if m is FieldShelter:
+		_shelters.append(m as FieldShelter)
 	_machines.sort_custom(func(a: Machine, b: Machine) -> bool: return a.entity_id < b.entity_id)
 	_recompute()
 
@@ -61,6 +66,8 @@ func unregister_machine(m: Machine) -> void:
 	if not _machines.has(m):
 		return
 	_machines.erase(m)
+	if m is FieldShelter:
+		_shelters.erase(m as FieldShelter)
 	_recompute()
 
 
@@ -102,6 +109,13 @@ func get_network_machines(m: Machine) -> Array:
 func _is_oxygenated(pos: Vector3) -> bool:
 	for m: Machine in _machines:
 		if m.provides_air_at(pos):
+			return true
+	return false
+
+
+func _is_in_field_shelter(pos: Vector3) -> bool:
+	for s: FieldShelter in _shelters:
+		if s.provides_shelter_at(pos):
 			return true
 	return false
 

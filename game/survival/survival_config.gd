@@ -58,6 +58,13 @@ extends Resource
 ## Appended to a hazard's HUD line while gear resists it (percent resisted).
 @export var hazard_resist_format: String = "%s (%d%% shielded)"
 
+@export_group("Side-grade gear")
+## Equipment stat: fraction off creature damage (never more than `max_creature_guard`).
+@export var creature_guard_stat: String = "creature_guard"
+@export_range(0.0, 1.0) var max_creature_guard: float = 0.6
+## Equipment stat: extra oxygen refill speed (1 = twice as fast), in clean air and pressurized rooms.
+@export var refill_stat: String = "o2_refill"
+
 @export_group("Respawn")
 ## "Relaxed" world difficulty (chosen when the world is created): multipliers on oxygen drain outside,
 ## hunger/thirst drain and creature damage.

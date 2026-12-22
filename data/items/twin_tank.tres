@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "twin_tank"
+display_name = "Twin-Bottle Rig"
+description = "Two hull bottles on a steel yoke. Three minutes of extra air, and you feel every litre when you run."
+usage = "Equip it in the Tank slot. Swap it out where you expect to run."
+icon_path = "res://assets/icons/items/twin_tank.png"
+category = 4
+color = Color(0.95, 0.5, 0.2, 1)
+max_stack = 1
+equip_slot = "tank"
+variant_of = "o2_tank"
+stats = {"o2_capacity": 180.0, "sprint_speed": -0.25}

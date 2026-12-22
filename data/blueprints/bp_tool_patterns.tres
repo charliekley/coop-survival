@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_tool_patterns"
+display_name = "Crew Tool Patterns"
+description = "Patterns the crew cut for themselves: picks, a sickle, two scanners and a shell harness. Each is better at one job and worse at another."
+unlocks_recipes = PackedStringArray("light_pick", "heavy_pick", "harvest_sickle", "wide_scanner", "long_scanner", "scute_harness")
+unlocks_build_pieces = PackedStringArray()
+default_unlocked = false
+hint = "Scan the tool locker beside the lost escape pod."
+tier = 2

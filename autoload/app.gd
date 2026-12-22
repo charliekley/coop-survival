@@ -35,6 +35,7 @@ const STATIC_CACHE_SCRIPTS: Array[String] = ["res://ui/item_icons.gd", "res://ui
 	"res://game/power/crate_highlight.gd",
 	"res://game/power/atmospheric_processor.gd",
 	"res://game/power/genetics_lab.gd",
+	"res://game/power/field_shelter.gd",
 	"res://game/farming/seed_genes.gd",
 	"res://game/survival/backpack.gd",
 	"res://game/player/viewmodel_arm.gd",

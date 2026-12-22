@@ -18,6 +18,13 @@ const THRUST_SOUND := "thruster_loop"
 ## Use animations other players may be sent (ViewmodelProfile.avatar_anim); anything else is dropped.
 const USE_ANIM_SWINGS: PackedStringArray = ["strike", "slash", "consume"]
 const USE_ANIM_HOLD := "hold"
+## Wide-band scanner search: seconds between queries, physics layers (interactable, creature), hits looked
+## at, aim point above an object's foot (m), and how strongly it holds on to its current target.
+const SCAN_CONE_INTERVAL := 0.12
+const SCAN_CONE_MASK := 8 | 16
+const SCAN_CONE_MAX_HITS := 24
+const SCAN_CONE_LIFT := 0.6
+const SCAN_CONE_STICKY := 0.7
 
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.5
@@ -42,6 +49,13 @@ const USE_ANIM_HOLD := "hold"
 ## stamina like sprinting; vertical speed is capped.
 @export var thrust_stat: String = "thrust"
 @export var thrust_max_rise_speed: float = 5.0
+## Side-grade gear (equipment stats): changes to sprint speed and stamina use, as fractions.
+@export var sprint_speed_stat: String = "sprint_speed"
+@export var stamina_drain_stat: String = "stamina_drain"
+## Held-item stat: change to every movement speed while it is in the hands, as a fraction.
+@export var held_speed_stat: String = "held_speed"
+## However the gear adds up, speeds never drop below this share of normal.
+@export_range(0.1, 1.0) var min_gear_speed: float = 0.5
 @export var stamina_regen_per_s: float = 16.0
 @export var stamina_regen_delay_s: float = 1.0
 ## After running dry, sprinting is locked until stamina recovers to this value.
@@ -125,6 +139,18 @@ var _viewmodel: Viewmodel
 ## A use whose effect lands when the hands' strike does (pickaxe, knife): seconds left, item, and the
 ## consume equivalent (food reaches the visor).
 var _pending_use: float = -1.0
+## Local: speed and stamina multipliers from worn and held gear, refreshed when either changes.
+var _sprint_gear: float = 1.0
+var _stamina_gear: float = 1.0
+var _held_gear: float = 1.0
+## Local: what the held scanner can reach (see _apply_held_stats) and the cone search's last answer.
+var _holding_scanner: bool = false
+var _scan_extra: float = 0.0
+var _wild_extra: float = 0.0
+var _scan_cone: float = 0.0
+var _cone_target: Interactable = null
+var _cone_wait: float = 0.0
+var _cone_query: PhysicsShapeQueryParameters3D
 var _pending_use_item: String = ""
 var _pending_consume: float = -1.0
 var _pending_consume_slot: int = -1
@@ -166,6 +192,7 @@ func _ready() -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if _world and _world.inventory:
 			_world.inventory.inventory_changed.connect(_on_inventory_changed)
+			refresh_gear()
 		_viewmodel = Viewmodel.new()
 		camera.add_child(_viewmodel)
 		if _world and _world.players:
@@ -330,7 +357,8 @@ func move_with_input(input_dir: Vector2, wants_jump: bool, sprinting: bool, delt
 		if thrusting and velocity.y < thrust_max_rise_speed:
 			velocity.y = minf(velocity.y + thrust * delta, thrust_max_rise_speed)
 	var dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var speed := crouch_speed if crouching else (sprint_speed if sprint_now else walk_speed)
+	var speed := crouch_speed if crouching else (maxf(walk_speed, sprint_speed * _sprint_gear) if sprint_now else walk_speed)
+	speed *= _held_gear
 	var a := accel if is_on_floor() else air_accel
 	velocity.x = lerpf(velocity.x, dir.x * speed, clampf(a * delta, 0.0, 1.0))
 	velocity.z = lerpf(velocity.z, dir.z * speed, clampf(a * delta, 0.0, 1.0))
@@ -376,7 +404,7 @@ func get_thrust() -> float:
 
 func _update_stamina(sprint_now: bool, delta: float) -> void:
 	if sprint_now:
-		stamina = maxf(0.0, stamina - stamina_drain_per_s * delta)
+		stamina = maxf(0.0, stamina - stamina_drain_per_s * _stamina_gear * delta)
 		_regen_wait = stamina_regen_delay_s
 		if stamina <= 0.0:
 			_exhausted = true
@@ -409,17 +437,81 @@ func _update_aim() -> void:
 	var target: Interactable = null
 	if aim_ray.is_colliding():
 		target = Interactable.find_for(aim_ray.get_collider())
-		if target:
-			var reach := target.max_distance
-			if target.get_parent() is Creature and aim_ray.target_position.length()>_normal_reach.length():
-				reach = UnlockService.WILD_RANGE
-			elif aim_ray.target_position.length()>_normal_reach.length():
-				reach = minf(reach,_normal_reach.length())
-			if aim_ray.get_collision_point().distance_to(aim_ray.global_position)>reach:
-				target = null
+		if target and aim_ray.get_collision_point().distance_to(aim_ray.global_position) > _aim_reach(target):
+			target = null
+	if _scan_cone > 0.0:
+		target = _widen_aim(target)
 	if target != _aim:
 		_aim = target
 		aim_target_changed.emit(_aim)
+
+
+## How far away `target` may be with the held item: scanners read wildlife from afar, and some read
+## wreckage from further than an arm's length.
+func _aim_reach(target: Interactable) -> float:
+	if not _holding_scanner:
+		return target.max_distance
+	if target.get_parent() is Creature:
+		return UnlockService.WILD_RANGE + _wild_extra
+	var reach := minf(target.max_distance, _normal_reach.length())
+	return reach + _scan_extra if Scannable.find_for(target.get_parent()) != null else reach
+
+
+## A wide-band scanner needs no exact aim: with nothing new under the crosshair it takes the unscanned
+## thing nearest the middle of its cone, and stays on it while it is still in view. Queried a few times
+## a second and only while such a scanner is in the hands.
+func _widen_aim(direct: Interactable) -> Interactable:
+	if direct != null:
+		# Doors, machines and crates under the crosshair keep working as usual.
+		var subject := Scannable.find_for(direct.get_parent())
+		if subject == null or _is_unscanned(subject):
+			_cone_target = null
+			return direct
+	_cone_wait -= get_physics_process_delta_time()
+	if _cone_wait <= 0.0:
+		_cone_wait = SCAN_CONE_INTERVAL
+		_cone_target = _find_in_cone()
+	return _cone_target if is_instance_valid(_cone_target) else direct
+
+
+func _find_in_cone() -> Interactable:
+	var from := aim_ray.global_position
+	var dir := -aim_ray.global_basis.z
+	var reach := aim_ray.target_position.length()
+	if _cone_query == null:
+		_cone_query = PhysicsShapeQueryParameters3D.new()
+		_cone_query.shape = SphereShape3D.new()
+		_cone_query.collision_mask = SCAN_CONE_MASK
+	(_cone_query.shape as SphereShape3D).radius = reach * 0.5
+	_cone_query.transform = Transform3D(Basis.IDENTITY, from + dir * reach * 0.5)
+	var space := get_world_3d().direct_space_state
+	var best: Interactable = null
+	var best_angle := deg_to_rad(_scan_cone)
+	for hit: Dictionary in space.intersect_shape(_cone_query, SCAN_CONE_MAX_HITS):
+		var body := hit["collider"] as Node3D
+		var found := Interactable.find_for(body) if body != null else null
+		if found == null or not _is_unscanned(Scannable.find_for(found.get_parent())):
+			continue
+		var to := body.global_position + Vector3.UP * SCAN_CONE_LIFT - from
+		if to.length() > _aim_reach(found):
+			continue
+		var angle := dir.angle_to(to)
+		if found == _cone_target:
+			angle *= SCAN_CONE_STICKY
+		if angle >= best_angle:
+			continue
+		var sight := PhysicsRayQueryParameters3D.create(from, from + to, aim_ray.collision_mask, [get_rid()])
+		var block := space.intersect_ray(sight)
+		if not block.is_empty() and Interactable.find_for(block["collider"]) != found:
+			continue
+		best = found
+		best_angle = angle
+	return best
+
+
+func _is_unscanned(subject: Scannable) -> bool:
+	return subject != null and _world != null and _world.unlocks != null \
+			and not _world.unlocks.has_scanned_instance(player_key, UnlockService.record_key(subject.scannable_id, subject.instance_key))
 
 
 func _update_use(delta: float) -> void:
@@ -438,6 +530,10 @@ func _update_use(delta: float) -> void:
 func use_primary() -> bool:
 	var item_def: ItemDef = Content.get_item(held_item_id)
 	_use_cooldown = item_def.use_interval if item_def else 0.5
+	if item_def != null and item_def.deploys != "":
+		if _world != null and _world.building != null:
+			_world.building.begin_placement(item_def.deploys)
+		return false
 	# The scan controller owns scannables. Firing the ordinary use action as well
 	# would harvest a one-hit relic before the scanner could finish.
 	if item_def != null and item_def.tool_kind == "scanner" and _aim != null and Scannable.find_for(_aim.get_parent()) != null:
@@ -703,6 +799,21 @@ func _floor_surface() -> String:
 func _on_inventory_changed(inventory_id: String) -> void:
 	if inventory_id == InventoryService.player_inv_id(player_key):
 		_refresh_held_item(true)
+	elif inventory_id == InventoryService.equip_inv_id(player_key):
+		refresh_gear()
+
+
+## Local: how worn gear changes sprinting (cached; the inventory tells us when it changes).
+func refresh_gear() -> void:
+	if _world == null or _world.inventory == null:
+		return
+	_sprint_gear = maxf(min_gear_speed, 1.0 + _world.inventory.get_equipment_stat(player_key, sprint_speed_stat))
+	_stamina_gear = maxf(0.0, 1.0 + _world.inventory.get_equipment_stat(player_key, stamina_drain_stat))
+
+
+## Sprint speed (m/s) with the worn and held gear.
+func get_sprint_speed() -> float:
+	return maxf(walk_speed, sprint_speed * _sprint_gear) * _held_gear
 
 
 ## Local: set held_item_id from the selected hotbar slot.
@@ -717,10 +828,22 @@ func _refresh_held_item(stock_changed: bool = false) -> void:
 		_pending_consume = -1.0
 		_pending_use = -1.0
 		_use_cooldown = 0.0
-		if aim_ray != null:
-			var held := Content.get_item(id) if id != "" else null
-			aim_ray.target_position = Vector3.FORWARD*UnlockService.WILD_RANGE if held != null and held.tool_kind=="scanner" else _normal_reach
+		_apply_held_stats(Content.get_item(id) if id != "" else null)
 	held_item_id = id
+
+
+## Local: the side-grade stats of the item now in the hands (speed, scanner reach and cone).
+func _apply_held_stats(held: ItemDef) -> void:
+	_held_gear = maxf(min_gear_speed, 1.0 + held.get_stat(held_speed_stat)) if held != null else 1.0
+	_holding_scanner = held != null and held.tool_kind == UnlockService.SCANNER_TOOL_KIND
+	_scan_extra = held.get_stat(UnlockService.STAT_SCAN_REACH) if _holding_scanner else 0.0
+	_wild_extra = held.get_stat(UnlockService.STAT_WILD_RANGE) if _holding_scanner else 0.0
+	_scan_cone = held.get_stat(UnlockService.STAT_SCAN_CONE) if _holding_scanner else 0.0
+	_cone_target = null
+	_cone_wait = 0.0
+	if aim_ray != null:
+		aim_ray.target_position = Vector3.FORWARD * maxf(UnlockService.WILD_RANGE + _wild_extra, _normal_reach.length() + _scan_extra) \
+				if _holding_scanner else _normal_reach
 
 
 func _rebuild_held_mesh() -> void:

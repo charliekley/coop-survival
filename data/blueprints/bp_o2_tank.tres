@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "bp_o2_tank"
 display_name = "Oxygen Storage"
-description = "Portable oxygen tanks and canisters."
-unlocks_recipes = PackedStringArray("o2_tank", "o2_canister")
+description = "Portable oxygen tanks and canisters, from a quick-filling flask to a heavy twin rig."
+unlocks_recipes = PackedStringArray("o2_tank", "o2_canister", "rebreather_tank", "twin_tank")
 unlocks_build_pieces = PackedStringArray()
 default_unlocked = false
 hint = "Scan oxygen tank fragments around the crash site (2)."

@@ -743,3 +743,46 @@ diagonals, partitions or need a floor is in `BuildConfig`; a new shape joins by 
 kind. `StructurePiece.get_query_shape` gives the exact overlap shape where a box would be too large. Quarters
 are derived from the piece id and its transform, so the save format is unchanged. There is no load-bearing
 simulation: a piece stays when what is under it is removed.
+
+## Outfitter update
+
+### Side-grades
+
+A side-grade is an ordinary `ItemDef` whose `variant_of` names the item it stands in for. Its effects are
+stats, read from the item in the hands or summed over worn gear by `get_equipment_stat` (negatives allowed):
+
+| Stat | Read from | Enforced by |
+|---|---|---|
+| `gather_yield`, `no_seeds`, `max_hardness` (most hits a seam may take) | swung tool | host, `GatherService.check_hit/server_hit` |
+| `use_interval` | swung tool | host, `_swing_ready`: a token bucket that tolerates bunched packets (`swing_burst_s`) |
+| `scan_reach`, `wild_range`, `scan_time` | scanner in the hands | host, `UnlockService`; a scan from beyond the normal reach must be begun and timed |
+| `scan_cone`, `scan_steady` | scanner in the hands | local aim only (`Player._widen_aim`, `ScanController`) |
+| `o2_refill`, `o2_capacity`, `creature_guard` | worn gear | host, `SurvivalService` |
+| `sprint_speed`, `stamina_drain` (worn), `held_speed` (held) | player | owner, like all movement |
+
+`GearTradeoffs.lines()` derives the green and red card lines from the same data. A new stat needs an entry in
+its `STATS` table. Bench modules stay in the Module slot and add to these; no side-grade uses that slot.
+
+### Supply cases and the first-expedition budget
+
+Supply cases are ordinary resource nodes with `placement = "cache"`, one hit, no respawn, and `count = 1` rules at
+the end of `gathering.tres`. `CacheVisual` keeps the opened case visible; `is_node_alive` false means emptied.
+`GatherService.plan_nodes(env, seed, config)` is the pure node plan of a world, shared by the service and tests.
+`tests/helpers/expedition_audit.gd` walks the directive chain over that plan and consumes what it gathers;
+`test_first_expedition.gd` pins nodes, hits, units, returns to the pod and repeats of one node kind.
+
+### Carried deployables and the field shelter
+
+`ItemDef.deploys` names a build piece; using the item starts ordinary placement. That piece has `buildable = false`
+and `deploy_item` set back to the item, which is its whole cost: `check_place` skips the blueprint and builder tool but
+keeps range, overlap and ground checks. Such a piece has no undo and cannot be deconstructed.
+Machine params `level_radius` / `level_step` make `MachinePlacement` ask for flat ground.
+
+`FieldShelter` (a `Machine`) is live while `open_amount` is 1 and `progress` (charge) is above 0. Live means it provides
+air, shelter (`PowerService` registers one shelter provider for all of them) and power. `progress` is replicated in
+0.2 % steps; the exact charge is saved as `charge`, the hood as `open`.
+
+`Machine.get_panel_action()` adds one button to the machine screen, sent through `PowerService.request_configure`.
+Packing checks room, distance and life twice: when asked, and again deferred after the fold, because the locker or the
+backpack may have changed. Only then are the locker emptied, the piece removed and the items given. A failed second
+check moves nothing and the hood goes back up. A kit that never made air comes back whole, otherwise spent.

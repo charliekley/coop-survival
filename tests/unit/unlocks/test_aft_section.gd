@@ -140,4 +140,4 @@ func test_salvage_reuses_one_surface_per_design() -> void:
 		var box: BoxShape3D = body.find_children("*", "CollisionShape3D", false, false)[0].shape
 		assert_almost_eq(box.size.y, float(SalvageModel.HEIGHTS[row.id]), 0.001)
 		body.free()
-	assert_eq(meshes.size(), 12)
+	assert_eq(meshes.size(), 13)

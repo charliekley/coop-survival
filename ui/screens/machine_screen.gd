@@ -29,6 +29,8 @@ var _player_grid: InventoryGrid
 var _config: MachineConfigPanel
 var _config_text: String = ""
 var _accum: float = 0.0
+var _in_label: Label
+var _action: Button
 
 
 func _init() -> void:
@@ -59,11 +61,16 @@ func _build_body(body: VBoxContainer) -> void:
 	_config.name = "Config"
 	_config.setup(world)
 	body.add_child(_config)
+	_action = UiStyle.button("")
+	_action.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_action.pressed.connect(_on_action)
+	body.add_child(_action)
 	var row := HBoxContainer.new()
 	body.add_child(row)
 	_in_box = VBoxContainer.new()
 	row.add_child(_in_box)
-	_in_box.add_child(UiStyle.label("Input", UiStyle.VARIATION_DIM))
+	_in_label = UiStyle.label("Input", UiStyle.VARIATION_DIM)
+	_in_box.add_child(_in_label)
 	_in_grid = InventoryGrid.new()
 	_in_box.add_child(_in_grid)
 	_out_box = VBoxContainer.new()
@@ -149,6 +156,13 @@ func _process(delta: float) -> void:
 		_update_info()
 
 
+func _on_action() -> void:
+	if _node is Machine and is_instance_valid(_node) and world != null and world.power != null:
+		var action := (_node as Machine).get_panel_action()
+		if action.has("request"):
+			world.power.request_configure(_entity_id, action["request"])
+
+
 func _update_info() -> void:
 	if _node == null or not is_instance_valid(_node):
 		_status.text = "Machine unavailable."
@@ -156,6 +170,7 @@ func _update_info() -> void:
 		_power.text = ""
 		_net.text = ""
 		_progress.visible = false
+		_action.visible = false
 		return
 	_detail.visible = _node.has_method("get_detail_text")
 	if _detail.visible:
@@ -164,6 +179,11 @@ func _update_info() -> void:
 	if settings != _config_text:
 		_config_text = settings
 		_config.show_machine(_node)
+	var action := (_node as Machine).get_panel_action() if _node is Machine else {}
+	_action.visible = not action.is_empty()
+	_action.text = str(action.get("text", ""))
+	_action.tooltip_text = str(action.get("hint", ""))
+	_in_label.text = str(action.get("storage_label", "Input"))
 	var powered := bool(_node.get("powered"))
 	var text := str(_node.get("status_text"))
 	_status.text = "Status: " + (text if text != "" else "idle")

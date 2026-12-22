@@ -29,9 +29,9 @@ func test_client_sees_steps_completed_by_host_events() -> void:
 	assert_true(await eventually(func() -> bool: return _current_id(client, CKEY) == "salvage_materials"),
 		"client mirror follows")
 	assert_true(flashes.has("scan_fabricator"), "client was told which step completed")
-	host.world.inventory.server_give(CKEY, "plant_fiber", 3)
+	host.world.inventory.server_give(CKEY, "plant_fiber", 2)
 	assert_true(await eventually(func() -> bool:
-		return csvc.get_progress(CKEY, csvc.get_current(CKEY)) == Vector2i(3, 7)), "progress replicated")
+		return csvc.get_progress(CKEY, csvc.get_current(CKEY)) == Vector2i(2, 6)), "progress replicated")
 
 
 func test_shared_step_counts_for_teammates_and_late_joiners() -> void:
@@ -62,8 +62,8 @@ func test_progress_persists_and_rejoiners_get_it() -> void:
 	hsvc.server_complete(CKEY, "exit_pod")
 	host.world.inventory.server_give(CKEY, "scanner", 1)
 	hsvc.server_complete(CKEY, "scan_fabricator")
-	host.world.inventory.server_give(CKEY, "plant_fiber", 3)
-	assert_true(host.world.inventory.server_take(InventoryService.player_inv_id(CKEY), {"plant_fiber": 3}))
+	host.world.inventory.server_give(CKEY, "plant_fiber", 2)
+	assert_true(host.world.inventory.server_take(InventoryService.player_inv_id(CKEY), {"plant_fiber": 2}))
 	assert_eq(host.world.save_service.save_now(), OK)
 	host.shutdown(false)
 	client.shutdown(false)
@@ -74,6 +74,6 @@ func test_progress_persists_and_rejoiners_get_it() -> void:
 	var csvc := client2.world.story.directives
 	assert_true(await eventually(func() -> bool: return _current_id(client2, CKEY) == "salvage_materials"),
 		"rejoining client gets its saved step")
-	assert_eq(csvc.get_item_progress(CKEY, csvc.get_current(CKEY), "plant_fiber"), 3,
+	assert_eq(csvc.get_item_progress(CKEY, csvc.get_current(CKEY), "plant_fiber"), 2,
 		"received-while-active counts survive the save")
 	assert_eq(_current_id(client2, HKEY), "", "clients only mirror their own chain")

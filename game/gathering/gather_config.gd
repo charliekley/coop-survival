@@ -6,6 +6,10 @@ extends Resource
 @export var max_hit_distance: float = 5.0
 ## Server-side minimum seconds between two hits by the same player (anti-macro).
 @export var min_hit_interval_s: float = 0.12
+## The host also holds each tool to its own `use_interval`, times this (clocks and frames jitter) ...
+@export_range(0.1, 1.0, 0.05) var swing_pace_tolerance: float = 0.8
+## ... while swings that the network delivered late may arrive this far (s) ahead of that pace.
+@export var swing_burst_s: float = 0.7
 ## Hit multiplier of a knife against `placement == "flora"` nodes.
 @export var knife_flora_multiplier: int = 2
 @export var knife_tool_kind: String = "knife"
@@ -35,7 +39,7 @@ extends Resource
 @export var vent_keepout: float = 2.2
 ## Prompt shown for each tool kind (and "" = hands); `placement_prompts` overrides by placement.
 @export var tool_prompts: Dictionary = {"pickaxe": "Mine", "axe": "Chop", "knife": "Cut", "": "Harvest"}
-@export var placement_prompts: Dictionary = {"debris": "Salvage", "flora": "Harvest", "cave": "Mine", "relic": "Pick up"}
+@export var placement_prompts: Dictionary = {"debris": "Salvage", "flora": "Harvest", "cave": "Mine", "relic": "Pick up", "cache": "Open"}
 ## Seconds of the client-side hit "punch" animation.
 @export var punch_duration_s: float = 0.16
 @export var punch_scale: float = 0.86
@@ -63,7 +67,7 @@ extends Resource
 @export_group("Draw distance")
 ## Node visuals stop drawing beyond this distance (m) per placement, times the graphics preset's
 ## flora_visibility (GameEnvironment.graphics_applied). Collision and interaction are unaffected.
-@export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0, "relic": 120.0}
+@export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0, "relic": 120.0, "cache": 220.0}
 @export var draw_distance_default: float = 160.0
 ## Placements whose visuals cast shadows (small plants do not: shadows double their draw cost).
 @export var shadow_placements: PackedStringArray = PackedStringArray(["debris", "ore", "cave", "rock"])

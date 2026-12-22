@@ -104,6 +104,9 @@ func _draw() -> void:
 	if world.building != null:
 		for b: Dictionary in world.building.get_pieces_of(world.building.config.beacon_piece_id):
 			_marker(b["pos"], "Beacon", _color_of(str(b["owner"])), yaw, here, w)
+	if world.building != null:
+		for b: Dictionary in world.building.get_pieces_of(FieldShelter.PIECE_ID):
+			_marker(b["pos"], "Field shelter", _color_of(str(b["owner"])), yaw, here, w)
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_marker(pos, "Backpack", BACKPACK_COLOR, yaw, here, w)

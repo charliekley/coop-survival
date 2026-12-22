@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "field_shelter"
+display_name = "Field Shelter"
+behaviour = "field_shelter"
+power = 10.0
+link_range = 6.0
+input_slots = 8
+params = {"lifetime": 600.0, "feed_drain": 1.0, "deploy_time": 2.6, "pack_time": 1.5, "warn_at": 60.0, "level_radius": 1.9, "level_step": 1.1}

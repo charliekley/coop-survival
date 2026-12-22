@@ -10,6 +10,8 @@ description = "A low-band pulse repeats every 41.0 seconds with zero drift. Not 
 
 Bearing marked on the compass. Survey the source with the scanner.
 
+Emergency cases came down with the hull. Each carries a mast with an amber lamp. Four are registered. One landed on the bearing to the source.
+
 Pod systems standing by."
 order = 70
 kind = "log"

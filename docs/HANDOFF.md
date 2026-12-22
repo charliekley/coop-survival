@@ -101,6 +101,9 @@ decision is made or a big piece of work lands.
   angled walls"). The wreck interior's model and collision both come from `tools/blender/wreck_interior.py`
   (`-- --out assets/models/props`), layout numbers mirrored in `wreck_interior.gd`; state is `world.story.wreck`.
   After adding a build piece, re-render `tools/render_build_catalog.tscn`: the picture sheet is alphabetical.
+- Outfitter update done (backlog 29, 30, 50): side-grades use `ItemDef.variant_of`, card lines come from `GearTradeoffs`.
+  The first-expedition budget is pinned by `test_first_expedition.gd`; change costs or yields with that test open. Items
+  with `deploys` place a build piece from the hand; `Machine.get_panel_action()` adds one button to a machine's panel.
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cache_galley"
+display_name = "Galley Case"
+description = "Emergency rations, still sealed. The best before date is somebody else's problem."
+tool_kind = ""
+required_tier = 0
+hits_to_break = 1
+drops = {"ration_bar": 3, "water_pouch": 2, "medkit": 1}
+respawn_time = -1.0
+placement = "cache"
+color = Color(0.5, 0.74, 0.42, 1)
+scannable_id = ""

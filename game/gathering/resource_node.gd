@@ -13,6 +13,7 @@ var alive: bool = true
 
 var _visual: Node3D
 var _collision: CollisionShape3D
+var _interactable: NodeInteractable
 var _solid: bool = false
 var _casts_shadows: bool = false
 var _punch_tween: Tween
@@ -49,7 +50,9 @@ func setup(p_id: int, p_def: ResourceNodeDef, pos: Vector3, yaw: float, node_sca
 	_collision.position = Vector3(0, size.y * 0.5, 0)
 	add_child(_collision)
 
-	var it := Interactable.new()
+	var it := NodeInteractable.new()
+	it.def = p_def
+	_interactable = it
 	it.name = "Interactable"
 	it.use_prompt = _prompt_for(p_def, config)
 	it.target_id = p_id
@@ -90,6 +93,11 @@ func set_shadows(enabled: bool) -> void:
 
 func set_alive(value: bool) -> void:
 	alive = value
+	if _visual is CacheVisual:
+		# An opened case stays where it is, lid up, so everyone can see it has been emptied.
+		(_visual as CacheVisual).set_open(not value)
+		_interactable.emptied = not value
+		return
 	visible = value
 	collision_layer = (LAYER_INTERACTABLE | (LAYER_WORLD if _solid else 0)) if value else 0
 	_collision.disabled = not value

@@ -91,3 +91,7 @@ New map markings, waypoint controls and first-person motion are procedural. No a
 ## Harvest update
 
 The Logistics Terminal, Atmospheric Processor, Genetics Lab and crate markers are original geometry built in project code. The canister icons and models come from the project's own icon and Blender scripts. No new third-party assets.
+
+## Outfitter update
+
+Original project work. Held models for the side-grades and Expedition Kits come from `tools/blender/held_items_variants.py`, their icons from `tools/icons/item_icons_variants.py`. The tool locker, supply cases and field shelter are built from code. No new third-party assets.

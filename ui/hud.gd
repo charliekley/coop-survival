@@ -24,6 +24,7 @@ const COMPASS_MIN_WIDTH := 420.0
 const DIRECTIVE_MIN_WIDTH := 300.0
 const STAT_BAR_MIN_WIDTH := 120.0
 const PLACEMENT_HINT := "LMB place  |  R rotate  |  RMB cancel  |  Ctrl+Z undo (12s)"
+const PLACEMENT_HINT_CARRIED := "LMB place  |  R rotate  |  RMB cancel"
 
 var world: World
 var player: Player
@@ -368,6 +369,9 @@ func _poll() -> void:
 		_placement.visible = world.building.is_placing()
 		if _placement.visible:
 			var hint := "LMB move  |  R rotate  |  RMB cancel" if world.building.is_moving() else PLACEMENT_HINT
+			var placing := Content.get_build_piece(world.building.get_placing_piece())
+			if placing != null and placing.deploy_item != "":
+				hint = PLACEMENT_HINT_CARRIED
 			_placement.text = world.building.placement_summary() + "\n" + hint
 	_update_prompt()
 
@@ -456,7 +460,8 @@ func _update_prompt() -> void:
 				lines.append(title + "   ·   Unscanned")
 			u = ""
 	if u != "":
-		lines.append("[LMB] " + u)
+		var node_aim := _aim as NodeInteractable
+		lines.append(u if node_aim != null and node_aim.is_refused(player.held_item_id) else "[LMB] " + u)
 	_reticle.set_target(not lines.is_empty())
 	_prompt.text = "\n".join(lines)
 

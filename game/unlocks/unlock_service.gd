@@ -35,6 +35,14 @@ const WILD_PREFIX := "wild:"
 const WILD_RANGE := 14.0
 const SCANNER_TOOL_KIND := "scanner"
 const MSEC_PER_S := 1000.0
+## ItemDef.stats of side-grade scanners, read from the scanner in the player's hands: extra metres to
+## wreckage and landmarks, extra metres to wildlife, extra scan time (fraction), aim cone (half angle in
+## degrees), and 1 = a lost target restarts the scan at once.
+const STAT_SCAN_REACH := "scan_reach"
+const STAT_WILD_RANGE := "wild_range"
+const STAT_SCAN_TIME := "scan_time"
+const STAT_SCAN_CONE := "scan_cone"
+const STAT_SCAN_STEADY := "scan_steady"
 
 
 func on_world_configured() -> void:
@@ -225,8 +233,15 @@ func request_scan_begin(scannable_id: String, instance_key: String) -> void:
 	_srv_scan_begin.rpc_id(1, scannable_id, instance_key)
 
 
+## What a finished scan is remembered under: the species for wildlife, else the instance.
+static func record_key(scannable_id: String, instance_key: String) -> String:
+	return scannable_id if scannable_id.begins_with("bio_") else instance_key
+
+
 ## The live body determines identity and reach. Only the species goes in the save.
 func _scan_target(instance_key: String) -> Dictionary:
+	if instance_key.begins_with(NODE_INSTANCE_PREFIX) and not scannable_instances.has(instance_key):
+		return _node_target(instance_key)
 	if not instance_key.begins_with(WILD_PREFIX):
 		return scannable_instances.get(instance_key,{})
 	var id := instance_key.trim_prefix(WILD_PREFIX).to_int()
@@ -240,35 +255,65 @@ func _scan_target(instance_key: String) -> Dictionary:
 		"reach":WILD_RANGE+1.5+span*.5}
 
 
+## A scannable resource node, while it stands ({} otherwise).
+func _node_target(instance_key: String) -> Dictionary:
+	if world.gathering == null:
+		return {}
+	var id := instance_key.trim_prefix(NODE_INSTANCE_PREFIX).to_int()
+	if instance_key != NODE_INSTANCE_PREFIX + str(id) or not world.gathering.is_node_alive(id):
+		return {}
+	var def := world.gathering.get_node_def(id)
+	if def == null or def.scannable_id == "":
+		return {}
+	return {"id": def.scannable_id, "pos": world.gathering.get_node_position(id)}
+
+
 @rpc("any_peer", "call_local", "reliable")
 func _srv_scan_begin(scannable_id: String, instance_key: String) -> void:
 	if not is_server():
 		return
 	var key := sender_key()
 	var inst := _scan_target(instance_key)
-	if key == "" or not bool(inst.get("timed", false)) or str(inst["id"]) != scannable_id:
+	if key == "" or inst.is_empty() or not str(inst["id"]) in ["", scannable_id]:
 		return
 	if instance_key.begins_with(WILD_PREFIX):
 		var observer := world.players.get_player_by_key(key)
-		if observer == null or not has_scanner(key) or observer.global_position.distance_to(inst.pos)>float(inst.reach):
+		if observer == null or not has_scanner(key) \
+				or observer.global_position.distance_to(inst.pos) > float(inst.reach) + _scanner_stat(key, STAT_WILD_RANGE):
 			return
 	_scan_starts[key] = {"instance": instance_key, "msec": Time.get_ticks_msec()}
 
 
 func scan_seconds(key: String, def: ScannableDef) -> float:
 	var reduction := world.inventory.get_equipment_stat(key,"scan_reduction")
-	return def.scan_time * (1.0 - clampf(reduction,0.0,0.5))
+	return def.scan_time * (1.0 - clampf(reduction,0.0,0.5)) * maxf(0.1, 1.0 + _scanner_stat(key, STAT_SCAN_TIME))
 
 
 ## Server: does the player carry a scanner (any item with tool_kind "scanner") in their backpack?
 func has_scanner(player_key: String) -> bool:
+	return get_scanner(player_key) != null
+
+
+## The scanner a player is using: the one in their hands if they really carry it, else the first in their
+## backpack (null = none). On a client only the local player's inventory is known.
+func get_scanner(player_key: String) -> ItemDef:
 	var inv := world.inventory.get_player_inventory(player_key) if world.inventory != null else null
 	if inv == null:
-		return false
-	for item_id: String in Content.items:
-		if (Content.items[item_id] as ItemDef).tool_kind == SCANNER_TOOL_KIND and inv.count_of(item_id) > 0:
-			return true
-	return false
+		return null
+	var player := world.players.get_player_by_key(player_key) if world.players != null else null
+	var held := Content.get_item(player.held_item_id) if player != null and Content.has_item(player.held_item_id) else null
+	if held != null and held.tool_kind == SCANNER_TOOL_KIND and inv.count_of(held.id) > 0:
+		return held
+	for s: Dictionary in inv.slots:
+		var def := Content.get_item(str(s["id"])) if not s.is_empty() else null
+		if def != null and def.tool_kind == SCANNER_TOOL_KIND:
+			return def
+	return null
+
+
+func _scanner_stat(player_key: String, stat: String) -> float:
+	var def := get_scanner(player_key)
+	return def.get_stat(stat) if def != null else 0.0
 
 
 ## Server: "" if `player_key` may register a scan of this instance now, else a reason.
@@ -281,15 +326,7 @@ func check_scan(player_key: String, scannable_id: String, instance_key: String) 
 		return "invalid observation"
 	var inst := _scan_target(instance_key)
 	if inst.is_empty():
-		if not instance_key.begins_with(NODE_INSTANCE_PREFIX) or world.gathering == null:
-			return "unknown instance"
-		var id := instance_key.trim_prefix(NODE_INSTANCE_PREFIX).to_int()
-		if instance_key != NODE_INSTANCE_PREFIX + str(id) or not world.gathering.is_node_alive(id):
-			return "unknown instance"
-		var node_def := world.gathering.get_node_def(id)
-		if node_def == null or node_def.scannable_id != scannable_id:
-			return "instance mismatch"
-		inst = {"id": scannable_id, "pos": world.gathering.get_node_position(id)}
+		return "unknown instance"
 	if world.survival != null and world.survival.is_dead(player_key):
 		return "incapacitated"
 	var inst_id := str(inst["id"])
@@ -297,11 +334,18 @@ func check_scan(player_key: String, scannable_id: String, instance_key: String) 
 		return "instance mismatch"
 	var player := world.players.get_player_by_key(player_key)
 	var reach := float(inst.get("reach", 0.0))
-	if player == null or player.global_position.distance_to(inst["pos"]) > (reach if reach > 0.0 else config.scan_reach):
+	if reach <= 0.0:
+		reach = config.scan_reach
+	if player == null:
+		return "too far"
+	var distance := player.global_position.distance_to(inst["pos"])
+	var extra := _scanner_stat(player_key, STAT_WILD_RANGE if instance_key.begins_with(WILD_PREFIX) else STAT_SCAN_REACH)
+	if distance > reach + extra:
 		return "too far"
 	if not has_scanner(player_key):
 		return "no scanner"
-	if bool(inst.get("timed", false)):
+	# Reading from beyond arm's length has to take the time the scanner says it takes.
+	if bool(inst.get("timed", false)) or distance > reach:
 		var start: Dictionary = _scan_starts.get(player_key, {})
 		if str(start.get("instance", "")) != instance_key:
 			return "scan not started"

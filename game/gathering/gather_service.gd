@@ -198,7 +198,8 @@ func _build_visuals() -> void:
 func _apply_draw_distance(data: GraphicsPresetData) -> void:
 	for n: ResourceNode in _visual_nodes:
 		if is_instance_valid(n) and n.def != null:
-			n.set_draw_distance(float(config.draw_distance.get(n.def.placement, config.draw_distance_default)) * data.flora_visibility)
+			n.set_draw_distance(float(config.draw_distance.get(n.def.placement, config.draw_distance_default)) * data.flora_visibility,
+				config.far_model_distance * data.flora_visibility)
 			n.set_shadows(data.node_shadows)
 
 

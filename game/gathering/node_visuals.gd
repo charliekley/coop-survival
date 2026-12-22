@@ -6,6 +6,8 @@ extends RefCounted
 ## ResourceNodeDef.color. One instance per GatherService caches meshes and materials.
 ## Models are authored at roughly 1 m scale; the ResourceNode applies the per-node scale.
 
+## Child of a node visual that takes over from "Model" in the distance.
+const FAR_MODEL: String = "Far"
 ## Seam tint, translucency styling and residual heat.
 const MINERALS := {
 	"copper_vein":[Color("42c79f"),.22,0.0],
@@ -22,6 +24,8 @@ var _meshes: Dictionary = {}
 var _materials: Dictionary = {}
 ## node id -> Array[Mesh] (empty = no model, use the procedural look).
 var _models: Dictionary = {}
+## node id -> Array[Mesh] of the simple far meshes.
+var _far: Dictionary = {}
 ## node id -> ShaderMaterial of its model.
 var _model_mats: Dictionary = {}
 var _config: GatherConfig
@@ -60,9 +64,18 @@ func build(def: ResourceNodeDef, rng: RandomNumberGenerator) -> Node3D:
 	if not models.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.name = "Model"
-		mi.mesh = models[rng.randi() % models.size()]
+		var variant := rng.randi() % models.size()
+		mi.mesh = models[variant]
 		mi.material_override = _model_material(def.id)
 		root.add_child(mi)
+		var far := _far_meshes(def.id)
+		if variant < far.size():
+			var fi := MeshInstance3D.new()
+			fi.name = FAR_MODEL
+			fi.mesh = far[variant]
+			fi.material_override = mi.material_override
+			fi.visible = false  # ResourceNode.set_draw_distance shows it past far_model_distance
+			root.add_child(fi)
 		return root
 	match def.id:
 		"fiber_plant": _fiber(root, def, rng)
@@ -105,6 +118,13 @@ func _model_meshes(id: String) -> Array[Mesh]:
 		list = FloraScatter.load_model_meshes(_config.model_dir.path_join(id + ".glb"))
 	_models[id] = list
 	return list
+
+
+## Simple far meshes of `id`, one per variant (empty = the model has none).
+func _far_meshes(id: String) -> Array[Mesh]:
+	if not _far.has(id):
+		_far[id] = FloraScatter.load_model_meshes(_config.model_dir.path_join(id + ".glb"), FloraScatter.FAR_PREFIX)
+	return _far[id]
 
 
 func _model_material(id: String) -> ShaderMaterial:

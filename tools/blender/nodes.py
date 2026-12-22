@@ -97,7 +97,7 @@ def copper_vein(o, i):
         d = up * math.cos(t) + side * math.sin(t)
         p = c + Vector((d.x * size[0], d.y * size[1], d.z * size[2])) * 0.86 + n1 * g.u(-0.04, 0.04)
         s = g.u(0.045, 0.095)
-        g.lathe(p, d, [(s, -s * 0.6), (s * 0.95, s * 0.2), (s * 0.55, s * 0.72), (0, s * 0.85)], 7,
+        g.lathe(p, d, [(s, -s * 0.6), (s * 0.95, s * 0.2), (s * 0.55, s * 0.72), (0, s * 0.85)][:: 3 if Geo.far else 1], 5 if Geo.far else 7,
                 lambda k_, a_: (*ramp([(0.08, 0.26, 0.21), (0.14, 0.44, 0.34), (0.3, 0.6, 0.46)], k_), 0.12))
         if k % 3 == 1:
             g.crystal(p, d + polar(g.u(0, 6.28), 0.35), g.u(0.14, 0.25), g.u(0.028, 0.045), (0.08, 0.26, 0.24), (0.14, 0.46, 0.42), (0.5, 0.74, 0.64), glow=0.25)
@@ -285,7 +285,7 @@ def loose_stones(o, i):
         a = k * 2.4 + i
         s = 0.24 * (1 - 0.075 * k) * g.u(0.85, 1.1)
         tone = g.u(0.85, 1.12)
-        g.rock(polar(a, 0.17 * math.sqrt(k), s * 0.42), (s * g.u(1.0, 1.35), s, s * g.u(0.6, 0.85)), _moss((0.4 * tone, 0.37 * tone, 0.36 * tone), 0.35 if k < 3 else 0.0),
+        g.rock(polar(a, 0.17 * math.sqrt(k), s * 0.42), (s * g.u(1.0, 1.35), s, s * g.u(0.6, 0.85)), _moss((0.46 * tone, 0.43 * tone, 0.41 * tone), 0.35 if k < 3 else 0.0),
                points=15 if k < 4 else 11, bevel=s * 0.09, blocky=g.u(0.35, 0.75), sub=0.2 if k < 3 else 0.0, warp=0.05)
     rubble(g, 6, 0.35, 0.58, host((0.38, 0.35, 0.34)), size=(0.035, 0.065))
     return [g.build()]
@@ -294,7 +294,7 @@ def loose_stones(o, i):
 def rock(o, i):
     """Jointed outcrop: blocks that broke along their bedding and slid, moss on the ledges."""
     g = Geo(o, 800 + i)
-    col = _moss((0.38, 0.35, 0.36))
+    col = _moss((0.46, 0.43, 0.43))
     main = ((0.72, 0.6, 0.5), (0.62, 0.58, 0.62), (0.78, 0.55, 0.44))[i]
     g.rock((0, 0, main[2] * 0.55), main, col, points=22, bevel=0.045, blocky=0.8, sub=0.24, warp=0.09, tilt=Matrix.Rotation(0.12 * (1 - i), 3, "Y"))
     for k in range(3 + i % 2):
@@ -555,17 +555,26 @@ KINDS = {
 }
 
 
+# Stones also export a simple far mesh per variant, F0, F1, ... (NodeVisuals swaps it in by distance; their
+# hard edges leave the importer's automatic LODs almost nothing to collapse).
+FAR = ("iron_vein", "copper_vein", "glow_crystal_node", "loose_stones", "rock", "quartz_outcrop", "sulfur_crust", "titanium_seam",
+       "magmatite_vein", "lithium_salt_crust", "umbral_vein", "tender_relic_node")
+
+
 def build_kind(name):
     lib.reset()
     lib.material("flora", "Flora", (1, 1, 1), rough=0.6)
     lib.material("node", "Node", (1, 1, 1), rough=0.6)
     builder, count, sway, ao, budget = KINDS[name]
     objs = []
-    for v in range(count):
+    for v in range(count * (2 if name in FAR else 1)):
+        far = v >= count
         origin = Vector((v * VARIANT_SPACING, 0, 0))
         random.seed(sum(map(ord, name)) * 10 + v)
-        parts = builder(origin, v)
-        obj = lib.join(parts, "V%d" % v, tuple(origin))
+        Geo.far = far
+        parts = builder(origin, v % count)
+        Geo.far = False
+        obj = lib.join(parts, ("F%d" if far else "V%d") % (v % count), tuple(origin))
         finish(obj, sway=sway, ao_distance=ao, budget=budget, ground=budget == 0, ao_floor=0.5 if budget == 0 else 0.35)
         objs.append(obj)
     for obj in objs:

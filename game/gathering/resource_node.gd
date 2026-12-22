@@ -71,12 +71,18 @@ static func _prompt_for(p_def: ResourceNodeDef, config: GatherConfig) -> String:
 	return "%s %s" % [verb, p_def.display_name]
 
 
-## Visuals stop drawing beyond `distance` meters (0 = always drawn).
-func set_draw_distance(distance: float) -> void:
+## Visuals stop drawing beyond `distance` meters (0 = always drawn). Models with a simple far mesh swap to
+## it at `far_from` meters (0 = never).
+func set_draw_distance(distance: float, far_from: float = 0.0) -> void:
 	if _visual == null:
 		return
+	var far := _visual.get_node_or_null(NodeVisuals.FAR_MODEL) as MeshInstance3D
+	var swap := far != null and far_from > 0.0 and (distance <= 0.0 or far_from < distance)
 	for g: Node in _visual.find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).visibility_range_end = distance
+		(g as GeometryInstance3D).visibility_range_end = far_from if swap and g != far else distance
+	if far != null:
+		far.visible = swap
+		far.visibility_range_begin = far_from if swap else 0.0
 
 
 ## Graphics preset switch for shadows; only placements in GatherConfig.shadow_placements ever cast them.

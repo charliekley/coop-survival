@@ -73,6 +73,11 @@ LIFT = 0.74
 
 
 class Geo:
+    # True while nodes.py builds the simple far mesh of a stone: same random numbers, so the same outline and
+    # seams, but no chipped edges, no inset seams and nothing small.
+    far = False
+    FAR_MIN_SIZE = 0.13
+
     def __init__(self, origin, seed):
         self.o = Vector(origin)
         self.rnd = random.Random(seed)
@@ -209,6 +214,8 @@ class Geo:
 
     def dome(self, center, axis, r, h, sides, col, rim=None):
         """A small raised bump (wart, polyp, droplet)."""
+        if Geo.far:
+            return
         self.lathe(center, axis, [(r, 0.0), (r * 0.75, h * 0.7), (0.0, h)], sides,
                    lambda k, a: mix4(rim or col, col, k * 1.6), ref=Vector(center) - Vector(axis).normalized() * r)
 
@@ -218,6 +225,8 @@ class Geo:
         """A broken stone: the convex hull of random points, edges chipped by a bevel. `seams`:
         [(point, normal, half width, depth)] bands cut through it and pushed out (+) or in (-).
         col(co, normal, kind) with kind "face", "edge" (worn bevel), "seam" or "wall" (seam side)."""
+        if Geo.far:
+            bevel, sub = 0.0, 0.0
         bm = bmesh.new()
         c, size = Vector(center), Vector(size)
         for k in range(points):
@@ -254,7 +263,7 @@ class Geo:
             band = [f for f in bm.faces if abs((f.calc_center_median() - Vector(co)).dot(no)) < half * 0.98]
             for f in band:
                 f.material_index = 2
-            if band and depth:
+            if band and depth and not Geo.far:
                 res = bmesh.ops.inset_region(bm, faces=band, thickness=half * 0.35, depth=depth, use_even_offset=False)
                 for f in res["faces"]:
                     f.material_index = 3
@@ -269,6 +278,11 @@ class Geo:
         if warp > 0:  # bends flat cuts and straight seams into natural ones
             for v in bm.verts:
                 v.co += noise.noise_vector(v.co * 3.7 + self.o * 0.37) * warp
+        if Geo.far and max(size) < Geo.FAR_MIN_SIZE:
+            bm.free()
+            return
+        if Geo.far:
+            bmesh.ops.triangulate(bm, faces=bm.faces[:])
         kinds = ("face", "edge", "seam", "wall")
         bm.normal_update()
         for f in bm.faces:
@@ -295,6 +309,11 @@ class Geo:
             p0, p1 = base + ring[k] * 0.86, base + ring[n] * 0.86
             q0, q1 = base + ring[k] + d * length * shoulder[k], base + ring[n] + d * length * shoulder[n]
             m0, m1 = p0.lerp(q0, 0.45) + ring[k] * 0.06, p1.lerp(q1, 0.45) + ring[n] * 0.06
+            if Geo.far:
+                if length > Geo.FAR_MIN_SIZE:
+                    self.flat([p0, p1, q1, q0], [tone(root, 0.0)] * 2 + [tone(mix(body, tip, 0.6), glow)] * 2)
+                    self.flat([q0, q1, point], [(*mix(body, tip, 0.7), glow)] * 2 + [(*tip, glow)])
+                continue
             self.flat([p0, p1, m1, m0], [tone(root, 0.0)] * 2 + [tone(body, glow * 0.6)] * 2)
             self.flat([m0, m1, q1, q0], [tone(body, glow * 0.6)] * 2 + [tone(mix(body, tip, 0.6), glow)] * 2)
             lift = 1.12 if k % 2 else 0.94

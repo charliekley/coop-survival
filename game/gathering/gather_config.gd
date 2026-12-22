@@ -68,5 +68,7 @@ extends Resource
 ## flora_visibility (GameEnvironment.graphics_applied). Collision and interaction are unaffected.
 @export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0, "relic": 120.0}
 @export var draw_distance_default: float = 160.0
+## Stones swap to their simple far mesh beyond this (m, times the preset's flora_visibility).
+@export var far_model_distance: float = 24.0
 ## Placements whose visuals cast shadows (small plants do not: shadows double their draw cost).
 @export var shadow_placements: PackedStringArray = PackedStringArray(["debris", "ore", "cave", "rock"])

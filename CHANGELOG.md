@@ -36,6 +36,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Opened up the crash wreck. A torn airlock leads to a corridor, a galley, crew quarters and suit stores sealed behind a dead hatch. Seat a power cell in the hatch or cut its latch with a mining drill.
 - Added three wreck readouts to Discoveries and one-time finds in the wreck's lockers. The hatch, power cell and lockers are shared by everyone and saved.
 
+### Verdure update
+
+- Crops in a growbed are real plants now: bulbstalk, fibre, lumen caps and spore shrooms each have their own
+  sown, sprout, growing and ripe model that matches the wild plant, and lumen caps glow in the bed after dark.
+- Remodelled the plants you harvest (fibre plant, water bulb, resin pod, mender frond, spore shroom, lumen caps).
+- Remodelled the scattered flora: lantern trees, giant mushrooms, coral trees, tube colonies, lantern bushes, sea
+  fans, wisp lilies, ribbon grass and barrens crystals, with gills, ribs and leaf veins. Flora costs fewer triangles.
+- Ores read as seams in broken rock: iron, copper, titanium, magmatite, umbral, quartz, sulfur, lithium salt, cave
+  crystals, Tender relics, stones and rocks. Distant ones switch to a simpler mesh.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

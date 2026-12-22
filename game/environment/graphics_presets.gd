@@ -99,6 +99,12 @@ static func apply_render_scale(viewport: Viewport, data: GraphicsPresetData, ren
 	viewport.scaling_3d_scale = scale
 
 
+## Contact shading, but never on the OpenGL fallback: there it leaves dark specks on edges in thick fog as soon
+## as the 3D resolution drops below native.
+static func wants_ssao(data: GraphicsPresetData, rendering_method: String) -> bool:
+	return data.ssao and rendering_method != CrashGuard.COMPATIBILITY_METHOD
+
+
 static func apply(viewport: Viewport, environment: Environment, preset: String,
 		render_scale: float = RENDER_SCALE_AUTO) -> GraphicsPresetData:
 	var data := load_preset(preset)
@@ -121,7 +127,7 @@ static func apply(viewport: Viewport, environment: Environment, preset: String,
 		data.ssao_half_size, SSAO_ADAPTIVE_TARGET, SSAO_BLUR_PASSES, SSAO_FADEOUT.x, SSAO_FADEOUT.y)
 	RenderingServer.environment_set_volumetric_fog_volume_size(data.volumetric_fog_size, data.volumetric_fog_depth)
 	if environment != null:
-		environment.ssao_enabled = data.ssao
+		environment.ssao_enabled = wants_ssao(data, RenderingServer.get_current_rendering_method())
 		environment.ssil_enabled = data.ssil
 		environment.glow_enabled = data.glow
 		environment.sdfgi_enabled = data.sdfgi

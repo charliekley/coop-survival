@@ -328,6 +328,9 @@ func _warn_drain(text: String) -> void:
 
 ## Called by a creature when it bites (or stomps) a player.
 func server_creature_bite(c: Creature, player_key: String, amount: float) -> void:
+	amount = world.power.vehicles.absorb_bite(player_key, amount, c.global_position)
+	if amount <= 0.0:
+		return
 	var dmg := world.survival.creature_damage(amount, player_key)
 	creature_attacked.emit(c.entity_id, player_key, dmg)
 	world.survival.server_damage(player_key, dmg, CREATURE_CAUSE)
@@ -409,11 +412,12 @@ func get_player_snapshots() -> Array:
 			_speeds[p.player_key] = Vector2(pos.x - _last_pos[p.player_key].x, pos.z - _last_pos[p.player_key].z).length() / dt
 		_last_pos[p.player_key] = pos
 		out.append({
-			"key": p.player_key, "pos": pos, "sheltered": world.is_safe_from_creatures(pos),
+			"key": p.player_key, "pos": pos, "sheltered": world.is_safe_from_creatures(pos) or world.power.vehicles.is_left_alone(p.player_key),
 			"dead": world.survival.is_dead(p.player_key), "speed": float(_speeds.get(p.player_key, 0.0)),
 			"yaw": p.rotation.y, "pitch": p.head_pitch, "flashlight": p.flashlight_on,
 			"sight": (world.time_service.weather.sight_at(pos) if world.time_service != null else 1.0) \
-				* (1.0 - clampf(world.inventory.get_equipment_stat(p.player_key, "hush"), 0.0, MAX_HUSH)),
+				* (1.0 - clampf(world.inventory.get_equipment_stat(p.player_key, "hush"), 0.0, MAX_HUSH)) \
+				* world.power.vehicles.noise_of(p.player_key),
 		})
 	_snapshots = out
 	_snap_msec = now

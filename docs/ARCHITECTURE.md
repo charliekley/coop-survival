@@ -585,6 +585,17 @@ variant count decides what grows where, so never change it. Stones add `F0..`, a
 `FloraScatter.load_model_meshes` skips them unless asked, and `ResourceNode.set_draw_distance` swaps them in at
 `GatherConfig.far_model_distance`. Crops are `assets/models/crops/<seed item>.glb` with `S0..S3` (one mesh per
 growth stage), drawn with the wild plant's shared material from `GatherService.model_material(id)`.
+**Mountains.** Version 5 (`MOUNTAIN_FOOT_TERRAIN_VERSION`) only changes the raised edge, the outer `rim_margin` metres:
+`_mountain_foot` builds scree, a rock face too steep to stand on all the way round, and shoulders (config group
+"Mountain foot"). Ground, POIs and nodes inside are identical to version 4. `TerrainBuilder` adds `EdgeGuard`, four
+invisible walls on the map's edge for every version, on layer 5 (creature): players collide with it, the horizon
+giant's sight ray, building and animals' feelers do not. `TerrainBuilder.heights` is always the real ground;
+`drawn` is what the chunks show and differs only in worlds before version 5, high on the edge and only where it is
+too steep to stand (`_soften_old_edge`). Behind the edge stands `MountainRange` (clients only, no collision, no
+shadows, no per-frame work): 8 sectors of one ring, whose shapes and fine relief were eroded offline by
+`tools/terrain/backdrop_range.py` (one strip per biome in `assets/textures/terrain/range_*.png`; its constants
+must match `mountain_range.gd`). It bends its inner rows to the edge of whatever terrain version is there. It is
+not gameplay: changing it never moves the ground. Rock colours of both are in `range.gdshaderinc`.
 
 ### Audio (F + lead)
 `Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in
@@ -837,3 +848,19 @@ outside the playable square by construction (`GiantPass.distance`) and it has no
 by `HorizonGiant.scan_target()` in `UnlockService._scan_target`. Saved under `giant` in the creatures data
 (optional key). Its shader is unshaded and does its own haze in linear colour; unshaded output must be encoded
 when `OUTPUT_IS_SRGB`, or the Compatibility renderer shows it far too dark.
+
+## Motor Pool update
+
+Design and numbers: `docs/design/VEHICLES.md`. Code: `game/vehicles/`; tunables: `data/config/vehicle*.tres`.
+
+- `VehicleService` hangs under the power service (`world.power.vehicles`), so `world.tscn` is unchanged. A `Vehicle` is a
+  `BatteryMachine` build piece: existence, cargo, charge and saves go through building and power. Extra state (hull, dock)
+  is optional keys in the piece's `state`.
+- Host decides seats, cargo, energy, hull, light, recall and parking. The driver's client owns the motion and sends states; the host
+  checks speed budget, climb, map bounds and finite numbers, and answers a bad state with `_cl_jump` and a higher `epoch`
+  (states from an older epoch are dropped). Other peers interpolate.
+- `VehicleMotor` is a kinematic body on the height field; `VehicleProbe` does its sweeps. The sweep mask must keep layer 5:
+  the EdgeGuard walls are on it.
+- Parked means left and still. Only parked vehicles are on the power network, which is rebuilt on that change alone.
+- `Crawler` adds a cabin (`is_inside`, air, shelter, `has_standing`). A new vehicle with an inside overrides the same hooks.
+- `VehicleVisual.clear_cache()` and `CrawlerVisual.clear_cache()` drop shared materials on shutdown.

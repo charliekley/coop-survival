@@ -1,6 +1,6 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 70 delivered · 4 in progress · 6 open
+**Refit · 21 December 2026** | 71 delivered · 3 in progress · 6 open
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
@@ -66,7 +66,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 42 Research Terminal — analyze samples and browse technology. Three optional studies unlock alternate recipes.
 - [ ] 43 Recon Drone — remotely survey hazardous terrain.
 - [x] 44 Weather Station — forecast storms and local atmospheric hazards.
-- [ ] 45 Survey Rover — carry cargo and travel long distances. **In progress** — Owner's direction: two vehicles, like Subnautica and Astroneer. First a small, fast personal scout for getting around; later a large crawler that works as a mobile base.
+- [x] 45 Survey Rover — carry cargo and travel long distances. Two vehicles: the Pika scout (one seat, fast) and the Mule crawler (mobile base, walk-in cabin while parked). Remaining: real-GPU and two-PC play, listen to the sounds.
 - [x] 46 Logistics Terminal — search and retrieve connected storage. Delivered: search, take, store and locate across connected crates. Verify with a long-running large base.
 - [x] 47 Equipment Modification Bench — customize suits, tools and scanners.
 - [x] 48 Atmospheric Processor — collect gases for advanced materials. Delivered: argon, methane and vent vapour in reusable canisters, five optional recipes. Rates need a play balance pass.

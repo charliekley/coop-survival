@@ -12,6 +12,7 @@ var _offline: Label
 var _coverage: Label
 var _minerals: OptionButton
 var _relay_time := 0.0
+var _vehicles: VBoxContainer
 
 
 func _init() -> void:
@@ -64,6 +65,8 @@ func _build_body(body: VBoxContainer) -> void:
 	routes.add_child(_clear)
 	_coords = UiStyle.label("",UiStyle.VARIATION_DIM)
 	legend.add_child(_coords)
+	_vehicles = VBoxContainer.new()
+	legend.add_child(_vehicles)
 	legend.add_child(HSeparator.new())
 	for entry: Array in [["Survey completed",WorldMap.SURVEYED],["Escape pod",Compass.POD_COLOR],["Distress signal",PoiBuilder.DISTRESS_COLOR],["Your structures",WorldMap.STRUCTURE_COLOR],["Death backpack",Compass.BACKPACK_COLOR],["Current objective",Compass.OBJECTIVE_COLOR]]:
 		var l := UiStyle.label("■  " + str(entry[0]))
@@ -100,6 +103,7 @@ func _on_open(_data: Dictionary) -> void:
 	_map.refresh_chart()
 	_map.queue_redraw()
 	_refresh_deposits()
+	_refresh_vehicles()
 	_on_chart_ready(_map.coverage)
 	_on_pin(_map.waypoint)
 
@@ -135,6 +139,38 @@ func _on_pin(point: Vector3) -> void:
 		var meters := Vector2(offset.x,offset.z).length()
 		_pin.text = "%d m    /    %03d°" % [roundi(meters),bearing(offset)] if meters >= 1 else "At waypoint"
 	_map.queue_redraw()
+
+
+## One row per vehicle: where it is, a pin, and the call home. Rebuilt when the chart opens.
+func _refresh_vehicles() -> void:
+	UiStyle.clear_children(_vehicles)
+	for v: Vehicle in world.power.vehicles.get_vehicles():
+		var row := HBoxContainer.new()
+		_vehicles.add_child(row)
+		var name_label := UiStyle.label(v.tuning.display_name)
+		name_label.add_theme_color_override(&"font_color", Compass.VEHICLE_COLOR)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		var pin := UiStyle.button("Pin")
+		pin.pressed.connect(_pin_vehicle.bind(v.entity_id))
+		row.add_child(pin)
+		var recall := UiStyle.button("Recall")
+		recall.tooltip_text = "Drives itself back to where it was last docked. Costs %d%% of its battery" % roundi(world.power.vehicles.config.recall_cost * 100.0)
+		recall.disabled = v.is_occupied() or v.has_standing()
+		recall.pressed.connect(_recall_vehicle.bind(v.entity_id, recall))
+		row.add_child(recall)
+
+
+func _pin_vehicle(entity_id: int) -> void:
+	var v := world.power.vehicles.get_vehicle(entity_id)
+	if v != null:
+		_map.waypoint = v.global_position
+		_map.waypoint_changed.emit(_map.waypoint)
+
+
+func _recall_vehicle(entity_id: int, button: Button) -> void:
+	button.disabled = true
+	world.power.vehicles.request_action(entity_id, VehicleService.ACTION_RECALL)
 
 
 func _center_here() -> void:

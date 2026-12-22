@@ -469,6 +469,8 @@ func get_respawn_position(player_key: String) -> Vector3:
 	var cot := _cot_node(int(_spawn_cots.get(player_key, 0)))
 	if cot == null:
 		return world.environment.get_spawn_point()
+	if cot is Crawler:
+		return (cot as Crawler).get_respawn_point()
 	var side := cot.global_transform.basis.x.normalized() * config.cot_respawn_side
 	return cot.global_position + side + Vector3.UP * config.cot_respawn_lift
 

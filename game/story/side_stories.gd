@@ -47,6 +47,8 @@ var taken: Array[String] = []
 var _view: SideStoriesView
 var _poll := 0.0
 var _retry_msec := 0
+## Next site to look for.
+var _turn := 0
 var _knocks := 0
 var _knock_left := 0.0
 
@@ -149,43 +151,56 @@ func server_poll() -> void:
 		_publish()
 	if sites.size() == SITES.size() or Time.get_ticks_msec() < _retry_msec:
 		return
-	server_place()
-	if sites.size() < SITES.size():
-		# Built over: look again now and then, not every second.
-		_retry_msec = Time.get_ticks_msec() + int(AftermathService.RETRY_S * 1000.0)
-
-
-## Finds the spots that are still missing.
-func server_place() -> void:
-	var env := world.environment
-	var before := sites.size()
-	var avoid := world.story.story_circles()
-	if not sites.has("hide"):
-		_put("hide", env.get_poi("lost_pod"), config.hide_ring, SALT_HIDE, avoid, env.get_poi("lost_pod"))
-	var ore := env.get_poi("ore_field")
-	if not sites.has("hot"):
-		_put("hot", ore, config.trench_ring, SALT_HOT, avoid, env.get_poi("ruin_ring"))
-	if not sites.has("cold"):
-		_put("cold", ore, config.trench_ring, SALT_COLD, avoid, env.get_poi("cave"))
-	if not sites.has("case") and sites.has("cold"):
-		var from := sites["cold"].origin
-		var to := env.get_poi("cave")
-		var dir := Vector3(to.x - from.x, 0, to.z - from.z)
-		# Short of the cave mouth when the ore field lies close to it.
-		var along := from + dir.normalized() * minf(config.case_distance, dir.length() * 0.6)
-		_put("case", along, Vector2(0.0, config.case_shift), SALT_CASE, avoid, from)
-	if not sites.has("bed"):
-		_put("bed", env.get_poi("grove"), config.bed_ring, SALT_BED, avoid, env.get_poi("grove"))
-	if sites.size() != before:
+	# One search a second: each may look at a few thousand spots.
+	var ids := SITES.keys()
+	while _turn < ids.size() and sites.has(str(ids[_turn])):
+		_turn += 1
+	if _turn < ids.size():
+		_place(str(ids[_turn]))
+		_turn += 1
+	if _turn >= ids.size():
+		_turn = 0
 		_publish()
+		if sites.size() < SITES.size():
+			# Built over: look again now and then, not every second.
+			_retry_msec = Time.get_ticks_msec() + int(AftermathService.RETRY_S * 1000.0)
 
 
-func _put(id: String, near: Vector3, ring: Vector2, salt: int, avoid: Array[Vector3], look: Vector3) -> void:
-	var at := StorySites.settle(world, near, ring, SITES[id], salt, avoid)
-	if not at.is_finite():
-		return
-	sites[id] = StorySites.facing(at, look)
-	avoid.append(Vector3(at.x, at.z, SITES[id]))
+## Finds every spot that is still missing, at once.
+func server_place() -> void:
+	for id: String in SITES:
+		if not sites.has(id):
+			_place(id)
+	_publish()
+
+
+func _place(id: String) -> void:
+	var env := world.environment
+	var ore := env.get_poi("ore_field")
+	match id:
+		"hide":
+			_put(id, env.get_poi("lost_pod"), config.hide_ring, SALT_HIDE, env.get_poi("lost_pod"))
+		"hot":
+			_put(id, ore, config.trench_ring, SALT_HOT, env.get_poi("ruin_ring"))
+		"cold":
+			_put(id, ore, config.trench_ring, SALT_COLD, env.get_poi("cave"))
+		"case":
+			if not sites.has("cold"):
+				return
+			var from := sites["cold"].origin
+			var to := env.get_poi("cave")
+			var dir := Vector3(to.x - from.x, 0, to.z - from.z)
+			# Short of the cave mouth when the ore field lies close to it.
+			var along := from + dir.normalized() * minf(config.case_distance, dir.length() * 0.6)
+			_put(id, along, Vector2(0.0, config.case_shift), SALT_CASE, from)
+		"bed":
+			_put(id, env.get_poi("grove"), config.bed_ring, SALT_BED, env.get_poi("grove"))
+
+
+func _put(id: String, near: Vector3, ring: Vector2, salt: int, look: Vector3) -> void:
+	var at := StorySites.settle(world, near, ring, SITES[id], salt, world.story.story_circles())
+	if at.is_finite():
+		sites[id] = StorySites.facing(at, look)
 
 
 # --- Requests --------------------------------------------------------------------------------------------------

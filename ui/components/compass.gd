@@ -19,6 +19,7 @@ const POD_COLOR := Color(0.35, 0.95, 1.0)
 const BG := Color(0.04, 0.07, 0.1, 0.55)
 const BACKPACK_COLOR := Color(1.0, 0.6, 0.2)
 const OBJECTIVE_COLOR := Color(1.0, 0.88, 0.35)
+const VEHICLE_COLOR := Color(1.0, 0.66, 0.42)
 const COT_COLOR := Color(0.55, 0.75, 1.0)
 ## Fixed world POIs always on the compass: poi name -> [label, colour].
 const POI_MARKERS: Dictionary = {
@@ -107,6 +108,11 @@ func _draw() -> void:
 	if world.building != null:
 		for b: Dictionary in world.building.get_pieces_of(FieldShelter.PIECE_ID):
 			_marker(b["pos"], "Field shelter", _color_of(str(b["owner"])), yaw, here, w)
+	if world.power != null:
+		var riding := world.power.vehicles.get_local_vehicle()
+		for v: Vehicle in world.power.vehicles.get_vehicles():
+			if v != riding:
+				_marker(v.global_position, v.tuning.display_name, VEHICLE_COLOR, yaw, here, w)
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_marker(pos, "Backpack", BACKPACK_COLOR, yaw, here, w)

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="VehicleTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/vehicles/vehicle_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mule"
+hull_size = Vector3(3.6, 2.2, 6.9)
+clearance = 0.95
+wheelbase = 4.5
+track = 3.56
+step_height = 0.85
+top_speed = 6.5
+boost_speed = 0.0
+reverse_speed = 3.0
+limp_speed = 1.5
+acceleration = 3.0
+brake_deceleration = 9.0
+coast_deceleration = 2.5
+turn_radius = 7.5
+turn_rate_slow = 0.75
+turn_rate_fast = 0.6
+pivot_rate = 0.35
+steer_speed = 2.5
+side_grip = 9.0
+side_grip_braking = 5.0
+full_grip_degrees = 27.0
+no_grip_degrees = 38.0
+joules_per_metre = 12.0
+light_watts = 3.0
+start_charge = 0.5
+bank_floor = 0.25
+feed_reserve = 0.2
+cabin_watts = 4.0
+swaps_cells = false
+safe_impact = 6.0
+bite_share = 0.0
+bite_hull_damage = 0.02
+bite_shove = 0.0
+nudge_damage = 8.0
+repair_cost = {"metal_plate": 4, "titanium_plate": 1}
+noise_range_mult = 1.4
+seats = PackedVector3Array(-0.56, 1.45, -1.3, 0.56, 1.45, -1.3, -0.98, 1.45, 0.52, -0.98, 1.45, -0.18)
+seat_yaws = PackedFloat32Array(0, 0, -90, -90)
+eye_height = 0.76
+look_yaw_limit = 140.0
+chase_offset = Vector3(0, 3.6, 10.5)

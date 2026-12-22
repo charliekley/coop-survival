@@ -20,6 +20,7 @@ const POD_PIECES: Array[Array] = [["PodDoor", 5.6, -1.5, 35.0], ["TailSeat", 7.4
 ## Where else they may lie when wreckage or a base is in the way (metres, outward side first).
 const POD_SHIFTS: Array[Vector3] = [Vector3.ZERO, Vector3(1.6, 0, 0), Vector3(3.2, 0, 0), Vector3(-3.4, 0, 0), Vector3(-5.0, 0, 0)]
 const POD_EDGE := 5.0
+const SMALL_PROP := 0.4
 const CAIRNS := 4
 const CAIRN_ASIDE := 1.1
 const WANDER := 0.14
@@ -233,7 +234,10 @@ func _build_case(bare: Array[Vector3]) -> void:
 	var every := roundi(FLAG_EVERY / BOOT_STEP)
 	for k in range(every / 2, path.size() - 1, every):
 		var dir := (path[k + 1] - path[k]).normalized()
-		StorySites.prop(world, _root, StorySites.facing(path[k] + Vector3(-dir.z, 0, dir.x) * FLAG_ASIDE, site.origin), "Flag", Vector3.ZERO).scale = Vector3.ONE * FLAG_SIZE
+		var at := path[k] + Vector3(-dir.z, 0, dir.x) * FLAG_ASIDE
+		if _taken(at):
+			continue
+		StorySites.prop(world, _root, StorySites.facing(at, site.origin), "Flag", Vector3.ZERO).scale = Vector3.ONE * FLAG_SIZE
 
 
 ## A trench follows the slope under it.
@@ -376,6 +380,8 @@ func _taken(at: Vector3) -> bool:
 	for c: Vector3 in StorySites.scan_circles(service.world.environment):
 		if Vector2(c.x - at.x, c.y - at.z).length() < c.z:
 			return true
+	if StorySites.is_blocked(service.world, at.x, at.z, SMALL_PROP, 0.3, StorySites.LAYER_WORLD):
+		return true
 	var building := service.world.building
 	if building == null:
 		return false

@@ -267,6 +267,11 @@ func _inv(inventory_id: String) -> Inventory:
 
 # --- Power API (PowerService) -----------------------------------------------------------------
 
+## Whether it hangs on the power network at all (a vehicle only while parked).
+func links_power() -> bool:
+	return true
+
+
 func get_link_range() -> float:
 	return machine_def.link_range if machine_def else 0.0
 

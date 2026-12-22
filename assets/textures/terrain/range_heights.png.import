@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dmh7tijcpmo52"
+path="res://.godot/imported/range_heights.png-fd87006d2f992f087ed3c5525737b275.image"
+
+[deps]
+
+source_file="res://assets/textures/terrain/range_heights.png"
+dest_files=["res://.godot/imported/range_heights.png-fd87006d2f992f087ed3c5525737b275.image"]
+
+[params]
+

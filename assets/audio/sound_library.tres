@@ -60,6 +60,12 @@
 [ext_resource type="AudioStream" path="res://assets/audio/giant_step.wav" id="wgiant_step"]
 [ext_resource type="AudioStream" path="res://assets/audio/giant_call.wav" id="wgiant_call"]
 [ext_resource type="AudioStream" path="res://assets/audio/weather_static.wav" id="wweather_static"]
+[ext_resource type="AudioStream" path="res://assets/audio/vehicles/scout_run.wav" id="wvehicle_scout_run"]
+[ext_resource type="AudioStream" path="res://assets/audio/vehicles/crawler_run.wav" id="wvehicle_crawler_run"]
+[ext_resource type="AudioStream" path="res://assets/audio/vehicles/start.wav" id="wvehicle_start"]
+[ext_resource type="AudioStream" path="res://assets/audio/vehicles/stop.wav" id="wvehicle_stop"]
+[ext_resource type="AudioStream" path="res://assets/audio/vehicles/hit.wav" id="wvehicle_hit"]
+[ext_resource type="AudioStream" path="res://assets/audio/vehicles/switch.wav" id="wvehicle_switch"]
 
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("def")
@@ -650,6 +656,72 @@ loop = true
 max_distance = 40.0
 unit_size = 8.0
 
+[sub_resource type="Resource" id="vehicle_scout_run"]
+script = ExtResource("def")
+id = "vehicle_scout_run"
+stream = ExtResource("wvehicle_scout_run")
+bus = &"SFX"
+volume_db = -9.0
+pitch_variation = 0.0
+loop = true
+max_distance = 60.0
+unit_size = 7.0
+
+[sub_resource type="Resource" id="vehicle_crawler_run"]
+script = ExtResource("def")
+id = "vehicle_crawler_run"
+stream = ExtResource("wvehicle_crawler_run")
+bus = &"SFX"
+volume_db = -5.0
+pitch_variation = 0.0
+loop = true
+max_distance = 90.0
+unit_size = 10.0
+
+[sub_resource type="Resource" id="vehicle_start"]
+script = ExtResource("def")
+id = "vehicle_start"
+stream = ExtResource("wvehicle_start")
+bus = &"SFX"
+volume_db = -9.0
+pitch_variation = 0.03
+loop = false
+max_distance = 40.0
+unit_size = 7.0
+
+[sub_resource type="Resource" id="vehicle_stop"]
+script = ExtResource("def")
+id = "vehicle_stop"
+stream = ExtResource("wvehicle_stop")
+bus = &"SFX"
+volume_db = -10.0
+pitch_variation = 0.03
+loop = false
+max_distance = 40.0
+unit_size = 7.0
+
+[sub_resource type="Resource" id="vehicle_hit"]
+script = ExtResource("def")
+id = "vehicle_hit"
+stream = ExtResource("wvehicle_hit")
+bus = &"SFX"
+volume_db = -3.0
+pitch_variation = 0.12
+loop = false
+max_distance = 50.0
+unit_size = 8.0
+
+[sub_resource type="Resource" id="vehicle_switch"]
+script = ExtResource("def")
+id = "vehicle_switch"
+stream = ExtResource("wvehicle_switch")
+bus = &"SFX"
+volume_db = -12.0
+pitch_variation = 0.05
+loop = false
+max_distance = 20.0
+unit_size = 5.0
+
 [resource]
 script = ExtResource("lib")
-sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("drive_fault"), SubResource("drive_relay_off"), SubResource("drive_relay_on"), SubResource("drive_relay_run"), SubResource("drive_air_off"), SubResource("drive_air_on"), SubResource("drive_air_run"), SubResource("drive_rotor_off"), SubResource("drive_rotor_on"), SubResource("drive_rotor_run"), SubResource("drive_press_off"), SubResource("drive_press_on"), SubResource("drive_press_run"), SubResource("footstep_cabin1"), SubResource("footstep_cabin0"), SubResource("footstep_leaves1"), SubResource("footstep_leaves0"), SubResource("footstep_stone1"), SubResource("footstep_stone0"), SubResource("footstep_sand1"), SubResource("footstep_sand0"), SubResource("footstep_metal1"), SubResource("footstep_metal0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21"), SubResource("s22"), SubResource("s23"), SubResource("s24"), SubResource("s25"), SubResource("s26"), SubResource("s27"), SubResource("weather_rain"), SubResource("weather_spores"), SubResource("weather_cave"), SubResource("giant_step"), SubResource("giant_call"), SubResource("weather_static")])
+sounds = Array[ExtResource("def")]([SubResource("s0"), SubResource("drive_fault"), SubResource("drive_relay_off"), SubResource("drive_relay_on"), SubResource("drive_relay_run"), SubResource("drive_air_off"), SubResource("drive_air_on"), SubResource("drive_air_run"), SubResource("drive_rotor_off"), SubResource("drive_rotor_on"), SubResource("drive_rotor_run"), SubResource("drive_press_off"), SubResource("drive_press_on"), SubResource("drive_press_run"), SubResource("footstep_cabin1"), SubResource("footstep_cabin0"), SubResource("footstep_leaves1"), SubResource("footstep_leaves0"), SubResource("footstep_stone1"), SubResource("footstep_stone0"), SubResource("footstep_sand1"), SubResource("footstep_sand0"), SubResource("footstep_metal1"), SubResource("footstep_metal0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21"), SubResource("s22"), SubResource("s23"), SubResource("s24"), SubResource("s25"), SubResource("s26"), SubResource("s27"), SubResource("weather_rain"), SubResource("weather_spores"), SubResource("weather_cave"), SubResource("giant_step"), SubResource("giant_call"), SubResource("weather_static"), SubResource("vehicle_scout_run"), SubResource("vehicle_crawler_run"), SubResource("vehicle_start"), SubResource("vehicle_stop"), SubResource("vehicle_hit"), SubResource("vehicle_switch")])

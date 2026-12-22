@@ -12,6 +12,7 @@ const MODEL := "res://assets/models/props/story_props.glb"
 const SCORCH := 0.12
 const LAYER_STRUCTURE := 4
 const LAYER_INTERACTABLE := 8
+const LAYER_WORLD := 1
 ## Part -> solid boxes [centre, size] in the part's own frame (+Z = front).
 const SOLIDS: Dictionary = {
 	"Slab": [[Vector3(0, 0.02, 0), Vector3(5.4, 0.56, 5.4)], [Vector3(0, 0.31, 0), Vector3(3.9, 0.06, 3.9)]],
@@ -48,11 +49,18 @@ const RING_STEP := 3.0
 const SPREADS: Array[float] = [0.45, 0.8, 1.3]
 ## Passes of `settle()`: (reach as a multiple of the ring's outer edge, share of the footprint free of plants).
 const PASSES: Array[Vector2] = [Vector2(1.0, 1.0), Vector2(1.4, 1.0), Vector2(1.4, 0.72), Vector2(3.2, 1.0), Vector2(3.2, 0.72)]
+## `is_blocked()`: everything but the targets of prompts; share of the footprint that has to be clear.
+const SOLID_MASK := 0x7FFFFFFF & ~LAYER_INTERACTABLE
+const BODY_SHARE := 0.9
+const BODY_HEIGHT := 2.4
+const GROUND_LIFT := 0.3
 const NODE_GAP := 0.8
 const FLORA_GAP := 0.25
 const PIECE_GAP := 3.0
 const POD_GAP := 9.0
 const SCAN_GAP := 1.9
+## Room to walk round a vehicle wreck.
+const WRECK_ROOM := 1.2
 const RIM_GAP := 24.0
 ## Creatures at least this big (body radius, m) are not to be boxed in where they lie.
 const BIG_BODY := 3.0
@@ -80,6 +88,8 @@ static func find(world: World, near: Vector3, ring: Vector2, radius: float, salt
 					continue
 				if not env.is_clear_for_decor(x, z, radius * 0.5) or height_spread(world, x, z, radius) > spread:
 					continue
+				if is_blocked(world, x, z, radius * BODY_SHARE, spread):
+					continue
 				return Vector3(x, world.get_height(x, z), z)
 			r += RING_STEP
 	return Vector3.INF
@@ -102,6 +112,21 @@ static func _free(taken: Array[Vector3], x: float, z: float, radius: float) -> b
 		if (c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) < gap * gap:
 			return false
 	return true
+
+
+## Something solid stands there that no list knows (lone boulders, trunks, parked vehicles, people). `rise` =
+## how much the ground may stick up inside the circle.
+static func is_blocked(world: World, x: float, z: float, radius: float, rise: float, mask := SOLID_MASK) -> bool:
+	if not world.is_inside_tree():
+		return false
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = BODY_HEIGHT
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = mask
+	q.transform = Transform3D(Basis.IDENTITY, Vector3(x, world.get_height(x, z) + rise + GROUND_LIFT + BODY_HEIGHT * 0.5, z))
+	return not world.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 static func height_spread(world: World, x: float, z: float, radius: float) -> float:
@@ -158,7 +183,12 @@ static func scan_circles(env: GameEnvironment) -> Array[Vector3]:
 	for entry: Dictionary in ScanProps.LAYOUT:
 		var poi := env.get_poi(str(entry["poi"]))
 		var off: Vector2 = entry["off"]
-		out.append(Vector3(poi.x + off.x, poi.z + off.y, SCAN_GAP))
+		var gap := SCAN_GAP
+		var id := str(entry["id"])
+		if VehicleWreck.has(id):
+			var size: Vector3 = VehicleWreck.MODELS[id]["size"]
+			gap = maxf(gap, Vector2(size.x, size.z).length() * 0.5 + WRECK_ROOM)
+		out.append(Vector3(poi.x + off.x, poi.z + off.y, gap))
 	return out
 
 

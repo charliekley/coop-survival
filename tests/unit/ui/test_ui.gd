@@ -771,6 +771,7 @@ func test_research_tree_covers_all_live_recipes_and_buildable_pieces_once() -> v
 	assert_null(screen._terminal())
 	assert_eq(screen._route(Content.get_build_piece("research_terminal")),"bp_automation")
 	assert_eq(screen._route(Content.get_recipe("lumen_resin")),"bp_fabricator")
+	assert_eq(PdaCatalog.station_name("fabricator"),Content.get_machine("fabricator").display_name)
 	ui.close_screen()
 
 

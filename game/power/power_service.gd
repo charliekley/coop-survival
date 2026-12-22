@@ -29,6 +29,8 @@ var _networks: Array = []
 var _net_of: Dictionary = {}
 var _link_edges: Array = []
 var _link_root: Node3D
+## Vehicles: seats, motion, rescue (child node "Vehicles"; hooks forwarded from here).
+var vehicles: VehicleService
 var _air_registered: bool = false
 
 
@@ -38,7 +40,23 @@ func _init() -> void:
 		config = PowerConfig.new()
 
 
+func _ready() -> void:
+	vehicles = VehicleService.new()
+	vehicles.name = "Vehicles"
+	vehicles.world = world
+	add_child(vehicles)
+
+
+func on_peer_ready(info: PlayerInfo) -> void:
+	vehicles.on_peer_ready(info)
+
+
+func on_peer_left(info: PlayerInfo) -> void:
+	vehicles.on_peer_left(info)
+
+
 func on_world_configured() -> void:
+	vehicles.on_world_configured()
 	if not _air_registered:
 		_air_registered = true
 		world.register_air_provider(_is_oxygenated)
@@ -145,6 +163,11 @@ func _srv_configure(entity_id: int, data: Dictionary) -> void:
 
 # --- Networks ------------------------------------------------------------------------------------
 
+## Rebuild networks and beams (a vehicle parked or left).
+func refresh_links() -> void:
+	_recompute()
+
+
 func _recompute() -> void:
 	var count := _machines.size()
 	var parent: Array[int] = []
@@ -166,7 +189,7 @@ func _recompute() -> void:
 	var adjacent := {}
 	for i in count:
 		var a := _machines[i]
-		if a is FarmMachine:
+		if a is FarmMachine or not a.links_power():
 			continue
 		var cell := Vector2i(floori(a.global_position.x / width), floori(a.global_position.z / width))
 		if not adjacent.has(cell):
@@ -180,7 +203,7 @@ func _recompute() -> void:
 			adjacent[cell] = candidates
 		var nearby: Array = adjacent[cell]
 		for j: int in nearby:
-			if j <= i or _machines[j] is FarmMachine:
+			if j <= i or _machines[j] is FarmMachine or not _machines[j].links_power():
 				continue
 			var b := _machines[j]
 			var d := a.global_position.distance_to(b.global_position)

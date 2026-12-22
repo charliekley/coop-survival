@@ -13,6 +13,12 @@ const MASK_PATH := "res://assets/models/player/suit_mask.png"
 const SHADER_PATH := "res://game/player/suit.gdshader"
 ## Kept for callers that colour things by player key alone (beacons); players pick from SuitPalette.
 const SUIT_COLORS: Array[Color] = SuitPalette.COLORS
+## Hips above the soles when seated: put the avatar this far below the cushion. Thighs and shins bend by
+## these angles (radians); the arms reach for the bar.
+const SEAT_HEIGHT := 0.86
+const SEAT_THIGH := 1.42
+const SEAT_KNEE := 1.25
+const SEAT_ARMS := 0.95
 const FLAME := Color(0.45, 0.85, 1.0)
 const BONES: PackedStringArray = [
 	"Hips", "Spine", "Chest", "Neck", "Head", "Shoulder_L", "Shoulder_R", "UpperArm_L", "UpperArm_R",
@@ -81,6 +87,7 @@ var _holding: bool = false
 var _grip_tilt: Vector3 = Vector3.ZERO
 var _phase: float = 0.0
 var _amount: float = 0.0
+var _seated: bool = false
 var _pitch: float = 0.0
 var _applied_pitch: float = 0.0
 var _use_kind: String = ""
@@ -168,6 +175,12 @@ func is_thrusting() -> bool:
 	return not _flames.is_empty() and _flames[0].visible
 
 
+## Sitting in a vehicle: legs forward, both hands on the bar.
+func set_seated(on: bool) -> void:
+	_seated = on
+	_apply_pose()
+
+
 ## Raises the right arm and poses the hand socket for a held item: `grip_tilt` turns the item
 ## (pointing along -Z, grip at the origin) in the forearm frame, e.g. upright for swung tools.
 func set_holding(on: bool, grip_tilt: Vector3 = Vector3.ZERO) -> void:
@@ -253,6 +266,11 @@ func _apply_pose() -> void:
 	# Both legs spread equally, so drop the hips by how much the swing lifts a straight leg.
 	var drop := leg_length * (1.0 - cos(leg))
 	_skeleton.set_bone_pose_position(int(_bone["Hips"]), _hips_rest_pos + Vector3.DOWN * drop)
+	if _seated:
+		_pose("UpperLeg_L", Basis(Vector3.RIGHT, SEAT_THIGH))
+		_pose("UpperLeg_R", Basis(Vector3.RIGHT, SEAT_THIGH))
+		_pose("LowerLeg_L", Basis(Vector3.RIGHT, -SEAT_KNEE))
+		_pose("LowerLeg_R", Basis(Vector3.RIGHT, -SEAT_KNEE))
 	var breath := sin(Time.get_ticks_msec() * 0.001 * breath_rate * TAU) * breath_angle * (1.0 - _amount)
 	_applied_pitch = clampf(_pitch, -max_pitch, max_pitch) * head_pitch_share
 	var chest_pitch := clampf(_pitch, -max_pitch, max_pitch) * chest_pitch_share
@@ -263,6 +281,9 @@ func _apply_pose() -> void:
 	var arm_l := -s * arm_swing
 	var arm_r := hold_arm_raise + s * arm_swing * hold_swing_scale if _holding else s * arm_swing
 	# Right arm hangs along +X: lowering it is a turn about -Z (about +Z for the left arm).
+	if _seated:
+		arm_l = SEAT_ARMS
+		arm_r = SEAT_ARMS
 	_pose("UpperArm_L", Basis(Vector3.RIGHT, arm_l) * Basis(Vector3.BACK, arm_lower))
 	var elbow_r := elbow_rest + (hold_elbow_bend if _holding else elbow_swing * maxf(0.0, arm_r))
 	var sweep := 0.0

@@ -40,7 +40,9 @@ const STATIC_CACHE_SCRIPTS: Array[String] = ["res://ui/item_icons.gd", "res://ui
 	"res://game/survival/backpack.gd",
 	"res://game/player/viewmodel_arm.gd",
 	"res://game/creatures/creature_model.gd",
-	"res://game/creatures/shapes/mantis_shape.gd"]
+	"res://game/creatures/shapes/mantis_shape.gd",
+	"res://game/vehicles/vehicle_visual.gd",
+	"res://game/vehicles/crawler_visual.gd"]
 
 var session: Session
 var main_root: Node

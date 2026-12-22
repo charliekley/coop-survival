@@ -285,3 +285,17 @@ func test_the_car_takes_a_friend_along() -> void:
 			return AftermathView.in_car(cave.affine_inverse() * s.world.get_local_player().global_position, 0.3), 5.0))
 	var late := await join_client(host, LATE)
 	assert_true(await eventually(func() -> bool: return _after(late).car_at == "cave" and _after(late).sites.size() == 2, 5.0))
+
+
+func test_giants_walk_round_story_ground() -> void:
+	var host := await start_host({}, KEY, true)
+	var w := host.world
+	w.creatures.ai_enabled = false
+	w.story.route = StoryService.GARDEN
+	w.story.aftermath.server_poll()
+	var at := w.story.aftermath.sites["overflow"].origin
+	var giant := w.creatures.get_creature(w.creatures.server_spawn("moss_leviathan", at + Vector3(20, 0, 0)))
+	assert_false(giant.can_stand(at + Vector3(4, 0, 0)))
+	assert_true(giant.can_stand(at + Vector3(19, 0, 0)))
+	giant.position = at + Vector3(2, 0, 0)
+	assert_true(giant.can_stand(at + Vector3(3, 0, 0)), "but never stuck")

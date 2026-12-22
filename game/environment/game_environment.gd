@@ -72,15 +72,18 @@ const SURROUND_SAMPLES: int = 12
 ## landforms existed keep it, so their bases are not buried); 2 = hills, mesas, canyons, ridges,
 ## hummocks, outcrops and rock formations; 3 = the escape pod lies tilted in a crash crater at the end
 ## of a skid furrow; 4 = mesas have flat plateau tops with crisp rims and cliffs of even width (shaped
-## by distance in from each tier's edge, _mesa_profile). Saved in the world info; bump it when generation
+## by distance in from each tier's edge, _mesa_profile); 5 = the raised edge is the foot of a mountain range:
+## scree, a rock face with buttresses and gullies, shoulders (_mountain_foot). Saved in the world info; bump it when generation
 ## changes in a way that would move the ground under existing saves.
-const TERRAIN_VERSION: int = 4
+const TERRAIN_VERSION: int = 5
 const LEGACY_TERRAIN_VERSION: int = 1
 ## First versions with the landforms / with the pod's crash crater.
 const LANDFORMS_TERRAIN_VERSION: int = 2
 const POD_CRATER_TERRAIN_VERSION: int = 3
 ## First version with flat-topped, distance-shaped mesas.
 const PLATEAU_TERRAIN_VERSION: int = 4
+## First version whose raised edge is shaped as the foot of the mountains.
+const MOUNTAIN_FOOT_TERRAIN_VERSION: int = 5
 
 @export var config: EnvironmentConfig
 @export var sky_config: SkyConfig
@@ -107,6 +110,10 @@ var _canyon_gate: FastNoiseLite
 var _hummock: FastNoiseLite
 var _jag: FastNoiseLite
 var _jag_patch: FastNoiseLite
+var _spur: FastNoiseLite
+var _spur_bend: FastNoiseLite
+var _swell: FastNoiseLite
+var _rubble: FastNoiseLite
 ## Landforms on (terrain version >= 2).
 var _features: bool = true
 ## Pod crash crater on (terrain version >= 3): centre (x, z), the pod frame's +X (furrow) and +Z (hatch)
@@ -114,6 +121,8 @@ var _features: bool = true
 var _crater: bool = true
 ## Distance-shaped plateau mesas on (terrain version >= 4).
 var _plateaus: bool = true
+## Edge shaped as the foot of the mountains (terrain version >= 5).
+var _foothills: bool = true
 var _crater_centre: Vector2 = Vector2.ZERO
 var _crater_x: Vector2 = Vector2.RIGHT
 var _crater_z: Vector2 = Vector2.DOWN
@@ -217,6 +226,7 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	_features = terrain_version >= LANDFORMS_TERRAIN_VERSION
 	_crater = terrain_version >= POD_CRATER_TERRAIN_VERSION
 	_plateaus = terrain_version >= PLATEAU_TERRAIN_VERSION
+	_foothills = terrain_version >= MOUNTAIN_FOOT_TERRAIN_VERSION
 	_clear_generated()
 	report_loading(0.1)
 	_setup_noise()
@@ -242,6 +252,10 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 		_mats.setup_wind(grass_config)
 	_terrain = TerrainBuilder.new()
 	_terrain.build(self, _generated, _mats.terrain if visual else null)
+	if visual:
+		var mountains := MountainRange.new()
+		_generated.add_child(mountains)
+		mountains.build(self, _terrain.drawn, _mats.noise_texture)
 	report_loading(0.51)
 	PoiBuilder.new().build(self, _generated, _mats)
 	var landmarks := LandmarkBuilder.new()
@@ -307,8 +321,9 @@ func get_height(x: float, z: float) -> float:
 	if _noise == null:
 		return 0.0
 	var h := _raw_height(x, z)
-	if _features:
-		h += _landforms(x, z)
+	var out := _beyond(x, z) if _foothills else 0.0
+	if _features and out < config.foot_landform_fade:
+		h += _landforms(x, z) * (1.0 - smoothstep(0.0, config.foot_landform_fade, out))
 	var indices: Array = _pad_bins.get(_zone_cell(x, z), _no_zones) if _zone_indexed else range(_pads.size())
 	for i: int in indices:
 		var pad := _pads[i]
@@ -318,6 +333,8 @@ func get_height(x: float, z: float) -> float:
 			h = lerpf(h, _pad_heights[i], w)
 	if _crater:
 		h += _pod_crater(x, z)
+	if _foothills:
+		return h + _mountain_foot(x, z, out) if out > 0.0 else h
 	var edge := maxf(absf(x), absf(z)) - (config.world_size * 0.5 - config.rim_margin)
 	if edge > 0.0:
 		# Craggy ridges instead of a smooth bowl wall (ridged noise scales the rise).
@@ -366,6 +383,11 @@ func get_landmark_spec(id: String) -> LandmarkSpec:
 		if spec.id == id:
 			return spec
 	return null
+
+
+## Whether this world's raised edge is shaped as the foot of the mountains (terrain version 5+).
+func has_mountain_foot() -> bool:
+	return _foothills
 
 
 func get_world_size() -> float:
@@ -837,6 +859,10 @@ func _setup_noise() -> void:
 	_hummock = _make_noise(27, config.hummock_frequency, FastNoiseLite.FRACTAL_NONE, 1)
 	_jag = _make_noise(28, config.jag_frequency, FastNoiseLite.FRACTAL_FBM, 2)
 	_jag_patch = _make_noise(29, config.jag_patch_frequency, FastNoiseLite.FRACTAL_NONE, 1)
+	_spur = _make_noise(31, config.foot_spur_frequency, FastNoiseLite.FRACTAL_FBM, 2)
+	_spur_bend = _make_noise(32, config.foot_spur_frequency * 1.5, FastNoiseLite.FRACTAL_NONE, 1)
+	_swell = _make_noise(33, config.foot_swell_frequency, FastNoiseLite.FRACTAL_FBM, 2)
+	_rubble = _make_noise(34, config.foot_rubble_frequency, FastNoiseLite.FRACTAL_FBM, 2)
 
 
 func _make_noise(salt: int, frequency: float, fractal: FastNoiseLite.FractalType, octaves: int) -> FastNoiseLite:
@@ -901,6 +927,40 @@ func _landforms(x: float, z: float) -> float:
 			var s := maxf(1.0 - absf(_jag.get_noise_2d(x, z)) - c.jag_threshold, 0.0) / (1.0 - c.jag_threshold)
 			h += s * s * amp * patch
 	return h * calm
+
+
+# --- Mountain foot (terrain version 5+) ------------------------------------------------------------
+
+## Metres outside the playable ground (0 on it), measured round its corners.
+func _beyond(x: float, z: float) -> float:
+	var inner := config.world_size * 0.5 - config.rim_margin
+	var dx := absf(x) - inner
+	var dz := absf(z) - inner
+	if dx <= 0.0 and dz <= 0.0:
+		return 0.0
+	return Vector2(maxf(dx, 0.0), maxf(dz, 0.0)).length()
+
+
+## Rise of the ground `out` metres beyond the playable square: scree easing up from nothing, a rock face
+## that is too steep to stand on anywhere along the edge, and shoulders that lead into the mountains behind
+## (MountainRange). Buttresses step forward, gullies cut back; both bend and vary in size.
+func _mountain_foot(x: float, z: float, out: float) -> float:
+	var c := config
+	var bend := _spur_bend.get_noise_2d(x, z) * c.foot_spur_bend
+	# 1 on the spine of a buttress, 0 in a gully.
+	var spur := clampf(1.0 - absf(_spur.get_noise_2d(x + bend, z - bend)) * 2.4, 0.0, 1.0)
+	var swell := clampf(0.5 + 0.8 * _swell.get_noise_2d(x, z), 0.0, 1.0)
+	var scree := c.foot_scree_slope * (out - c.foot_scree_ease * (1.0 - exp(-out / c.foot_scree_ease)))
+	# Smooth on the very edge, where the coarser backdrop takes over.
+	var crag := _rubble.get_noise_2d(x, z) * smoothstep(0.0, c.foot_settle, c.world_size * 0.5 - maxf(absf(x), absf(z)))
+	var start := lerpf(c.foot_face_start.y, c.foot_face_start.x, spur) + crag * c.foot_crag
+	var width := lerpf(c.foot_face_width.x, c.foot_face_width.y, swell)
+	var face := clampf((out - start) / width, 0.0, 1.0)
+	var h := scree + smoothstep(0.0, 1.0, face) * lerpf(c.foot_face_height.x, c.foot_face_height.y, swell * 0.6 + spur * 0.4)
+	var above := out - start - width
+	if above > 0.0:
+		h += above * lerpf(c.foot_shoulder_slope.x, c.foot_shoulder_slope.y, spur * (0.4 + 0.6 * swell))
+	return h + crag * c.foot_rubble * smoothstep(0.0, 12.0, out)
 
 
 # --- Pod crash crater (terrain version 3+) ---------------------------------------------------------

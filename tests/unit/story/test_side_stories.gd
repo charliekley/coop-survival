@@ -66,6 +66,33 @@ func test_reading_the_monolith_lights_the_way() -> void:
 	assert_true(bool(t.serialize()["carrier"]))
 
 
+func test_the_host_places_one_site_at_a_time() -> void:
+	var host := await start_host({}, KEY, true)
+	var t := host.world.story.traces
+	t.set_physics_process(false)
+	t.sites.clear()
+	t._turn = 0
+	for i in SideStories.SITES.size():
+		t.server_poll()
+		assert_eq(t.sites.size(), i + 1)
+	assert_true(host.world.has_node("Traces/Sites/HideShell"))
+
+
+func test_nothing_lands_on_wrecks_or_boulders() -> void:
+	var host := await _host()
+	var env := host.world.environment
+	var circles := StorySites.scan_circles(env)
+	for i in ScanProps.LAYOUT.size():
+		var id := str(ScanProps.LAYOUT[i]["id"])
+		if not VehicleWreck.has(id):
+			continue
+		assert_gt(circles[i].z, float(VehicleWreck.MODELS[id]["size"].z) * 0.5, "the whole wreck")
+		var at := Vector3(circles[i].x, env.get_height(circles[i].x, circles[i].y), circles[i].y)
+		assert_true(StorySites.is_blocked(host.world, at.x, at.z, 1.0, 0.0), "%s is solid" % id)
+		var spot := StorySites.settle(host.world, at, Vector2(0, 40), 3.0, 1, [] as Array[Vector3])
+		assert_gt(Vector2(spot.x - at.x, spot.z - at.z).length(), circles[i].z + 2.9, id)
+
+
 func test_only_two_knocks_open_the_hide() -> void:
 	var host := await _host()
 	var t := host.world.story.traces

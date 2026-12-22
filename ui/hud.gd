@@ -33,6 +33,7 @@ var _bars: Dictionary = {}  # key -> StatBar
 var _stamina_bar: StatBar
 var _recovery: Label
 var _compass: Compass
+var _gauge: VehicleGauge
 var _objectives: ObjectivePanel
 var _directives: DirectivePanel
 var _stats_box: VBoxContainer
@@ -157,6 +158,12 @@ func _build() -> void:
 	_hotbar.size_flags_vertical = Control.SIZE_SHRINK_END
 	margin.add_child(_hotbar)
 
+	# Bottom-right: the vehicle readout, while seated.
+	_gauge = VehicleGauge.new()
+	_gauge.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_gauge.size_flags_vertical = Control.SIZE_SHRINK_END
+	margin.add_child(_gauge)
+
 	# Top-right: clock. Top-center: scan bar.
 	_clock = UiStyle.label("")
 	_clock.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -235,6 +242,7 @@ func bind(p_world: World) -> void:
 	world = p_world
 	_compass.world = world
 	_hotbar.setup(world)
+	_gauge.setup(world)
 	if world.survival != null:
 		world.survival.stats_changed.connect(_on_stats_changed)
 		_apply_stats(world.survival.get_local_stats())
@@ -321,6 +329,10 @@ func _update_stamina() -> void:
 
 func get_compass() -> Compass:
 	return _compass
+
+
+func get_vehicle_gauge() -> VehicleGauge:
+	return _gauge
 
 
 func get_objective_panel() -> ObjectivePanel:
@@ -453,6 +465,11 @@ func _giant_prompt() -> String:
 
 
 func _update_prompt() -> void:
+	var riding := player != null and is_instance_valid(player) and player.is_riding()
+	_reticle.visible = not riding
+	if riding:
+		_prompt.text = ""
+		return
 	var far := _giant_prompt()
 	if far != "":
 		_prompt.text = far

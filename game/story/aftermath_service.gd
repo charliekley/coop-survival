@@ -409,7 +409,7 @@ func _is_parked(station: String) -> bool:
 	q.transform = sites[station] * Transform3D(Basis.IDENTITY, Vector3(0, 1.9, 0))
 	for hit: Dictionary in world.get_world_3d().direct_space_state.intersect_shape(q, 16):
 		var body: Variant = hit.get("collider")
-		if body is RigidBody3D or (body is CharacterBody3D and not body is Player and not body is Creature):
+		if body is Vehicle or body is RigidBody3D or (body is CharacterBody3D and not body is Player and not body is Creature):
 			return true
 	return false
 
@@ -422,7 +422,7 @@ func _arrive() -> void:
 	last_trip = world.environment.get_world_clock()
 	var riders: Array[Array] = []
 	for p: Player in world.players.get_all_players():
-		if world.survival.is_dead(p.player_key):
+		if world.survival.is_dead(p.player_key) or p.vehicle != null:
 			continue
 		var local := sites[from].affine_inverse() * p.global_position
 		if AftermathView.in_car(local):

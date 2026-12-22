@@ -1,7 +1,8 @@
 shader_type spatial;
 // Stylized alien terrain, one material for the whole map.
 // Vertex color G, B, A = soft biome blend weights of the glow grove, rust badlands and crystal barrens
-// (the teal meadow is the remainder; R unused). See BiomeMap.blend_weights / TerrainBuilder. Per pixel the
+// (the teal meadow is the remainder), R = gully 0 .. crest 1 on the raised map edge. See
+// BiomeMap.blend_weights / TerrainBuilder. Per pixel the
 // weights are redistributed by multi-scale noise where biomes mix, so borders interlock in patches
 // instead of cross-fading along a line.
 // Trails: `wear_map` (GroundWear levels, one texel per wear cell) blends the ground towards compacted,
@@ -106,7 +107,14 @@ uniform float scorch_warp = 0.8;
 // Rain on the meadow moss (WeatherView): darker, glossier ground near the camera.
 uniform float wetness = 0.0;
 
+// The raised map edge is the foot of the mountains: its rock is range.gdshaderinc's, like the range behind it.
+// Where (metres from the middle, along the larger axis) it takes over, and over how many metres.
+uniform vec2 mountain_edge = vec2(281.0, 9.0);
+// Slope at which its loose ground gives way to rock.
+uniform vec2 mountain_slope = vec2(0.13, 0.34);
+
 #include "res://game/environment/shaders/heartbeat.gdshaderinc"
+#include "res://game/environment/shaders/range.gdshaderinc"
 
 varying vec3 w_pos;
 varying vec3 w_normal;
@@ -279,6 +287,25 @@ void fragment() {
 	cliff *= 1.0 - seam * 0.35 * cliff_near;
 	cliff *= 1.0 + (streak - 0.5) * 2.0 * cliff_streak_strength * cliff_near;
 	ground = mix(ground, cliff, cliff_t);
+	float wall_t = cliff_t;
+	float beyond = max(abs(w_pos.x), abs(w_pos.z)) - mountain_edge.x;
+	float mountain = 0.0;
+	// The true face under the pixel: at the foot and the lip of a wall the smooth normal still says "ground".
+	float face = 1.0 - abs(normalize(cross(dFdx(w_pos), dFdy(w_pos))).y);
+	if (beyond > -mountain_edge.y) {
+		face = max(face, slope);
+		mountain = smoothstep(0.0, mountain_edge.y, beyond + (macro - 0.5) * 8.0) * smoothstep(mountain_slope.x, mountain_slope.y, face + (coarse - 0.5) * 0.16);
+		float fold = texture(detail_noise, w_pos.xz * 0.0004).r;
+		float level = range_bed_height(w_pos, fold) * range_bed_scale;
+		float beds = texture(detail_noise, vec2(level, fold * 0.35 + 0.2)).r;
+		float thin = texture(detail_noise, vec2(level * 4.3, fold * 0.35 + 0.7)).r;
+		vec4 range_bw = clamp(vec4(1.0 - COLOR.g - COLOR.b - COLOR.a, COLOR.gba), 0.0, 1.0);
+		float chips = mix(texture(detail_noise, vec2(w_pos.x, w_pos.y * 1.6) * 0.045).r, texture(detail_noise, vec2(w_pos.z, w_pos.y * 1.6) * 0.045).r,
+			smoothstep(0.3, 0.7, wx));
+		float loose = smoothstep(0.62, 0.36, face + (fine - 0.5) * 0.2) * 0.8;
+		ground = mix(ground, range_rock(range_bw, beds, thin, chips * 0.7 + fine * 0.3, COLOR.r, loose), mountain);
+		cliff_t *= 1.0 - mountain;
+	}
 	// Trails worn in by players: compacted soil, ragged noisy edges, none on rock faces.
 	vec2 wear_uv = (w_pos.xz + (vec2(coarse, fine) - 0.5) * 2.0 * wear_warp - wear_rect.xy) * wear_rect.z;
 	float wear = texture(wear_map, wear_uv).r;
@@ -310,7 +337,7 @@ void fragment() {
 		// Screen-space bump of the noise lumps; it fades out on cliffs, where (stretched across steep
 		// faces at a grazing view) its derivatives broke into a woven, burlap-like moire.
 		float noise_h = coarse * bump_coarse * far_fade + fine * bump_fine * grain;
-		float bump_h = (noise_h + .009 * (bedrock + .32*turf) * grain) * (1.0 - cliff_t) - crack * w_bad * 0.04 * grain;
+		float bump_h = (noise_h + .009 * (bedrock + .32*turf) * grain) * (1.0 - wall_t) - crack * w_bad * 0.04 * grain;
 		bump_h *= 1.0 - worn * 0.7;
 		NORMAL = bump(NORMAL, VERTEX, bump_h);
 		// Cliffs get their relief from the rock layers instead: an analytic slope of the thick layers
@@ -327,7 +354,7 @@ void fragment() {
 	float haze = smoothstep(65.0, 320.0, dist);
 	float dry = smoothstep(0.44, 0.76, coarse) * w_meadow * open_soil;
 	vec3 earth = mix(ground * vec3(1.0, 0.88, 0.88), vec3(0.27, 0.23, 0.145), dry * 0.58);
-	ALBEDO = mix(earth, vec3(0.28, 0.32, 0.44), haze * 0.38);
+	ALBEDO = mix(mix(earth, vec3(0.28, 0.32, 0.44), haze * 0.38), ground, mountain);
 	ROUGHNESS = mix(0.95, 0.75, w_bar);
 	SPECULAR = 0.2 + 0.2 * w_bar;
 	float wet = wetness * w_meadow * (1.0 - haze);

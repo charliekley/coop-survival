@@ -380,6 +380,13 @@ func _draw() -> void:
 			var p := world_to_map(m[1])
 			_diamond(p, STORY_COLOR, 6.0)
 			_label(str(m[0]), p + Vector2(8, 4), STORY_COLOR)
+	if world.power != null:
+		for v: Vehicle in world.power.vehicles.get_vehicles():
+			var at := world_to_map(v.global_position)
+			_diamond(at, Color("081822"), 8.0)
+			_diamond(at, Compass.VEHICLE_COLOR, 6.0)
+			if not v.is_occupied():
+				_label(v.tuning.display_name, at + Vector2(9, 4), Compass.VEHICLE_COLOR)
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_diamond(world_to_map(pos), Compass.BACKPACK_COLOR, 5.0)

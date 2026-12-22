@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="VehicleTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/vehicles/vehicle_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Pika"
+hull_size = Vector3(1.6, 0.95, 2.7)
+clearance = 0.5
+wheelbase = 1.8
+track = 1.42
+top_speed = 14.0
+boost_speed = 19.0
+joules_per_metre = 4.0
+seats = PackedVector3Array(0, 0.75, 0.1)
+seat_yaws = PackedFloat32Array(0)

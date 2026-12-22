@@ -77,7 +77,7 @@ func on_peer_left(info: PlayerInfo) -> void:
 
 
 func _record(p: Player) -> void:
-	records[p.player_key] = {"pos": Codec.v3(p.global_position), "yaw": p.rotation.y, "name": p.display_name}
+	records[p.player_key] = {"pos": Codec.v3(world.power.vehicles.safe_position(p) if world.power != null else p.global_position), "yaw": p.rotation.y, "name": p.display_name}
 
 
 ## Runs on every peer (MultiplayerSpawner spawn_function).
@@ -281,6 +281,8 @@ func _clear_ping_marker(player_key: String) -> void:
 
 ## Server: move a player (respawn, debug). Position authority is the owning peer, so ask it.
 func server_teleport(player_key: String, pos: Vector3) -> void:
+	if world.power != null:
+		world.power.vehicles.server_unseat(player_key)
 	var p := get_player_by_key(player_key)
 	if p:
 		p.teleport.rpc_id(p.peer_id, pos)

@@ -25,6 +25,13 @@ const SCAN_CONE_MASK := 8 | 16
 const SCAN_CONE_MAX_HITS := 24
 const SCAN_CONE_LIFT := 0.6
 const SCAN_CONE_STICKY := 0.7
+## Riding: feet below the cushion for world queries (m), how much of the ground's tilt the view takes, and
+## how fast the view slides into the seat.
+const SEAT_DROP := 0.5
+## Sitting down looks ahead and a little down, over the dash.
+const SEAT_PITCH := -0.08
+const SEAT_LEAN := 0.6
+const SEAT_BLEND_RATE := 4.0
 
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.5
@@ -164,6 +171,14 @@ var _hold_override: bool = false
 var _shown_swing: String = ""
 var _shown_swing_t: float = 0.0
 
+## Every peer: the vehicle this player sits in (VehicleService sets it), and the seat.
+var vehicle: Vehicle = null
+var vehicle_seat: int = 0
+## Local: view turn relative to the seat (radians) and the chase view.
+var _seat_look: float = 0.0
+var _chase: bool = false
+var _seat_blend: float = 1.0
+
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var aim_ray: RayCast3D = $Head/AimRay
@@ -257,7 +272,11 @@ func is_input_blocked() -> bool:
 ## Turns the body and tilts the head by a mouse motion (pixels), honouring sensitivity and Invert Y.
 func apply_look(relative: Vector2) -> void:
 	var sens := MOUSE_SENS_BASE * float(Settings.get_value("mouse_sensitivity", 1.0))
-	rotate_y(-relative.x * sens)
+	if is_riding():
+		var most := deg_to_rad(vehicle.tuning.look_yaw_limit)
+		_seat_look = wrapf(_seat_look - relative.x * sens, -PI, PI) if _chase else clampf(_seat_look - relative.x * sens, -most, most)
+	else:
+		rotate_y(-relative.x * sens)
 	var pitch_sign := -1.0 if bool(Settings.get_value("invert_y", false)) else 1.0
 	head_pitch = clampf(head_pitch - relative.y * sens * pitch_sign, deg_to_rad(-89), deg_to_rad(89))
 	head.rotation.x = head_pitch
@@ -270,6 +289,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		apply_look((event as InputEventMouseMotion).relative)
+	elif is_riding() and _riding_input(event):
+		return
 	elif event.is_action_pressed("interact") and _aim:
 		if _viewmodel != null:
 			var subject := _aim.get_parent()
@@ -324,6 +345,9 @@ func _physics_process(delta: float) -> void:
 	var sprinting := false
 	var wants_crouch := false
 	var wants_thrust := false
+	if is_riding():
+		_ride(delta)
+		return
 	var blocked := is_input_blocked()
 	if not blocked:
 		input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -681,6 +705,8 @@ func get_aim_direction() -> Vector3:
 func teleport(pos: Vector3) -> void:
 	if multiplayer.get_remote_sender_id() > 1:
 		return
+	if vehicle != null:
+		stand_up(pos)
 	global_position = pos
 	velocity = Vector3.ZERO
 	_grace_left = 0.0
@@ -691,6 +717,9 @@ func teleport(pos: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_riding():
+		_process_riding(delta)
+		return
 	if not is_local():
 		head.rotation.x = head_pitch
 		_smooth_remote(delta)
@@ -699,6 +728,154 @@ func _process(delta: float) -> void:
 	_update_thrust_sound()
 	if held_item_id != _shown_held_id:
 		_rebuild_held_mesh()
+
+
+# --- Riding (docs/design/VEHICLES.md) --------------------------------------------------------------
+
+func is_riding() -> bool:
+	return vehicle != null and is_instance_valid(vehicle)
+
+
+func is_chase_view() -> bool:
+	return _chase and is_riding()
+
+
+## Every peer, from VehicleService: take a seat. The body follows the seat and stops colliding.
+func sit_in(v: Vehicle, seat: int) -> void:
+	var fresh := vehicle != v
+	vehicle = v
+	vehicle_seat = seat
+	velocity = Vector3.ZERO
+	collision.disabled = true
+	if _avatar != null:
+		_avatar.set_seated(true)
+	if not fresh or not is_local():
+		return
+	_seat_look = 0.0
+	head_pitch = minf(head_pitch, SEAT_PITCH)
+	_seat_blend = 0.0
+	thrusting = false
+	_pending_use = -1.0
+	if flashlight_on:
+		flashlight_on = false
+	if _aim != null:
+		_aim = null
+		aim_target_changed.emit(null)
+
+
+## Every peer: leave the seat with the feet at `at`.
+func stand_up(at: Vector3) -> void:
+	var facing := rotation.y
+	vehicle = null
+	collision.disabled = false
+	velocity = Vector3.ZERO
+	if at.is_finite():
+		global_position = at
+	rotation = Vector3(0.0, facing, 0.0)
+	_last_loco_pos = global_position
+	_smooth_pos = global_position
+	_step_dist = 0.0
+	head.basis = Basis(Vector3.RIGHT, head_pitch)
+	if _avatar != null:
+		_avatar.set_seated(false)
+	if is_local():
+		_set_chase(false)
+		if _viewmodel != null:
+			_viewmodel.visible = true
+
+
+## Local: keys that mean something else in a seat. True when the event was used.
+func _riding_input(event: InputEvent) -> bool:
+	if event.is_action_pressed("interact"):
+		vehicle.request_leave()
+	elif event.is_action_pressed("flashlight"):
+		_world.power.vehicles.request_action(vehicle.entity_id, VehicleService.ACTION_LIGHT)
+	elif event.is_action_pressed("secondary"):
+		_set_chase(not _chase)
+	elif event.is_action_pressed("rotate_piece"):
+		vehicle.open_panel()
+	elif event.is_action_pressed("drop_item"):
+		pass
+	else:
+		return false
+	return true
+
+
+func _set_chase(on: bool) -> void:
+	_chase = on
+	camera.top_level = on
+	if not on:
+		camera.transform = Transform3D.IDENTITY
+	elif _avatar == null and not _is_headless():
+		_avatar = AstronautModel.new()
+		_avatar.name = "Astronaut"
+		_avatar.setup(player_key, _world.players.get_suit_color(player_key))
+		_avatar.set_seated(true)
+		body_mesh.add_child(_avatar)
+	if is_local():
+		body_mesh.visible = on
+		body_mesh.top_level = on
+		if not on:
+			body_mesh.transform = Transform3D.IDENTITY
+
+
+## Local physics step in a seat: only the position others and the host see matters here.
+func _ride(delta: float) -> void:
+	velocity = Vector3.ZERO
+	_place_in_seat(vehicle.seat_transform(vehicle_seat))
+	_update_stamina(false, delta)
+	_update_pending(delta)
+
+
+## The body stands so that its middle is on the cushion; world queries (air, creatures) use it.
+func _place_in_seat(seat: Transform3D) -> void:
+	global_position = seat.origin - Vector3.UP * SEAT_DROP
+	if is_local():
+		rotation = Vector3(0.0, wrapf(seat.basis.get_euler().y + _seat_look, -PI, PI), 0.0)
+
+
+func _process_riding(delta: float) -> void:
+	var seat := vehicle.seat_transform(vehicle_seat, true)
+	_smooth_pos = seat.origin
+	_last_loco_pos = seat.origin
+	if _avatar != null:
+		body_mesh.global_transform = seat.translated_local(Vector3.DOWN * AstronautModel.SEAT_HEIGHT)
+		_avatar.animate(0.0, 0.0, head_pitch)
+	if held_item_id != _shown_held_id:
+		_rebuild_held_mesh()
+	if not is_local():
+		return
+	_place_in_seat(seat)
+	var motion := bool(Settings.get_value("camera_motion", true))
+	# The horizon stays level with Camera motion off; with it on the view leans a little with the ground.
+	var lean := Quaternion(Vector3.UP, seat.basis.y.normalized())
+	var tilt := Basis(Quaternion.IDENTITY.slerp(lean, SEAT_LEAN if motion else 0.0))
+	_seat_blend = minf(1.0, _seat_blend + delta * SEAT_BLEND_RATE)
+	var eye := seat.origin + seat.basis.y * vehicle.tuning.eye_height
+	head.global_transform = Transform3D(tilt * Basis(Vector3.UP, rotation.y) * Basis(Vector3.RIGHT, head_pitch),
+		eye if _seat_blend >= 1.0 else head.global_position.lerp(eye, _seat_blend))
+	if _viewmodel != null:
+		_viewmodel.visible = false
+	if _chase:
+		_place_chase_camera()
+	_base_fov = float(Settings.get_value("fov", camera.fov))
+	var fast := motion and vehicle.net_boost and vehicle.get_speed() > vehicle.tuning.top_speed
+	camera.fov = lerpf(camera.fov, _base_fov + (sprint_fov_boost if fast else 0.0), 1.0 - exp(-fov_blend_speed * delta))
+
+
+## Behind and above the vehicle, turned by the mouse, pulled in by whatever stands in between.
+func _place_chase_camera() -> void:
+	var pose := vehicle.get_drawn_transform()
+	var pivot := pose.origin + Vector3.UP * vehicle.tuning.chase_offset.y
+	var turn := Basis(Vector3.UP, rotation.y) * Basis(Vector3.RIGHT, clampf(head_pitch - 0.12, -1.2, 0.5))
+	var wanted := pivot + turn * Vector3(0.0, 0.0, vehicle.tuning.chase_offset.z)
+	var q := PhysicsRayQueryParameters3D.create(pivot, wanted, 5)
+	q.exclude = [vehicle.get_rid(), get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		wanted = (hit["position"] as Vector3).lerp(pivot, 0.12)
+	wanted.y = maxf(wanted.y, _world.get_height(wanted.x, wanted.z) + 0.35)
+	camera.global_transform = Transform3D(turn, wanted)
 
 
 func _smooth_remote(delta: float) -> void:

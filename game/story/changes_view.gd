@@ -15,6 +15,7 @@ const PIVOT := 1.12
 ## Beams are only moved while the camera is this near (m).
 const NEAR := 70.0
 const DEAD_TILT := 13.0
+const DEAD_SEAM := 0.88
 const MOTES := 26
 
 var service: WorldChanges
@@ -25,6 +26,7 @@ var _trodden := PackedVector3Array()
 var _ring: Node3D
 var _beams: Array[MeshInstance3D] = []
 var _posts_built := 0
+var _dead_mat: ShaderMaterial
 var _motes: GPUParticles3D
 
 
@@ -153,7 +155,10 @@ func _refresh_ring() -> void:
 		_build_posts()
 	if not service.world.wants_visuals():
 		return
-	var mat := PropModel.material(StorySites.SCORCH, service.ring != WorldChanges.Stage.ASLEEP)
+	if _dead_mat == null:
+		_dead_mat = PropModel.material(StorySites.SCORCH, false).duplicate() as ShaderMaterial
+		_dead_mat.set_shader_parameter("dead", DEAD_SEAM)
+	var mat := _dead_mat if service.ring == WorldChanges.Stage.ASLEEP else PropModel.material(StorySites.SCORCH)
 	if is_instance_valid(_ring):
 		for m: Node in _ring.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).material_override = mat

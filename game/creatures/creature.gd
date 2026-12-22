@@ -460,6 +460,13 @@ func can_stand(pos: Vector3) -> bool:
 	var half := world.environment.get_world_size() * 0.5 - BOUNDS_MARGIN
 	if absf(pos.x) > half or absf(pos.z) > half:
 		return false
+	# Giants walk round what the story put there; one that already stands in it may leave.
+	if float(def.params.get("body_radius", 0.0)) >= StorySites.BIG_BODY and world.story != null:
+		for spot: Vector3 in world.story.story_circles():
+			var gap := spot.z + float(def.params["body_radius"])
+			var d := Vector2(pos.x - spot.x, pos.z - spot.y).length()
+			if d < gap and d < Vector2(position.x - spot.x, position.z - spot.y).length():
+				return false
 	if def.params.has("avoid_shelter"):
 		# Light-lovers (glimmer swarms) only keep out of bases; everyone else also shuns lamp light.
 		var blocked := world.is_sheltered(pos) if def.params.has("light_ok") else world.is_safe_from_creatures(pos)

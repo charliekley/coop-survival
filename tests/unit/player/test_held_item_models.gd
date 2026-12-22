@@ -5,7 +5,8 @@ extends GutTest
 const TRIANGLE_BUDGET := 3000
 const TOOLS: Array[String] = ["pickaxe", "mining_drill", "scanner", "build_tool", "survival_knife",
 	"light_pick", "heavy_pick", "harvest_sickle", "wide_scanner", "long_scanner", "recon_drone"]
-const GLOWING: Array[String] = ["pickaxe", "mining_drill", "scanner", "build_tool"]
+const GLOWING: Array[String] = ["pickaxe", "mining_drill", "scanner", "build_tool",
+	"heat_shield_weave", "tender_mantle", "lens_mod", "lumen_spore"]
 
 
 func _model(root: Node3D) -> Node3D:
@@ -44,6 +45,12 @@ func test_every_tool_item_has_a_blender_model() -> void:
 		var root := HeldItemModels.build(def)
 		assert_not_null(_model(root), "%s loads its Blender model" % id)
 		root.free()
+
+
+func test_every_item_has_a_blender_model() -> void:
+	for id: String in Content.items:
+		assert_ne(HeldItemModels.model_path(Content.get_item(id)), "",
+			"%s has no model: add it to tools/blender/held_items*.py" % id)
 
 
 func test_models_are_within_the_triangle_budget() -> void:

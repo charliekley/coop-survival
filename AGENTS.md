@@ -25,7 +25,7 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/Landf
 python3 tools/terrain/backdrop_range.py               # re-erode the mountains round the map (pip: numpy numba scipy pillow)
 godot --headless --path . res://tools/fit_grips.tscn    # refit first-person grips after changing an item model or the arms (check: tools/pose_audit.tscn)
 python3 tools/icons/item_icons.py                    # redraw the placeholder item pictures (assets/icons/items)
-blender -b -P tools/blender/held_items.py -- --out assets/models/items --renders /tmp/held  # held item models (+ lineup render; --only pickaxe,scanner)
+blender -b -P tools/blender/held_items.py -- --out assets/models/items --renders /tmp/held  # held item models (+ lineup render; --only pickaxe,scanner), then --import and fit_grips
 blender -b -P tools/blender/base_machines.py -- --only smelter,battery   # everyday machine models (no --only = all), then --import
 blender -b -P tools/blender/machines.py -- --only arc_furnace            # later-tier machine models (parts kit: machine_kit.py)
 blender -b -P tools/blender/drone.py -- --only petrel   # recon drone and its wreck (sounds: tools/audio/generate_drone.py)

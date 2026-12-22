@@ -15,9 +15,9 @@ func _move_client(host: Session, client: Session, pos: Vector3) -> void:
 func test_client_crafts_rope() -> void:
 	var host := await start_host()
 	var client := await join_client(host, CLIENT_KEY)
-	host.world.inventory.server_give(CLIENT_KEY, "plant_fiber", 3)
+	host.world.inventory.server_give(CLIENT_KEY, "plant_fiber", 2)
 	await eventually(func() -> bool:
-		return client.world.inventory.get_local_inventory().count_of("plant_fiber") == 3)
+		return client.world.inventory.get_local_inventory().count_of("plant_fiber") == 2)
 	assert_eq(client.world.crafting.check_craft(CLIENT_KEY, "rope"), "", "client-side check passes")
 	var finished := [false]
 	client.world.crafting.craft_finished.connect(func(_k: String, r: String) -> void: finished[0] = r == "rope")

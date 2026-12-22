@@ -86,3 +86,7 @@ Original project geometry and materials created in Godot for the wrecks, bow lin
 ## Traverse update
 
 New map markings, waypoint controls and first-person motion are procedural. No additional third-party assets.
+
+## Outfitter update
+
+Original project work. Held models for the side-grades and Expedition Kits come from `tools/blender/held_items_variants.py`, their icons from `tools/icons/item_icons_variants.py`. The tool locker, supply cases and field shelter are built from code. No new third-party assets.

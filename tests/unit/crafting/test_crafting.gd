@@ -11,7 +11,7 @@ func _solo() -> Session:
 func test_hand_craft_instant_server_craft() -> void:
 	var host := await _solo()
 	var w := host.world
-	w.inventory.server_give(KEY, "plant_fiber", 3)
+	w.inventory.server_give(KEY, "plant_fiber", 2)
 	assert_eq(w.crafting.server_craft(KEY, "rope"), "")
 	var inv := w.inventory.get_player_inventory(KEY)
 	assert_eq(inv.count_of("plant_fiber"), 0)
@@ -33,13 +33,13 @@ func test_queue_limit_and_timed_delivery() -> void:
 	var host := await _solo()
 	var w := host.world
 	var max_q := w.crafting.config.max_queue
-	w.inventory.server_give(KEY, "plant_fiber", 3 * (max_q + 1))
+	w.inventory.server_give(KEY, "plant_fiber", 2 * (max_q + 1))
 	for i: int in max_q:
 		assert_eq(w.crafting.server_enqueue(KEY, "rope", "hand"), "", "queued %d" % i)
 	assert_eq(w.crafting.server_enqueue(KEY, "rope", "hand"), "Craft queue full")
 	var inv := w.inventory.get_player_inventory(KEY)
 	assert_eq(inv.count_of("rope"), 0, "outputs wait for craft_time")
-	assert_eq(inv.count_of("plant_fiber"), 3, "inputs taken at once")
+	assert_eq(inv.count_of("plant_fiber"), 2, "inputs taken at once")
 	var finished := [0]
 	w.crafting.craft_finished.connect(func(_k: String, _r: String) -> void: finished[0] += 1)
 	var ok := await eventually(func() -> bool: return finished[0] == max_q, 12.0)
@@ -131,19 +131,19 @@ func test_cancel_is_owned_once_only_and_survives_restore() -> void:
 	var host := await _solo()
 	var w := host.world
 	var c := w.crafting
-	w.inventory.server_give(KEY, "plant_fiber", 6)
+	w.inventory.server_give(KEY, "plant_fiber", 4)
 	for i in 2:
 		assert_eq(c.server_enqueue(KEY, "rope", "hand"), "")
 	var ticket := int(c.get_queue(KEY)[1].ticket)
 	assert_false(c.server_cancel("other", ticket))
 	assert_true(c.server_cancel(KEY, ticket))
 	assert_false(c.server_cancel(KEY, ticket))
-	assert_eq(w.inventory.get_player_inventory(KEY).count_of("plant_fiber"), 3)
+	assert_eq(w.inventory.get_player_inventory(KEY).count_of("plant_fiber"), 2)
 	c.deserialize(c.serialize())
 	c._physics_process(0.01)
 	assert_true(c.server_cancel(KEY, c.get_queue(KEY)[0].ticket))
 	assert_true(c.get_queue(KEY).is_empty())
-	assert_eq(w.inventory.get_player_inventory(KEY).count_of("plant_fiber"), 6)
+	assert_eq(w.inventory.get_player_inventory(KEY).count_of("plant_fiber"), 4)
 
 
 func test_compound_print_and_refund() -> void:
@@ -152,7 +152,7 @@ func test_compound_print_and_refund() -> void:
 	var c := w.crafting
 	var inv := w.inventory.get_player_inventory(KEY)
 	inv.clear()
-	var cost := {"scrap_metal":2, "stone":2, "plant_fiber":3}
+	var cost := {"scrap_metal":2, "stone":2, "plant_fiber":2}
 	for id: String in cost:
 		w.inventory.server_give(KEY, id, cost[id])
 	var bench: int = w.building.get_pod_fixtures()["pod_workbench"]
@@ -177,7 +177,7 @@ func test_move_waiting_job_to_next() -> void:
 	var host := await _solo()
 	var w := host.world
 	var c := w.crafting
-	w.inventory.server_give(KEY, "plant_fiber", 9)
+	w.inventory.server_give(KEY, "plant_fiber", 6)
 	for i in 3:
 		assert_eq(c.server_enqueue(KEY, "rope", "hand"), "")
 	var first := int(c.get_queue(KEY)[0].ticket)

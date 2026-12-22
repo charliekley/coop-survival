@@ -679,7 +679,7 @@ func test_recipe_filters_refunds_and_full_pack() -> void:
 	assert_true(panel._tiles.is_empty())
 	var inv := w.inventory.get_player_inventory(key)
 	inv.clear()
-	w.inventory.server_give(key, "plant_fiber", 3)
+	w.inventory.server_give(key, "plant_fiber", 2)
 	assert_eq(w.crafting.server_enqueue(key, "rope", "hand"), "")
 	inv.add("scrap_metal", 100000)
 	w.crafting._physics_process(100.0)
@@ -691,7 +691,7 @@ func test_recipe_filters_refunds_and_full_pack() -> void:
 	assert_false(w.crafting.server_cancel(key, ticket))
 	inv.clear()
 	assert_true(w.crafting.server_cancel(key, ticket))
-	assert_eq(inv.count_of("plant_fiber"), 3)
+	assert_eq(inv.count_of("plant_fiber"), 2)
 
 
 func test_failed_save_does_not_report_success_or_exit() -> void:
@@ -738,8 +738,8 @@ func test_early_recovery_and_recipe_tracking() -> void:
 	assert_false(hud.get_compass().visible)
 	assert_true(hud._recovery.visible)
 	assert_string_contains(hud._recovery.text, "8 m")
-	assert_string_contains(hud._tracked.text, "0 / 3")
-	inv.add("plant_fiber", 3)
+	assert_string_contains(hud._tracked.text, "0 / 2")
+	inv.add("plant_fiber", 2)
 	hud._poll()
 	assert_string_contains(hud._tracked.text, "Materials ready")
 	w.unlocks.server_unlock(key,"bp_fabricator")

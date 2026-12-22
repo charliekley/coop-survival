@@ -113,6 +113,10 @@ func test_every_recipe_is_reachable() -> void:
 				for k: Variant in r.outputs:
 					have[str(k)] = true
 				changed = true
+		# A deployed Expedition Kit packs up spent.
+		if have.has("expedition_kit") and not have.has("expedition_kit_spent"):
+			have["expedition_kit_spent"] = true
+			changed = true
 	for rid: String in Content.recipes:
 		assert_true(craftable.has(rid), "%s is reachable" % rid)
 	assert_true(Content.get_scannable("tender_relic").unlocks_blueprints.has("bp_tender_mantle"))

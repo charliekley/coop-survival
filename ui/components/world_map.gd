@@ -350,6 +350,8 @@ func _draw() -> void:
 			draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), STRUCTURE_COLOR)
 		for b: Dictionary in world.building.get_pieces_of(world.building.config.beacon_piece_id):
 			_diamond(world_to_map(b["pos"]), _color_of(str(b["owner"])), 6.0)
+		for b: Dictionary in world.building.get_pieces_of(FieldShelter.PIECE_ID):
+			_diamond(world_to_map(b["pos"]), _color_of(str(b["owner"])), 6.0)
 	var names := env.get_poi_names()
 	var sites := env.get_landmarks()
 	for poi: String in POI_LABELS:

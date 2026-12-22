@@ -84,6 +84,7 @@ func _step() -> bool:
 	changed = _creatures() or changed
 	changed = _craft() or changed
 	changed = _build() or changed
+	changed = _deploy() or changed
 	changed = _farm() or changed
 	changed = _scan() or changed
 	if pieces_built.has("mod_bench") and pieces_built.has("solar_panel"):
@@ -97,6 +98,20 @@ func _step() -> bool:
 			if not blueprints.has(bp) and items.has(ResearchTerminal.SAMPLES[bp]):
 				blueprints[bp] = true
 				changed = true
+	return changed
+
+
+## Carried kits become their piece without a builder tool; a used field shelter packs into a spent kit.
+func _deploy() -> bool:
+	var changed := false
+	for item_id: String in items.keys():
+		var def := Content.get_item(item_id)
+		if def == null or def.deploys == "" or pieces_built.has(def.deploys):
+			continue
+		pieces_built[def.deploys] = true
+		changed = true
+		if def.deploys == FieldShelter.PIECE_ID:
+			_obtain("expedition_kit_spent", "packed:" + def.deploys)
 	return changed
 
 

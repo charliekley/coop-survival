@@ -24,6 +24,9 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Rebalanced the first expedition. Hull debris gives 4 scrap, Fiberleaf 4 fiber and loose stones 4 stone. Rope takes 2 fiber and the Builder 2 scrap and 1 rope. Reaching a powered room takes about 12 nodes instead of 30, and 6 pieces of debris instead of 16.
 - Added four emergency supply cases, one each near the wreck, the signal, the grove and the lost pod. Each opens once and stays open for everyone. Existing worlds get them too.
 - Added an expedition audit that walks the first hour on three seeds and fails when the gathering budget creeps up.
+- Added the Expedition Kit, a carried case that unfolds into a field shelter with air, cover, a lamp, an eight-slot locker and a 10 W feed. One charge lasts about ten minutes, less when other machines draw on it.
+- Packing the shelter returns the locker's contents and a spent kit, which recharges by hand from two oxygen canisters and a copper wire. It refuses when the backpack has no room and reopens if the packer leaves. Scanning the lost pod teaches the pattern.
+- Field shelters appear on the compass and map, clear the grass beneath them, and keep their charge and locker through reload and late joins.
 
 ### Hearth update
 

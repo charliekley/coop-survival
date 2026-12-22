@@ -530,6 +530,10 @@ func _update_use(delta: float) -> void:
 func use_primary() -> bool:
 	var item_def: ItemDef = Content.get_item(held_item_id)
 	_use_cooldown = item_def.use_interval if item_def else 0.5
+	if item_def != null and item_def.deploys != "":
+		if _world != null and _world.building != null:
+			_world.building.begin_placement(item_def.deploys)
+		return false
 	# The scan controller owns scannables. Firing the ordinary use action as well
 	# would harvest a one-hit relic before the scanner could finish.
 	if item_def != null and item_def.tool_kind == "scanner" and _aim != null and Scannable.find_for(_aim.get_parent()) != null:

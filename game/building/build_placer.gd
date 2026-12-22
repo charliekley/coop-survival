@@ -17,6 +17,8 @@ var _snapped: Transform3D = Transform3D.IDENTITY
 var _valid: bool = false
 var _reason: String = ""
 var _painting := false
+## Item that must stay in the hand while placing ("" = the builder tool's usual rules).
+var _deploy_item := ""
 var _last_cell := Vector3.INF
 var _cooldown := 0.0
 var _guide: MeshInstance3D
@@ -36,6 +38,7 @@ func _ready() -> void:
 	if moving != 0:
 		_yaw = BuildService._yaw_of(_service.get_piece_transform(moving))
 	var def := Content.get_build_piece(piece_id)
+	_deploy_item = def.deploy_item if def != null else ""
 	_snap_type = def.snap if def != null else BuildPieceDef.Snap.GRID_FLOOR
 	_mat_ok = _ghost_material(_service.config.ghost_ok_color)
 	_mat_bad = _ghost_material(_service.config.ghost_bad_color)
@@ -58,6 +61,9 @@ func reason() -> String:
 
 func _process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
+		_service.cancel_placement()
+		return
+	if _deploy_item != "" and _player.held_item_id != _deploy_item:
 		_service.cancel_placement()
 		return
 	if _player.input_locked:

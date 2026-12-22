@@ -21,6 +21,8 @@ enum Category { RESOURCE, REFINED, TOOL, CONSUMABLE, EQUIPMENT, DEPLOYABLE, STOR
 @export var stats: Dictionary = {}
 ## Side-grades: the ordinary item this one trades against ("" = none). The item card compares the two.
 @export var variant_of: String = ""
+## Build piece this carried item turns into: using it starts placement ("" = none, see BuildPieceDef.deploy_item).
+@export var deploys: String = ""
 ## Consumable effects applied on use, e.g. {"hunger": 30.0, "thirst": 10.0, "health": 0.0, "oxygen": 0.0}
 @export var consume_effects: Dictionary = {}
 ## One line on how to use it, shown in the PDA and above the hotbar ("Hold left click on rock ...").
@@ -33,6 +35,8 @@ func validate(db: Object) -> PackedStringArray:
 	var errs := super.validate(db)
 	if variant_of != "" and (variant_of == id or not db.call("has_item", variant_of)):
 		errs.append("item %s is a variant of unknown item '%s'" % [id, variant_of])
+	if deploys != "" and not db.call("has_build_piece", deploys):
+		errs.append("item %s deploys unknown piece '%s'" % [id, deploys])
 	return errs
 
 

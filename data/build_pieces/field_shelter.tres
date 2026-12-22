@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "field_shelter"
+display_name = "Field Shelter"
+description = "Air, light, a locker and 10 W for about ten minutes. It does not recharge where it stands. Pack it up to take it with you."
+cost = {"expedition_kit": 1}
+snap = 3
+machine_id = "field_shelter"
+build_category = "utility"
+max_health = 200.0
+buildable = false
+deploy_item = "expedition_kit"
+scene_path = "res://assets/models/power/field_shelter.tscn"

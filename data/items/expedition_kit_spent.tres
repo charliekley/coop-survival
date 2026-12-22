@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "expedition_kit_spent"
+display_name = "Spent Expedition Kit"
+description = "The case is sound and the cloth is whole. The bottle is empty."
+usage = "Craft an Expedition Kit from it by hand with two oxygen canisters and a copper wire. No station needed."
+icon_path = "res://assets/icons/items/expedition_kit_spent.png"
+category = 5
+color = Color(0.93, 0.87, 0.72, 1)
+max_stack = 1

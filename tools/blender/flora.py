@@ -142,7 +142,7 @@ def giant_mushroom(o, i):
     rad = [0.34 + 0.4 * (1 - k / 9) ** 1.5 + 0.42 * (1 - k / 9) ** 7 + 0.16 * smooth(0.8, 1.0, k / 9) for k in range(10)]
 
     def stem_col(t, a):
-        c = ramp([(0.3, 0.22, 0.34), (0.52, 0.44, 0.56), (0.7, 0.64, 0.72), (0.8, 0.74, 0.8)], t * 1.2)
+        c = ramp([(0.28, 0.21, 0.32), (0.43, 0.35, 0.47), (0.54, 0.46, 0.57), (0.6, 0.52, 0.62)], t * 1.2)
         return (*mix(c, (0.42, 0.33, 0.5), 0.35 * max(0.0, math.sin(a * 5 + t * 4))), 0.0)
     g.tube(stem, rad, 12, stem_col, lines=18, tip=False,
            lobe=lambda t, a: 1.0 + (0.34 * (1 - t) ** 5 + 0.04) * math.cos(a * 5 + i))
@@ -241,7 +241,7 @@ def bulb_tree(o, i):
                    (bend[0] * 0.2, bend[1] * 0.2, h)], 8)
     top = trunk[-1]
     rad = [0.15 + 0.17 * (1 - k / 8) + 0.16 * (1 - k / 8) ** 6 + 0.1 * smooth(0.86, 1.0, k / 8) for k in range(9)]
-    g.tube(trunk, rad, 9, lambda t, a: (*mix(ramp([(0.2, 0.13, 0.2), (0.33, 0.22, 0.32), (0.45, 0.34, 0.4)], t),
+    g.tube(trunk, rad, 9, lambda t, a: (*mix(ramp([(0.3, 0.22, 0.29), (0.42, 0.32, 0.4), (0.52, 0.42, 0.47)], t),
                                              (0.55, 0.46, 0.46), 0.3 * max(0.0, math.sin(t * 40))), 0.0),
            rings=13, tip=False, lobe=lambda t, a: 1.0 + (0.42 * (1 - t) ** 7 + 0.05) * math.cos(a * 4 + i))
     # Bulb: a lobed gourd, light pooling in its base.
@@ -258,7 +258,7 @@ def bulb_tree(o, i):
         pts = curve([top + polar(a, 0.12, -0.12), top + polar(a, out * 0.75, 0.05 * r), top + polar(a, out * 1.14, 0.62 * r * tall),
                      top + polar(a, out * g.u(1.2, 1.5), g.u(0.8, 1.1) * r * tall)], 4)
         g.leaf(pts, lambda t: r * 0.36 * math.sin(0.35 + t * 2.6) ** 0.8, polar(a + 1.57),
-               lambda t, s: (*mix(ramp([(0.2, 0.26, 0.24), (0.3, 0.4, 0.32), (0.56, 0.38, 0.42)], t), (0.6, 0.62, 0.46), 0.25 * (1 - abs(s))), 0.0),
+               lambda t, s: (*mix(ramp([(0.3, 0.38, 0.35), (0.4, 0.51, 0.43), (0.64, 0.48, 0.5)], t), (0.6, 0.62, 0.46), 0.25 * (1 - abs(s))), 0.0),
                fold=-0.35, veins=5)
     for s in range(6):  # strap leaves
         a = s * math.tau / 6 + 0.5 + g.u(-0.25, 0.25)
@@ -266,7 +266,7 @@ def bulb_tree(o, i):
         pts = curve([top + polar(a, 0.1, -0.15), top + polar(a, ln * 0.62, 0.12), top + polar(a, ln, -0.45 * ln),
                      top + polar(a, ln * 1.05, -1.0 * ln)], 5)
         g.leaf(pts, lambda t: 0.15 * r * (1 - t * 0.75) * smooth(-0.15, 0.2, t), polar(a + 1.57),
-               lambda t, s: (*mix(ramp([(0.18, 0.27, 0.24), (0.3, 0.44, 0.36), (0.5, 0.5, 0.36)], t), (0.62, 0.66, 0.5), 0.3 * (1 - abs(s))), 0.0),
+               lambda t, s: (*mix(ramp([(0.26, 0.37, 0.33), (0.38, 0.52, 0.44), (0.58, 0.58, 0.44)], t), (0.62, 0.66, 0.5), 0.3 * (1 - abs(s))), 0.0),
                fold=0.3, twist=g.u(-0.7, 0.7))
     for s in range(4 + i % 2):  # seed lanterns
         a = s * math.tau / (4 + i % 2) + g.u(-0.3, 0.3)
@@ -361,21 +361,21 @@ def glow_shrub(o, i):
         g.tube(pts, [0.045, 0.034, 0.028, 0.022, 0.018], 4, lambda t, a: (*mix((0.26, 0.28, 0.22), (0.48, 0.5, 0.36), t), 0.0), tip=False)
         warm = k % 3
         s = g.u(0.085, 0.13)
-        husk = (0.5, 0.42, 0.24) if warm else (0.3, 0.42, 0.36)
+        husk = (0.6, 0.56, 0.36) if warm else (0.42, 0.56, 0.48)
         berry = (0.85, 0.66, 0.34) if warm else (0.5, 0.8, 0.72)
         e = pts[-1]
         g.lathe(e, (0, 0, -1), [(0, 0.1 * s), (s * 0.85, 0.75 * s), (s * 0.7, 1.7 * s), (0, 2.2 * s)], 6, lambda k, a: (*berry, 0.75))
         for m in range(4):
             b = m * math.tau / 4 + a
-            g.leaf([e, e + polar(b, s * 1.15, -0.55 * s), e + polar(b, s * 1.25, -1.6 * s), e + polar(b, s * g.u(1.4, 2.0), -2.5 * s)],
-                   lambda t: s * 0.72 * math.sin(0.4 + t * 2.7), polar(b + 1.57), lambda t, s_: (*mix(husk, (0.72, 0.62, 0.4), t * 0.7), 0.1), fold=-0.3)
+            g.leaf([e, e + polar(b, s * 1.15, -0.55 * s), e + polar(b, s * 1.2, -1.5 * s), e + polar(b, s * g.u(1.1, 1.5), -2.15 * s)],
+                   lambda t: s * 0.85 * math.sin(0.4 + t * 2.7), polar(b + 1.57), lambda t, s_: (*mix(husk, (0.8, 0.72, 0.52), t * 0.7), 0.1), fold=-0.3)
     for k in range(9 + 2 * i):  # leaves
         a = k * 2.4
         ln = g.u(0.42, 0.72) * (1.0 if k > 3 else 0.7)
         up = g.u(0.16, 0.36) if k > 3 else 0.5
         g.leaf(curve([polar(a, 0.03, 0.0), polar(a, ln * 0.45, up), polar(a, ln, up * 0.45)], 4),
                lambda t: 0.105 * math.sin(0.25 + t * 2.75) ** 0.9, polar(a + 1.57),
-               lambda t, s: (*mix(ramp([(0.16, 0.26, 0.22), (0.26, 0.42, 0.34), (0.42, 0.52, 0.36)], t), (0.56, 0.64, 0.48), 0.45 * (1 - abs(s))), 0.0),
+               lambda t, s: (*mix(ramp([(0.22, 0.34, 0.29), (0.32, 0.49, 0.4), (0.5, 0.6, 0.43)], t), (0.56, 0.64, 0.48), 0.45 * (1 - abs(s))), 0.0),
                fold=0.32, veins=6)
     return [g.build()]
 
@@ -388,9 +388,9 @@ def ribbon_grass(o, i):
         h = g.u(0.6, 1.15) * (1.0 if k < 4 else 0.7)
         out = h * g.u(0.25, 0.75)
         b = polar(a, 0.05)
-        g.leaf(curve([b, b + polar(a, out * 0.16, h * 0.42), b + polar(a, out * 0.5, h * 0.8), b + polar(a, out, h * (0.98 if k < 3 else 0.82))], 3),
-               lambda t: 0.075 * (1 - t) ** 0.55 * (0.62 + t * 1.2), polar(a + 1.57),
-               lambda t, s: (*mix(ramp([(0.1, 0.22, 0.2), (0.16, 0.38, 0.34), (0.32, 0.54, 0.44), (0.58, 0.6, 0.44)], t), (0.5, 0.66, 0.52), 0.3 * (1 - abs(s))),
+        g.leaf(curve([b, b + polar(a, out * 0.16, h * 0.42), b + polar(a, out * 0.5, h * 0.8), b + polar(a, out, h * (0.98 if k < 3 else 0.82))], 4),
+               lambda t: 0.07 * (1 - t) ** 0.6 * (0.5 + t * 1.7), polar(a + 1.57),
+               lambda t, s: (*mix(ramp([(0.18, 0.32, 0.29), (0.24, 0.47, 0.42), (0.38, 0.6, 0.5), (0.62, 0.65, 0.48)], t), (0.5, 0.66, 0.52), 0.3 * (1 - abs(s))),
                              0.22 * t * t), fold=0.45, twist=g.u(-0.5, 0.5))
     return [g.build()]
 

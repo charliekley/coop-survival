@@ -122,6 +122,11 @@ func _model_material(id: String) -> ShaderMaterial:
 		m.shader = load(EnvMaterials.FLORA_SHADER) as Shader
 		m.set_shader_parameter("sway",0.0)
 		m.set_shader_parameter("hue_variation",0.0)
+		m.set_shader_parameter("detail_noise", PropModel._noise_texture())
+		m.set_shader_parameter("mottle", EnvMaterials.PLANT_MOTTLE)
+		if _config.model_plants.has(id):
+			m.set_shader_parameter("line_depth", EnvMaterials.PLANT_LINE_DEPTH)
+			m.set_shader_parameter("soft_light", EnvMaterials.PLANT_SOFT_LIGHT)
 	m.set_shader_parameter("glow", _night_glow)
 	m.set_shader_parameter("glow_floor", float(_config.model_glow_floor.get(id, _config.model_glow_floor_default)))
 	m.set_shader_parameter("roughness", float(_config.model_roughness.get(id, _config.model_roughness_default)))

@@ -19,6 +19,9 @@ uniform float sway = 0.1;
 uniform float sway_speed = 1.4;
 uniform float hue_variation = 0.55;
 uniform float roughness = 0.65;
+// Tilts shading normals towards the sky, on both sides of a leaf: thin tissue scatters light, so shaded
+// sides stay readable instead of going black.
+uniform float soft_light : hint_range(0.0, 1.0) = 0.0;
 uniform float line_depth : hint_range(0.0, 1.0) = 0.0;
 // Soft blotches in the tissue (one noise sample in model space); off at 0 or beyond mottle_range.
 uniform float mottle : hint_range(0.0, 1.0) = 0.0;
@@ -77,6 +80,7 @@ void fragment() {
 	}
 	float b = v_base * v_base * (3.0 - 2.0 * v_base);
 	ALBEDO = mix(c, v_ground, b * base_blend) * (1.0 - b * base_darken);
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, soft_light));
 	ROUGHNESS = roughness;
 	RIM = 0.25;
 	RIM_TINT = 0.5;

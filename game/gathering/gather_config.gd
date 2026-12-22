@@ -55,6 +55,9 @@ extends Resource
 @export var model_shader_params: Dictionary = {
 	"lumen_cap_patch": {"glow_energy": 2.2, "face_glow": 0.6, "emission_saturation": 2.2},
 }
+## Node models with authored line detail (UV.y) and soft, light-scattering tissue (flora.gdshader).
+@export var model_plants: PackedStringArray = PackedStringArray(["fiber_plant", "water_bulb_plant", "resin_pod",
+		"mender_frond", "spore_shroom", "lumen_cap_patch"])
 ## Surface roughness of node models (wet bulbs and crystals shine; stone is matte).
 @export var model_roughness: Dictionary = {"glow_crystal_node": 0.2, "water_bulb_plant": 0.15, "resin_pod": 0.25,
 		"copper_vein": 0.55, "crash_debris": 0.45, "quartz_outcrop": 0.15, "titanium_seam": 0.35, "magmatite_vein": 0.25,

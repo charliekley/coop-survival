@@ -10,9 +10,6 @@ extends Resource
 @export var seed_return: int = 1
 ## Seconds of lit, watered growth from planting to ripe.
 @export var grow_seconds: float = 600.0
-## Resource node whose model is reused (scaled down) for the plant; "" = a procedural mushroom.
+## The wild counterpart: a resource node id whose material (glow, gloss) the crop's model is drawn with.
+## The model itself is assets/models/crops/<seed_item>.glb, one mesh per stage.
 @export var visual_node: String = ""
-## Colour of the procedural look / the cap of mushroom crops.
-@export var color: Color = Color(0.4, 0.8, 0.5)
-## Glows (emission) once ripe, e.g. lumen caps.
-@export var glows: bool = false

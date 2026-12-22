@@ -9,6 +9,7 @@ extends FarmMachine
 
 const NO_PLOT := ""
 const VIEW_SEP := "|"
+const CROP_DIR := "res://assets/models/crops/"
 
 ## Replicated: per plot "<seed_item>|<stage>" ("" = free).
 var plots_view: PackedStringArray = PackedStringArray()
@@ -29,7 +30,6 @@ var _plot_nodes: Array[Node3D] = []
 var _plot_shown: PackedStringArray = PackedStringArray()
 var _water_mesh: MeshInstance3D
 var _shown_pct: int = -1
-static var _node_visuals: NodeVisuals
 
 
 func _sync_props() -> PackedStringArray:
@@ -371,35 +371,35 @@ func _rebuild_plot(holder: Node3D, view: String) -> void:
 	if view == NO_PLOT:
 		return
 	var cfg := get_config()
-	var crop := cfg.get_crop(view.get_slice(VIEW_SEP, 0))
-	var stage := int(view.get_slice(VIEW_SEP, 1))
+	var seed_item := view.get_slice(VIEW_SEP, 0)
+	var crop := cfg.get_crop(seed_item)
+	var stage := clampi(int(view.get_slice(VIEW_SEP, 1)), 0, cfg.ripe_stage())
 	if crop == null:
 		return
-	var scale_ := cfg.stage_scales[clampi(stage, 0, cfg.stage_scales.size() - 1)]
-	if scale_ <= 0.0:
-		part(holder, SphereMesh.new(), material(Color(0.3, 0.22, 0.16), 1.0), Vector3(0, 0.0, 0)).scale = Vector3(0.22, 0.08, 0.22)
+	var mesh := crop_mesh(crop, stage)
+	if mesh == null:
 		return
-	var plant := Node3D.new()
-	holder.add_child(plant)
-	var def := Content.get_resource_node(crop.visual_node) if crop.visual_node != "" else null
-	if def != null:
-		if _node_visuals == null:
-			_node_visuals = NodeVisuals.new()
-			_node_visuals.set_config(load("res://data/config/gathering.tres") as GatherConfig)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = entity_id * 31 + holder.get_index()
-		plant.add_child(_node_visuals.build(def, rng))
-	else:
-		_build_mushroom(plant, crop, stage >= cfg.ripe_stage())
+	var plant := MeshInstance3D.new()
+	plant.name = "Plant"
+	plant.mesh = mesh
+	plant.material_override = _crop_material(crop)
+	# Every plot stands turned and sized a little differently, the same on every peer.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = entity_id * 31 + _plot_nodes.find(holder)
+	plant.rotation.y = rng.randf() * TAU
 	# Heavy-yield lines stand visibly bigger.
-	var bulk := 1.0 + 0.08 * SeedGenes.level(view.get_slice(VIEW_SEP, 0), SeedGenes.Trait.YIELD)
-	plant.scale = Vector3.ONE * scale_ * bulk * (1.0 if plot_count() == 1 else 0.9)
+	var bulk := 1.0 + cfg.crop_yield_bulk * SeedGenes.level(seed_item, SeedGenes.Trait.YIELD)
+	plant.scale = Vector3.ONE * bulk * rng.randf_range(cfg.crop_scale_range.x, cfg.crop_scale_range.y) \
+		* (cfg.crop_scale_single if plot_count() == 1 else 1.0)
+	holder.add_child(plant)
 
 
-func _build_mushroom(plant: Node3D, crop: CropDef, ripe: bool) -> void:
-	part(plant, cyl(0.07, 0.1, 0.6, 8), material(Color(0.85, 0.82, 0.75), 0.8), Vector3(0, 0.3, 0))
-	var cap := material(crop.color, 0.5, 0.0, 1.6 if (crop.glows and ripe) else 0.0)
-	var sph := SphereMesh.new()
-	sph.radius = 0.5
-	sph.height = 0.7
-	part(plant, sph, cap, Vector3(0, 0.66, 0)).scale = Vector3(1.0, 0.6, 1.0)
+## The model of `crop` at `stage` (tools/blender/crops.py: S0 sown .. S3 ripe), null if it is missing.
+## Loaded once and shared by every bed (PropModel's cache).
+static func crop_mesh(crop: CropDef, stage: int) -> Mesh:
+	return PropModel.load_meshes(CROP_DIR + crop.seed_item + ".glb").get("S%d" % stage) as Mesh
+
+
+## The wild plant's own material, so a bed looks and glows at night like the plant it came from.
+func _crop_material(crop: CropDef) -> Material:
+	return world.gathering.model_material(crop.visual_node) if world != null and world.gathering != null else null

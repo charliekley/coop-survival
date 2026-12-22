@@ -157,6 +157,15 @@ func _clear_nodes() -> void:
 		container = null
 
 
+## Shared material of node model `id` (follows the night glow and heartbeat); growbed crops borrow it.
+func model_material(id: String) -> ShaderMaterial:
+	var known := _visuals.get_model_materials().size()
+	var m := _visuals._model_material(id)
+	if world.environment != null and _visuals.get_model_materials().size() > known:
+		world.environment.follow_heartbeat(m, world.environment.heartbeat_config.node_gain)
+	return m
+
+
 func _build_visuals() -> void:
 	var env := world.environment
 	if env != null and not env.night_glow_changed.is_connected(_visuals.set_night_glow):

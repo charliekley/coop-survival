@@ -18,7 +18,9 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 from lib import blob, skin_chain  # noqa: E402
+import harvest_plants as hp  # noqa: E402
 from flora import P, at, finish, gradient_z, lerp3, solid  # noqa: E402
+from organic import UP, Geo, curve, mix, polar, ramp  # noqa: E402
 
 import bpy  # noqa: E402
 import bmesh  # noqa: E402
@@ -179,111 +181,91 @@ def rock(o, i):
 # --- plants ---------------------------------------------------------------------------------------
 
 def fiber_plant(o, i):
-    """A tuft of long, ribbed fibrous blades (teal-green with pale tips), tied at the base."""
-    random.seed(900 + i)
-    parts = []
-    blades = 9 + 2 * i
-    for k in range(blades):
-        a = k * math.tau / blades + random.uniform(-0.25, 0.25)
-        h = 0.8 + random.random() * 0.55
-        out = 0.15 + random.random() * 0.25
-        d = Vector((math.cos(a), math.sin(a), 0))
-        pts = [at(o, 0, 0, -0.02), tuple(Vector(at(o, 0, 0, h * 0.5)) + d * out * 0.5),
-               tuple(Vector(at(o, 0, 0, h)) + d * out * 1.6)]
-        blade = skin_chain(pts, [(0.07, 0.018), (0.055, 0.014), (0.012, 0.006)], None, subdiv=1)
-        blade.rotation_euler = (0, 0, 0)
-        parts.append(P(blade, gradient_z((0.12, 0.38, 0.28), (0.62, 0.92, 0.6), o.z, o.z + h)))
-    parts.append(P(blob(at(o, 0, 0, 0.05), (0.16, 0.16, 0.09), None, segments=10, rings=5),
-                   solid((0.32, 0.26, 0.2))))
-    return parts
+    """Tuft of folded strap blades round a husk of old fibre, threads peeling off, two plumed tassels."""
+    g = Geo(o, 900 + i)
+    hp.fibre(g, (1.15, 1.35)[i], 17 + 4 * i, tassels=2 + i, w=0.052)
+    return [g.build()]
 
 
 def water_bulb_plant(o, i):
-    """Fleshy stalk holding a swollen, water-filled bulb that glows softly from within."""
-    random.seed(1000 + i)
-    h = (0.55, 0.7)[i]
-    lean = Vector((0.06, 0.04, 0))
-    parts = [P(skin_chain([at(o, 0, 0, -0.02), tuple(Vector(at(o, 0, 0, h * 0.5)) + lean),
-                           tuple(Vector(at(o, 0, 0, h)) + lean * 1.5)], [0.07, 0.05, 0.06], None, subdiv=1),
-               gradient_z((0.18, 0.36, 0.3), (0.3, 0.55, 0.5), o.z, o.z + h))]
-    top = Vector(at(o, 0, 0, h + 0.22)) + lean * 1.5
-    lib.texture("bulb", "CLOUDS", 0.15)
-
-    def bulb_col(co, n):
-        rel = (co - top)
-        rib = 0.5 + 0.5 * math.cos(math.atan2(rel.y, rel.x) * 6.0)
-        c = lerp3((0.2, 0.45, 0.85), (0.55, 0.85, 1.0), max(0.0, n.z) * 0.6 + rib * 0.25)
-        return (*c, 0.35 + 0.25 * rib)
-    parts.append(P(blob(tuple(top), (0.24, 0.24, 0.28), None, segments=16, rings=10, detail=[("bulb", 0.02)]),
-                   bulb_col))
-    parts.append(P(blob(tuple(top + Vector((0, 0, 0.27))), (0.06, 0.06, 0.05), None, segments=8, rings=4),
-                   solid((0.75, 0.95, 1.0), 0.9)))
-    for k in range(3):
-        a = k * math.tau / 3 + i
-        d = Vector((math.cos(a), math.sin(a), 0))
-        leaf = skin_chain([at(o, 0, 0, 0.02), tuple(Vector(at(o, 0, 0, 0.18)) + d * 0.2),
-                           tuple(Vector(at(o, 0, 0, 0.12)) + d * 0.42)],
-                          [(0.08, 0.015), (0.09, 0.015), (0.02, 0.01)], None, subdiv=1)
-        parts.append(P(leaf, solid((0.2, 0.48, 0.38))))
-    return parts
+    """Ribbed stalk carrying a lobed water bladder in a calyx, side bladders budding below it."""
+    g = Geo(o, 1000 + i)
+    hp.water_bulb(g, (0.52, 0.68)[i], (0.235, 0.255)[i], 8 + i, 3 + i, sides=20)
+    return [g.build()]
 
 
 def resin_pod(o, i):
-    """Bent stalk with an amber, sap-swollen pod (resin oozes and glows a little)."""
-    random.seed(1100 + i)
-    h = (0.5, 0.65)[i]
-    bend = Vector((0.12, -0.05, 0))
-    parts = [P(skin_chain([at(o, 0, 0, -0.02), tuple(Vector(at(o, 0, 0, h * 0.6)) + bend * 0.4),
-                           tuple(Vector(at(o, 0, 0, h)) + bend)], [0.06, 0.045, 0.04], None, subdiv=1),
-               gradient_z((0.28, 0.24, 0.14), (0.42, 0.4, 0.2), o.z, o.z + h))]
-    top = Vector(at(o, 0, 0, h + 0.16)) + bend
-    lib.texture("pod", "VORONOI", 0.06)
-
-    def pod_col(co, n):
-        k = max(0.0, n.z)
-        c = lerp3((0.75, 0.32, 0.05), (1.0, 0.72, 0.25), k)
-        return (*c, 0.3 + 0.3 * k)
-    parts.append(P(blob(tuple(top), (0.2, 0.2, 0.26), None, pitch=0.25, segments=14, rings=8,
-                        detail=[("pod", 0.035)]), pod_col))
-    for k in range(4):
-        a = k * math.tau / 4 + 0.4 * i
-        d = Vector((math.cos(a), math.sin(a), 0))
-        leaf = skin_chain([at(o, 0, 0, 0.02), tuple(Vector(at(o, 0, 0, 0.15)) + d * 0.18),
-                           tuple(Vector(at(o, 0, 0, 0.3)) + d * 0.32)],
-                          [(0.05, 0.012), (0.06, 0.012), (0.01, 0.008)], None, subdiv=1)
-        parts.append(P(leaf, solid((0.36, 0.4, 0.16))))
-    # Sap drips hanging under the pod.
-    for k in range(2):
-        a = random.random() * math.tau
-        c = top + Vector((math.cos(a) * 0.12, math.sin(a) * 0.12, -0.2))
-        parts.append(P(blob(tuple(c), (0.035, 0.035, 0.06), None, segments=8, rings=4),
-                       solid((1.0, 0.65, 0.15), 0.6)))
-    return parts
+    """Bowed woody stalk; its husk has split into four rinds round a swollen core of amber sap that
+    beads and drips. Waxy, notched leaves at the foot."""
+    g = Geo(o, 1100 + i)
+    h = (0.52, 0.66)[i]
+    a0 = 0.6 + i * 2
+    pts = curve([(0, 0, -0.03), polar(a0 + 3.14, 0.05, h * 0.45), polar(a0, 0.07, h * 0.9), polar(a0, 0.14, h)], 6)
+    g.tube(pts, [0.075, 0.055, 0.045, 0.04, 0.04, 0.045, 0.06], 8, lambda t, a: (*mix((0.34, 0.27, 0.22), (0.52, 0.47, 0.32), t), 0.0), lines=8, tip=False)
+    ax = Vector((math.cos(a0) * 0.35, math.sin(a0) * 0.35, 1)).normalized()
+    c = pts[-1]
+    r = (0.18, 0.2)[i]
+    g.lathe(c, ax, [(0.3 * r, 0.0), (0.86 * r, 0.4 * r), (1.0 * r, 1.0 * r), (0.8 * r, 1.65 * r), (0.4 * r, 2.15 * r), (0.0, 2.35 * r)], 14,
+            lambda k, a: (*ramp([(0.5, 0.26, 0.12), (0.7, 0.38, 0.14), (0.8, 0.5, 0.2), (0.86, 0.64, 0.34)], k), 0.22 + 0.24 * k),
+            lobe=lambda k, a: (1 + 0.06 * math.sin(a * 5 + k * 7) + 0.03 * math.sin(a * 9), 0.0))
+    s = ax.cross(Vector((0, 1, 0.1))).normalized()
+    b = ax.cross(s)
+    for k in range(4):  # rinds
+        a = k * math.tau / 4 + 0.3
+        q = s * math.cos(a) + b * math.sin(a)
+        curl = g.u(1.35, 1.75)
+        g.leaf(curve([c - ax * r * 0.12, c + q * r * 0.98 + ax * r * 0.25, c + q * r * 1.2 + ax * r * 1.1, c + q * r * curl + ax * r * g.u(1.7, 2.1)], 5),
+               lambda t: r * 0.66 * math.sin(0.45 + t * 2.6), ax.cross(q),
+               lambda t, x: (*mix(ramp([(0.4, 0.34, 0.24), (0.52, 0.5, 0.32), (0.56, 0.42, 0.28)], t), (0.7, 0.62, 0.42), 0.4 * (1 - abs(x))), 0.0),
+               fold=-0.4, cross=2, veins=7, slant=0.6)
+    for k in range(9):  # sap beads: some hang on a thread
+        a = g.u(0, 6.28)
+        z = g.u(0.5, 1.7)
+        q = s * math.cos(a) + b * math.sin(a)
+        g.dome(c + q * r * 0.95 * math.sin(z * 1.25) ** 0.5 + ax * r * z, q + ax * 0.2, r * g.u(0.09, 0.17), r * 0.13, 6, (0.9, 0.66, 0.34, 0.5), rim=(0.72, 0.4, 0.16))
+    for k in range(3):
+        a = a0 + k * 2.1
+        p = c + polar(a, r * 0.8, 0.1 * r)
+        ln = g.u(0.08, 0.2)
+        g.lathe(p, (0, 0, -1), [(0.02, -0.05), (0.008, ln * 0.4), (0.009, ln * 0.7), (0.024, ln), (0, ln + 0.028)], 6, lambda k, a: (0.84, 0.54, 0.22, 0.4))
+    for k in range(7):
+        a = k * 2.4 + i
+        hp.leafy(g, polar(a, 0.04, -0.01), a, g.u(0.28, 0.44), g.u(0.14, 0.3), 0.075, [(0.36, 0.4, 0.27), (0.5, 0.56, 0.34), (0.64, 0.62, 0.4)], (0.68, 0.66, 0.42), segs=5)
+    return [g.build()]
 
 
 def mender_frond(o, i):
-    """Pale, curling medicinal fronds with glowing veins around a luminous heart."""
-    random.seed(1200 + i)
-    parts = []
-    fronds = 5 + i
-    for k in range(fronds):
-        a = k * math.tau / fronds + random.uniform(-0.2, 0.2)
-        h = 0.75 + random.random() * 0.45
-        d = Vector((math.cos(a), math.sin(a), 0))
-        pts = [at(o, 0, 0, 0.0), tuple(Vector(at(o, 0, 0, h * 0.55)) + d * 0.18),
-               tuple(Vector(at(o, 0, 0, h)) + d * 0.42), tuple(Vector(at(o, 0, 0, h * 0.86)) + d * 0.6)]
-        frond = skin_chain(pts, [(0.03, 0.01), (0.13, 0.012), (0.1, 0.01), (0.02, 0.006)], None, subdiv=1)
-
-        def col(co, n, d=d):
-            side = abs((co - Vector(o)).cross(d).z)
-            vein = max(0.0, 1.0 - side / 0.012)
-            c = lerp3((0.62, 0.8, 0.62), (0.9, 0.98, 0.86), (co.z - o.z) / 1.1)
-            c = lerp3(c, (0.6, 1.0, 0.8), vein)
-            return (*c, 0.2 + 0.7 * vein)
-        parts.append(P(frond, col))
-    parts.append(P(blob(at(o, 0, 0, 0.1), (0.11, 0.11, 0.12), None, segments=10, rings=6),
-                   solid((0.7, 1.0, 0.82), 1.0)))
-    return parts
+    """Medicinal fern: arching pinnate fronds with fiddlehead tips unrolling round a pale luminous heart."""
+    g = Geo(o, 1200 + i)
+    n = 7 + i
+    for k in range(n):
+        a = k * 2.4 + g.u(-0.2, 0.2)
+        young = k < 2
+        ln = g.u(0.85, 1.1) * (0.8 if young else 1.0)
+        out = ln * (0.22 if young else g.u(0.5, 0.68))
+        b = polar(a, 0.05)
+        top = b + polar(a, out, ln * (0.86 if young else 0.7))
+        r = 0.06
+        curl = [top + polar(a, r * 1.4, -r * 0.6), top + polar(a, r * 0.9, -r * 1.9), top + polar(a, -r * 0.2, -r * 1.5), top + polar(a, r * 0.35, -r * 0.7)]
+        pts = curve([b, b + polar(a, out * 0.2, ln * 0.45), b + polar(a, out * 0.65, ln * (0.85 if young else 0.74)), top], 9) + (curl if young else curl[:2])
+        m = len(pts) - 1
+        g.tube(pts, [0.02 * (1 - 0.75 * q / m) for q in range(m + 1)], 4, lambda t, a: (*mix((0.4, 0.46, 0.38), (0.72, 0.8, 0.66), t), 0.12 + 0.2 * t), tip=False)
+        side = polar(a + 1.57)
+        for q in range(2, 10):  # leaflets in pairs, longest low on the frond
+            t = q / 10
+            w = (0.2 if not young else 0.1) * math.sin(0.5 + t * 2.4) * ln
+            p = pts[q]
+            d = (pts[q + 1] - pts[q - 1]).normalized()
+            for sg in (-1, 1):
+                e = p + side * sg * w + d * w * 0.45 - Vector((0, 0, w * 0.22))
+                g.leaf([p, p.lerp(e, 0.5) + Vector((0, 0, w * 0.12)), e], lambda u, w=w: 0.2 * w if u else 0.08 * w, d,
+                       lambda u, x: (*mix(ramp([(0.5, 0.62, 0.52), (0.62, 0.74, 0.62), (0.82, 0.86, 0.74)], u), (0.74, 0.86, 0.74), 0.4 * (1 - abs(x))),
+                                     0.1 + 0.32 * (1 - abs(x)) * (1 - u)), fold=0.3)
+    for k in range(5):  # heart: clasping scales round a bead
+        a = k * math.tau / 5
+        g.leaf([polar(a, 0.05, -0.02), polar(a, 0.1, 0.08), polar(a, 0.05, 0.17)], lambda t: 0.055, polar(a + 1.57), lambda t, x: (*mix((0.42, 0.5, 0.42), (0.7, 0.76, 0.64), t), 0.05), fold=-0.3)
+    g.dome((0, 0, 0.03), UP, 0.065, 0.12, 8, (0.74, 0.9, 0.78, 0.8), rim=(0.5, 0.7, 0.58, 0.4))
+    return [g.build()]
 
 
 # --- crash debris ---------------------------------------------------------------------------------
@@ -366,54 +348,34 @@ def quartz_outcrop(o, i):
 
 
 def spore_shroom(o, i):
-    """Two or three squat violet mushrooms with spotted, papery spore sacs hanging under their caps."""
-    random.seed(1500 + i)
-    parts = []
-    stems = ((0.0, 0.0, 1.35, 0.5), (0.42, 0.2, 0.85, 0.34), (-0.3, 0.38, 0.6, 0.26))[: 2 + (i % 2)]
-    for (x, y, h, cap) in stems:
-        lean = Vector((random.uniform(-0.12, 0.12), random.uniform(-0.12, 0.12), 0))
-        top = Vector(at(o, x, y, h)) + lean
-        parts.append(P(skin_chain([at(o, x, y, -0.02), tuple(Vector(at(o, x, y, h * 0.5)) + lean * 0.5), tuple(top)],
-                                  [cap * 0.32, cap * 0.2, cap * 0.22], None, subdiv=1),
-                       gradient_z((0.55, 0.5, 0.6), (0.82, 0.78, 0.86), o.z, o.z + h)))
-        cap_c = Vector(top) + Vector((0, 0, cap * 0.12))
-        lib.texture("shroom_cap", "CLOUDS", 0.2)
-
-        def cap_col(co, n, c=cap_c, r=cap):
-            spot = noise.noise((co - c) * 9.0) > 0.35
-            col = lerp3((0.35, 0.18, 0.45), (0.72, 0.42, 0.85), max(0.0, n.z))
-            if n.z < -0.2:
-                return (*lerp3(col, (0.95, 0.7, 1.0), 0.5), 0.35)
-            return (*(lerp3(col, (0.95, 0.85, 1.0), 0.7) if spot else col), 0.25 if spot else 0.0)
-        parts.append(P(blob(tuple(cap_c), (cap, cap, cap * 0.42), None, segments=16, rings=8,
-                            detail=[("shroom_cap", cap * 0.06)]), cap_col))
-        for k in range(3):
-            a = k * math.tau / 3 + random.random()
-            sc = Vector(top) + Vector((math.cos(a) * cap * 0.55, math.sin(a) * cap * 0.55, -cap * 0.12))
-            parts.append(P(blob(tuple(sc), (cap * 0.2, cap * 0.2, cap * 0.26), None, segments=10, rings=6),
-                           lambda co, n: (*lerp3((0.6, 0.38, 0.7), (0.85, 0.62, 0.92), max(0.0, n.z)), 0.1)))
-    return parts
+    """Violet mushrooms with pleated caps, a torn collar and papery spore sacs hung from the gills."""
+    g = Geo(o, 1500 + i)
+    for (x, y, h, cap) in ((0.0, 0.0, 1.25, 0.48), (0.42, 0.2, 0.8, 0.33), (-0.3, 0.38, 0.52, 0.22))[: 2 + (i % 2)]:
+        hp.spore_shroom(g, Vector((x, y, 0)), h * (1.0, 1.08)[i], cap, polar(g.u(0, 6.28), g.u(0.05, 0.12)), sacs=7 if cap > 0.4 else (5 if cap > 0.3 else 3),
+                        sides=22 if cap > 0.4 else 16, warts=8 if cap > 0.4 else 4)
+    for k in range(3):  # pins pushing up
+        a = 3.6 + k * 0.7
+        hp.capped(g, polar(a, 0.3 + 0.08 * k), 0.1 + 0.04 * k, 0.05, polar(a, 0.02), [(0, 0.8), (0.7, 0.6), (0.95, 0.1), (0.4, -0.05)],
+                  [hp.SHROOM_CAP[q] for q in (1, 2, 3, 4)], [0.0] * 4, hp.SHROOM_STEM, sides=8, gills=1, stem_r=0.5, stem_segs=2, stem_sides=5)
+    return [g.build()]
 
 
 def lumen_cap_patch(o, i):
-    """A patch of small pale-stemmed mushrooms whose teal caps glow after dark."""
-    random.seed(1600 + i)
-    parts = []
-    for k in range(6 + 2 * i):
-        a = random.random() * math.tau
-        d = 0.08 + random.random() * 0.42
-        h = 0.12 + random.random() * 0.26
-        r = 0.05 + h * 0.3
-        x, y = math.cos(a) * d, math.sin(a) * d
-        lean = Vector((random.uniform(-0.04, 0.04), random.uniform(-0.04, 0.04), 0))
-        top = Vector(at(o, x, y, h)) + lean
-        parts.append(P(skin_chain([at(o, x, y, -0.02), tuple(top)], [r * 0.3, r * 0.22], None, subdiv=1),
-                       solid((0.8, 0.82, 0.74), 0.15)))
-        parts.append(P(blob(tuple(top + Vector((0, 0, r * 0.15))), (r, r, r * 0.55), None, segments=12, rings=6),
-                       lambda co, n: (*lerp3((0.2, 0.7, 0.62), (0.55, 1.0, 0.9), max(0.0, n.z)), 0.9)))
-    parts.append(P(blob(at(o, 0, 0, 0.0), (0.45, 0.45, 0.05), None, segments=12, rings=4),
-                   solid((0.16, 0.14, 0.12))))
-    return parts
+    """A troop of bell caps on a hummock of moss and rotted wood; the light sits in the pleats and gills."""
+    g = Geo(o, 1600 + i)
+    n = 9 + 2 * i
+    for k in range(n):
+        a = k * 2.4 + g.u(-0.3, 0.3)
+        d = 0.42 * math.sqrt((k + 0.3) / n)
+        h = 0.4 * (1 - 0.6 * k / n) * g.u(0.8, 1.15)
+        hp.lumen_cap(g, polar(a, d, 0.05 * (1 - d)), h, 0.055 + h * 0.21, polar(a, h * 0.18), sides=11 if k < 5 else 9, open_=1.0 if k < n - 3 else 0.2)
+    g.lathe((0, 0, -0.06), UP, [(0.54, 0.0), (0.44, 0.08), (0.25, 0.115), (0.0, 0.125)], 16, lambda k, a: (*mix((0.28, 0.25, 0.23), (0.38, 0.43, 0.33), k + 0.3 * math.sin(a * 5)), 0.0),
+            lobe=lambda k, a: (1 + 0.16 * math.sin(a * 3 + i) + 0.09 * math.sin(a * 7), 0.0))
+    for k in range(22):  # moss tufts
+        a, d = g.u(0, 6.28), g.u(0.15, 0.42)
+        g.leaf([polar(a, d, 0.0), polar(a, d + 0.03, 0.09), polar(a + 0.2, d + 0.08, g.u(0.07, 0.12))], lambda t: 0.022, polar(a + 1.57),
+               lambda t, x: (*mix((0.34, 0.41, 0.32), (0.56, 0.64, 0.46), t), 0.0), fold=0.2)
+    return [g.build()]
 
 
 def sulfur_crust(o, i):
@@ -540,20 +502,20 @@ def tender_relic_node(o, i):
 
 
 KINDS = {
-    # node id: (builder, variants, sway, ao distance, face budget per variant: quads, so ~2x triangles)
+    # node id: (builder, variants, sway, ao distance, face budget per variant, or 0 = hand-placed triangles, no decimation)
     "iron_vein": (iron_vein, 3, False, 0.5, 1800),
     "copper_vein": (copper_vein, 3, False, 0.5, 1800),
     "glow_crystal_node": (glow_crystal_node, 2, False, 0.4, 1200),
     "loose_stones": (loose_stones, 3, False, 0.25, 900),
     "rock": (rock, 3, False, 0.8, 1600),
-    "fiber_plant": (fiber_plant, 2, True, 0.3, 1100),
-    "water_bulb_plant": (water_bulb_plant, 2, True, 0.25, 1200),
-    "resin_pod": (resin_pod, 2, True, 0.25, 1200),
-    "mender_frond": (mender_frond, 2, True, 0.3, 1100),
+    "fiber_plant": (fiber_plant, 2, True, 0.3, 0),
+    "water_bulb_plant": (water_bulb_plant, 2, True, 0.25, 0),
+    "resin_pod": (resin_pod, 2, True, 0.25, 0),
+    "mender_frond": (mender_frond, 2, True, 0.3, 0),
     "crash_debris": (crash_debris, 3, False, 0.6, 1400),
     "quartz_outcrop": (quartz_outcrop, 3, False, 0.4, 1300),
-    "spore_shroom": (spore_shroom, 2, True, 0.4, 1300),
-    "lumen_cap_patch": (lumen_cap_patch, 2, False, 0.2, 1100),
+    "spore_shroom": (spore_shroom, 2, True, 0.4, 0),
+    "lumen_cap_patch": (lumen_cap_patch, 2, False, 0.2, 0),
     "sulfur_crust": (sulfur_crust, 3, False, 0.3, 1100),
     "titanium_seam": (titanium_seam, 3, False, 0.5, 1200),
     "magmatite_vein": (magmatite_vein, 3, False, 0.4, 1300),
@@ -574,7 +536,7 @@ def build_kind(name):
         random.seed(sum(map(ord, name)) * 10 + v)
         parts = builder(origin, v)
         obj = lib.join(parts, "V%d" % v, tuple(origin))
-        finish(obj, sway=sway, ao_distance=ao, budget=budget)
+        finish(obj, sway=sway, ao_distance=ao, budget=budget, ground=budget == 0, ao_floor=0.5 if budget == 0 else 0.35)
         objs.append(obj)
     for obj in objs:
         obj.location = (0, 0, 0)

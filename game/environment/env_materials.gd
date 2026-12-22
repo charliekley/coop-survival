@@ -10,7 +10,7 @@ const FLORA_GLOW_ENERGY: float = 1.0
 const PLANT_LINE_DEPTH: float = 0.36
 const PLANT_MOTTLE: float = 0.3
 ## Share of sky-facing shading on plants (flora.gdshader soft_light).
-const PLANT_SOFT_LIGHT: float = 0.3
+const PLANT_SOFT_LIGHT: float = 0.45
 const FLORA_SHADER: String = "res://game/environment/shaders/flora.gdshader"
 const SCORCH_SHADER: String = "res://game/environment/shaders/scorch.gdshader"
 const ROCK_SHADER: String = "res://game/environment/shaders/rock.gdshader"

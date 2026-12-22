@@ -358,10 +358,10 @@ def glow_shrub(o, i):
         a = k * math.tau / n + g.u(-0.3, 0.3)
         h, out = g.u(0.6, 1.2) * (1.0, 1.1)[i], g.u(0.35, 0.62)
         pts = curve([(0, 0, -0.05), polar(a, out * 0.35, h * 0.62), polar(a, out * 0.8, h), polar(a, out * 1.1, h * 0.86)], 4)
-        g.tube(pts, [0.045, 0.034, 0.028, 0.022, 0.018], 4, lambda t, a: (*mix((0.26, 0.28, 0.22), (0.48, 0.5, 0.36), t), 0.0), tip=False)
+        g.tube(pts, [0.045, 0.034, 0.028, 0.022, 0.018], 4, lambda t, a: (*mix((0.34, 0.4, 0.33), (0.58, 0.62, 0.44), t), 0.0), tip=False)
         warm = k % 3
         s = g.u(0.085, 0.13)
-        husk = (0.6, 0.56, 0.36) if warm else (0.42, 0.56, 0.48)
+        husk = (0.78, 0.68, 0.42) if warm else (0.5, 0.72, 0.62)
         berry = (0.85, 0.66, 0.34) if warm else (0.5, 0.8, 0.72)
         e = pts[-1]
         g.lathe(e, (0, 0, -1), [(0, 0.1 * s), (s * 0.85, 0.75 * s), (s * 0.7, 1.7 * s), (0, 2.2 * s)], 6, lambda k, a: (*berry, 0.75))
@@ -375,7 +375,7 @@ def glow_shrub(o, i):
         up = g.u(0.16, 0.36) if k > 3 else 0.5
         g.leaf(curve([polar(a, 0.03, 0.0), polar(a, ln * 0.45, up), polar(a, ln, up * 0.45)], 4),
                lambda t: 0.105 * math.sin(0.25 + t * 2.75) ** 0.9, polar(a + 1.57),
-               lambda t, s: (*mix(ramp([(0.22, 0.34, 0.29), (0.32, 0.49, 0.4), (0.5, 0.6, 0.43)], t), (0.56, 0.64, 0.48), 0.45 * (1 - abs(s))), 0.0),
+               lambda t, s: (*mix(ramp([(0.27, 0.45, 0.4), (0.38, 0.62, 0.52), (0.6, 0.74, 0.52)], t), (0.68, 0.78, 0.58), 0.45 * (1 - abs(s))), 0.0),
                fold=0.32, veins=6)
     return [g.build()]
 

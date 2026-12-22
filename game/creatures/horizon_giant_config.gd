@@ -52,7 +52,7 @@ extends Resource
 @export var tremor_s: float = 1.3
 @export var tremor_hz: float = 7.0
 ## Share of the haze colour in its silhouette (x = far, y = close).
-@export var haze: Vector2 = Vector2(0.62, 0.4)
+@export var haze: Vector2 = Vector2(0.42, 0.3)
 ## Haze share seen through a full dust storm or thick local weather.
 @export var murk_haze: float = 0.9
 @export var look_interval_s: float = 0.2

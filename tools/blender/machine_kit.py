@@ -84,6 +84,7 @@ def top(x=0.0, y=0.0, z=0.0, yaw=0.0):
 class Kit:
     def __init__(self):
         self.parts = []
+        self.weather = WEATHER  # how much world-space scorch and grime the shader adds
         self.at = None  # optional matrix applied to everything added (moves whole sub-assemblies)
 
     # -- raw ------------------------------------------------------------------------------------------
@@ -106,7 +107,7 @@ class Kit:
                     c = lerp3(c, (0.20, 0.18, 0.16), 0.22 * low * low)
                 layer.data[li].color = (*c, glow)
                 uv.data[li].uv = (rm[0], 1.0 - rm[1])
-                uv2.data[li].uv = (WEATHER, 1.0)
+                uv2.data[li].uv = (self.weather, 1.0)
             poly.material_index = 0
         self.parts.append(obj)
         return obj
@@ -210,8 +211,37 @@ class Kit:
             obj.data.transform(m)
         return self.add(obj, col, rm)
 
+    def sweep(self, points, r, col, verts=6, steps=5, rm=MATTE):
+        """Tube through `points` (Catmull-Rom) whose cross-section is carried along without twisting, so
+        bends through the vertical stay round."""
+        pts = [Vector(p) for p in points]
+        path = []
+        for i in range(len(pts) - 1):
+            p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+            for s in range(steps):
+                t = s / steps
+                path.append(0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                                   + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t))
+        path.append(pts[-1])
+        bm = bmesh.new()
+        side, prev = None, None
+        for i, p in enumerate(path):
+            d = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+            if side is None:
+                side = d.orthogonal()
+            side = (side - d * side.dot(d)).normalized()
+            up = d.cross(side)
+            ring = [bm.verts.new(p + (side * math.cos(math.tau * k / verts) + up * math.sin(math.tau * k / verts)) * r)
+                    for k in range(verts)]
+            if prev:
+                for k in range(verts):
+                    q = (k + 1) % verts
+                    bm.faces.new((prev[k], prev[q], ring[q], ring[k]))
+            prev = ring
+        return self.add(hs.obj_from_bm(bm, "sweep"), col, rm)
+
     def hose(self, points, r, col=RUBBER, verts=6, steps=5, rm=MATTE, clamps=True):
-        self.add(hs.cable(points, r, verts=verts, steps=steps), col, rm)
+        self.sweep(points, r, col, verts, steps, rm)
         if clamps:
             for a, b in ((points[0], points[1]), (points[-1], points[-2])):
                 a = Vector(a)

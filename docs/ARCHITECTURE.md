@@ -255,6 +255,15 @@ signals `directives_changed(key)`, `directive_completed(key, id)` (server + owni
 (HUD line) and `DirectivesPanel` (PDA tab); the `show_hints` setting off hides the HUD line, the objective card
 and their compass marker (the PDA tab still lists the directives). Text rule: the pod computer speaks (upper-case system lines), never the player.
 
+**Wreck interior** (`world.story.wreck: WreckService`, child node `Wreck` of StoryService, saved as
+`story.wreck`, optional key): host state for the power cell, the sealed hatch and the searched lockers.
+Clients call `request_use(id)` / `request_cut(item_id)`; the host checks reach, life, carried items and
+one-time loot, then sends the whole small state to everyone (and to late joiners). `WreckInterior`
+(`game/environment/`) is the stateless scene part, built by PoiBuilder on every peer. Its solids are box
+shapes generated with the model by `tools/blender/wreck_interior.py`; move a wall there, never in the
+scene, and keep the constants of the two files equal. Its rooms are a shelter provider, building is
+refused in its ways through (`blocks_way`), and resource nodes are pushed out of it (`node_keepout`).
+
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,
 server `server_place(piece, xform, owner="", state={}) -> entity_id`, `server_remove(entity_id, refund_to="")`,
@@ -712,3 +721,13 @@ WorldAudio polls PowerService's existing registry at 5 Hz on visual peers. It se
 ModBench.JOBS is shared by the menu, host validation, PDA and progression simulator. PowerService checks distance and sender. The bench checks power, life state, ingredients and space after removing inputs on a copy. The request carries only a job key. The press animation uses the existing progress property and two shared mesh surfaces.
 
 InventoryService appends Module to the three original slots on peer readiness. Suit effects use the existing equipment stats. ScanController and UnlockService both use scan_seconds. The hit bonus applies to the mining drill on valid tool nodes. Damaged relays have a 25% bonus roll on hull debris. The rebuild route keeps previously depleted saves playable.
+
+## Half tiles and angled walls
+
+A 4 m cell is cut by its diagonals into four quarters (0 = +X, 1 = +Z, 2 = -X, 3 = -Z). Every tile stores
+the quarters it covers as a bitmask: a square tile covers all four, a triangular one two. Occupancy, shelter
+and room air compare quarters, so mixed cells need no special cases. The list of ids that are half tiles,
+diagonals, partitions or need a floor is in `BuildConfig`; a new shape joins by its id and a `StructurePiece`
+kind. `StructurePiece.get_query_shape` gives the exact overlap shape where a box would be too large. Quarters
+are derived from the piece id and its transform, so the save format is unchanged. There is no load-bearing
+simulation: a piece stays when what is under it is removed.

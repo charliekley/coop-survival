@@ -170,7 +170,7 @@ func test_rooms_shelter_and_keep_their_ways_clear() -> void:
 		var at := box
 		at.position += frame * local
 		assert_true(WreckInterior.blocks_way(frame, at), "%s stays clear" % local)
-	for local: Vector3 in [Vector3(12, 0.5, 5.15), Vector3(-8, 0.5, 5)]:
+	for local: Vector3 in [Vector3(12, 0.5, 5.15), Vector3(-8, 0.5, 5), Vector3(-3.7, 1.5, 5.4)]:
 		var at := box
 		at.position += frame * local
 		assert_false(WreckInterior.blocks_way(frame, at), "%s is free to build" % local)

@@ -16,6 +16,15 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Settings scroll instead of running off a 1280x720 screen, and menu messages have a readable strip.
 - Added `tools/run_tests_parallel.sh`, the full suite split over several processes.
 
+### Bulkhead update
+
+- Added triangular foundations, floors and ceilings, with angled walls, doorways, windows and railings that close the shapes they make. Two triangles fill one square tile, and rooms built from them hold air.
+- Added deck railings and three interior partitions: a thin wall, a doorway and a half-height divider. They need a floor under them.
+- Triangles and angled walls turn to fit their neighbours on their own. R still overrides the facing, and grid painting continues a row of half tiles.
+- Added Angled and Interior tabs to the build menu, which now scrolls. Square ceilings have a lighter panelled underside, and doorways no longer have skirting across them.
+- Opened up the crash wreck. A torn airlock leads to a corridor, a galley, crew quarters and suit stores sealed behind a dead hatch. Seat a power cell in the hatch or cut its latch with a mining drill.
+- Added three wreck readouts to Discoveries and one-time finds in the wreck's lockers. The hatch, power cell and lockers are shared by everyone and saved.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

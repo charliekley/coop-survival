@@ -22,6 +22,10 @@ const QUARTERS := Rect2(-2.85, 7.15, 3.9, 4.4)
 const CORRIDOR := Rect2(1.15, 1.45, 1.6, 10.15)
 const AIRLOCK := Rect2(2.75, 4.35, 1.45, 1.6)
 const CEILING: float = 2.45
+## Everything inside the outer walls; clearances end there, so building against the hull outside is fine.
+const INSIDE := AABB(Vector3(-2.85, -0.1, 1.05), Vector3(5.6, CEILING, 10.55))
+## Room kept free around each thing to use (m).
+const USE_CLEAR: float = 0.45
 ## Ways through, as [centre x, centre z, clear width, clear height].
 const DOORWAYS: Dictionary = {
 	"hatch": [1.1, 2.05, 1.1, 2.12], "galley": [1.1, 5.15, 1.9, 2.12], "quarters": [1.1, 8.45, 1.1, 2.12],
@@ -76,7 +80,7 @@ const RANGE_MARGIN: float = 3.0
 ## Walls of the shadow stand-in are this thin, well inside the drawn walls, so those never shade themselves.
 const PROXY_WALL: float = 0.02
 const WALL_MAX: float = 0.1
-## Circle (local x, z, radius) around the rooms and both ramps where no resource node may sit.
+## Circle (local x, z, radius) around the rooms and both ramps where no resource node or grass may sit.
 const KEEPOUT := Vector3(0.6, 6.8, 7.0)
 
 var visuals: bool = false
@@ -124,7 +128,7 @@ static func blocks_way(xf: Transform3D, bounds: AABB) -> bool:
 		return true
 	for id: String in TARGETS:
 		var box := AABB((TARGETS[id][0] as Vector3) - (TARGETS[id][1] as Vector3) * 0.5, TARGETS[id][1])
-		if _touches(xf, box.grow(0.45), bounds):
+		if _touches(xf, box.grow(USE_CLEAR).intersection(INSIDE), bounds):
 			return true
 	return false
 
@@ -212,6 +216,8 @@ func apply_state(cell_taken: bool, open: bool, powered: bool, searched: Array, a
 			_swing(id, animate)
 		elif not searched.has(id):
 			_enable(id, true)
+			if _doors.has(id):
+				(_doors[id] as Node3D).rotation.y = 0.0
 	if not visuals:
 		return
 	_cell.visible = not cell_taken

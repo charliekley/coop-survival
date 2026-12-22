@@ -329,13 +329,13 @@ def fin(o):
 # --- crates, plates, cables ---------------------------------------------------------------------------
 
 CRATE_SIZE = (1.6, 1.05, 1.0)
-CRATE_WEATHER = 0.6
+CRATE_WEATHER = 0.12  # above this the prop shader self-lights pale paint, which glows at night (paint_weather)
 RUST_ORANGE = (0.84, 0.47, 0.20)
 
 
 def _crate_side(k, m, w, h, seed):
     """One ribbed cargo panel: plate, pressed ribs, edge frame. The paint is chipped and sooty."""
-    paint = hull_colour(seed=seed, scorch=0.35)
+    paint = hull_colour(seed=seed, scorch=0.6)
     k.box((0, 0, 0.0), (w, h, 0.045), lambda co, n: lerp3(RUST_ORANGE, paint(co, n)[:3], 0.34), rm=PAINT, m=m)
     n = 5 if w > 1.2 else 3
     for i in range(n):

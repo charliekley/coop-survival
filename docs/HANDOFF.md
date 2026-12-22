@@ -85,7 +85,7 @@ decision is made or a big piece of work lands.
   arms `assets/models/player/fp_arms.glb` from `tools/blender/fp_arms.py` (rest = fist closed round a 2 cm
   handle, finger bones curl in code, cuff band = suit colour), `game/player/viewmodel.gd` animates them
   procedurally; every pose, grip and keyframe is data in `data/config/viewmodel.tres` (regenerate nothing,
-  just edit numbers; tune with an in-game capture). Hands use `fov_override` 72 + `z_clip_scale` (no second
+  just edit numbers; tune with `tools/hands_sheet.tscn`, then run `tools/fit_grips.tscn` and `tools/pose_audit.tscn`). Hands use `fov_override` 72 + `z_clip_scale` (no second
   viewport, cheap on Iris). Pick/knife hits now land with the strike (`hit_delay`). Remote players now see the use: `Player.use_anim`/`use_pulse`
   replicate, `ViewmodelProfile.avatar_anim` picks strike/slash/hold/consume, `AstronautModel.set_use` poses the right arm (NetTest `test_use_anim_coop`).
   Beacons use the owner's suit colour. Pod shade lift raised in `prop.gdshader` (`paint_shade_lift` 0.85, `paint_luma` 0.22-0.42).

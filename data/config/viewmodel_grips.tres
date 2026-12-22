@@ -1,0 +1,356 @@
+[gd_resource type="Resource" script_class="ViewmodelGrips" format=3]
+
+[ext_resource type="Script" path="res://game/player/viewmodel_grips.gd" id="1_rml5h"]
+
+[resource]
+script = ExtResource("1_rml5h")
+fits = {
+"alien_alloy": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.0084999995, 0, 0),
+"right": PackedFloat32Array(-0.6, -0.9, -0.8, -0.6, -0.8)
+},
+"argon_canister": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.013500014, 0.010059999, 0.039215144),
+"right": PackedFloat32Array(-0.55, -0.55, -0.5, -0.35, -0.75)
+},
+"battery_acid": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.011500013, 0.0050000018, 0.04),
+"right": PackedFloat32Array(0, -0.1, -0.15, -0.35, 0.15)
+},
+"battery_cell": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.765127e-09, 0.009999997, 0.03975),
+"right": PackedFloat32Array(-0.2, -0.2, -0.15, 0, 0.15)
+},
+"bio_paste": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.016000018, 0.0050000018, 0.04),
+"right": PackedFloat32Array(-0.5, -0.35, -0.25, -0.15, -1.25)
+},
+"biofuel": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.010000009, 0.009679999, 0.04),
+"right": PackedFloat32Array(-0.4, -0.4, -0.3, -0.15, -0.65)
+},
+"broken_relay": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
+"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+},
+"build_tool": {
+"right": PackedFloat32Array(-0.25, -0.25, -0.75, 0, -0.3)
+},
+"bulbstalk_seed": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03749999, 7.450581e-09, 0.056703553),
+"right": PackedFloat32Array(-0.6, -0.75, -0.7, -0.6, -0.8)
+},
+"chitin_shard": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.017296098, 7.246062e-05, -9.227544e-06),
+"right": PackedFloat32Array(-0.9, -1.15, -1.1, -0.65, -0.8)
+},
+"circuit_board": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.017499998, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"composite_plate": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.014500001, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"copper_ingot": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.005499998, 0, 0.04),
+"right": PackedFloat32Array(-0.9, -0.9, -0.8, -0.6, -0.8)
+},
+"copper_ore": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.021381821, 0.00072388723, 0.04082339),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"copper_wire": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.005500013, -0.010795593, 0.04),
+"right": PackedFloat32Array(-0.6, -0.9, -0.65, -1.15, -0.8)
+},
+"drifter_meat": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.00750001, -0.018092219, 0.058755286),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"drifter_roast": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.00750001, -0.018092219, 0.058755286),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"drive_mod": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
+"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+},
+"expedition_kit": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.025500003, 0, 0.04379423),
+"right": PackedFloat32Array(-0.6, -0.85, -0.75, -0.6, -1.25)
+},
+"expedition_kit_spent": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.025500003, 0, 0.04379423),
+"right": PackedFloat32Array(-0.6, -0.85, -0.75, -0.6, -1.25)
+},
+"fertilizer": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03250001, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"fiber_sprout": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03749999, 7.450581e-09, 0.056703553),
+"right": PackedFloat32Array(-0.6, -0.75, -0.7, -0.6, -0.8)
+},
+"filtered_water": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0072000087, 0.015999999, 0.04),
+"right": PackedFloat32Array(-0.4, -0.4, -0.35, -0.2, -0.6)
+},
+"frond_broth": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.01050001, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.9, -0.8, -0.6, -0.8)
+},
+"gas_canister": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.013500014, 0.010059999, 0.04),
+"right": PackedFloat32Array(-0.5, -0.55, -0.5, -0.3, -0.8)
+},
+"glass": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.0165, 0, 0.037499998),
+"right": PackedFloat32Array(-1.05, -1.1, -1, -0.8, -0.8)
+},
+"glow_crystal": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.026245985, 0.0001171343, 0.039599016),
+"right": PackedFloat32Array(-0.6, -0.7, -0.6, -0.6, -0.8)
+},
+"harvest_sickle": {
+"right": PackedFloat32Array(0.05, 0.2, 0.1, 0.15, 0.3)
+},
+"hearty_stew": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.01050001, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.9, -0.8, -0.6, -0.8)
+},
+"heat_core": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.018500015, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"heat_shield_weave": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.054499984, 0, 0.08),
+"right": PackedFloat32Array(-0.8, -0.9, -0.85, -0.65, -1.15)
+},
+"heavy_pick": {
+"left": PackedFloat32Array(0.15, 0.1, 0.15, 0.15, 0.3),
+"right": PackedFloat32Array(0.15, 0.15, 0.15, 0.1, 0.3)
+},
+"hicap_o2_tank": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04249998, 0.019760001, 0.048),
+"right": PackedFloat32Array(0.25, 0.25, -0.8, -0.2, 0.05)
+},
+"hush_mod": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
+"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+},
+"iron_ingot": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.005499998, 0, 0.04),
+"right": PackedFloat32Array(-0.9, -0.9, -0.8, -0.6, -0.8)
+},
+"iron_ore": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.016197149, -0.0009834431, 0.041966453),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"lens_mod": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
+"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+},
+"light_pick": {
+"right": PackedFloat32Array(0.25, 0.25, 0.25, 0.25, 0.3)
+},
+"lithium_salt": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.006216492, -0.0009097643, 0.043019533),
+"right": PackedFloat32Array(-0.6, -0.75, -0.6, -0.6, -0.8)
+},
+"long_scanner": {
+"right": PackedFloat32Array(0, -0.3, -0.1, 0.1, -0.45)
+},
+"lumen_cap": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.00750001, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"lumen_spore": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03749999, 7.450581e-09, 0.056703553),
+"right": PackedFloat32Array(-0.6, -0.75, -0.7, -0.6, -0.8)
+},
+"lung_mod": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
+"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+},
+"magmatite": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.00680315, -0.0002539903, 0.03991701),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"medkit": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03050001, 0, 0.038999997),
+"right": PackedFloat32Array(-0.9, -0.9, -0.8, -0.7, -0.95)
+},
+"metal_plate": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.0155, 0, 0.04),
+"right": PackedFloat32Array(-1.05, -1.1, -1, -0.8, -0.8)
+},
+"methane_canister": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.013500014, 0.010059999, 0.039215144),
+"right": PackedFloat32Array(-0.55, -0.55, -0.5, -0.35, -0.75)
+},
+"mining_drill": {
+"left": PackedFloat32Array(-0.2, -0.4, -0.25, 0.7, 0.7),
+"right": PackedFloat32Array(-0.2, -0.2, -0.75, -0.4, 0.05)
+},
+"o2_canister": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.008000011, 0.006719998, 0.03925),
+"right": PackedFloat32Array(-0.4, -0.4, -0.4, -0.2, -0.5)
+},
+"o2_tank": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.028300013, 0.022240005, 0.046014115),
+"right": PackedFloat32Array(-0.8, -0.8, -0.7, -0.55, -0.8)
+},
+"oxygen_candle": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.043500006, 0, 0.060000002),
+"right": PackedFloat32Array(-0.8, -0.9, -0.9, -0.65, 0.25)
+},
+"pickaxe": {
+"left": PackedFloat32Array(0.15, 0.25, 0.15, 0.2, 0.3),
+"right": PackedFloat32Array(0.2, 0.2, 0.25, 0.15, 0.3)
+},
+"plant_fiber": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.036999978, -0.0010512788, 0.04),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"polymer": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.017499998, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -1.25)
+},
+"power_cell": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0055000093, 0.009679999, 0.04),
+"right": PackedFloat32Array(-0.85, -0.9, -0.8, -0.45, -0.5)
+},
+"power_cell_empty": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0055000093, 0.009679999, 0.04),
+"right": PackedFloat32Array(-0.85, -0.9, -0.8, -0.45, -0.5)
+},
+"quartz": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.027173959, -0.00013960153, 0.040244535),
+"right": PackedFloat32Array(-0.6, -0.6, -0.65, -0.6, -0.8)
+},
+"ration_bar": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.0084999995, 0, 0.04),
+"right": PackedFloat32Array(-0.85, -0.85, -0.8, -0.6, -0.8)
+},
+"rebreather_tank": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.022000026, -0.0030730302, 0.048),
+"right": PackedFloat32Array(-0.7, -0.7, -0.65, -0.55, -0.45)
+},
+"recon_drone": {
+"right": PackedFloat32Array(0.2, 0.2, 0.3, 0.3, 0.15)
+},
+"reserve_mod": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
+"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+},
+"resin": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.012500011, 0, 0.040408246),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"rope": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.00616987, -0.013379138, 0.04),
+"right": PackedFloat32Array(-0.9, -1.25, -0.6, -0.9, -0.8)
+},
+"scanner": {
+"right": PackedFloat32Array(0, -0.3, -0.1, 0.1, -0.45)
+},
+"scrap_metal": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.016942244, -0.00085772946, 0.025535509),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"scute_harness": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.09099997, 0, 0.044999998),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"shroom_spore": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03749999, 7.450581e-09, 0.056703553),
+"right": PackedFloat32Array(-0.6, -0.75, -0.7, -0.6, -0.8)
+},
+"silicon": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.017499998, 0, 0.04),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"spore_sac": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.011946623, 0, 0.040557064),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"stalker_gland": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.0040000095, 0, 0.051207535),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"stone": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.018987942, -0.0031775795, 0.03797059),
+"right": PackedFloat32Array(-0.6, -0.6, -0.65, -0.6, -0.8)
+},
+"sulfur": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.013430873, 0.0017165393, 0.0402622),
+"right": PackedFloat32Array(-0.6, -0.7, -0.6, -0.6, -0.8)
+},
+"survival_knife": {
+"right": PackedFloat32Array(0.1, 0.05, 0.15, 0.15, 0.3)
+},
+"tender_mantle": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.054499984, 0, 0.08),
+"right": PackedFloat32Array(-0.8, -0.9, -0.85, -0.65, -1.15)
+},
+"tender_relic": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.010500001, 0, 0.040065438),
+"right": PackedFloat32Array(-0.65, -1.1, -1, -0.6, -0.8)
+},
+"thermal_tonic": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.043500006, 0, 0.060000002),
+"right": PackedFloat32Array(-0.8, -0.9, -0.9, -0.65, 0.25)
+},
+"thruster_pack": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.063999936, 0, 0.0475),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"titanium_ingot": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.006499998, 0, 0.04),
+"right": PackedFloat32Array(-0.85, -0.9, -0.8, -0.6, -0.8)
+},
+"titanium_ore": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.01910868, 0, 0.04201644),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"titanium_plate": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.0165, 0, 0.04),
+"right": PackedFloat32Array(-1.05, -1.1, -1, -0.8, -0.8)
+},
+"tomato": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.014500014, -3.7252903e-09, 0.040000003),
+"right": PackedFloat32Array(-0.6, -0.65, -0.6, -0.6, -0.8)
+},
+"tomato_seed": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.0135, 0, 0.041),
+"right": PackedFloat32Array(-0.8, -0.9, -0.8, -0.6, -0.8)
+},
+"twin_tank": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07349994, 0.02924, 0.04733248),
+"right": PackedFloat32Array(-0.2, -0.25, -0.3, -0.3, 0.25)
+},
+"umbral_alloy": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.006499998, 0, 0.038999997),
+"right": PackedFloat32Array(-0.9, -0.9, -0.8, -0.6, -0.8)
+},
+"umbral_ore": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.018950101, -0.004821308, 0.038798444),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"vapor_canister": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.013500014, 0.010059999, 0.039215144),
+"right": PackedFloat32Array(-0.55, -0.55, -0.5, -0.35, -0.75)
+},
+"water_bulb": {
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.01950001, -3.7252903e-09, 0.040000003),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
+},
+"water_pouch": {
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.035487328, 0.015279997, 0.039122358),
+"right": PackedFloat32Array(-0.25, -0.3, -0.25, -0.1, -0.1)
+},
+"wide_scanner": {
+"right": PackedFloat32Array(0, -0.3, -0.1, 0.1, -0.9)
+}
+}

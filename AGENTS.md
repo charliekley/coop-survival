@@ -23,6 +23,7 @@ godot --path . -- --host --world=dev --profile=p1 &  # host on ENet
 godot --path . -- --join=127.0.0.1 --profile=p2      # second instance joins (separate identity)
 godot --headless --path . --export-release "Windows Desktop" build/windows/Landfall.exe
 python3 tools/terrain/backdrop_range.py               # re-erode the mountains round the map (pip: numpy numba scipy pillow)
+godot --headless --path . res://tools/fit_grips.tscn    # refit first-person grips after changing an item model or the arms (check: tools/pose_audit.tscn)
 python3 tools/icons/item_icons.py                    # redraw the placeholder item pictures (assets/icons/items)
 blender -b -P tools/blender/held_items.py -- --out assets/models/items --renders /tmp/held  # held item models (+ lineup render; --only pickaxe,scanner)
 blender -b -P tools/blender/base_machines.py -- --only smelter,battery   # everyday machine models (no --only = all), then --import

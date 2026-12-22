@@ -25,6 +25,8 @@ var working: bool = false
 var aim_point: Vector3 = Vector3.INF
 
 var _rig: Node3D
+var _grips: ViewmodelGrips
+var _left_fit := PackedFloat32Array()
 var _right: ViewmodelArm
 var _left: ViewmodelArm
 var _mount: Node3D
@@ -65,6 +67,7 @@ var _look: Vector2 = Vector2.ZERO
 func _init(p_config: ViewmodelConfig = null) -> void:
 	name = "Viewmodel"
 	config = p_config if p_config != null else ViewmodelConfig.load_default()
+	_grips = ViewmodelGrips.load_default()
 	_rig = Node3D.new()
 	_rig.name = "Rig"
 	add_child(_rig)
@@ -235,19 +238,33 @@ func set_item(def: ItemDef, model: Node3D) -> void:
 		ViewmodelArm.prepare_materials(model, config.fov, config.z_clip_scale)
 		_mount.add_child(model)
 	model.visible = true
-	_mount.transform = profile.grip.affine_inverse()
-	if def.id in ["water_pouch", "filtered_water", "o2_tank", "hicap_o2_tank", "o2_canister"]:
-		_mount.position += Vector3(-0.012, 0.018, 0.006)
-	elif def.id == "ration_bar":
-		_mount.position += Vector3(0.008, -0.012, 0.012)
+	var fit: Dictionary = _grips.fits.get(_grip_id(def), {})
+	if profile.hold_style == "":
+		_mount.transform = profile.grip.affine_inverse()
+	elif fit.has("mount"):
+		_mount.transform = fit.mount
+	else:
+		_mount.transform = ViewmodelGrips.from_bounds(profile.hold_style, ViewmodelGrips.bounds_of(model))
+	var loose := PackedFloat32Array()
+	if profile.hold_style != "" and fit.is_empty():
+		loose.resize(5)
+		loose.fill(ViewmodelGrips.OPEN_HAND)
 	if _right != null:
+		_right.set_fit(fit.get("right", loose))
 		_right.set_curl(profile.finger_curl)
 	if _left != null:
+		_left_fit = fit.get("left", PackedFloat32Array())
 		_left.visible = profile.two_handed
+		_left.set_fit(_left_fit)
 		_left.set_curl(profile.left_finger_curl)
 	_equip_t = 0.0
 	visible = true
 	_apply()
+
+
+## Bred seeds and charged drones share the fit of the plain item.
+static func _grip_id(def: ItemDef) -> String:
+	return DroneCharge.base_id(def.id).get_slice("~", 0)
 
 
 func set_suit_color(color: Color) -> void:
@@ -495,6 +512,7 @@ func gesture(kind: String) -> void:
 	visible = true
 	_rig.visible = profile != null
 	_left.visible = true
+	_left.set_fit(PackedFloat32Array())
 	_apply()
 	if profile == null:
 		_pose_gesture()
@@ -541,6 +559,7 @@ func _pose_gesture() -> void:
 
 func _finish_gesture() -> void:
 	_gesture = ""
+	_left.set_fit(_left_fit if profile != null else PackedFloat32Array())
 	_left.visible = profile != null and profile.two_handed
 	_left.set_curl(profile.left_finger_curl if profile else 0.0)
 	visible = profile != null

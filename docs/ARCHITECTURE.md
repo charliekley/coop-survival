@@ -449,6 +449,9 @@ Item → `ViewmodelProfile` via `ViewmodelConfig` (`data/config/viewmodel.tres`:
 `Interactable.use` after the profile's `hit_delay()` (the pick lands with its strike); `consume_selected()`
 sends `request_consume` when the food reaches the visor. Viewmodel materials are duplicates with
 `fov_override` (own FOV) and `z_clip_scale` (drawn over nearby walls); new held models get this for free.
+Profiles with `hold_style` "palm" or "side" take the item's seat and each digit's curl from `ViewmodelGrips`
+(`data/config/viewmodel_grips.tres`, measured by `tools/fit_grips.tscn`; rerun it after changing an item model,
+a grip or the arms). Items without a fit are placed from their bounding box.
 
 ### Time — `world.time_service: TimeService` (F)
 `get_time_of_day()` (0..1, 0.5 = noon), `is_night()`, `get_clock_string()`, `day`, server `set_time(t)`;

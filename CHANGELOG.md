@@ -5,6 +5,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ## [Unreleased]
 
+### Hands
+
+- New first-person gloves: smooth fingers, an armoured back plate and a ribbed wrist that bends with the
+  hand, replacing the ball joint that cut through the glove.
+- Every item now sits in the hand properly. Tanks and bottles are gripped round the side, ore, food and
+  boxes rest on the open palm, and each finger closes on the item's real shape. Before, 57 of 89 items sank
+  into the glove.
+- Added `tools/fit_grips.tscn` (fits items to the hand), `tools/hands_sheet.tscn` (contact sheets of every
+  item and motion), and the pose audit now checks the glove mesh itself.
+
 ### Stability update
 
 - Direct-connection co-op no longer loses movement updates for seconds at a time when ping gets jittery (players, creatures and vehicles), and a driver is not yanked back after a short network stall.

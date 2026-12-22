@@ -1,12 +1,12 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 77 delivered · 3 in progress
+**Refit · 21 December 2026** | 78 delivered · 2 in progress
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
 **Design goals** — Keep every campaign route playable solo. Preserve forgiving oxygen in clear air and progression from damaged pod printer to player-built fabricator. Favor discovery, physical interactions and optional guidance. Measure frame times before and after costly changes.
 
-**Next pass** — Continue 8, 11 and 16 on physical hardware. Append each release to Landfall-Fieldbook.html with matching captures whenever possible. Continue through Industry, Homestead, Expedition, Living Planet, Meridian and Final Polish.
+**Next pass** — Continue 11 and 16 on physical hardware. Append each release to Landfall-Fieldbook.html with matching captures whenever possible. Continue through Industry, Homestead, Expedition, Living Planet, Meridian and Final Polish.
 
 ## 01–10 • Reliability and solo play
 
@@ -17,7 +17,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 05 Allow a brief break in aim during a scan without losing progress.
 - [x] 06 Explain why a craft is waiting at 100% when the backpack is full.
 - [x] 07 Cancel individual queued crafts and refund materials safely.
-- [ ] 08 Check every first-person item for clipping while sprinting, jumping, consuming, mining and looking down. **In progress** — The pose audit covered 71 held items across 12,141 sampled states including all three new reaches. Review skinning, wrist seams and self-intersection visually at multiple FOVs.
+- [x] 08 Check every first-person item for clipping while sprinting, jumping, consuming, mining and looking down. The audit covers 89 items across 15,219 poses, including the glove mesh; gloves, wrists and grips were rebuilt and reviewed in contact sheets at FOV 60 and 110.
 - [x] 09 Prevent direct placement across the pod hatch, recorders and story scan props. Keep testing indirect paths around large bases.
 - [x] 10 Make death backpack recovery easier before navigation unlocks.
 

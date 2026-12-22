@@ -25,6 +25,10 @@ extends Resource
 @export var left_finger_curl: float = 0.0
 @export var left_reach: Vector3 = Vector3(-0.35, -0.6, 0.7)
 
+## How the item sits in the hand. "" = held by `grip`. "palm" = resting on the open palm, "side" = the
+## hand round its side: both are fitted to each item's real shape by tools/fit_grips.tscn.
+@export var hold_style: String = ""
+
 @export_group("Avatar")
 ## What other players see on the third-person suit: "strike" (overhead), "slash", "consume" (to the
 ## helmet) play once per use; "hold" is held out forward while the tool works; "" shows nothing.

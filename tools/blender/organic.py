@@ -13,7 +13,7 @@ import random
 
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Vector, noise
 
 UP = Vector((0, 0, 1))
 
@@ -214,7 +214,7 @@ class Geo:
 
     # --- rock parts -------------------------------------------------------------------------------
 
-    def rock(self, center, size, col, points=16, bevel=0.03, seams=(), tilt=None, sub=0.0, blocky=0.6, flat_base=True):
+    def rock(self, center, size, col, points=16, bevel=0.03, seams=(), tilt=None, sub=0.0, blocky=0.6, flat_base=True, warp=0.0):
         """A broken stone: the convex hull of random points, edges chipped by a bevel. `seams`:
         [(point, normal, half width, depth)] bands cut through it and pushed out (+) or in (-).
         col(co, normal, kind) with kind "face", "edge" (worn bevel), "seam" or "wall" (seam side)."""
@@ -266,6 +266,9 @@ class Geo:
                     break
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
                 bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        if warp > 0:  # bends flat cuts and straight seams into natural ones
+            for v in bm.verts:
+                v.co += noise.noise_vector(v.co * 3.7 + self.o * 0.37) * warp
         kinds = ("face", "edge", "seam", "wall")
         bm.normal_update()
         for f in bm.faces:

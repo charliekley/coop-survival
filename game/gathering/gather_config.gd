@@ -61,7 +61,7 @@ extends Resource
 ## Surface roughness of node models (wet bulbs and crystals shine; stone is matte).
 @export var model_roughness: Dictionary = {"glow_crystal_node": 0.2, "water_bulb_plant": 0.15, "resin_pod": 0.25,
 		"copper_vein": 0.55, "crash_debris": 0.45, "quartz_outcrop": 0.15, "titanium_seam": 0.35, "magmatite_vein": 0.25,
-		"lithium_salt_crust": 0.4, "umbral_vein": 0.3, "tender_relic_node": 0.3}
+		"lithium_salt_crust": 0.4, "umbral_vein": 0.3, "tender_relic_node": 0.45}
 @export var model_roughness_default: float = 0.8
 @export_group("Draw distance")
 ## Node visuals stop drawing beyond this distance (m) per placement, times the graphics preset's

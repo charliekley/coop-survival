@@ -20,6 +20,9 @@ enum Snap { NONE, GRID_FLOOR, GRID_WALL, FREE }
 ## False for fixtures the game places itself (the escape pod's locker, workbench and bunk): not in the
 ## build menu, never placed by players, can't be deconstructed.
 @export var buildable: bool = true
+## For pieces placed out of the hand (`buildable` false): the carried item that becomes this piece. It is the
+## whole cost and needs neither builder tool nor blueprint.
+@export var deploy_item: String = ""
 
 
 func validate(db: Object) -> PackedStringArray:

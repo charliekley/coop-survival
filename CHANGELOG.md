@@ -35,6 +35,39 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Added Angled and Interior tabs to the build menu, which now scrolls. Square ceilings have a lighter panelled underside, and doorways no longer have skirting across them.
 - Opened up the crash wreck. A torn airlock leads to a corridor, a galley, crew quarters and suit stores sealed behind a dead hatch. Seat a power cell in the hatch or cut its latch with a mining drill.
 - Added three wreck readouts to Discoveries and one-time finds in the wreck's lockers. The hatch, power cell and lockers are shared by everyone and saved.
+### Outfitter update
+
+- Added eight side-grades that trade one strength for another: Chipper Pick, Breaker Maul, Harvest Sickle, Wide-Band Scanner, Longsight Scanner, Rebreather Flask, Twin-Bottle Rig and Scute Harness. The host enforces yield, seam hardness, swing pace, scan reach and time, refill speed and bite damage.
+- Item and recipe cards list what a side-grade gains in green and what it costs in red, computed from the item data.
+- Added a tool locker beside the lost escape pod. Scanning it teaches the crew's tool patterns.
+- Rebalanced the first expedition. Hull debris gives 4 scrap, Fiberleaf 4 fiber and loose stones 4 stone. Rope takes 2 fiber and the Builder 2 scrap and 1 rope. Reaching a powered room takes about 12 nodes instead of 30, and 6 pieces of debris instead of 16.
+- Added four emergency supply cases, one each near the wreck, the signal, the grove and the lost pod. Each opens once and stays open for everyone. Existing worlds get them too.
+- Added an expedition audit that walks the first hour on three seeds and fails when the gathering budget creeps up.
+- Added the Expedition Kit, a carried case that unfolds into a field shelter with air, cover, a lamp, an eight-slot locker and a 10 W feed. One charge lasts about ten minutes, less when other machines draw on it.
+- Packing the shelter returns the locker's contents and a spent kit, which recharges by hand from two oxygen canisters and a copper wire. It refuses when the backpack has no room and reopens if the packer leaves. Scanning the lost pod teaches the pattern.
+- Field shelters appear on the compass and map, clear the grass beneath them, and keep their charge and locker through reload and late joins.
+### Living sky update
+
+- Every biome now has its own weather: drizzle and light shafts in the meadows, spore fog in the groves, dust
+  gales in the badlands, static haze in the barrens, and heavy silty air in the crystal cave. Colour, fog,
+  particles and sound ease in when the weather turns or you cross a border.
+- Local weather has small effects: less sun for solar panels, more water for collectors in the rain, more wind
+  for turbines in a gale, and hunters notice you from a shorter distance. The Weather Station forecasts it.
+- Added an adaptive score with day, night, home, biome, danger and awe layers, and long stretches of silence.
+  Scans, landmarks and data logs have short stingers. It follows the Music volume.
+- Something enormous now walks past outside the rim every few days, at dusk, at dawn or in heavy weather. The
+  ground shakes, animals stop to listen, and the scanner can read it from anywhere on the map.
+- Weather changes no longer rebuild the sky's lighting map, which every dust storm step used to do.
+
+### Verdure update
+
+- Crops in a growbed are real plants now: bulbstalk, fibre, lumen caps and spore shrooms each have their own
+  sown, sprout, growing and ripe model that matches the wild plant, and lumen caps glow in the bed after dark.
+- Remodelled the plants you harvest (fibre plant, water bulb, resin pod, mender frond, spore shroom, lumen caps).
+- Remodelled the scattered flora: lantern trees, giant mushrooms, coral trees, tube colonies, lantern bushes, sea
+  fans, wisp lilies, ribbon grass and barrens crystals, with gills, ribs and leaf veins. Flora costs fewer triangles.
+- Ores read as seams in broken rock: iron, copper, titanium, magmatite, umbral, quartz, sulfur, lithium salt, cave
+  crystals, Tender relics, stones and rocks. Distant ones switch to a simpler mesh.
 
 ### Foundry update
 

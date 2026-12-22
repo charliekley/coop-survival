@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HorizonGiantConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/creatures/horizon_giant_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+first_after_days = 1.2
+gap_days = Vector2(2.2, 3.6)
+close_every = 3
+speed = 4.06

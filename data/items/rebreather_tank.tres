@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rebreather_tank"
+display_name = "Rebreather Flask"
+description = "A slim flask behind an oversized intake. It holds little and fills almost at once."
+usage = "Equip it in the Tank slot. Best for short dives between pockets of good air."
+icon_path = "res://assets/icons/items/rebreather_tank.png"
+category = 4
+color = Color(0.4, 0.88, 0.8, 1)
+max_stack = 1
+equip_slot = "tank"
+variant_of = "o2_tank"
+stats = {"o2_capacity": 25.0, "o2_refill": 2.0}

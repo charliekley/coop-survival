@@ -26,6 +26,7 @@ python3 tools/icons/item_icons.py                    # redraw the placeholder it
 blender -b -P tools/blender/held_items.py -- --out assets/models/items --renders /tmp/held  # held item models (+ lineup render; --only pickaxe,scanner)
 blender -b -P tools/blender/base_machines.py -- --only smelter,battery   # everyday machine models (no --only = all), then --import
 blender -b -P tools/blender/machines.py -- --only arc_furnace            # later-tier machine models (parts kit: machine_kit.py)
+blender -b -P tools/blender/nodes.py -- --out assets/models/nodes   # plants and ores (--only a,b); same for flora.py -> flora, crops.py -> crops
 blender -b -P tools/blender/stalker_rig.py -- --src assets/models/creatures/source/stalker_trellis.glb --out assets/models/creatures/stalker.glb  # re-rig (apt: blender python3-numpy)
 ```
 

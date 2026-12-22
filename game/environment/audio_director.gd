@@ -33,6 +33,8 @@ var _gains: Vector4 = Vector4.ZERO
 var _target: Vector4 = Vector4.ZERO
 var _night_amount: float = 0.0
 var _sample_accum: float = 0.0
+## Weather loops by sound id: [AudioStreamPlayer, base volume_db]; made the first time they are heard.
+var _weather: Dictionary = {}
 
 
 func _ready() -> void:
@@ -118,6 +120,27 @@ func set_storm(amount: float) -> void:
 		_storm.play()
 
 
+## Linear gain of a weather loop (WeatherView); silent loops are stopped.
+func set_weather_loop(sound_id: String, gain: float) -> void:
+	if sound_id == "":
+		return
+	if not _weather.has(sound_id):
+		if gain < MIN_GAIN:
+			return
+		var def := Sfx.get_library().find(sound_id)
+		_weather[sound_id] = [_make_player(def, "Weather_" + sound_id), def.volume_db if def != null else 0.0]
+	var player := _weather[sound_id][0] as AudioStreamPlayer
+	if player.stream == null:
+		return
+	if gain < MIN_GAIN:
+		if player.playing:
+			player.stop()
+		return
+	player.volume_db = float(_weather[sound_id][1]) + linear_to_db(gain)
+	if not player.playing:
+		player.play()
+
+
 func get_storm_amount() -> float:
 	return _storm_amount
 
@@ -126,6 +149,9 @@ func _exit_tree() -> void:
 	# Stop the loops before the AudioServer shuts down, or their playbacks are reported as leaked at exit.
 	var all: Array[AudioStreamPlayer] = [_day, _night, _storm]
 	all.append_array(_biome_players)
+	for row: Array in _weather.values():
+		all.append(row[0])
+	_weather.clear()
 	for p: AudioStreamPlayer in all:
 		if p != null:
 			p.stop()

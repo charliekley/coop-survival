@@ -39,9 +39,14 @@ func storm_factor() -> float:
 	return float(machine_def.params.get("storm_mult", 1.0))
 
 
+## Local weather: a dust gale drives the rotor, spore fog hangs in still air.
+func weather_factor() -> float:
+	return world.time_service.weather.wind_power_at(global_position) if world.time_service != null else 1.0
+
+
 ## Wind strength at this turbine right now (1 = rated output).
 func wind_factor() -> float:
-	return height_factor() * biome_factor() * gust_factor() * storm_factor()
+	return height_factor() * biome_factor() * gust_factor() * storm_factor() * weather_factor()
 
 
 func get_power_output() -> float:

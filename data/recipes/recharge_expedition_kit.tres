@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "recharge_expedition_kit"
+display_name = "Recharge Expedition Kit"
+inputs = {"expedition_kit_spent": 1, "o2_canister": 2, "copper_wire": 1}
+outputs = {"expedition_kit": 1}
+station = "hand"
+craft_time = 4.0
+requires_blueprint = "bp_expedition"

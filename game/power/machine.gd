@@ -316,6 +316,12 @@ func get_info() -> Dictionary:
 	}
 
 
+## One extra button on the machine screen: {"text", "hint", "request" (sent with request_configure),
+## "storage_label"}, or {} for none.
+func get_panel_action() -> Dictionary:
+	return {}
+
+
 func set_status(text: String) -> void:
 	if text != status_text:
 		status_text = text

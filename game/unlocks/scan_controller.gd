@@ -40,11 +40,20 @@ func is_holding_scanner() -> bool:
 	return def != null and def.tool_kind == "scanner"
 
 
+## A longsight scanner forgives nothing: losing the target restarts the scan.
+func _needs_steady_aim() -> bool:
+	var def := Content.get_item(player.held_item_id) if player != null and Content.has_item(player.held_item_id) else null
+	return def != null and def.get_stat(UnlockService.STAT_SCAN_STEADY) > 0.0
+
+
 func _find_target() -> Scannable:
 	if not is_holding_scanner():
 		return null
 	var aim := player.get_aim_target()
-	return Scannable.find_for(aim.get_parent()) if aim else null
+	if aim == null:
+		# Nothing within reach: perhaps the giant on the horizon, which has no body to aim at.
+		return world.creatures.giant.subject_for(player) if world.creatures != null else null
+	return Scannable.find_for(aim.get_parent())
 
 
 ## One frame against an explicit target (null = nothing scannable aimed at).
@@ -55,7 +64,7 @@ func step(delta: float, pressing: bool, target: Scannable) -> void:
 			_pending.erase(k)
 	if pressing and target == null and _active:
 		_lost_time += delta
-		if _lost_time <= _config.scan_grace_seconds:
+		if _lost_time <= _config.scan_grace_seconds and not _needs_steady_aim():
 			return
 	_lost_time = 0.0
 	var def: ScannableDef = Content.get_scannable(target.scannable_id) if target else null

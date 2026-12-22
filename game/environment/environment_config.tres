@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="f0"]
 script = ExtResource("spec")
 id = "ribbon_grass"
+mesh_path = "res://assets/models/flora/ribbon_grass.glb"
 biome_density = Vector4(1.5, 0.6, 0.3, 0.2)
 kind = 1
 density_per_1000m2 = 55
@@ -24,6 +25,7 @@ cast_shadow = false
 [sub_resource type="Resource" id="f1"]
 script = ExtResource("spec")
 id = "bulb_tree"
+mesh_path = "res://assets/models/flora/bulb_tree.glb"
 biome_density = Vector4(1, 1, 0.1, 0.3)
 kind = 0
 density_per_1000m2 = 1.5
@@ -40,6 +42,7 @@ cast_shadow = true
 [sub_resource type="Resource" id="f2"]
 script = ExtResource("spec")
 id = "mushroom"
+mesh_path = "res://assets/models/flora/mushroom.glb"
 biome_density = Vector4(0.6, 2.5, 0.2, 0.4)
 kind = 2
 density_per_1000m2 = 4
@@ -56,6 +59,7 @@ cast_shadow = false
 [sub_resource type="Resource" id="f3"]
 script = ExtResource("spec")
 id = "coral_fan"
+mesh_path = "res://assets/models/flora/coral_fan.glb"
 biome_density = Vector4(1.4, 0.8, 0.5, 0.6)
 kind = 3
 density_per_1000m2 = 2.5
@@ -72,6 +76,7 @@ cast_shadow = false
 [sub_resource type="Resource" id="f4"]
 script = ExtResource("spec")
 id = "glow_stalk"
+mesh_path = "res://assets/models/flora/glow_stalk.glb"
 biome_density = Vector4(0.5, 2, 0.1, 1.2)
 kind = 4
 density_per_1000m2 = 7
@@ -196,7 +201,7 @@ collision_height = 7.0
 [sub_resource type="Resource" id="m5"]
 script = ExtResource("spec")
 id = "crystal_cluster"
-kind = 5
+kind = 4
 mesh_path = "res://assets/models/flora/crystal_cluster.glb"
 density_per_1000m2 = 2.5
 biome_density = Vector4(0, 0.1, 0, 1.6)
@@ -207,6 +212,7 @@ glows = true
 sway = 0.0
 cast_shadow = false
 hue_variation = 0.2
+roughness = 0.3
 collision_radius = 0.0
 collision_height = 0.0
 

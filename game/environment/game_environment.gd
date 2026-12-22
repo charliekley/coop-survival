@@ -147,8 +147,11 @@ var _flora: FloraScatter
 var _grass: GrassField
 var _sky: SkyDirector
 var _dust: StormDust
+var _weather_view: WeatherView
 var _particle_density: float = 1.0
+var _dust_fraction: float = 0.0
 var _audio: AudioDirector
+var _music: MusicDirector
 var _governor: FrameGovernor
 var _previewing: bool = false
 var _heartbeat_fx: HeartbeatFx
@@ -264,14 +267,23 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 			_audio.name = "AudioDirector"
 			add_child(_audio)
 		_audio.setup_world(self)
+		if _music == null:
+			_music = MusicDirector.new()
+			_music.name = "MusicDirector"
+			add_child(_music)
+		_music.setup(self)
 		if _heartbeat_fx == null:
 			_heartbeat_fx = HeartbeatFx.new()
 			_heartbeat_fx.name = "HeartbeatFx"
 			add_child(_heartbeat_fx)
 		_heartbeat_fx.setup(self, heartbeat_config)
-		var drift := preload("res://game/environment/ambient_drift.gd").new()
+		var drift := AmbientDrift.new()
 		_generated.add_child(drift)
 		drift.setup(self)
+		_weather_view = WeatherView.new()
+		_weather_view.name = "WeatherView"
+		_generated.add_child(_weather_view)
+		_weather_view.setup(self, _sky, _mats, drift, _audio)
 		var verge := preload("res://game/environment/verge.gd").new()
 		_generated.add_child(verge)
 		verge.setup(self)
@@ -677,17 +689,41 @@ func end_preview() -> void:
 ## Dust storm look: 0 = clear .. 1 = full storm (thicker, dust-tinted fog). Cheap when unchanged.
 func set_storm(amount: float, color: Color, fog_density: float) -> void:
 	storm_amount = amount
-	if _mats != null:
-		_mats.set_wind_storm(amount)
-	if _sky != null:
-		_sky.set_storm(amount, color, fog_density)
-	if _dust == null and amount > 0.0:
+	if _weather_view == null:
+		return
+	# WeatherView eases the look toward the storm and blends it with the local weather.
+	_weather_view.set_storm(amount, color, fog_density)
+
+
+## Share (0..1) of the storm dust to draw (WeatherView: planet-wide storms and badlands gales).
+func set_dust(fraction: float) -> void:
+	if _dust == null and fraction > 0.0:
 		_dust = StormDust.new()
 		add_child(_dust)
+	_dust_fraction = fraction
 	if _dust != null:
-		_dust.set_amount_fraction(amount * _particle_density)
-	if _audio != null:
-		_audio.set_storm(amount)
+		_dust.set_amount_fraction(fraction * _particle_density)
+
+
+## Linear colour of the sky low over the horizon in direction `dir`, weather haze included.
+func get_horizon_color(dir: Vector3) -> Vector3:
+	return _sky.horizon_color(dir) if _sky != null else Vector3.ZERO
+
+
+## The local adaptive score (null on headless runs).
+func get_music() -> MusicDirector:
+	return _music
+
+
+## 0..1 share of ambient particles the graphics preset draws.
+func get_particle_density() -> float:
+	return clampf(_particle_density, 0.0, 1.0)
+
+
+## Meters inside the crystal cave's ring (negative outside).
+func cave_depth(x: float, z: float) -> float:
+	var c := get_poi("cave")
+	return config.cave_ring_radius - Vector2(x - c.x, z - c.z).length()
 
 
 ## Applies "low" | "medium" | "high" to the viewport, environment, shadows, flora and terrain LOD.
@@ -719,7 +755,7 @@ func apply_graphics_preset(preset: String) -> void:
 		if is_ancestor_of(p):
 			(p as GPUParticles3D).amount_ratio = _particle_density
 	if _dust != null:
-		_dust.set_amount_fraction(storm_amount * _particle_density)
+		_dust.set_amount_fraction(_dust_fraction * _particle_density)
 	if _heartbeat_fx != null:
 		_heartbeat_fx.set_particle_density(_particle_density)
 	graphics_applied.emit(data)
@@ -764,6 +800,7 @@ func _clear_generated() -> void:
 	_generated = null
 	_flora = null
 	_grass = null
+	_weather_view = null
 	_terrain = null
 	_rocks = null
 

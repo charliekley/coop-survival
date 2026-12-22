@@ -24,6 +24,7 @@ const COMPASS_MIN_WIDTH := 420.0
 const DIRECTIVE_MIN_WIDTH := 300.0
 const STAT_BAR_MIN_WIDTH := 120.0
 const PLACEMENT_HINT := "LMB place  |  R rotate  |  RMB cancel  |  Ctrl+Z undo (12s)"
+const PLACEMENT_HINT_CARRIED := "LMB place  |  R rotate  |  RMB cancel"
 
 var world: World
 var player: Player
@@ -239,6 +240,8 @@ func bind(p_world: World) -> void:
 		_apply_stats(world.survival.get_local_stats())
 	if world.unlocks != null:
 		world.unlocks.scan_progress.connect(_on_scan_progress)
+	if world.creatures != null and world.creatures.giant != null:
+		world.creatures.giant.aim_changed.connect(_on_giant_aimed)
 	_poll()
 
 
@@ -354,6 +357,10 @@ func _poll() -> void:
 			parts.append("Sheltered")
 		if world.time_service != null and world.time_service.storm.phase != StormCycle.Phase.CLEAR:
 			parts.append("DUST STORM" if world.time_service.is_storm() else "Storm incoming")
+		elif world.time_service != null and not sheltered:
+			var sky := world.time_service.weather.name_at(player.global_position)
+			if sky != "":
+				parts.append(sky)
 		if world.survival != null:
 			var fed := float(world.survival.get_local_stats().get("well_fed", 0.0))
 			if fed > 0.0:
@@ -368,6 +375,9 @@ func _poll() -> void:
 		_placement.visible = world.building.is_placing()
 		if _placement.visible:
 			var hint := "LMB move  |  R rotate  |  RMB cancel" if world.building.is_moving() else PLACEMENT_HINT
+			var placing := Content.get_build_piece(world.building.get_placing_piece())
+			if placing != null and placing.deploy_item != "":
+				hint = PLACEMENT_HINT_CARRIED
 			_placement.text = world.building.placement_summary() + "\n" + hint
 	_update_prompt()
 
@@ -427,7 +437,27 @@ func _on_aim_changed(target: Interactable) -> void:
 	_update_prompt()
 
 
+func _on_giant_aimed(_aimed: bool) -> void:
+	_update_prompt()
+
+
+## The horizon giant has no body to aim at; its own prompt shows while nothing nearer is aimed at.
+func _giant_prompt() -> String:
+	if world == null or world.creatures == null or world.creatures.giant == null or not world.creatures.giant.aimed \
+			or _placement.visible or player == null or is_instance_valid(_aim):
+		return ""
+	var def := Content.get_scannable(HorizonGiant.SCANNABLE_ID)
+	if world.unlocks.has_scanned_instance(world.local_player_key(), HorizonGiant.SCANNABLE_ID):
+		return def.display_name + "   /   Scanned"
+	return "[Hold LMB] Scan " + def.display_name
+
+
 func _update_prompt() -> void:
+	var far := _giant_prompt()
+	if far != "":
+		_prompt.text = far
+		_reticle.set_target(true)
+		return
 	if _placement.visible or _aim == null or not is_instance_valid(_aim) or player == null:
 		_prompt.text = ""
 		_reticle.set_target(false)
@@ -456,7 +486,8 @@ func _update_prompt() -> void:
 				lines.append(title + "   ·   Unscanned")
 			u = ""
 	if u != "":
-		lines.append("[LMB] " + u)
+		var node_aim := _aim as NodeInteractable
+		lines.append(u if node_aim != null and node_aim.is_refused(player.held_item_id) else "[LMB] " + u)
 	_reticle.set_target(not lines.is_empty())
 	_prompt.text = "\n".join(lines)
 

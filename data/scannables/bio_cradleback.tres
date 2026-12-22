@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ScannableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/scannable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bio_cradleback"
+display_name = "Cradleback"
+description = "Taller than the mountains it walks behind. Its ribs are open to the sky and carry fifty-four hollow cups in even rows, each wide enough for an escape pod, each empty. It walks the outside of the rim and has never been seen to cross it."
+scan_time = 4.0

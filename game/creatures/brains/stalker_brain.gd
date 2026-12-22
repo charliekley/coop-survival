@@ -35,6 +35,15 @@ func tick(c: Creature, delta: float) -> void:
 		c.health = minf(c.def.max_health, c.health + c.p("regen_per_s", 0.0) * delta)
 
 
+## Hunters break off a stalk and stand still; one that is already attacking or escaping does not.
+func listens(c: Creature, from: Vector3) -> bool:
+	if c.state != CreatureAI.State.PROWL and c.state != CreatureAI.State.STALK:
+		return false
+	c.target_key = ""
+	c.hold(from, CreatureAI.Anim.IDLE)
+	return true
+
+
 func decide(c: Creature, _dt: float) -> void:
 	var all_snaps := c.service.get_player_snapshots()
 	var snaps := all_snaps

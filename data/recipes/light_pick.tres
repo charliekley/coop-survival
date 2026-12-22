@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "light_pick"
+display_name = "Chipper Pick"
+inputs = {"metal_plate": 1, "rope": 1}
+outputs = {"light_pick": 1}
+station = "fabricator"
+craft_time = 3.0
+requires_blueprint = "bp_tool_patterns"

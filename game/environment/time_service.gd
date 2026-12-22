@@ -32,8 +32,10 @@ var _loaded_from_save: bool = false
 var sleepers: Dictionary = {}
 var sleeping_count: int = 0
 var sleep_needed: int = 0
-## Dust storms (server-driven, replicated on phase change; not saved).
+## Dust storms (server-driven, replicated on phase change; saved under "storm").
 var storm := StormCycle.new()
+## Each biome's own weather (child node "Weather"; saved under "weather" in this service's data).
+var weather: BiomeWeather
 ## Emergent worn trails (child node "GroundWear"; saved under "wear" in this service's data).
 var wear: GroundWear
 
@@ -44,6 +46,9 @@ func _ready() -> void:
 	wear = GroundWear.new()
 	wear.name = "GroundWear"
 	add_child(wear)
+	weather = BiomeWeather.new()
+	weather.name = "Weather"
+	add_child(weather)
 	time_of_day = config.start_time
 	_was_night = is_night()
 	_was_dusk = is_dusk()
@@ -61,7 +66,8 @@ func get_save_key() -> String:
 
 
 func serialize() -> Dictionary:
-	return {"time_of_day": time_of_day, "day": day, "wear": wear.serialize()}
+	return {"time_of_day": time_of_day, "day": day, "wear": wear.serialize(),
+		"weather": weather.serialize(), "storm": [storm.phase, storm.time_left]}
 
 
 func deserialize(data: Dictionary) -> void:
@@ -70,13 +76,26 @@ func deserialize(data: Dictionary) -> void:
 	day = maxi(1, int(data.get("day", 1)))
 	_loaded_from_save = true
 	wear.deserialize(data.get("wear", {}))
+	weather.deserialize(data.get("weather"))
+	_restore_storm(data.get("storm"))
 	_was_night = is_night()
 	_was_dusk = is_dusk()
+
+
+## Picks a saved storm (or the calm before one) up where it was. Older saves have none: clear skies.
+func _restore_storm(saved: Variant) -> void:
+	if storm.config == null or not saved is Array or (saved as Array).size() != 2:
+		return
+	var phase := int(saved[0])
+	var left := float(saved[1])
+	if phase >= StormCycle.Phase.CLEAR and phase <= StormCycle.Phase.STORM and is_finite(left):
+		storm.enter(phase, clampf(left, 0.0, config.storm_clear_max_s))
 
 
 func on_world_configured() -> void:
 	_ensure_config()
 	storm.setup(config, int(world.info.get("seed", 0)) + STORM_SEED_SALT)
+	weather.setup(self, int(world.info.get("seed", 0)))
 	wear.setup(world)
 	if is_server() and not _loaded_from_save:
 		time_of_day = config.start_time
@@ -88,6 +107,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 		# Reliable: a joiner must not miss its first sync.
 		_rpc_sync_reliable.rpc_id(info.peer_id, time_of_day, day)
 		_rpc_storm.rpc_id(info.peer_id, storm.phase, storm.time_left)
+		weather.send_snapshot(info.peer_id)
 		wear.send_snapshot(info.peer_id)
 
 
@@ -121,6 +141,7 @@ func _advance_storm(delta: float) -> void:
 	if storm.advance(delta, auto):
 		_rpc_storm.rpc(storm.phase, storm.time_left)
 		storm_changed.emit(storm.phase)
+	weather.advance(delta, auto)
 	if world.environment != null:
 		world.environment.set_storm(storm.intensity(), config.storm_fog_color, config.storm_fog_density)
 
@@ -152,8 +173,10 @@ func get_o2_drain_mult() -> float:
 
 
 ## Solar output multiplier: falls to `storm_solar_mult` as the dust thickens (warning ramps down).
-func get_solar_mult() -> float:
-	return lerpf(1.0, config.storm_solar_mult, storm.intensity())
+## With `pos`, the local weather there counts too (drizzle, spore fog...).
+func get_solar_mult(pos: Vector3 = Vector3.INF) -> float:
+	var mult := lerpf(1.0, config.storm_solar_mult, storm.intensity())
+	return mult * weather.solar_at(pos) if weather != null and pos.is_finite() else mult
 
 
 ## Advances the clock by `delta` real seconds (wraps the day, emits day/phase signals). Pure logic.

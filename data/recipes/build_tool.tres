@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "build_tool"
 display_name = "Builder"
-inputs = {"scrap_metal": 3, "rope": 2}
+inputs = {"scrap_metal": 2, "rope": 1}
 outputs = {"build_tool": 1}
 station = "pod_fabricator"
 craft_time = 2.0

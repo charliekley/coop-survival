@@ -6,6 +6,10 @@ extends Resource
 @export var max_hit_distance: float = 5.0
 ## Server-side minimum seconds between two hits by the same player (anti-macro).
 @export var min_hit_interval_s: float = 0.12
+## The host also holds each tool to its own `use_interval`, times this (clocks and frames jitter) ...
+@export_range(0.1, 1.0, 0.05) var swing_pace_tolerance: float = 0.8
+## ... while swings that the network delivered late may arrive this far (s) ahead of that pace.
+@export var swing_burst_s: float = 0.7
 ## Hit multiplier of a knife against `placement == "flora"` nodes.
 @export var knife_flora_multiplier: int = 2
 @export var knife_tool_kind: String = "knife"
@@ -35,7 +39,7 @@ extends Resource
 @export var vent_keepout: float = 2.2
 ## Prompt shown for each tool kind (and "" = hands); `placement_prompts` overrides by placement.
 @export var tool_prompts: Dictionary = {"pickaxe": "Mine", "axe": "Chop", "knife": "Cut", "": "Harvest"}
-@export var placement_prompts: Dictionary = {"debris": "Salvage", "flora": "Harvest", "cave": "Mine", "relic": "Pick up"}
+@export var placement_prompts: Dictionary = {"debris": "Salvage", "flora": "Harvest", "cave": "Mine", "relic": "Pick up", "cache": "Open"}
 ## Seconds of the client-side hit "punch" animation.
 @export var punch_duration_s: float = 0.16
 @export var punch_scale: float = 0.86
@@ -55,15 +59,20 @@ extends Resource
 @export var model_shader_params: Dictionary = {
 	"lumen_cap_patch": {"glow_energy": 2.2, "face_glow": 0.6, "emission_saturation": 2.2},
 }
+## Node models with authored line detail (UV.y) and soft, light-scattering tissue (flora.gdshader).
+@export var model_plants: PackedStringArray = PackedStringArray(["fiber_plant", "water_bulb_plant", "resin_pod",
+		"mender_frond", "spore_shroom", "lumen_cap_patch"])
 ## Surface roughness of node models (wet bulbs and crystals shine; stone is matte).
 @export var model_roughness: Dictionary = {"glow_crystal_node": 0.2, "water_bulb_plant": 0.15, "resin_pod": 0.25,
-		"copper_vein": 0.55, "crash_debris": 0.45, "quartz_outcrop": 0.15, "titanium_seam": 0.35, "magmatite_vein": 0.25,
-		"lithium_salt_crust": 0.4, "umbral_vein": 0.3, "tender_relic_node": 0.3}
+		"copper_vein": 0.55, "crash_debris": 0.45, "quartz_outcrop": 0.15, "titanium_seam": 0.45, "magmatite_vein": 0.65,
+		"lithium_salt_crust": 0.4, "umbral_vein": 0.45, "tender_relic_node": 0.6}
 @export var model_roughness_default: float = 0.8
 @export_group("Draw distance")
 ## Node visuals stop drawing beyond this distance (m) per placement, times the graphics preset's
 ## flora_visibility (GameEnvironment.graphics_applied). Collision and interaction are unaffected.
-@export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0, "relic": 120.0}
+@export var draw_distance: Dictionary = {"flora": 90.0, "rock": 140.0, "debris": 180.0, "ore": 180.0, "cave": 140.0, "relic": 120.0, "cache": 220.0}
 @export var draw_distance_default: float = 160.0
+## Stones swap to their simple far mesh beyond this (m, times the preset's flora_visibility).
+@export var far_model_distance: float = 24.0
 ## Placements whose visuals cast shadows (small plants do not: shadows double their draw cost).
 @export var shadow_placements: PackedStringArray = PackedStringArray(["debris", "ore", "cave", "rock"])

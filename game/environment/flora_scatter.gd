@@ -7,6 +7,9 @@ extends RefCounted
 const PEBBLE_RADIUS: float = 0.35
 const PEBBLE_LUMPINESS: float = 0.3
 
+## Name prefix of the simple far meshes in a node model.
+const FAR_PREFIX: String = "F"
+
 var _instances: Array[MultiMeshInstance3D] = []
 var _counts: Array[int] = []
 var _ranges: Array[float] = []
@@ -182,8 +185,9 @@ func _add_colliders(parent: Node3D, spec: FloraSpec, transforms: Array) -> void:
 		body.add_child(cs)
 
 
-## Meshes of a Blender flora model, sorted by node name (one per variant).
-static func load_model_meshes(path: String) -> Array[Mesh]:
+## Meshes of a Blender flora model whose names start with `prefix`, sorted by name (one per variant).
+## Far meshes ("F0", "F1", ...) are only returned when asked for: the count decides what grows where.
+static func load_model_meshes(path: String, prefix: String = "") -> Array[Mesh]:
 	var out: Array[Mesh] = []
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return out
@@ -194,6 +198,8 @@ static func load_model_meshes(path: String) -> Array[Mesh]:
 	var found: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
 	found.sort_custom(func(a: Node, b: Node) -> bool: return str(a.name) < str(b.name))
 	for n: Node in found:
+		if str(n.name).begins_with(FAR_PREFIX if prefix.is_empty() else prefix) == prefix.is_empty():
+			continue
 		out.append((n as MeshInstance3D).mesh)
 	root.free()
 	return out

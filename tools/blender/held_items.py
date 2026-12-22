@@ -969,6 +969,8 @@ BUILDERS = {
 
 import held_items_processed  # noqa: E402
 BUILDERS.update(held_items_processed.builders(sys.modules[__name__]))
+import held_items_variants  # noqa: E402
+BUILDERS.update(held_items_variants.builders(sys.modules[__name__]))
 
 
 def build(item_id):

@@ -1,12 +1,12 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 64 delivered · 3 in progress · 13 open
+**Refit · 21 December 2026** | 70 delivered · 4 in progress · 6 open
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
 **Design goals** — Keep every campaign route playable solo. Preserve forgiving oxygen in clear air and progression from damaged pod printer to player-built fabricator. Favor discovery, physical interactions and optional guidance. Measure frame times before and after costly changes.
 
-**Next pass** — Start with 29 and 30. Give tools distinct tradeoffs and check the first expedition for repeat trips. Continue 8, 11 and 16 on physical hardware. Append each release to Landfall-Fieldbook.html with matching captures whenever possible. Continue through Industry, Homestead, Expedition, Living Planet, Meridian and Final Polish.
+**Next pass** — Continue 8, 11 and 16 on physical hardware. Append each release to Landfall-Fieldbook.html with matching captures whenever possible. Continue through Industry, Homestead, Expedition, Living Planet, Meridian and Final Polish.
 
 ## 01–10 • Reliability and solo play
 
@@ -44,8 +44,8 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 26 Animate internal machine mechanisms as each output is produced.
 - [x] 27 Let players salvage, repair or dismantle damaged equipment.
 - [x] 28 Give rare resources several worthwhile uses.
-- [ ] 29 Add equipment variants with meaningful tradeoffs.
-- [ ] 30 Rebalance the first expedition around discovery and reduce repeated material gathering.
+- [x] 29 Add equipment variants with meaningful tradeoffs. Delivered: eight side-grades with gains and costs on the item card. Feel needs a playtest.
+- [x] 30 Rebalance the first expedition around discovery and reduce repeated material gathering. Delivered: raw units 68 to about 46 and nodes 29 to 13 up to the first powered base, pinned by a test. Confirm by playing.
 
 ## 31–40 • Homestead
 
@@ -66,12 +66,12 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 42 Research Terminal — analyze samples and browse technology. Three optional studies unlock alternate recipes.
 - [ ] 43 Recon Drone — remotely survey hazardous terrain.
 - [x] 44 Weather Station — forecast storms and local atmospheric hazards.
-- [ ] 45 Survey Rover — carry cargo and travel long distances.
+- [ ] 45 Survey Rover — carry cargo and travel long distances. **In progress** — Owner's direction: two vehicles, like Subnautica and Astroneer. First a small, fast personal scout for getting around; later a large crawler that works as a mobile base.
 - [x] 46 Logistics Terminal — search and retrieve connected storage. Delivered: search, take, store and locate across connected crates. Verify with a long-running large base.
 - [x] 47 Equipment Modification Bench — customize suits, tools and scanners.
 - [x] 48 Atmospheric Processor — collect gases for advanced materials. Delivered: argon, methane and vent vapour in reusable canisters, five optional recipes. Rates need a play balance pass.
 - [x] 49 Genetics Lab — study plants and breed improved crops. Delivered: four seed traits, crossing with visible odds, growbeds honour them. Odds need a play balance pass.
-- [ ] 50 Portable Expedition Kit — temporary shelter, storage and emergency power.
+- [x] 50 Portable Expedition Kit — temporary shelter, storage and emergency power. Delivered: a ten-minute field shelter with air, light, locker and 10 W that packs up.
 
 ## 51–60 • Art and environment
 
@@ -83,7 +83,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 56 Vary vegetation growth, wind response and distant detail.
 - [x] 57 Add drifting spores, dust devils, steam and ash where appropriate.
 - [x] 58 Improve nighttime lighting from machines, windows, flora and fauna.
-- [ ] 59 Give each biome distinct weather and visual identity.
+- [x] 59 Give each biome distinct weather and visual identity. Delivered: drizzle, spore fog, dust gale, static haze and cave air, with effects on power, water and hunters. Check the cost on a real GPU.
 - [ ] 60 Unify human technology around worn ceramic, dark metal, orange safety markings and recessed displays. Define separate alien materials.
 
 ## 61–70 • Living planet
@@ -96,7 +96,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 66 Make wildlife react to storms, machines, light and movement.
 - [x] 67 Create juvenile and adult variants.
 - [x] 68 Turn biological scans into an illustrated field guide.
-- [ ] 69 Introduce a rare giant creature first seen on the horizon.
+- [x] 69 Introduce a rare giant creature first seen on the horizon. Delivered: the Cradleback walks past beyond the rim from day 2, can be scanned, and never enters the map.
 - [x] 70 Make species interact independently of the player.
 
 ## 71–80 • Animation, sound and story
@@ -105,7 +105,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 72 Improve hand weight, momentum, finger positions and transitions.
 - [x] 73 Vary footsteps by metal, sand, stone, vegetation and interiors.
 - [x] 74 Give machines recognizable startup, running, shutdown and fault sounds.
-- [ ] 75 Add adaptive music for exploration, danger and story discoveries.
+- [x] 75 Add adaptive music for exploration, danger and story discoveries. Delivered: layered score with silences and three stingers. Nobody has listened to it yet: judge levels and mood by ear.
 - [ ] 76 Replace explanatory text with environmental clues.
 - [x] 77 Build connected spacecraft interiors and crew quarters. Delivered: airlock, corridor, galley, crew quarters and sealed suit stores with two ways to open them. Check the look and cost on a real GPU.
 - [ ] 78 Add optional mysteries and side stories with worthwhile rewards.

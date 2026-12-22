@@ -242,6 +242,7 @@ Automated evidence: 349 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Player spacesuit (Claude): TRELLIS suit rigged for remote avatars, Settings > Suit colour networked per player
 - [x] First-15-minutes pod directives (event-driven, per player, saved; HUD line + PDA tab; Show hints setting) (agent hints)
 - [x] Raw resource ladder by biome danger: 11 raw items, 9 nodes, thermal vent fields (heat), barrens thin air, chitin/gland drops (agent resources)
+- [x] Side-grade equipment, first-expedition rebalance with a budget test, Expedition Kit field shelter (agent gear)
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 
 ## Later (proposed)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/resource_node_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cache_hull"
+display_name = "Hull Repair Case"
+description = "Pressed plate and sealant for one hull breach. Enough to skin a generator and an oxygenator."
+tool_kind = ""
+required_tier = 0
+hits_to_break = 1
+drops = {"metal_plate": 4, "resin": 3, "rope": 1}
+respawn_time = -1.0
+placement = "cache"
+color = Color(0.93, 0.44, 0.15, 1)
+scannable_id = ""

@@ -17,6 +17,9 @@ const FRAMES := 2
 const CAST_DISTANCE := 11.0
 const CAST_SPACING := 3.0
 const CAST_FIT := 2.4
+## Length (m) the horizon giant is shrunk to, and the share of storm dust drawn once.
+const GIANT_FIT := 2.0
+const DUST_SAMPLE := 0.05
 ## Give up between views after this long; the rest then compiles during play as before.
 const BUDGET_MS := 15000
 
@@ -45,6 +48,7 @@ func _draw_looks(world: World) -> void:
 	_camera.make_current()
 	_cast = _build_cast()
 	_camera.add_child(_cast)
+	_add_rare_sights(world)
 	var lamp := SpotLight3D.new()
 	lamp.shadow_enabled = true
 	lamp.spot_range = 30.0
@@ -85,6 +89,21 @@ func _aim(env: GameEnvironment, at: Vector3) -> void:
 	var eye := at + VIEW_OFFSET
 	eye.y = maxf(eye.y, env.get_height(eye.x, eye.z) + 3.0)
 	_camera.look_at_from_position(eye, at, Vector3.UP)
+
+
+## What a new world shows only hours later: the giant on the horizon and blown dust.
+func _add_rare_sights(world: World) -> void:
+	if world.creatures != null and world.creatures.giant != null:
+		var body := world.creatures.giant.sample_body()
+		if body.mesh != null:
+			var size := maxf(body.mesh.get_aabb().size.length(), 0.01)
+			body.scale = Vector3.ONE * GIANT_FIT / size
+			body.position = Vector3(0.0, 1.5, -CAST_DISTANCE)
+		_cast.add_child(body)
+	# Its own cloud: WeatherView keeps resetting the world's to today's weather.
+	var dust := StormDust.new()
+	_camera.add_child(dust)
+	dust.set_amount_fraction(DUST_SAMPLE)
 
 
 ## One of each creature, small and in view, since they first appear after dark.

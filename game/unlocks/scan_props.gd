@@ -37,6 +37,8 @@ const LAYOUT: Array[Dictionary] = [
 	{"id": "geothermal_probe", "key": "badlands_probe_0", "poi": "ore_field", "off": Vector2(18, -12)},
 	{"id": "assembler_fragment", "key": "cave_assembler_0", "poi": "cave", "off": Vector2(1.5, -1.5)},
 	{"id": "assembler_fragment", "key": "cave_assembler_1", "poi": "cave", "off": Vector2(-2, 1)},
+	# Side-grade patterns: a reason to walk out to the second escape pod.
+	{"id": "tool_locker", "key": "lost_pod_locker_0", "poi": "lost_pod", "off": Vector2(5.5, 4.5)},
 ]
 
 

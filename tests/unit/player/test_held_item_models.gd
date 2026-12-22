@@ -3,7 +3,8 @@ extends GutTest
 ## budget, with their glowing bits; the primitive stand-in for anything without one.
 
 const TRIANGLE_BUDGET := 3000
-const TOOLS: Array[String] = ["pickaxe", "mining_drill", "scanner", "build_tool", "survival_knife"]
+const TOOLS: Array[String] = ["pickaxe", "mining_drill", "scanner", "build_tool", "survival_knife",
+	"light_pick", "heavy_pick", "harvest_sickle", "wide_scanner", "long_scanner"]
 const GLOWING: Array[String] = ["pickaxe", "mining_drill", "scanner", "build_tool"]
 
 

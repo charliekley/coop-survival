@@ -13,6 +13,7 @@ var alive: bool = true
 
 var _visual: Node3D
 var _collision: CollisionShape3D
+var _interactable: NodeInteractable
 var _solid: bool = false
 var _casts_shadows: bool = false
 var _punch_tween: Tween
@@ -49,7 +50,9 @@ func setup(p_id: int, p_def: ResourceNodeDef, pos: Vector3, yaw: float, node_sca
 	_collision.position = Vector3(0, size.y * 0.5, 0)
 	add_child(_collision)
 
-	var it := Interactable.new()
+	var it := NodeInteractable.new()
+	it.def = p_def
+	_interactable = it
 	it.name = "Interactable"
 	it.use_prompt = _prompt_for(p_def, config)
 	it.target_id = p_id
@@ -71,12 +74,18 @@ static func _prompt_for(p_def: ResourceNodeDef, config: GatherConfig) -> String:
 	return "%s %s" % [verb, p_def.display_name]
 
 
-## Visuals stop drawing beyond `distance` meters (0 = always drawn).
-func set_draw_distance(distance: float) -> void:
+## Visuals stop drawing beyond `distance` meters (0 = always drawn). Models with a simple far mesh swap to
+## it at `far_from` meters (0 = never).
+func set_draw_distance(distance: float, far_from: float = 0.0) -> void:
 	if _visual == null:
 		return
+	var far := _visual.get_node_or_null(NodeVisuals.FAR_MODEL) as MeshInstance3D
+	var swap := far != null and far_from > 0.0 and (distance <= 0.0 or far_from < distance)
 	for g: Node in _visual.find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).visibility_range_end = distance
+		(g as GeometryInstance3D).visibility_range_end = far_from if swap and g != far else distance
+	if far != null:
+		far.visible = swap
+		far.visibility_range_begin = far_from if swap else 0.0
 
 
 ## Graphics preset switch for shadows; only placements in GatherConfig.shadow_placements ever cast them.
@@ -90,6 +99,11 @@ func set_shadows(enabled: bool) -> void:
 
 func set_alive(value: bool) -> void:
 	alive = value
+	if _visual is CacheVisual:
+		# An opened case stays where it is, lid up, so everyone can see it has been emptied.
+		(_visual as CacheVisual).set_open(not value)
+		_interactable.emptied = not value
+		return
 	visible = value
 	collision_layer = (LAYER_INTERACTABLE | (LAYER_WORLD if _solid else 0)) if value else 0
 	_collision.disabled = not value

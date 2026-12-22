@@ -5,6 +5,12 @@ extends RefCounted
 const TERRAIN_SHADER: String = "res://game/environment/shaders/terrain.gdshader"
 ## Emission strength of glowing flora (night bloom adds on top; higher reads as neon).
 const FLORA_GLOW_ENERGY: float = 1.0
+## How dark the grooves along UV.y lines get (gills, ribs, veins) and how blotchy the tissue is, on
+## every Blender plant (flora.gdshader).
+const PLANT_LINE_DEPTH: float = 0.36
+const PLANT_MOTTLE: float = 0.3
+## Share of sky-facing shading on plants (flora.gdshader soft_light).
+const PLANT_SOFT_LIGHT: float = 0.3
 const FLORA_SHADER: String = "res://game/environment/shaders/flora.gdshader"
 const SCORCH_SHADER: String = "res://game/environment/shaders/scorch.gdshader"
 const ROCK_SHADER: String = "res://game/environment/shaders/rock.gdshader"
@@ -76,6 +82,10 @@ func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
 		m.set_shader_parameter("sway", s.sway)
 		m.set_shader_parameter("glow_energy", FLORA_GLOW_ENERGY if s.glows else 0.0)
 		m.set_shader_parameter("hue_variation", s.hue_variation)
+		m.set_shader_parameter("line_depth", PLANT_LINE_DEPTH if not s.mesh_path.is_empty() else 0.0)
+		m.set_shader_parameter("mottle", PLANT_MOTTLE)
+		m.set_shader_parameter("soft_light", PLANT_SOFT_LIGHT if s.sway > 0.0 else 0.0)
+		m.set_shader_parameter("roughness", s.roughness)
 		m.set_shader_parameter("base_blend", s.base_blend)
 		m.set_shader_parameter("base_darken", s.base_darken)
 		m.set_shader_parameter("base_height", s.base_height)

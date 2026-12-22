@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wide_scanner"
+display_name = "Wide-Band Scanner"
+description = "A flat receiver array that listens to everything in front of it. Point it roughly the right way and it picks out what is new."
+usage = "Hold left click and sweep. It locks on to the nearest thing you have not scanned."
+icon_path = "res://assets/icons/items/wide_scanner.png"
+category = 2
+color = Color(0.45, 0.9, 0.62, 1)
+max_stack = 1
+tool_kind = "scanner"
+use_interval = 0.25
+variant_of = "scanner"
+stats = {"scan_cone": 24.0, "wild_range": -6.0, "scan_time": 0.35}

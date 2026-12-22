@@ -33,6 +33,7 @@ enum Kind { BULB_TREE, RIBBON_GRASS, MUSHROOM, CORAL_FAN, GLOW_STALK, PEBBLE }
 @export var cast_shadow: bool = false
 ## Per-instance colour shift (0 = exact model colours). Procedural kinds use more.
 @export_range(0.0, 1.0, 0.05) var hue_variation: float = 0.55
+@export_range(0.0, 1.0, 0.05) var roughness: float = 0.65
 ## > 0: each instance gets a solid cylinder (meters, before instance scale) so players can't walk
 ## through trunks and spires. Client-side only, like all flora (players move client-side).
 @export var collision_radius: float = 0.0

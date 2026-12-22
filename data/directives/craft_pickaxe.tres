@@ -8,7 +8,7 @@ id = "craft_pickaxe"
 display_name = "Field tool"
 description = "The damaged pod fabricator builds personal equipment from carried stock and the pod locker.
 
-Pickaxe: 2 scrap metal, 2 stone, 1 rope. Rope: 3 plant fibre."
+Pickaxe: 2 scrap metal, 2 stone, 1 rope. Rope: 2 plant fibre."
 order = 40
 kind = "craft"
 target = "pickaxe"

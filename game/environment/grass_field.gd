@@ -38,7 +38,7 @@ var _pool: Array[MultiMeshInstance3D] = []
 var _chunk_heights: Dictionary = {}
 var _last_cam: Vector3 = Vector3.INF
 var _wear_timer: float = 0.0
-## entity_id -> Vector2 (x, z) of foundations that cleared the grass.
+## entity_id -> Vector2 (x, z) of foundations and field shelters that cleared the grass.
 var _foundations: Dictionary = {}
 var _building: BuildService
 
@@ -310,11 +310,12 @@ func _connect_building() -> void:
 
 
 func _on_piece_placed(entity_id: int, piece_id: String) -> void:
-	if not _building.config.foundation_pieces.has(piece_id) or _foundations.has(entity_id):
+	var tent := piece_id == FieldShelter.PIECE_ID
+	if (not tent and not _building.config.foundation_pieces.has(piece_id)) or _foundations.has(entity_id):
 		return
 	var o := _building.get_piece_transform(entity_id).origin
 	_foundations[entity_id] = Vector2(o.x, o.z)
-	var r := _building.config.grid_size * 0.5 * sqrt(2.0) + config.foundation_margin
+	var r := (FieldShelter.AIR_RADIUS if tent else _building.config.grid_size * 0.5 * sqrt(2.0)) + config.foundation_margin
 	_upload(mask.add_keepout(o.x, o.z, r))
 
 

@@ -559,6 +559,14 @@ sun scatter, volumetric fog (Medium/High), AgX contrast and saturation from `sky
 presets also switch the terrain shader's bump/glint detail (`terrain_detail`, off on Low) and scale the
 ambient particle systems in `GameEnvironment.PARTICLE_GROUP` (smoke, geyser plumes).
 
+**Plants, ores and crops** (`tools/blender/organic.py` toolkit; `flora.py`, `nodes.py`, `crops.py`). Vertex colour =
+sRGB albedo x AO (alpha = glow), UV.x = sway weight, UV.y = line phase: `flora.gdshader` darkens a thin groove at
+every half-integer (gills, ribs, veins), so lines cost no triangles. Meshes are named `V0..` per variant, and the
+variant count decides what grows where, so never change it. Stones add `F0..`, a simple far mesh per variant:
+`FloraScatter.load_model_meshes` skips them unless asked, and `ResourceNode.set_draw_distance` swaps them in at
+`GatherConfig.far_model_distance`. Crops are `assets/models/crops/<seed item>.glb` with `S0..S3` (one mesh per
+growth stage), drawn with the wild plant's shared material from `GatherService.model_material(id)`.
+
 ### Audio (F + lead)
 `Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in
 `assets/audio/sound_library.tres` (no-op headless). `AudioDirector` (in the environment) runs the day/night bed and
@@ -743,3 +751,70 @@ diagonals, partitions or need a floor is in `BuildConfig`; a new shape joins by 
 kind. `StructurePiece.get_query_shape` gives the exact overlap shape where a box would be too large. Quarters
 are derived from the piece id and its transform, so the save format is unchanged. There is no load-bearing
 simulation: a piece stays when what is under it is removed.
+
+## Outfitter update
+
+### Side-grades
+
+A side-grade is an ordinary `ItemDef` whose `variant_of` names the item it stands in for. Its effects are
+stats, read from the item in the hands or summed over worn gear by `get_equipment_stat` (negatives allowed):
+
+| Stat | Read from | Enforced by |
+|---|---|---|
+| `gather_yield`, `no_seeds`, `max_hardness` (most hits a seam may take) | swung tool | host, `GatherService.check_hit/server_hit` |
+| `use_interval` | swung tool | host, `_swing_ready`: a token bucket that tolerates bunched packets (`swing_burst_s`) |
+| `scan_reach`, `wild_range`, `scan_time` | scanner in the hands | host, `UnlockService`; a scan from beyond the normal reach must be begun and timed |
+| `scan_cone`, `scan_steady` | scanner in the hands | local aim only (`Player._widen_aim`, `ScanController`) |
+| `o2_refill`, `o2_capacity`, `creature_guard` | worn gear | host, `SurvivalService` |
+| `sprint_speed`, `stamina_drain` (worn), `held_speed` (held) | player | owner, like all movement |
+
+`GearTradeoffs.lines()` derives the green and red card lines from the same data. A new stat needs an entry in
+its `STATS` table. Bench modules stay in the Module slot and add to these; no side-grade uses that slot.
+
+### Supply cases and the first-expedition budget
+
+Supply cases are ordinary resource nodes with `placement = "cache"`, one hit, no respawn, and `count = 1` rules at
+the end of `gathering.tres`. `CacheVisual` keeps the opened case visible; `is_node_alive` false means emptied.
+`GatherService.plan_nodes(env, seed, config)` is the pure node plan of a world, shared by the service and tests.
+`tests/helpers/expedition_audit.gd` walks the directive chain over that plan and consumes what it gathers;
+`test_first_expedition.gd` pins nodes, hits, units, returns to the pod and repeats of one node kind.
+
+### Carried deployables and the field shelter
+
+`ItemDef.deploys` names a build piece; using the item starts ordinary placement. That piece has `buildable = false`
+and `deploy_item` set back to the item, which is its whole cost: `check_place` skips the blueprint and builder tool but
+keeps range, overlap and ground checks. Such a piece has no undo and cannot be deconstructed.
+Machine params `level_radius` / `level_step` make `MachinePlacement` ask for flat ground.
+
+`FieldShelter` (a `Machine`) is live while `open_amount` is 1 and `progress` (charge) is above 0. Live means it provides
+air, shelter (`PowerService` registers one shelter provider for all of them) and power. `progress` is replicated in
+0.2 % steps; the exact charge is saved as `charge`, the hood as `open`.
+
+`Machine.get_panel_action()` adds one button to the machine screen, sent through `PowerService.request_configure`.
+Packing checks room, distance and life twice: when asked, and again deferred after the fold, because the locker or the
+backpack may have changed. Only then are the locker emptied, the piece removed and the items given. A failed second
+check moves nothing and the hood goes back up. A kit that never made air comes back whole, otherwise spent.
+
+## Living sky update
+
+**Biome weather.** `BiomeWeather` (node `Weather` under TimeService) owns one `WeatherSpell` per biome. The host
+advances and turns them (`server_set(biome, active, seconds, strength)`), sends a reliable RPC on each change and a
+snapshot to joiners; clients only count down. Saved under `weather` in the time service's data. Queries on every
+peer: `amounts()`, `amounts_at(pos)`, `solar_at`, `collector_at`, `wind_power_at`, `sight_at`, `name_at`,
+`forecast_at`. Tunables: `weather_config.tres` (one `WeatherSpec` per biome plus the cave's air). `WeatherView`
+(clients) samples it four times a second, eases the result and feeds `SkyDirector.set_air`, `AmbientDrift.want`,
+the storm dust, terrain wetness and `AudioDirector.set_weather_loop`. Weather must never write a sky uniform:
+that re-filters the radiance map.
+
+**Music.** `MusicDirector` (client only, `Music` bus) plays loops of one length in an `AudioStreamSynchronized`;
+`MusicMixer` (pure, unit-tested) decides layer gains on the bar and leaves silences. Danger comes from replicated
+creature animations, never from AI state, and a hidden ambusher adds none. `play_stinger(kind)` queues for the
+next beat; `set_awe(0..1)` fades in the open layer.
+
+**Horizon giant.** `HorizonGiant` (node `Horizon` under CreatureService) replicates only a `GiantPass` (start,
+bearing, side, close); position, gait, footfalls and calls are pure functions of the world clock. The line lies
+outside the playable square by construction (`GiantPass.distance`) and it has no collider. Host: schedule and
+`Creature.hush` (brains decide through `CreatureBrain.listens`). Scans use the instance key `wild:giant`, answered
+by `HorizonGiant.scan_target()` in `UnlockService._scan_target`. Saved under `giant` in the creatures data
+(optional key). Its shader is unshaded and does its own haze in linear colour; unshaded output must be encoded
+when `OUTPUT_IS_SRGB`, or the Compatibility renderer shows it far too dark.

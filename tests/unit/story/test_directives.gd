@@ -71,11 +71,11 @@ func test_full_chain_from_events() -> void:
 	assert_eq(_current_id(host), "salvage_materials")
 	w.inventory.server_give(KEY, "scrap_metal", 2)
 	var def := svc.get_current(KEY)
-	assert_eq(svc.get_progress(KEY, def), Vector2i(2, 7))
-	w.inventory.server_give(KEY, "plant_fiber", 3)
+	assert_eq(svc.get_progress(KEY, def), Vector2i(2, 6))
+	w.inventory.server_give(KEY, "plant_fiber", 2)
 	# Fibre twisted into rope still counts: it was received while the step was active.
-	assert_true(w.inventory.server_take(InventoryService.player_inv_id(KEY), {"plant_fiber": 3}))
-	assert_eq(svc.get_progress(KEY, def), Vector2i(5, 7))
+	assert_true(w.inventory.server_take(InventoryService.player_inv_id(KEY), {"plant_fiber": 2}))
+	assert_eq(svc.get_progress(KEY, def), Vector2i(4, 6))
 	w.inventory.server_give(KEY, "stone", 2)
 	assert_eq(_current_id(host), "craft_pickaxe")
 	w.inventory.server_give(KEY, "rope", 1)
@@ -115,7 +115,7 @@ func test_steps_complete_in_order_and_cascade() -> void:
 	assert_eq(_current_id(host), "salvage_materials", "carried pickaxe does not count as salvage")
 	w.inventory.server_give(KEY, "scrap_metal", 2)
 	w.inventory.server_give(KEY, "stone", 2)
-	w.inventory.server_give(KEY, "plant_fiber", 3)
+	w.inventory.server_give(KEY, "plant_fiber", 2)
 	assert_eq(_current_id(host), "find_water", "the pickaxe already carried completes the craft step")
 
 

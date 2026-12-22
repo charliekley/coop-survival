@@ -104,6 +104,9 @@ decision is made or a big piece of work lands.
 - Outfitter update done (backlog 29, 30, 50): side-grades use `ItemDef.variant_of`, card lines come from `GearTradeoffs`.
   The first-expedition budget is pinned by `test_first_expedition.gd`; change costs or yields with that test open. Items
   with `deploys` place a build piece from the hand; `Machine.get_panel_action()` adds one button to a machine's panel.
+- Vehicles done (45): Pika scout and Mule crawler in `game/vehicles/`, reached through `world.power.vehicles`. Design and
+  numbers in `docs/design/VEHICLES.md`, tunables in `data/config/vehicle*.tres`, models from `tools/blender/vehicles.py`.
+  The Mule's interior is parked-only by design. The vehicle sweep mask must keep layer 5 (EdgeGuard).
 - Mountains done (Highlands): `MountainRange` is looks only; re-erode with `tools/terrain/backdrop_range.py` (its constants
   must match `mountain_range.gd`). `TERRAIN_VERSION` is 5 and changes only the outer 40 m; older worlds keep their ground.
   `TerrainBuilder.heights` is the real ground, `drawn` is what is shown. `EdgeGuard` (layer 5, value 16) keeps players in on

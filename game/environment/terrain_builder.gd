@@ -2,6 +2,13 @@ class_name TerrainBuilder
 extends RefCounted
 ## Builds terrain collision (always) and chunked, LOD'd visual meshes (clients only).
 
+## Physics layer "creature": in the player's mask, not in the masks of sight rays, building or animals' feelers.
+const EDGE_GUARD_LAYER: int = 16
+
+## Cells either way over which a crest is told from a gully, and how strongly.
+const CREST_REACH: Array[int] = [2, 5, 9]
+const CREST_GAIN: float = 0.8
+
 ## The sampled height grid (see sample_heights), kept for other builders' slope queries.
 var heights: PackedFloat32Array = PackedFloat32Array()
 
@@ -48,6 +55,7 @@ func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
 	cs.scale = Vector3(_cfg.cell_size, 1.0, _cfg.cell_size)
 	body.add_child(cs)
 	parent.add_child(body)
+	_add_edge_guard(parent)
 	if DisplayServer.get_name() == "headless" or material == null:
 		return
 	var chunks := Node3D.new()
@@ -62,6 +70,25 @@ func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
 			_hi.append(_instance(chunks, hi, material, "Chunk_%d_%d" % [cx, cz], true))
 			_lo.append(_instance(chunks, lo, material, "ChunkLod_%d_%d" % [cx, cz], false))
 	set_lod_distance(_cfg.lod_distance)
+
+
+## Four invisible walls on the edge of the map. The rock stops walkers; this stops thruster packs and
+## anyone who builds a way up. Only players collide with this layer; the horizon giant's sight ray does not.
+func _add_edge_guard(parent: Node3D) -> void:
+	var guard := StaticBody3D.new()
+	guard.name = "EdgeGuard"
+	guard.collision_layer = EDGE_GUARD_LAYER
+	guard.collision_mask = 0
+	var half := _cfg.world_size * 0.5
+	var size := _cfg.edge_guard
+	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var box := BoxShape3D.new()
+		box.size = Vector3(size.y, size.x, size.y) + Vector3(absf(dir.z), 0.0, absf(dir.x)) * _cfg.world_size
+		var cs := CollisionShape3D.new()
+		cs.shape = box
+		cs.position = dir * (half + size.y * 0.5 - _cfg.cell_size)
+		guard.add_child(cs)
+	parent.add_child(guard)
 
 
 func set_lod_distance(distance: float) -> void:
@@ -89,8 +116,24 @@ func _chunk_mesh(env: GameEnvironment, grid: PackedFloat32Array, n: int, i0: int
 	return mesh
 
 
+## How far the raised map edge stands out of (1) or lies back in (0) the rock round it, for its shading.
+static func _crest(cfg: EnvironmentConfig, grid: PackedFloat32Array, n: int, i: int, j: int) -> float:
+	var margin := int(cfg.rim_margin / cfg.cell_size)
+	if i > margin and j > margin and i < n - 1 - margin and j < n - 1 - margin:
+		return 0.0
+	var at := grid[j * n + i]
+	var rel := 0.0
+	for r: int in CREST_REACH:
+		# Along the wall only: across it the slope itself would count.
+		var side := Vector2i(0, r) if mini(i, n - 1 - i) < mini(j, n - 1 - j) else Vector2i(r, 0)
+		var a := grid[clampi(j - side.y, 0, n - 1) * n + clampi(i - side.x, 0, n - 1)]
+		var b := grid[clampi(j + side.y, 0, n - 1) * n + clampi(i + side.x, 0, n - 1)]
+		rel += (at - (a + b) * 0.5) / (r * cfg.cell_size)
+	return clampf(0.55 + rel / CREST_REACH.size() * CREST_GAIN, 0.0, 1.0)
+
+
 ## Surface arrays of one chunk (grid cells i0..i0+cells, j0..j0+cells, every `step` cells) plus skirts.
-## Vertex colour: R = 0 (unused; routes are not drawn), G/B/A = grove/badlands/barrens soft blend weights
+## Vertex colour: R = gully 0 .. crest 1 on the raised map edge (0 inside it), G/B/A = grove/badlands/barrens soft blend weights
 ## (GameEnvironment.get_biome_blend; see terrain.gdshader).
 static func chunk_arrays(env: GameEnvironment, grid: PackedFloat32Array, n: int, i0: int, j0: int, cells: int, step: int) -> Array:
 	var cfg := env.config
@@ -116,7 +159,7 @@ static func chunk_arrays(env: GameEnvironment, grid: PackedFloat32Array, n: int,
 			var hu := grid[mini(gj + 1, n - 1) * n + gi]
 			normals.append(Vector3(hl - hr, 2.0 * cfg.cell_size, hd - hu).normalized())
 			var bw := env.get_biome_blend(wx, wz)
-			colors.append(Color(0.0, bw.y, bw.z, bw.w))
+			colors.append(Color(_crest(cfg, grid, n, gi, gj), bw.y, bw.z, bw.w))
 			uvs.append(Vector2(wx, wz))
 	var indices := PackedInt32Array()
 	for zq in quads:

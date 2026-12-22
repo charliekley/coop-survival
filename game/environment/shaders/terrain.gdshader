@@ -1,7 +1,8 @@
 shader_type spatial;
 // Stylized alien terrain, one material for the whole map.
 // Vertex color G, B, A = soft biome blend weights of the glow grove, rust badlands and crystal barrens
-// (the teal meadow is the remainder; R unused). See BiomeMap.blend_weights / TerrainBuilder. Per pixel the
+// (the teal meadow is the remainder), R = gully 0 .. crest 1 on the raised map edge. See
+// BiomeMap.blend_weights / TerrainBuilder. Per pixel the
 // weights are redistributed by multi-scale noise where biomes mix, so borders interlock in patches
 // instead of cross-fading along a line.
 // Trails: `wear_map` (GroundWear levels, one texel per wear cell) blends the ground towards compacted,
@@ -106,7 +107,14 @@ uniform float scorch_warp = 0.8;
 // Rain on the meadow moss (WeatherView): darker, glossier ground near the camera.
 uniform float wetness = 0.0;
 
+// The raised map edge is the foot of the mountains: its rock is range.gdshaderinc's, like the range behind it.
+// Where (metres from the middle, along the larger axis) it takes over, and over how many metres.
+uniform vec2 mountain_edge = vec2(281.0, 9.0);
+// Slope at which its loose ground gives way to rock.
+uniform vec2 mountain_slope = vec2(0.13, 0.34);
+
 #include "res://game/environment/shaders/heartbeat.gdshaderinc"
+#include "res://game/environment/shaders/range.gdshaderinc"
 
 varying vec3 w_pos;
 varying vec3 w_normal;
@@ -279,6 +287,16 @@ void fragment() {
 	cliff *= 1.0 - seam * 0.35 * cliff_near;
 	cliff *= 1.0 + (streak - 0.5) * 2.0 * cliff_streak_strength * cliff_near;
 	ground = mix(ground, cliff, cliff_t);
+	float beyond = max(abs(w_pos.x), abs(w_pos.z)) - mountain_edge.x;
+	float mountain = 0.0;
+	if (beyond > -mountain_edge.y) {
+		mountain = smoothstep(0.0, mountain_edge.y, beyond + (macro - 0.5) * 8.0) * smoothstep(mountain_slope.x, mountain_slope.y, slope + (coarse - 0.5) * 0.16);
+		float fold = texture(detail_noise, w_pos.xz * 0.0011).r;
+		float beds = texture(detail_noise, vec2(range_bed_height(w_pos, fold) * range_bed_scale, fold * 0.35 + 0.2)).r;
+		float loose = smoothstep(0.62, 0.36, slope + (fine - 0.5) * 0.2) * 0.8;
+		ground = mix(ground, range_rock(bw, beds, coarse * 0.6 + fine * 0.4, COLOR.r, loose), mountain);
+		cliff_t *= 1.0 - mountain;
+	}
 	// Trails worn in by players: compacted soil, ragged noisy edges, none on rock faces.
 	vec2 wear_uv = (w_pos.xz + (vec2(coarse, fine) - 0.5) * 2.0 * wear_warp - wear_rect.xy) * wear_rect.z;
 	float wear = texture(wear_map, wear_uv).r;

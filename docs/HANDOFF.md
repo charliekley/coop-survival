@@ -12,7 +12,8 @@ decision is made or a big piece of work lands.
 - Not a programmer by trade: give click-by-click steps for Godot, GitHub Desktop and Windows.
 - Works through **GitHub Desktop** on Windows; the project is cloned outside OneDrive.
 - Likes big autonomous pushes: it's fine to fan work out to **parallel agents (use Opus)** in
-  worktrees, then merge, test and send renders. Always show in-game renders of visual work.
+  worktrees, then merge, test and send renders. Always show in-game renders of visual work,
+  and end a piece of work with images of what changed.
 - Wants the **main menu** on F5; Dev Mode is a menu button (debug builds only), not run args.
 
 ## Creative direction
@@ -69,12 +70,6 @@ decision is made or a big piece of work lands.
   flat-topped plateau mesas with crisp rims (4). Bump `TERRAIN_VERSION` for any change that moves the ground.
 - Polish pass done: chunky broken soil clods round the pod, ivory hull stays off-white in shade, meadow grass
   fuller underfoot with teal tips (worth an in-game look on the laptop).
-- In progress or next: spire mantis TRELLIS model (hidden it should show the real badlands spire mesh,
-  then burst out as the stone creature), co-op view of held items unverified.
-- In progress or next: terrain (hills, mesas, cliffs, rock formations; agent running), spire mantis
-  TRELLIS model (hidden it should show the real badlands spire mesh, then burst out as the stone
-  creature).
-- In progress or next: co-op view of held items unverified.
 - Done: the `lost_pod` landmark uses `lost_pod.glb` (`pod.py --only lost_pod`): the same pod long abandoned
   (moss, faded paint, door gone, cabin empty, lights dead, only the beacon blinks), pitched back and half
   buried on a low mound, placed away from hollows so terrain doesn't hide it. The world map no longer draws
@@ -145,14 +140,11 @@ decision is made or a big piece of work lands.
   `VentFields.build_scorch_image`; the old overlay mesh never rendered). Lumen caps glow brighter at night
   (`GatherConfig.model_shader_params`). Lumen cap patches and spore shrooms drop `lumen_spore` / `shroom_spore` (30 %).
 - Done: T1 farming (tech tree): water collector (unpowered, biome/night rates, drink/bottle), filtered collector, growbed
-  small/large, grow light, seeds from wild plants (`bonus_drops`). See ARCHITECTURE "Farming". Still to hook up by others:
-  `lumen_cap`/`spore_sac`/`fertilizer` items + lumen/spore resource nodes (add `lumen_spore`/`shroom_spore` bonus drops),
-  blueprint lists for the new pieces, seed item icons.
+  small/large, grow light, seeds from wild plants (`bonus_drops`). See ARCHITECTURE "Farming".
 - Base-building tech T2/T3 done (Dec 2026): processed materials, bioreactor / chem lab / arc furnace / wind /
   geothermal / power cell charger / assembler / transfer link / auto sorter, new blueprints from grove, badlands
   and cave fragments (see `docs/design/TECH_TREE.md` "As built"). Machine models: `tools/blender/machines.py`
-  (hard-surface, pod style). Geothermal needs the resources agent's `environment.is_near_vent`.
-  `fertilizer` item, blueprint lists for the new pieces, seed item icons.
+  (hard-surface, pod style). Geothermal taps are placed using `environment.is_near_vent`.
 
 ## Progression audit (dead-end check)
 

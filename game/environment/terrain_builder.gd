@@ -9,8 +9,17 @@ const EDGE_GUARD_LAYER: int = 16
 const CREST_REACH: Array[int] = [2, 5, 9]
 const CREST_GAIN: float = 0.8
 
+## _soften_old_edge: metres into the raised edge where it starts and is complete, reach (cells), slope of the
+## shoulders, and frequency (per cell) of their unevenness.
+const OLD_EDGE_RISE := Vector2(26.0, 38.0)
+const OLD_EDGE_SPAN: int = 18
+const OLD_EDGE_SLOPE: float = 0.85
+const OLD_EDGE_FREQUENCY: float = 0.06
+
 ## The sampled height grid (see sample_heights), kept for other builders' slope queries.
 var heights: PackedFloat32Array = PackedFloat32Array()
+## What the chunks show: `heights`, except high on the edge of worlds from before terrain version 5.
+var drawn: PackedFloat32Array = PackedFloat32Array()
 
 var _cfg: EnvironmentConfig
 var _hi: Array[MeshInstance3D] = []
@@ -62,11 +71,12 @@ func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
 	chunks.name = "TerrainChunks"
 	parent.add_child(chunks)
 	var per_chunk := (n - 1) / _cfg.chunks_per_side
+	drawn = heights if env.has_mountain_foot() else _soften_old_edge()
 	for cz in _cfg.chunks_per_side:
 		for cx in _cfg.chunks_per_side:
 			env.report_loading(0.32 + 0.19 * (cz + float(cx) / _cfg.chunks_per_side) / _cfg.chunks_per_side)
-			var hi := _chunk_mesh(env, heights, n, cx * per_chunk, cz * per_chunk, per_chunk, 1)
-			var lo := _chunk_mesh(env, heights, n, cx * per_chunk, cz * per_chunk, per_chunk, _cfg.lod_step)
+			var hi := _chunk_mesh(env, drawn, n, cx * per_chunk, cz * per_chunk, per_chunk, 1)
+			var lo := _chunk_mesh(env, drawn, n, cx * per_chunk, cz * per_chunk, per_chunk, _cfg.lod_step)
 			_hi.append(_instance(chunks, hi, material, "Chunk_%d_%d" % [cx, cz], true))
 			_lo.append(_instance(chunks, lo, material, "ChunkLod_%d_%d" % [cx, cz], false))
 	set_lod_distance(_cfg.lod_distance)
@@ -130,6 +140,32 @@ static func _crest(cfg: EnvironmentConfig, grid: PackedFloat32Array, n: int, i: 
 		var b := grid[clampi(j + side.y, 0, n - 1) * n + clampi(i + side.x, 0, n - 1)]
 		rel += (at - (a + b) * 0.5) / (r * cfg.cell_size)
 	return clampf(0.55 + rel / CREST_REACH.size() * CREST_GAIN, 0.0, 1.0)
+
+
+## Worlds from before terrain version 5 keep their ground, a wall of needles at the edge. Only its look is
+## changed, high up where it is far too steep to stand: the needles swell into shoulders that run together.
+func _soften_old_edge() -> PackedFloat32Array:
+	var n := grid_size(_cfg)
+	var out := heights.duplicate()
+	var margin := int(_cfg.rim_margin / _cfg.cell_size)
+	var noise := FastNoiseLite.new()
+	noise.frequency = OLD_EDGE_FREQUENCY
+	for j in n:
+		for i in n:
+			var in_x := mini(i, n - 1 - i)
+			var in_z := mini(j, n - 1 - j)
+			var beyond := (margin - mini(in_x, in_z)) * _cfg.cell_size
+			if beyond <= OLD_EDGE_RISE.x:
+				continue
+			var side := n if in_x < in_z else 1
+			var along := j if in_x < in_z else i
+			var at := heights[j * n + i]
+			var top := at
+			for k in range(maxi(-OLD_EDGE_SPAN, -along), mini(OLD_EDGE_SPAN, n - 1 - along) + 1):
+				top = maxf(top, heights[j * n + i + k * side] - absf(k) * _cfg.cell_size * OLD_EDGE_SLOPE)
+			var share := smoothstep(OLD_EDGE_RISE.x, OLD_EDGE_RISE.y, beyond) * (0.72 + 0.5 * noise.get_noise_2d(i, j))
+			out[j * n + i] = lerpf(at, top, clampf(share, 0.0, 1.0))
+	return out
 
 
 ## Surface arrays of one chunk (grid cells i0..i0+cells, j0..j0+cells, every `step` cells) plus skirts.

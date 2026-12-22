@@ -44,7 +44,8 @@ extends Resource
 @export var foot_spur_bend: float = 14.0
 ## Height and roughness vary along the wall at this frequency.
 @export var foot_swell_frequency: float = 0.007
-## Broken rock on the face (m).
+## Broken rock: how far (m) it moves the face in and out, and its own height (m).
+@export var foot_crag: float = 5.0
 @export var foot_rubble: float = 1.6
 @export var foot_rubble_frequency: float = 0.06
 ## The inner landforms run out over this many metres.

@@ -292,9 +292,13 @@ void fragment() {
 	if (beyond > -mountain_edge.y) {
 		mountain = smoothstep(0.0, mountain_edge.y, beyond + (macro - 0.5) * 8.0) * smoothstep(mountain_slope.x, mountain_slope.y, slope + (coarse - 0.5) * 0.16);
 		float fold = texture(detail_noise, w_pos.xz * 0.0011).r;
-		float beds = texture(detail_noise, vec2(range_bed_height(w_pos, fold) * range_bed_scale, fold * 0.35 + 0.2)).r;
+		float level = range_bed_height(w_pos, fold) * range_bed_scale;
+		float beds = texture(detail_noise, vec2(level, fold * 0.35 + 0.2)).r;
+		float thin = texture(detail_noise, vec2(level * 4.3, fold * 0.35 + 0.7)).r;
+		float chips = mix(texture(detail_noise, vec2(w_pos.x, w_pos.y * 1.6) * 0.045).r, texture(detail_noise, vec2(w_pos.z, w_pos.y * 1.6) * 0.045).r,
+			smoothstep(0.3, 0.7, wx));
 		float loose = smoothstep(0.62, 0.36, slope + (fine - 0.5) * 0.2) * 0.8;
-		ground = mix(ground, range_rock(bw, beds, coarse * 0.6 + fine * 0.4, COLOR.r, loose), mountain);
+		ground = mix(ground, range_rock(bw, beds, thin, chips * 0.7 + fine * 0.3, COLOR.r, loose), mountain);
 		cliff_t *= 1.0 - mountain;
 	}
 	// Trails worn in by players: compacted soil, ragged noisy edges, none on rock faces.
@@ -345,7 +349,7 @@ void fragment() {
 	float haze = smoothstep(65.0, 320.0, dist);
 	float dry = smoothstep(0.44, 0.76, coarse) * w_meadow * open_soil;
 	vec3 earth = mix(ground * vec3(1.0, 0.88, 0.88), vec3(0.27, 0.23, 0.145), dry * 0.58);
-	ALBEDO = mix(earth, vec3(0.28, 0.32, 0.44), haze * 0.38);
+	ALBEDO = mix(mix(earth, vec3(0.28, 0.32, 0.44), haze * 0.38), ground, mountain);
 	ROUGHNESS = mix(0.95, 0.75, w_bar);
 	SPECULAR = 0.2 + 0.2 * w_bar;
 	float wet = wetness * w_meadow * (1.0 - haze);

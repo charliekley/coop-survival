@@ -74,15 +74,15 @@ def envelope(rng, d):
     the giant walks through, a middle belt and the high country far behind. Inside it wandering ridges and
     massifs of very different size decide, so nothing runs parallel to the map's edge for long."""
     at = d + 38 * value_noise(rng, 260, 2)
-    stops = [-44, -10, 45, 95, 150, 215, 310, 390, 460, 590, 760]
-    reach = np.interp(at, stops, [20, 62, 104, 80, 44, 46, 150, 165, 190, 330, 360])
+    stops = [-44, -10, 45, 95, 150, 215, 300, 370, 430, 530, 600, 720, 800]
+    reach = np.interp(at, stops, [20, 62, 104, 80, 44, 46, 150, 165, 200, 370, 370, 130, 60])
     reach = gaussian_filter(reach, 12 / CELL)
     size = 150 + 110 * smoothstep(60, 420, d)
     near = 1 - np.abs(value_noise(rng, 135, 2, 0.45)) * 2.1
-    wide = 1 - np.abs(value_noise(rng, 270, 2, 0.45)) * 2.1
+    wide = 1 - np.abs(value_noise(rng, 205, 3, 0.5)) * 2.1
     t = smoothstep(170, 270, size)
     ridge = np.clip(near * (1 - t) + wide * t, 0, 1) ** 1.3
-    massif = np.clip(0.5 + 0.95 * (value_noise(rng, 190, 1) * (1 - t) + value_noise(rng, 350, 1) * t), 0, 1)
+    massif = np.clip(0.5 + 0.95 * (value_noise(rng, 190, 1) * (1 - t) + value_noise(rng, 290, 2) * t), 0, 1)
     want = reach * np.clip(0.12 + 0.5 * ridge * (0.35 + 0.65 * massif) + 0.5 * massif * massif, 0, 1.05)
     return want * smoothstep(BASE_IN, BASE_IN + 30, d)
 

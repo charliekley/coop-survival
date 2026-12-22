@@ -253,7 +253,7 @@ func build(p_seed: int, p_terrain_version: int = TERRAIN_VERSION) -> void:
 	if visual:
 		var mountains := MountainRange.new()
 		_generated.add_child(mountains)
-		mountains.build(self, _terrain.heights, _mats.noise_texture)
+		mountains.build(self, _terrain.drawn, _mats.noise_texture)
 	report_loading(0.51)
 	PoiBuilder.new().build(self, _generated, _mats)
 	var landmarks := LandmarkBuilder.new()
@@ -381,6 +381,11 @@ func get_landmark_spec(id: String) -> LandmarkSpec:
 		if spec.id == id:
 			return spec
 	return null
+
+
+## Whether this world's raised edge is shaped as the foot of the mountains (terrain version 5+).
+func has_mountain_foot() -> bool:
+	return _foothills
 
 
 func get_world_size() -> float:
@@ -938,14 +943,15 @@ func _mountain_foot(x: float, z: float, out: float) -> float:
 	var spur := clampf(1.0 - absf(_spur.get_noise_2d(x + bend, z - bend)) * 2.4, 0.0, 1.0)
 	var swell := clampf(0.5 + 0.8 * _swell.get_noise_2d(x, z), 0.0, 1.0)
 	var scree := c.foot_scree_slope * (out - c.foot_scree_ease * (1.0 - exp(-out / c.foot_scree_ease)))
-	var start := lerpf(c.foot_face_start.y, c.foot_face_start.x, spur)
+	var crag := _rubble.get_noise_2d(x, z)
+	var start := lerpf(c.foot_face_start.y, c.foot_face_start.x, spur) + crag * c.foot_crag
 	var width := lerpf(c.foot_face_width.x, c.foot_face_width.y, swell)
 	var face := clampf((out - start) / width, 0.0, 1.0)
 	var h := scree + smoothstep(0.0, 1.0, face) * lerpf(c.foot_face_height.x, c.foot_face_height.y, swell * 0.6 + spur * 0.4)
 	var above := out - start - width
 	if above > 0.0:
 		h += above * lerpf(c.foot_shoulder_slope.x, c.foot_shoulder_slope.y, spur * (0.4 + 0.6 * swell))
-	return h + _rubble.get_noise_2d(x, z) * c.foot_rubble * smoothstep(0.0, 12.0, out)
+	return h + crag * c.foot_rubble * smoothstep(0.0, 12.0, out)
 
 
 # --- Pod crash crater (terrain version 3+) ---------------------------------------------------------

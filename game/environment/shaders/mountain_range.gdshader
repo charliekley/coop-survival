@@ -44,10 +44,12 @@ void fragment() {
 	n = normalize(n / max(n.y, 0.12) - vec3(tilt.x, 0.0, tilt.y));
 
 	float fold = texture(detail_noise, w_pos.xz * 0.0011).r;
-	float beds = texture(detail_noise, vec2(range_bed_height(w_pos, fold) * range_bed_scale, fold * 0.35 + 0.2)).r;
+	float level = range_bed_height(w_pos, fold) * range_bed_scale;
+	float beds = texture(detail_noise, vec2(level, fold * 0.35 + 0.2)).r;
+	float thin = texture(detail_noise, vec2(level * 4.3, fold * 0.35 + 0.7)).r;
 	float grain = texture(detail_noise, vec2(w_pos.x + w_pos.z, w_pos.y * 0.8 + w_pos.x * 0.3) * 0.021).r;
 	float loose = clamp(baked.a + smoothstep(0.72, 0.9, n.y + (grain - 0.5) * 0.2), 0.0, 1.0);
-	ALBEDO = range_rock(COLOR, beds, grain, baked.b, loose);
+	ALBEDO = range_rock(COLOR, beds, thin, grain, baked.b, loose);
 	AO = mix(0.55, 1.0, baked.b);
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

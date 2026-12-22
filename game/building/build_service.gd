@@ -1275,7 +1275,8 @@ func _unregister(id: int) -> void:
 ## Enter placement mode with a ghost preview for piece_id (the BuildPlacer handles input).
 func begin_placement(piece_id: String, moving: int = 0) -> void:
 	cancel_placement()
-	if not Content.has_build_piece(piece_id) or world == null or world.get_local_player() == null:
+	if not Content.has_build_piece(piece_id) or world == null or world.get_local_player() == null \
+			or world.get_local_player().is_remote():
 		return
 	_placer = BuildPlacer.new()
 	_placer.name = "BuildPlacer"

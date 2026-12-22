@@ -101,7 +101,7 @@ func warm_hotbar(inv: Inventory) -> void:
 	_pending.clear()
 	if inv != null:
 		for i in mini(inv.size(), InventoryService.HOTBAR_SLOTS):
-			var id := str(inv.get_slot(i).get("id", ""))
+			var id := DroneCharge.base_id(str(inv.get_slot(i).get("id", "")))
 			if id.is_empty() or _wanted.has(id):
 				continue
 			_wanted.append(id)

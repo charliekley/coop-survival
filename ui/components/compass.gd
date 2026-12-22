@@ -20,6 +20,9 @@ const BG := Color(0.04, 0.07, 0.1, 0.55)
 const BACKPACK_COLOR := Color(1.0, 0.6, 0.2)
 const OBJECTIVE_COLOR := Color(1.0, 0.88, 0.35)
 const VEHICLE_COLOR := Color(1.0, 0.66, 0.42)
+## What a recon drone tagged: only the nearest few, or the strip drowns in labels.
+const TAGS_SHOWN := 4
+const TAG_RANGE := 120.0
 const COT_COLOR := Color(0.55, 0.75, 1.0)
 ## Fixed world POIs always on the compass: poi name -> [label, colour].
 const POI_MARKERS: Dictionary = {
@@ -77,7 +80,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BG)
 	if player == null or not is_instance_valid(player) or world == null:
 		return
-	var yaw := player.rotation.y
+	var yaw := player.view_yaw()
 	var w := size.x
 	var deg := -180.0
 	while deg < 180.0:
@@ -90,7 +93,7 @@ func _draw() -> void:
 				draw_line(Vector2(x, 4), Vector2(x, 10), UiStyle.COLOR_DIM, 1.0)
 		deg += TICK_STEP_DEG
 	draw_line(Vector2(w * 0.5, 0), Vector2(w * 0.5, 6), UiStyle.COLOR_TEAL, 2.0)
-	var here := player.global_position
+	var here := player.view_position()
 	_pending.clear()
 	if world.environment != null:
 		var names := world.environment.get_poi_names()
@@ -113,6 +116,7 @@ func _draw() -> void:
 		for v: Vehicle in world.power.vehicles.get_vehicles():
 			if v != riding:
 				_marker(v.global_position, v.tuning.display_name, VEHICLE_COLOR, yaw, here, w)
+		_draw_drones(yaw, here, w)
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_marker(pos, "Backpack", BACKPACK_COLOR, yaw, here, w)
@@ -143,6 +147,18 @@ func _draw() -> void:
 		draw_rect(Rect2(tag - Vector2(34, 13), Vector2(68, 18)), Color("101e2bee"))
 		_text(text, tag, PIN_COLOR, 13)
 	_draw_labels()
+
+
+## Drones out in the world, the pilot's own body while flying one, and the nearest things a drone tagged.
+func _draw_drones(yaw: float, here: Vector3, w: float) -> void:
+	var service := world.power.drones
+	for d: Drone in service.get_drones():
+		if d != player.drone:
+			_marker(d.global_position, service.config.display_name, VEHICLE_COLOR, yaw, here, w)
+	if player.is_remote():
+		_marker(player.global_position, "You", _color_of(player.player_key), yaw, here, w)
+	for t: Dictionary in service.nearest_tags(here, TAGS_SHOWN, TAG_RANGE):
+		_marker(t["pos"], service.tag_label(t), DroneOverlay.COLORS[int(t["kind"])], yaw, here, w)
 
 
 func _marker(pos: Vector3, label: String, color: Color, yaw: float, here: Vector3, w: float) -> void:

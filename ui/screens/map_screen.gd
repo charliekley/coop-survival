@@ -68,7 +68,7 @@ func _build_body(body: VBoxContainer) -> void:
 	_vehicles = VBoxContainer.new()
 	legend.add_child(_vehicles)
 	legend.add_child(HSeparator.new())
-	for entry: Array in [["Survey completed",WorldMap.SURVEYED],["Escape pod",Compass.POD_COLOR],["Distress signal",PoiBuilder.DISTRESS_COLOR],["Your structures",WorldMap.STRUCTURE_COLOR],["Death backpack",Compass.BACKPACK_COLOR],["Current objective",Compass.OBJECTIVE_COLOR]]:
+	for entry: Array in [["Survey completed",WorldMap.SURVEYED],["Escape pod",Compass.POD_COLOR],["Distress signal",PoiBuilder.DISTRESS_COLOR],["Your structures",WorldMap.STRUCTURE_COLOR],["Tagged by a drone",DroneOverlay.COLORS[DroneService.Tag.DEPOSIT]],["Death backpack",Compass.BACKPACK_COLOR],["Current objective",Compass.OBJECTIVE_COLOR]]:
 		var l := UiStyle.label("■  " + str(entry[0]))
 		l.add_theme_color_override(&"font_color",entry[1])
 		legend.add_child(l)
@@ -159,6 +159,35 @@ func _refresh_vehicles() -> void:
 		recall.disabled = v.is_occupied() or v.has_standing()
 		recall.pressed.connect(_recall_vehicle.bind(v.entity_id, recall))
 		row.add_child(recall)
+	_refresh_drones()
+
+
+## A row for each drone lying somewhere or on its way; its owner can call it back.
+func _refresh_drones() -> void:
+	var service := world.power.drones
+	for d: Drone in service.get_drones():
+		var row := HBoxContainer.new()
+		_vehicles.add_child(row)
+		var name_label := UiStyle.label("%s  %d%%" % [service.config.display_name, roundi(d.charge * 100.0)])
+		name_label.add_theme_color_override(&"font_color", Compass.VEHICLE_COLOR)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		var pin := UiStyle.button("Pin")
+		pin.pressed.connect(_pin_drone.bind(d.entity_id))
+		row.add_child(pin)
+		if d.owner_key == get_local_key():
+			var recall := UiStyle.button("Recall")
+			recall.tooltip_text = "Flies back to you. One that failed needs %d s on the ground first" % roundi(service.config.reboot_s)
+			recall.disabled = d.in_air()
+			recall.pressed.connect(service.request_recall.bind(d.entity_id))
+			row.add_child(recall)
+
+
+func _pin_drone(entity_id: int) -> void:
+	var d := world.power.drones.get_drone(entity_id)
+	if d != null:
+		_map.waypoint = d.global_position
+		_map.waypoint_changed.emit(_map.waypoint)
 
 
 func _pin_vehicle(entity_id: int) -> void:

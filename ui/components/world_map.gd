@@ -27,6 +27,8 @@ const POI_LABELS: Dictionary = {
 	"geyser_field": "Crystal geysers", "glow_pool": "Glowing pool", "lost_pod": "Lost pod",
 }
 const FONT_SIZE := 13
+## Widest view (m) that still names each drone tag.
+const TAG_NAME_SPAN := 420.0
 const OBJECTIVE_RING := 9.0
 
 var world: World
@@ -380,6 +382,7 @@ func _draw() -> void:
 			_diamond(at, Compass.VEHICLE_COLOR, 6.0)
 			if not v.is_occupied():
 				_label(v.tuning.display_name, at + Vector2(9, 4), Compass.VEHICLE_COLOR)
+		_draw_drones()
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_diamond(world_to_map(pos), Compass.BACKPACK_COLOR, 5.0)
@@ -392,6 +395,29 @@ func _draw() -> void:
 			if is_instance_valid(pl):
 				_arrow(world_to_map(pl.global_position), pl.rotation.y, _color_of(pl.player_key), pl.player_key == player_key)
 				_label(pl.display_name, world_to_map(pl.global_position) + Vector2(9, -6), _color_of(pl.player_key))
+
+
+## Recon drones and what they tagged. Zoomed far out the tags are dots without names.
+func _draw_drones() -> void:
+	var service := world.power.drones
+	for t: Dictionary in service.tags:
+		var at := world_to_map(t["pos"])
+		var color: Color = DroneOverlay.COLORS[int(t["kind"])]
+		draw_circle(at, 6.0, Color("081822"))
+		match int(t["kind"]):
+			DroneService.Tag.DEPOSIT:
+				_diamond(at, color, 4.5)
+			DroneService.Tag.CREATURE:
+				draw_circle(at, 3.5, color)
+			_:
+				draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(5, 4), at + Vector2(-5, 4)]), color)
+		if view_span < TAG_NAME_SPAN:
+			_label(service.tag_label(t), at + Vector2(9, 4), color)
+	for d: Drone in service.get_drones():
+		var at := world_to_map(d.global_position)
+		_diamond(at, Color("081822"), 7.0)
+		_diamond(at, Compass.VEHICLE_COLOR, 5.0)
+		_label(service.config.display_name, at + Vector2(9, 4), Compass.VEHICLE_COLOR)
 
 
 func _diamond(p: Vector2, color: Color, r: float) -> void:

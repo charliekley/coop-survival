@@ -29,7 +29,10 @@ func _init() -> void:
 
 func set_item(item_id: String) -> void:
 	_item_id = item_id
-	_set_badge("+%d" % SeedGenes.rank(item_id) if SeedGenes.is_bred(item_id) else "")
+	var badge := "+%d" % SeedGenes.rank(item_id) if SeedGenes.is_bred(item_id) else ""
+	if DroneCharge.is_drone(item_id):
+		badge = "%d%%" % DroneCharge.percent_of(item_id)
+	_set_badge(badge)
 	if item_id == "":
 		_tex.texture = null
 		_label.text = ""

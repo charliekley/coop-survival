@@ -141,6 +141,7 @@ static func roll(table: Array, rng: RandomNumberGenerator) -> Array:
 
 ## Makes `Content.get_item(item_id)` work for a bred seed. Cheap no-op for every other id.
 static func ensure(item_id: String) -> void:
+	DroneCharge.ensure(item_id)  # the other ids that carry a state enter at the same points
 	if not item_id.contains(MARK):
 		return
 	var tree := Engine.get_main_loop() as SceneTree

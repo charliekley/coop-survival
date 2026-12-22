@@ -14,6 +14,7 @@ const ENTRIES: Array[Array] = [
 	["inventory", "Inventory and crafting"], ["build_menu", "Build menu"], ["rotate_piece", "Rotate the piece you're placing"],
 	["deconstruct", "Dismantle · Shift to move machine"], ["research", "Research: blueprints and hints"],
 	["logs", "Data logs"], ["map", "Map"], ["interact,rotate_piece,secondary", "In a vehicle: get out, open its panel, chase view"],
+	["interact,flashlight,rotate_piece", "Recon drone: let go of it, its light, swap in a power cell"],
 	["ping", "Ping where you're looking (co-op)"],
 	["flashlight", "Flashlight / vehicle headlight"], ["toggle_debug", "Debug overlay (FPS)"], ["pause", "Pause menu"],
 ]

@@ -34,6 +34,8 @@ var _stamina_bar: StatBar
 var _recovery: Label
 var _compass: Compass
 var _gauge: VehicleGauge
+var _drone_gauge: DroneGauge
+var _drone_overlay: DroneOverlay
 var _objectives: ObjectivePanel
 var _directives: DirectivePanel
 var _stats_box: VBoxContainer
@@ -99,6 +101,8 @@ func _build() -> void:
 	_vignette.texture = make_vignette_texture()
 	_vignette.modulate.a = 0.0
 	add_child(_vignette)
+	_drone_overlay = DroneOverlay.new()
+	add_child(_drone_overlay)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -163,6 +167,12 @@ func _build() -> void:
 	_gauge.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_gauge.size_flags_vertical = Control.SIZE_SHRINK_END
 	margin.add_child(_gauge)
+	# The same corner while flying a recon drone.
+	_drone_gauge = DroneGauge.new()
+	_drone_gauge.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_drone_gauge.size_flags_vertical = Control.SIZE_SHRINK_END
+	margin.add_child(_drone_gauge)
+	_drone_overlay.gauge = _drone_gauge
 
 	# Top-right: clock. Top-center: scan bar.
 	_clock = UiStyle.label("")
@@ -243,6 +253,10 @@ func bind(p_world: World) -> void:
 	_compass.world = world
 	_hotbar.setup(world)
 	_gauge.setup(world)
+	_drone_gauge.setup(world)
+	_drone_overlay.world = world
+	if world.power != null:
+		world.power.drones.local_drone_changed.connect(_on_local_drone)
 	if world.survival != null:
 		world.survival.stats_changed.connect(_on_stats_changed)
 		_apply_stats(world.survival.get_local_stats())
@@ -329,6 +343,17 @@ func _update_stamina() -> void:
 
 func get_compass() -> Compass:
 	return _compass
+
+
+func get_drone_gauge() -> DroneGauge:
+	return _drone_gauge
+
+
+## The hotbar does nothing up there, so it makes room.
+func _on_local_drone(d: Drone) -> void:
+	_hotbar.visible = d == null
+	_drone_gauge.refresh()
+	_update_prompt()
 
 
 func get_vehicle_gauge() -> VehicleGauge:
@@ -465,7 +490,7 @@ func _giant_prompt() -> String:
 
 
 func _update_prompt() -> void:
-	var riding := player != null and is_instance_valid(player) and player.is_riding()
+	var riding := player != null and is_instance_valid(player) and (player.is_riding() or player.is_remote())
 	_reticle.visible = not riding
 	if riding:
 		_prompt.text = ""

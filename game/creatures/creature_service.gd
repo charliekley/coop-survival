@@ -246,7 +246,7 @@ func _kill(c: Creature, killer_key: String) -> void:
 
 ## Server: a swarm drains a player's suit oxygen (mild harm: never touches health directly).
 func server_drain(c: Creature, player_key: String, amount: float) -> void:
-	if not is_server() or amount <= 0.0 or world.survival.is_dead(player_key):
+	if not is_server() or amount <= 0.0 or DroneService.is_drone_key(player_key) or world.survival.is_dead(player_key):
 		return
 	player_drained.emit(c.entity_id, player_key, amount)
 	world.survival.server_apply_effects(player_key, {"oxygen": -amount})
@@ -274,6 +274,9 @@ func _warn_drain(text: String) -> void:
 
 ## Called by a creature when it bites (or stomps) a player.
 func server_creature_bite(c: Creature, player_key: String, amount: float) -> void:
+	if DroneService.is_drone_key(player_key):
+		world.power.drones.server_struck(player_key, c.global_position)
+		return
 	amount = world.power.vehicles.absorb_bite(player_key, amount, c.global_position)
 	if amount <= 0.0:
 		return
@@ -364,6 +367,7 @@ func get_player_snapshots() -> Array:
 			"sight": (world.time_service.weather.sight_at(pos) if world.time_service != null else 1.0) \
 				* world.power.vehicles.noise_of(p.player_key),
 		})
+	out.append_array(world.power.drones.creature_snapshots())
 	_snapshots = out
 	_snap_msec = now
 	return out

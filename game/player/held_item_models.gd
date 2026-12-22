@@ -31,7 +31,7 @@ static func grip_tilt(def: ItemDef) -> Vector3:
 static func model_path(def: ItemDef) -> String:
 	if def == null or def.id == "":
 		return ""
-	var path := MODEL_DIR % def.id
+	var path := MODEL_DIR % DroneCharge.base_id(def.id)
 	return path if ResourceLoader.exists(path) else ""
 
 

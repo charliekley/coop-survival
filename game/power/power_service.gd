@@ -31,6 +31,8 @@ var _link_edges: Array = []
 var _link_root: Node3D
 ## Vehicles: seats, motion, rescue (child node "Vehicles"; hooks forwarded from here).
 var vehicles: VehicleService
+## Recon drones (child node "Drones"; hooks forwarded from here, saved under "drones" of this service).
+var drones: DroneService
 var _air_registered: bool = false
 
 
@@ -45,18 +47,38 @@ func _ready() -> void:
 	vehicles.name = "Vehicles"
 	vehicles.world = world
 	add_child(vehicles)
+	drones = DroneService.new()
+	drones.name = "Drones"
+	drones.world = world
+	add_child(drones)
+
+
+func get_save_key() -> String:
+	return "power"
+
+
+func serialize() -> Dictionary:
+	return {"drones": drones.serialize()}
+
+
+func deserialize(data: Dictionary) -> void:
+	var saved: Variant = data.get("drones", {})
+	drones.deserialize(saved if saved is Dictionary else {})
 
 
 func on_peer_ready(info: PlayerInfo) -> void:
 	vehicles.on_peer_ready(info)
+	drones.on_peer_ready(info)
 
 
 func on_peer_left(info: PlayerInfo) -> void:
 	vehicles.on_peer_left(info)
+	drones.on_peer_left(info)
 
 
 func on_world_configured() -> void:
 	vehicles.on_world_configured()
+	drones.on_world_configured()
 	if not _air_registered:
 		_air_registered = true
 		world.register_air_provider(_is_oxygenated)

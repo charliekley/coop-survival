@@ -173,6 +173,8 @@ var _shown_swing_t: float = 0.0
 
 ## Every peer: the vehicle this player sits in (VehicleService sets it), and the seat.
 var vehicle: Vehicle = null
+## Local only: the recon drone the player is looking through (null = own eyes).
+var drone: Drone = null
 var vehicle_seat: int = 0
 ## Local: view turn relative to the seat (radians) and the chase view.
 var _seat_look: float = 0.0
@@ -272,6 +274,9 @@ func is_input_blocked() -> bool:
 ## Turns the body and tilts the head by a mouse motion (pixels), honouring sensitivity and Invert Y.
 func apply_look(relative: Vector2) -> void:
 	var sens := MOUSE_SENS_BASE * float(Settings.get_value("mouse_sensitivity", 1.0))
+	if is_remote():
+		drone.turn(-relative.x * sens, (relative.y if bool(Settings.get_value("invert_y", false)) else -relative.y) * sens)
+		return
 	if is_riding():
 		var most := deg_to_rad(vehicle.tuning.look_yaw_limit)
 		_seat_look = wrapf(_seat_look - relative.x * sens, -PI, PI) if _chase else clampf(_seat_look - relative.x * sens, -most, most)
@@ -291,6 +296,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		apply_look((event as InputEventMouseMotion).relative)
 	elif is_riding() and _riding_input(event):
 		return
+	elif is_remote():
+		_remote_input(event)
+		return
 	elif event.is_action_pressed("interact") and _aim:
 		if _viewmodel != null:
 			var subject := _aim.get_parent()
@@ -309,6 +317,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var at := ping_target()
 		if at.is_finite():
 			_world.players.request_ping(at)
+	elif event.is_action_pressed("rotate_piece") and DroneCharge.is_drone(held_item_id):
+		_world.power.drones.request_swap_cell(selected_slot)
 	elif event.is_action_pressed("drop_item") and _world and _world.inventory:
 		_world.inventory.request_drop(InventoryService.player_inv_id(player_key), selected_slot, 1)
 	for i in 8:
@@ -347,6 +357,10 @@ func _physics_process(delta: float) -> void:
 	var wants_thrust := false
 	if is_riding():
 		_ride(delta)
+		return
+	if is_remote():
+		# The body stands where it was left: it still falls, breathes and gets hurt.
+		move_with_input(Vector2.ZERO, false, false, delta)
 		return
 	var blocked := is_input_blocked()
 	if not blocked:
@@ -558,6 +572,9 @@ func use_primary() -> bool:
 		if _world != null and _world.building != null:
 			_world.building.begin_placement(item_def.deploys)
 		return false
+	if item_def != null and item_def.tool_kind == DroneService.TOOL_KIND:
+		_world.power.drones.request_launch(selected_slot)
+		return false
 	# The scan controller owns scannables. Firing the ordinary use action as well
 	# would harvest a one-hit relic before the scanner could finish.
 	if item_def != null and item_def.tool_kind == "scanner" and _aim != null and Scannable.find_for(_aim.get_parent()) != null:
@@ -690,13 +707,13 @@ func get_aim_target() -> Interactable:
 	return _aim
 
 
-## World-space aim ray (origin, direction) from the camera.
+## World-space aim ray (origin, direction) from the camera (from the body while flying a drone: hands stay there).
 func get_aim_origin() -> Vector3:
-	return camera.global_position
+	return camera.global_position if not is_remote() else head.global_position
 
 
 func get_aim_direction() -> Vector3:
-	return -camera.global_basis.z
+	return -(camera.global_basis.z if not is_remote() else head.global_basis.z)
 
 
 ## Server -> owning peer: move the player (respawn, teleport). "any_peer" because the node's
@@ -726,8 +743,79 @@ func _process(delta: float) -> void:
 		_update_remote_use(delta)
 	_update_locomotion(delta)
 	_update_thrust_sound()
-	if held_item_id != _shown_held_id:
+	if DroneCharge.base_id(held_item_id) != _shown_held_id:
 		_rebuild_held_mesh()
+	if is_remote():
+		_process_remote(delta)
+
+
+# --- Flying a drone (docs/design/DRONE.md) ----------------------------------------------------------
+
+## Local: the player looks through a recon drone and flies it; the body stands still.
+func is_remote() -> bool:
+	return drone != null and is_instance_valid(drone)
+
+
+## Local, from DroneService. The one camera moves out to the drone, so everything that follows the camera
+## (grass, weather, sounds) follows it; it stays this player's camera, so losing the drone cannot lose it.
+func enter_remote(d: Drone) -> void:
+	drone = d
+	thrusting = false
+	_pending_use = -1.0
+	_pending_consume = -1.0
+	if _aim != null:
+		_aim = null
+		aim_target_changed.emit(null)
+	if _world != null and _world.building != null and _world.building.is_placing():
+		_world.building.cancel_placement()
+	d.pitch = clampf(head_pitch, -0.6, 0.2)
+	_set_chase(true)
+	if _avatar != null:
+		_avatar.set_seated(false)
+	if _viewmodel != null:
+		_viewmodel.visible = false
+	_process_remote(0.0)
+
+
+## Local: back in the own body at once.
+func leave_remote() -> void:
+	if drone == null:
+		return
+	drone = null
+	_set_chase(false)
+	camera.fov = float(Settings.get_value("fov", camera.fov))
+	if _viewmodel != null:
+		_viewmodel.visible = _viewmodel.item_def != null
+
+
+## Where the world is seen from: the drone while flying one, the body otherwise.
+func view_position() -> Vector3:
+	return drone.global_position if is_remote() else global_position
+
+
+func view_yaw() -> float:
+	return drone.motor.yaw if is_remote() else rotation.y
+
+
+func _remote_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact"):
+		_world.power.drones.request_release()
+	elif event.is_action_pressed("flashlight"):
+		_world.power.drones.request_lamp()
+	elif event.is_action_pressed("ping"):
+		var at := ping_target()
+		if at.is_finite():
+			_world.players.request_ping(at)
+
+
+func _process_remote(delta: float) -> void:
+	body_mesh.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), global_position)
+	if _viewmodel != null:
+		_viewmodel.visible = false
+	camera.global_transform = drone.view_transform()
+	_base_fov = float(Settings.get_value("fov", camera.fov))
+	var fast := bool(Settings.get_value("camera_motion", true)) and drone.motor.boost
+	camera.fov = lerpf(camera.fov, _base_fov + (sprint_fov_boost if fast else 0.0), 1.0 - exp(-fov_blend_speed * delta))
 
 
 # --- Riding (docs/design/VEHICLES.md) --------------------------------------------------------------
@@ -841,7 +929,7 @@ func _process_riding(delta: float) -> void:
 	if _avatar != null:
 		body_mesh.global_transform = seat.translated_local(Vector3.DOWN * AstronautModel.SEAT_HEIGHT)
 		_avatar.animate(0.0, 0.0, head_pitch)
-	if held_item_id != _shown_held_id:
+	if DroneCharge.base_id(held_item_id) != _shown_held_id:
 		_rebuild_held_mesh()
 	if not is_local():
 		return
@@ -1024,9 +1112,9 @@ func _apply_held_stats(held: ItemDef) -> void:
 
 
 func _rebuild_held_mesh() -> void:
-	_shown_held_id = held_item_id
+	_shown_held_id = DroneCharge.base_id(held_item_id)
 	SeedGenes.ensure(held_item_id)  # a friend may hold a bred seed this peer has never seen
-	var held_def: ItemDef = Content.get_item(held_item_id) if held_item_id != "" else null
+	var held_def: ItemDef = Content.get_item(_shown_held_id) if held_item_id != "" else null
 	if _viewmodel != null:
 		_held_mesh = _viewmodel.equip(held_def)
 		return

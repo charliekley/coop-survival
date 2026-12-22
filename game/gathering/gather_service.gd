@@ -107,6 +107,8 @@ func on_world_configured() -> void:
 	# Nobody mines standing in a vent's mouth.
 	for v: Vector3 in world.environment.get_vent_sites():
 		zones.append(Vector3(v.x, v.z, config.vent_keepout))
+	# Nor inside the crash wreck's rooms.
+	zones.append(WreckInterior.node_keepout(world.environment))
 	# Solid rock formations: nodes inside a boulder or an outcrop could not be reached.
 	zones.append_array(world.environment.get_rock_zones())
 	NodePlacer.push_out_of(placements, zones, world.get_height)

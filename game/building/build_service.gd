@@ -25,6 +25,8 @@ signal placement_changed(active: bool, piece_id: String)
 signal placement_validity_changed(valid: bool, reason: String)
 
 const CONTAINER_NAME: String = "Pieces"
+## All four quarters of a cell (see _quarter_of).
+const ALL_QUARTERS := 15
 
 var config: BuildConfig
 ## Optional override `func(x: float, z: float) -> float` (unit tests); default is world.get_height.
@@ -51,6 +53,8 @@ var _finishes: Dictionary = {}
 var _coat_materials: Dictionary = {}
 var _pending_states: Dictionary = {}
 var _bounds_cache: Dictionary = {}
+## piece id -> exact overlap Shape3D for footprints that are not boxes (null = use the box).
+var _query_shapes: Dictionary = {}
 var _query_shape: BoxShape3D = BoxShape3D.new()
 var _placer: BuildPlacer
 var _undo: Dictionary = {}  # player key -> last paid piece and expiry in simulation time
@@ -164,11 +168,16 @@ func get_pieces_of(piece_id: String) -> Array[Dictionary]:
 func objective_count(piece: String) -> int:
 	var total := get_pieces_of(piece).size()
 	if piece == "door_wall":
-		total += get_pieces_of("airlock").size() + get_pieces_of("sensor_door").size()
+		total += get_pieces_of("airlock").size() + get_pieces_of("sensor_door").size() + get_pieces_of("angled_door_wall").size()
 	elif piece == "roof":
-		total += get_pieces_of("skylight").size()
+		total += get_pieces_of("skylight").size() + get_pieces_of("tri_roof").size()
+	elif piece == "foundation":
+		total += get_pieces_of("tri_foundation").size()
+	elif piece == "floor":
+		total += get_pieces_of("tri_floor").size()
 	elif piece == "wall":
-		total += get_pieces_of("panorama").size() + get_pieces_of("window_wall").size()
+		total += get_pieces_of("panorama").size() + get_pieces_of("window_wall").size() \
+			+ get_pieces_of("angled_wall").size() + get_pieces_of("angled_window_wall").size()
 	return total
 
 
@@ -198,8 +207,6 @@ func get_container_position(inventory_id: String) -> Variant:
 	return (_pieces[id]["xform"] as Transform3D).origin if _pieces.has(id) else null
 
 
-## True where a foundation/floor lies below (<= 3.5 m) and a roof/floor above (<= 4.5 m) in the same
-## grid cell. Pure registry lookup: works headless without physics.
 # --- Oxygen tethers ---------------------------------------------------------------------------------
 
 ## Air provider: inside the bubble of a tether that links back to the pod or a base.
@@ -290,12 +297,17 @@ func _add_sagging_line(mesh: ImmediateMesh, a: Vector3, b: Vector3) -> void:
 		prev = p
 
 
+## True where a foundation/floor lies below (<= 3.5 m) and a roof/floor above (<= 4.5 m). A triangular
+## tile only counts over its own half of the cell. Pure registry lookup: works headless without physics.
 func is_enclosed(pos: Vector3) -> bool:
 	var ids: Array = _cells.get(_cell_of(pos), [])
+	var bit := 1 << _quarter_of(pos)
 	var below := false
 	var above := false
 	for id: int in ids:
 		var e: Dictionary = _pieces[id]
+		if int(e["quarters"]) & bit == 0:
+			continue
 		var piece_id: String = e["piece"]
 		var dy := pos.y - (e["xform"] as Transform3D).origin.y
 		if config.shelter_floor_pieces.has(piece_id) and dy >= -config.shelter_level_tolerance and dy <= config.shelter_below_range:
@@ -318,6 +330,10 @@ func snap_transform(piece_id: String, xform: Transform3D) -> Transform3D:
 		BuildPieceDef.Snap.GRID_FLOOR:
 			return _snap_grid_floor(piece_id, xform)
 		BuildPieceDef.Snap.GRID_WALL:
+			if config.diagonal_pieces.has(piece_id):
+				return _snap_diagonal(xform)
+			if config.partition_pieces.has(piece_id):
+				return _snap_partition(xform)
 			return _snap_grid_wall(xform)
 		BuildPieceDef.Snap.FREE:
 			var yaw := _snap_yaw(_yaw_of(xform), deg_to_rad(config.free_rotate_step_deg))
@@ -334,7 +350,14 @@ func _snap_grid_floor(piece_id: String, xform: Transform3D) -> Transform3D:
 	if not config.foundation_pieces.has(piece_id):
 		y = base + float(_level_of(piece_id, xform.origin.y, base)) * config.level_height
 	var yaw := _snap_yaw(_yaw_of(xform), deg_to_rad(config.grid_rotate_step_deg))
-	return Transform3D(Basis(Vector3.UP, yaw), Vector3(cx, y, cz))
+	var at := Vector3(cx, y, cz)
+	if config.half_tile_pieces.has(piece_id):
+		# A cell that already holds one half only has room for the opposite one.
+		var taken := _taken_quarters(_slot_group(piece_id), at)
+		for q in 4:
+			if taken == _half_quarters(q):
+				yaw = float(q + 2) * PI / 2.0
+	return Transform3D(Basis(Vector3.UP, wrapf(yaw, -PI, PI)), at)
 
 
 func _snap_grid_wall(xform: Transform3D) -> Transform3D:
@@ -349,6 +372,140 @@ func _snap_grid_wall(xform: Transform3D) -> Transform3D:
 	var base := _base_height(e.x, e.y)
 	var y := base + float(_level_of("wall", p.y, base)) * config.level_height
 	return Transform3D(Basis(Vector3.UP, 0.0 if use_a else PI / 2.0), Vector3(e.x, y, e.y))
+
+
+## Corner to corner through a cell. Over a triangular tile the long side decides which corners;
+## anywhere else the way the piece is turned does.
+func _snap_diagonal(xform: Transform3D) -> Transform3D:
+	var g := config.grid_size
+	var cx := roundf(xform.origin.x / g) * g
+	var cz := roundf(xform.origin.z / g) * g
+	var base := _base_height(cx, cz)
+	var at := Vector3(cx, base + float(_level_of("wall", xform.origin.y, base)) * config.level_height, cz)
+	# Yaw 45 and 225 are the same diagonal. The quarter step keeps the usual 90 degree turns off the rounding edge.
+	var turn := posmod(floori(_yaw_of(xform) / (PI / 2.0) + 0.25), 2)
+	for id: int in _cells.get(_cell_of(at), []):
+		var e: Dictionary = _pieces[id]
+		var tile: Transform3D = e["xform"]
+		if int(e["quarters"]) != ALL_QUARTERS and absf(tile.origin.y - at.y) <= config.shelter_level_tolerance:
+			turn = posmod(_quarter_turns(tile), 2)
+			break
+	return Transform3D(Basis(Vector3.UP, PI / 4.0 + float(turn) * PI / 2.0), at)
+
+
+## Interior pieces run along a tile edge or through the middle of a tile. The way they are turned
+## picks the line unless a crossing one is clearly nearer.
+func _snap_partition(xform: Transform3D) -> Transform3D:
+	var g := config.grid_size
+	var half := g / 2.0
+	var p := xform.origin
+	var along_x := Vector2(roundf(p.x / g) * g, roundf(p.z / half) * half)
+	var along_z := Vector2(roundf(p.x / half) * half, roundf(p.z / g) * g)
+	var turned := posmod(roundi(_yaw_of(xform) / (PI / 2.0)), 2) == 1
+	var dx := absf(p.z - along_x.y) + (config.partition_turn_bias if turned else 0.0)
+	var dz := absf(p.x - along_z.x) + (0.0 if turned else config.partition_turn_bias)
+	var use_x := dx < dz or (dx == dz and not turned)
+	var e := along_x if use_x else along_z
+	var base := _base_height(e.x, e.y)
+	var y := base + float(_level_of("wall", p.y, base)) * config.level_height
+	return Transform3D(Basis(Vector3.UP, 0.0 if use_x else PI / 2.0), Vector3(e.x, y, e.y))
+
+
+# A cell is cut by both diagonals into four quarters: 0 = +X, 1 = +Z, 2 = -X, 3 = -Z. Tiles record the
+# quarters they cover as bits, so occupancy, shelter and support work the same for squares and triangles.
+
+static func _quarter_turns(xform: Transform3D) -> int:
+	return posmod(roundi(_yaw_of(xform) / (PI / 2.0)), 4)
+
+
+## Quarters under a triangular tile turned `turns` x 90 degrees (unturned it covers -X and -Z).
+static func _half_quarters(turns: int) -> int:
+	return (1 << posmod(2 - turns, 4)) | (1 << posmod(3 - turns, 4))
+
+
+func _tile_quarters(piece_id: String, xform: Transform3D) -> int:
+	return _half_quarters(_quarter_turns(xform)) if config.half_tile_pieces.has(piece_id) else ALL_QUARTERS
+
+
+func _quarter_of(pos: Vector3) -> int:
+	var cell := _cell_of(pos)
+	var d := Vector2(pos.x - float(cell.x) * config.grid_size, pos.z - float(cell.y) * config.grid_size)
+	if absf(d.x) >= absf(d.y):
+		return 0 if d.x >= 0.0 else 2
+	return 1 if d.y >= 0.0 else 3
+
+
+## Quarters already built on at a tile position, for one slot group ("foundation", "deck").
+func _taken_quarters(group: String, at: Vector3) -> int:
+	var key := _slot_name(group, at)
+	var taken := 0
+	for q in 4:
+		if _slots.has("%s/%d" % [key, q]):
+			taken |= 1 << q
+	return taken
+
+
+## Any foundation, floor or roof whose top is at `pos` (level tolerance applies).
+func has_tile_at(pos: Vector3) -> bool:
+	var bit := 1 << _quarter_of(pos)
+	for id: int in _cells.get(_cell_of(pos), []):
+		var e: Dictionary = _pieces[id]
+		if int(e["quarters"]) & bit != 0 and absf((e["xform"] as Transform3D).origin.y - pos.y) <= config.shelter_level_tolerance:
+			return true
+	return false
+
+
+## Both ends of a floor-bound edge piece need a tile on at least one side.
+func _stands_on_floor(piece_id: String, t: Transform3D) -> bool:
+	var reach := config.edge_span(config.diagonal_pieces.has(piece_id)) * 0.4
+	for end: float in [-reach, reach]:
+		if not has_tile_at(t * Vector3(end, 0, 0.2)) and not has_tile_at(t * Vector3(end, 0, -0.2)):
+			return false
+	return true
+
+
+## Placement help: the way a triangular tile most likely wants to face when aimed at `pos`. It follows a
+## triangle below it, else lays its short sides against neighbouring tiles, else keeps `yaw`.
+func suggest_yaw(piece_id: String, pos: Vector3, yaw: float) -> float:
+	if not config.half_tile_pieces.has(piece_id):
+		return yaw
+	var at := snap_transform(piece_id, Transform3D(Basis(Vector3.UP, yaw), pos))
+	var aimed := 1 << _quarter_of(Vector3(pos.x, at.origin.y, pos.z))
+	var below := -INF
+	var found := yaw
+	var on_half := false
+	var follows_aim := false
+	for id: int in _cells.get(_cell_of(at.origin), []):
+		var e: Dictionary = _pieces[id]
+		var tile: Transform3D = e["xform"]
+		if tile.origin.y > at.origin.y - config.shelter_level_tolerance or tile.origin.y < below - 0.01:
+			continue
+		var level_below := tile.origin.y > below + 0.01
+		var under_aim := int(e["quarters"]) & aimed != 0
+		if level_below or (under_aim and not follows_aim):
+			below = maxf(below, tile.origin.y)
+			follows_aim = under_aim
+			on_half = int(e["quarters"]) != ALL_QUARTERS
+			found = _yaw_of(tile)
+	if on_half:
+		return found
+	var group := _slot_group(piece_id)
+	var touching := 0
+	var steps: Array[Vector3] = [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]
+	for q in 4:
+		if _taken_quarters(group, at.origin + steps[q] * config.grid_size) & (1 << ((q + 2) % 4)) != 0:
+			touching |= 1 << q
+	var start := posmod(roundi(yaw / (PI / 2.0)), 4)
+	var best := start
+	var best_score := 0
+	for i in 4:
+		var turns := (start + i) % 4
+		var shared := _half_quarters(turns) & touching
+		var score := (shared & 1) + (shared >> 1 & 1) + (shared >> 2 & 1) + (shared >> 3 & 1)
+		if score > best_score:
+			best_score = score
+			best = turns
+	return yaw if best_score == 0 else float(best) * PI / 2.0
 
 
 func _level_of(piece_id: String, y: float, base: float) -> int:
@@ -402,14 +559,40 @@ func _cell_of(pos: Vector3) -> Vector2i:
 	return Vector2i(roundi(pos.x / config.grid_size), roundi(pos.z / config.grid_size))
 
 
-func _slot_key(piece_id: String, xform: Transform3D) -> String:
-	var group := piece_id
+func _slot_group(piece_id: String) -> String:
 	if config.deck_pieces.has(piece_id):
-		group = "deck"
-	elif config.wall_pieces.has(piece_id):
-		group = "wall"
-	var o := xform.origin
+		return "deck"
+	if config.wall_pieces.has(piece_id):
+		return "wall"
+	return "foundation" if config.foundation_pieces.has(piece_id) else piece_id
+
+
+static func _slot_name(group: String, o: Vector3) -> String:
 	return "%s|%d,%d,%d" % [group, roundi(o.x * 4.0), roundi(o.y * 4.0), roundi(o.z * 4.0)]
+
+
+func _slot_key(piece_id: String, xform: Transform3D) -> String:
+	return _slot_name(_slot_group(piece_id), xform.origin)
+
+
+## Every slot a piece fills: tiles take one per quarter of the cell, everything else a single one.
+func _slot_keys(piece_id: String, xform: Transform3D) -> PackedStringArray:
+	var key := _slot_key(piece_id, xform)
+	if not config.foundation_pieces.has(piece_id) and not config.deck_pieces.has(piece_id):
+		return PackedStringArray([key])
+	var quarters := _tile_quarters(piece_id, xform)
+	var out := PackedStringArray()
+	for q in 4:
+		if quarters & (1 << q) != 0:
+			out.append("%s/%d" % [key, q])
+	return out
+
+
+func _is_slot_taken(piece_id: String, xform: Transform3D) -> bool:
+	for key: String in _slot_keys(piece_id, xform):
+		if _slots.has(key):
+			return true
+	return false
 
 
 # --- Validation ------------------------------------------------------------------------------------
@@ -447,8 +630,10 @@ func check_place(player_key: String, piece_id: String, xform: Transform3D, movin
 	var t := snap_transform(piece_id, xform)
 	if player.global_position.distance_to(t.origin) > config.place_range:
 		return "Too far away"
-	if def.snap != BuildPieceDef.Snap.FREE and _slots.has(_slot_key(piece_id, t)):
+	if def.snap != BuildPieceDef.Snap.FREE and _is_slot_taken(piece_id, t):
 		return "Already built here"
+	if config.floor_bound_pieces.has(piece_id) and not _stands_on_floor(piece_id, t):
+		return "Needs a floor under it"
 	var blocked := _protected_space(piece_id, t)
 	if not blocked.is_empty():
 		return blocked
@@ -467,6 +652,8 @@ func _protected_space(piece_id: String, t: Transform3D) -> String:
 	var exit := pod * AABB(Vector3(-1.12, -0.45, 0.9), Vector3(2.24, 2.9, 2.65))
 	if bounds.intersects(exit):
 		return "Keep the pod hatch clear"
+	if WreckInterior.blocks_way(WreckInterior.frame(world.environment), bounds):
+		return "Keep the way through the wreck clear"
 	if world.story != null:
 		for at: Vector3 in world.story.pickup_positions.values():
 			if bounds.intersects(AABB(at - Vector3(0.85, 0.4, 0.85), Vector3(1.7, 2.4, 1.7))):
@@ -486,10 +673,15 @@ func _overlaps(piece_id: String, t: Transform3D, mask: int, moving: int = 0) -> 
 	if world == null or not world.is_inside_tree():
 		return false
 	var b := _get_bounds(piece_id)
-	_query_shape.size = (b.size - Vector3.ONE * config.overlap_margin * 2.0).max(Vector3.ONE * 0.05)
 	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = _query_shape
-	q.transform = Transform3D(t.basis, t * b.get_center())
+	var exact: Shape3D = _query_shapes.get(piece_id)
+	if exact != null:
+		q.shape = exact
+		q.transform = t
+	else:
+		_query_shape.size = (b.size - Vector3.ONE * config.overlap_margin * 2.0).max(Vector3.ONE * 0.05)
+		q.shape = _query_shape
+		q.transform = Transform3D(t.basis, t * b.get_center())
 	q.collision_mask = mask
 	if moving != 0:
 		q.exclude = [(get_piece_node(moving) as Machine).get_rid()]
@@ -508,6 +700,8 @@ func _get_bounds(piece_id: String) -> AABB:
 		if inst != null:
 			if inst.has_method("get_local_bounds"):
 				result = inst.call("get_local_bounds")
+				if inst is StructurePiece:
+					_query_shapes[piece_id] = (inst as StructurePiece).get_query_shape(config.overlap_margin)
 			else:
 				var merged := false
 				for n: Node in inst.find_children("*", "CollisionShape3D", true, false):
@@ -970,7 +1164,7 @@ func _spawn_piece(data: Dictionary) -> Node:
 
 
 func _on_piece_ready(root: Node3D, id: int, piece_id: String, state: Dictionary) -> void:
-	if root is StructurePiece and piece_id == "foundation":
+	if root is StructurePiece:
 		root.fit_supports(_terrain_height)
 	if root is StructurePiece:
 		var coat := str(_finishes.get(id, state.get("coat", "") if is_server() else ""))
@@ -991,14 +1185,15 @@ func _register(id: int, piece_id: String, xform: Transform3D, owner_key: String)
 	if not _by_piece.has(piece_id):
 		_by_piece[piece_id] = {}
 	_by_piece[piece_id][id] = true
-	_pieces[id] = {"piece": piece_id, "xform": xform, "owner": owner_key}
+	_pieces[id] = {"piece": piece_id, "xform": xform, "owner": owner_key, "quarters": _tile_quarters(piece_id, xform)}
 	if piece_id == config.tether_piece_id or config.tether_anchor_pieces.has(piece_id):
 		_tethers_dirty = true
 	var def := Content.get_build_piece(piece_id)
 	if def == null:
 		return
 	if def.snap == BuildPieceDef.Snap.GRID_FLOOR or def.snap == BuildPieceDef.Snap.GRID_WALL:
-		_slots[_slot_key(piece_id, xform)] = id
+		for key: String in _slot_keys(piece_id, xform):
+			_slots[key] = id
 	if config.foundation_pieces.has(piece_id):
 		var bucket := _foundation_cell(xform.origin.x, xform.origin.z)
 		if not _foundation_cells.has(bucket):
@@ -1024,9 +1219,9 @@ func _unregister(id: int) -> void:
 	if _undo.has(e.owner) and _undo[e.owner].id == id:
 		_undo.erase(e.owner)
 	var xform: Transform3D = e["xform"]
-	var key := _slot_key(e["piece"], xform)
-	if _slots.get(key, 0) == id:
-		_slots.erase(key)
+	for key: String in _slot_keys(e["piece"], xform):
+		if _slots.get(key, 0) == id:
+			_slots.erase(key)
 	var bucket := _foundation_cell(xform.origin.x, xform.origin.z)
 	if _foundation_cells.has(bucket):
 		_foundation_cells[bucket].erase(id)

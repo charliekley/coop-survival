@@ -16,14 +16,25 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var free_rotate_step_deg: float = 15.0
 
 # --- Piece groups (content ids) ---
-@export var foundation_pieces: PackedStringArray = PackedStringArray(["foundation"])
+@export var foundation_pieces: PackedStringArray = PackedStringArray(["foundation", "tri_foundation"])
 ## Floors and roofs: share a slot per level and start at level 1.
-@export var deck_pieces: PackedStringArray = PackedStringArray(["floor", "roof", "skylight"])
+@export var deck_pieces: PackedStringArray = PackedStringArray(["floor", "roof", "skylight", "tri_floor", "tri_roof"])
 @export var deck_min_level: int = 1
-@export var wall_pieces: PackedStringArray = PackedStringArray(["wall", "door_wall", "sensor_door", "airlock", "window_wall", "panorama"])
+@export var wall_pieces: PackedStringArray = PackedStringArray(["wall", "door_wall", "sensor_door", "airlock", "window_wall", "panorama",
+	"angled_wall", "angled_door_wall", "angled_window_wall", "railing", "angled_railing", "partition", "partition_door", "divider"])
+## Triangular tiles: half a cell, cut along its diagonal. A cell holds one, or two that face each other.
+@export var half_tile_pieces: PackedStringArray = PackedStringArray(["tri_foundation", "tri_floor", "tri_roof"])
+## Edge pieces that run along a cell's diagonal and close the long side of a triangular tile.
+@export var diagonal_pieces: PackedStringArray = PackedStringArray(["angled_wall", "angled_door_wall", "angled_window_wall", "angled_railing"])
+## Interior pieces: they also snap to the middle of a cell, along the way they are turned.
+@export var partition_pieces: PackedStringArray = PackedStringArray(["partition", "partition_door", "divider"])
+## Pieces that only make sense standing on a foundation, floor or roof.
+@export var floor_bound_pieces: PackedStringArray = PackedStringArray(["railing", "angled_railing", "partition", "partition_door", "divider"])
+## How much closer (m) a line across the way a partition is turned must be before it wins the snap.
+@export var partition_turn_bias: float = 0.6
 ## Pieces counting as "floor below" / "roof above" for shelter and air.
-@export var shelter_floor_pieces: PackedStringArray = PackedStringArray(["foundation", "floor"])
-@export var shelter_roof_pieces: PackedStringArray = PackedStringArray(["roof", "floor", "skylight"])
+@export var shelter_floor_pieces: PackedStringArray = PackedStringArray(["foundation", "floor", "tri_foundation", "tri_floor"])
+@export var shelter_roof_pieces: PackedStringArray = PackedStringArray(["roof", "floor", "skylight", "tri_roof", "tri_floor"])
 @export var shelter_below_range: float = 3.5
 @export var shelter_above_range: float = 4.5
 @export var shelter_level_tolerance: float = 0.1
@@ -64,6 +75,13 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var window_top_height: float = 2.4
 @export var door_slide_time: float = 0.35
 @export var ramp_thickness: float = 0.2
+@export var railing_height: float = 1.05
+@export var railing_thickness: float = 0.12
+## A partition ends inside the deck above it (roofs are 0.3 m thick, floors 0.2 m).
+@export var partition_height: float = 2.86
+@export var partition_thickness: float = 0.12
+@export var divider_height: float = 1.1
+@export var divider_thickness: float = 0.16
 
 
 # --- Oxygen tethers ---
@@ -73,7 +91,7 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 ## Max distance from the escape pod for the first tether of a chain.
 @export var tether_pod_link_range: float = 14.0
 ## Pieces that act as air sources for tethers (a base).
-@export var tether_anchor_pieces: PackedStringArray = PackedStringArray(["foundation"])
+@export var tether_anchor_pieces: PackedStringArray = PackedStringArray(["foundation", "tri_foundation"])
 ## Breathable radius around each active tether (3D distance from the pole base).
 @export var tether_air_radius: float = 6.0
 @export var tether_height: float = 1.6
@@ -114,6 +132,11 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var tether_line_sag: float = 0.35
 ## Contents of a removed crate/machine with no one to receive them spill this high above it (m).
 @export var rescue_drop_lift: float = 0.6
+
+
+## Length of an edge piece: a cell's side, or its diagonal.
+func edge_span(diagonal: bool) -> float:
+	return grid_size * sqrt(2.0) if diagonal else grid_size
 
 
 static func load_default() -> BuildConfig:

@@ -97,6 +97,10 @@ decision is made or a big piece of work lands.
 - Harvest update done (backlog 46, 48, 49): Logistics Terminal, Atmospheric Processor, Genetics Lab. A bred seed's
   traits live in its item id (`bulbstalk_seed~2101`); code that brings item ids in from the network or a file
   without going through `Inventory` must call `SeedGenes.ensure(id)`. See ARCHITECTURE.md "Harvest update".
+- Bulkhead update done (backlog 35, 77): building compares quarter-cell masks (ARCHITECTURE.md "Half tiles and
+  angled walls"). The wreck interior's model and collision both come from `tools/blender/wreck_interior.py`
+  (`-- --out assets/models/props`), layout numbers mirrored in `wreck_interior.gd`; state is `world.story.wreck`.
+  After adding a build piece, re-render `tools/render_build_catalog.tscn`: the picture sheet is alphabetical.
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder

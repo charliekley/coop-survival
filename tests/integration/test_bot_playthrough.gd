@@ -132,8 +132,8 @@ func test_full_loop_survives_save_and_reload() -> void:
 		assert_true(bp.is_blueprint_unlocked(CLIENT_KEY, b), "client unlocked %s" % b)
 	assert_false(host.world.unlocks.is_blueprint_unlocked("local:host", "bp_power"), "unlocks are per player")
 
-	# 5. Build: a foundation and a wall near the crash site.
-	var base := host.world.environment.get_poi("crash_site") + Vector3(-16, 0, -2)
+	# 5. Build: a foundation and a wall near the crash site, one cell clear of the wreck's rooms.
+	var base := host.world.environment.get_poi("crash_site") + Vector3(-20, 0, -2)
 	var foundation := await _place(host, client, "foundation", base)
 	assert_ne(foundation, 0, "foundation placed")
 

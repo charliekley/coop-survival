@@ -8,14 +8,18 @@ extends StaticBody3D
 ##   foundation / floor / roof: origin at the TOP surface centre.
 ##   wall / door / window wall: origin at the BOTTOM of the wall, centred on the cell edge.
 ##   ramp:                      origin at the bottom level centre; rises towards local -Z.
+## `angled` pieces keep the same origins. A tile becomes the half with its right angle at local (-X, -Z);
+## an edge piece (wall, door, window, railing) spans the cell's diagonal instead of its edge.
 
-enum Kind { FOUNDATION, FLOOR, WALL, DOOR_WALL, RAMP, ROOF, WINDOW_WALL, PANORAMA, SKYLIGHT }
+enum Kind { FOUNDATION, FLOOR, WALL, DOOR_WALL, RAMP, ROOF, WINDOW_WALL, PANORAMA, SKYLIGHT, RAILING, PARTITION, PARTITION_DOOR, DIVIDER }
+const TILE_KINDS: Array[Kind] = [Kind.FOUNDATION, Kind.FLOOR, Kind.ROOF, Kind.SKYLIGHT]
 
 const GLASS_COLOR := Color(0.55, 0.85, 0.95, 0.28)
 const GLASS_THICKNESS := 0.04
 const MULLION := 0.06
 
 @export var kind: Kind = Kind.FOUNDATION
+@export var angled: bool = false
 
 # Collision remains per piece. Only the opaque shell is shared by all instances of this kind.
 static var _glass: StandardMaterial3D
@@ -28,7 +32,8 @@ var materials: BuildMaterialSet
 func _ready() -> void:
 	config = BuildConfig.load_default()
 	materials = BuildMaterialSet.load_default()
-	if not _shells.has(kind):
+	var shell_key := int(kind) * 2 + int(angled)
+	if not _shells.has(shell_key):
 		_batch = SurfaceTool.new()
 		_batch.begin(Mesh.PRIMITIVE_TRIANGLES)
 	build()
@@ -37,11 +42,11 @@ func _ready() -> void:
 		finish.shader = load("res://game/building/hull.gdshader")
 		_batch.set_material(finish)
 		_batch.index()
-		_shells[kind] = _batch.commit()
+		_shells[shell_key] = _batch.commit()
 		_batch = null
 	var shell := MeshInstance3D.new()
 	shell.name = "Hull"
-	shell.mesh = _shells[kind]
+	shell.mesh = _shells[shell_key]
 	add_child(shell)
 
 
@@ -58,8 +63,33 @@ func get_local_bounds() -> AABB:
 			return AABB(Vector3(-g / 2.0, -c.roof_thickness, -g / 2.0), Vector3(g, c.roof_thickness, g))
 		Kind.RAMP:
 			return AABB(Vector3(-g / 2.0, 0.0, -g / 2.0), Vector3(g, c.level_height, g))
+		Kind.RAILING:
+			return _edge_bounds(c.edge_span(angled), c.railing_height, c.railing_thickness)
+		Kind.PARTITION, Kind.PARTITION_DOOR:
+			return _edge_bounds(c.edge_span(angled), c.partition_height, c.partition_thickness)
+		Kind.DIVIDER:
+			return _edge_bounds(c.edge_span(angled), c.divider_height, c.divider_thickness)
 		_:
-			return AABB(Vector3(-g / 2.0, 0.0, -c.wall_thickness / 2.0), Vector3(g, c.level_height, c.wall_thickness))
+			return _edge_bounds(c.edge_span(angled), c.level_height, c.wall_thickness)
+
+
+static func _edge_bounds(length: float, height: float, depth: float) -> AABB:
+	return AABB(Vector3(-length / 2.0, 0.0, -depth / 2.0), Vector3(length, height, depth))
+
+
+## Exact footprint of a triangular tile for overlap queries, shrunk by `margin`. Null when the bounds are exact.
+func get_query_shape(margin: float) -> Shape3D:
+	if not angled or not kind in TILE_KINDS:
+		return null
+	var box := get_local_bounds()
+	return _prism_shape(half_tile_corners(BuildConfig.load_default().grid_size, margin), box.position.y + margin, box.end.y - margin)
+
+
+## Corners (local X, Z) of the triangular half tile, every side moved inwards by `inset`: right angle first.
+static func half_tile_corners(size: float, inset: float) -> PackedVector2Array:
+	var near := -size * 0.5 + inset
+	var far := size * 0.5 - inset * (1.0 + sqrt(2.0))
+	return PackedVector2Array([Vector2(near, near), Vector2(far, near), Vector2(near, far)])
 
 
 func build() -> void:
@@ -80,6 +110,14 @@ func build() -> void:
 			_build_glazing(kind == Kind.SKYLIGHT)
 		Kind.RAMP:
 			_build_ramp()
+		Kind.RAILING:
+			_build_railing()
+		Kind.PARTITION:
+			_build_partition()
+		Kind.PARTITION_DOOR:
+			_build_partition_door()
+		Kind.DIVIDER:
+			_build_divider()
 
 
 # --- Pieces ----------------------------------------------------------------------------------------
@@ -87,6 +125,13 @@ func build() -> void:
 func _build_foundation() -> void:
 	var g := config.grid_size
 	var t := config.foundation_thickness
+	if angled:
+		_prism_collider(-t, 0.0)
+		_prism(0.0, -t, -0.1, materials.trim)
+		_prism(0.1, -0.05, 0.01, materials.panel)
+		_prism(-0.01, -0.18, -0.12, materials.accent)
+		_prism(0.15, 0.1 - t - config.foundation_skirt_depth, 0.1 - t, materials.dark)
+		return
 	_collider(Vector3(0, -t / 2.0, 0), Vector3(g, t, g))
 	_box(Vector3(0, -t / 2.0 - 0.05, 0), Vector3(g, t - 0.1, g), materials.trim)
 	_box(Vector3(0, -0.02, 0), Vector3(g - 0.2, 0.06, g - 0.2), materials.panel)
@@ -100,10 +145,15 @@ func _build_foundation() -> void:
 func fit_supports(height_at: Callable) -> void:
 	if kind != Kind.FOUNDATION or has_node("Feet"):
 		return
-	var inset := config.grid_size * 0.5 - 0.43
+	var spots := PackedVector2Array()
+	if angled:
+		spots = half_tile_corners(config.grid_size, 0.4)
+	else:
+		var inset := config.grid_size * 0.5 - 0.43
+		spots = [Vector2(inset, inset), Vector2(-inset, inset), Vector2(inset, -inset), Vector2(-inset, -inset)]
 	var start := config.foundation_thickness + config.foundation_skirt_depth - 0.13
-	for corner: Vector2 in [Vector2.ONE, Vector2(-1, 1), Vector2(1, -1), -Vector2.ONE]:
-		var anchor := Vector3(corner.x * inset, 0, corner.y * inset)
+	for corner: Vector2 in spots:
+		var anchor := Vector3(corner.x, 0, corner.y)
 		var pos := to_global(anchor)
 		var depth := pos.y - float(height_at.call(pos.x, pos.z))
 		if not is_finite(depth) or depth <= start:
@@ -128,9 +178,17 @@ func fit_supports(height_at: Callable) -> void:
 
 func _build_deck(t: float, accent_edges: bool) -> void:
 	var g := config.grid_size
+	if angled:
+		_prism_collider(-t, 0.0)
+		_prism(0.0, -t, 0.0, materials.trim)
+		_prism(0.15, -0.03, 0.01, materials.panel)
+		_prism(0.15, -t - 0.01, 0.03 - t, materials.panel)
+		_prism(-0.02, -t * 0.5 - 0.03, -t * 0.5 + 0.03, materials.accent)
+		return
 	_collider(Vector3(0, -t / 2.0, 0), Vector3(g, t, g))
 	_box(Vector3(0, -t / 2.0, 0), Vector3(g, t, g), materials.trim)
 	_box(Vector3(0, -0.01, 0), Vector3(g - 0.3, 0.04, g - 0.3), materials.panel)
+	_box(Vector3(0, 0.01 - t, 0), Vector3(g - 0.3, 0.04, g - 0.3), materials.panel)
 	var strip := 0.06
 	for side: float in [-1.0, 1.0]:
 		_box(Vector3(0, -t * 0.5, side * (g / 2.0 + 0.005)), Vector3(g, strip, 0.04), materials.accent)
@@ -139,8 +197,8 @@ func _build_deck(t: float, accent_edges: bool) -> void:
 
 
 func _build_wall() -> void:
-	var g := config.grid_size
-	var h := config.level_height
+	var g := config.edge_span(angled)
+	var h := _wall_top()
 	var th := config.wall_thickness
 	_collider(Vector3(0, h / 2.0, 0), Vector3(g, h, th))
 	_wall_visual(-g / 2.0, g / 2.0, 0.0, h, th)
@@ -148,8 +206,8 @@ func _build_wall() -> void:
 
 
 func _build_door_wall() -> void:
-	var g := config.grid_size
-	var h := config.level_height
+	var g := config.edge_span(angled)
+	var h := _wall_top()
 	var th := config.wall_thickness
 	var dw := config.door_width
 	var dh := config.door_height
@@ -161,7 +219,7 @@ func _build_door_wall() -> void:
 	_wall_visual(-g / 2.0, -dw / 2.0, 0.0, h, th)
 	_wall_visual(dw / 2.0, g / 2.0, 0.0, h, th)
 	_wall_visual(-dw / 2.0, dw / 2.0, dh, h, th)
-	_wall_trim(g, h, th)
+	_wall_trim(g, h, th, dw)
 	# Orange door frame around the opening.
 	var f := 0.08
 	for s: float in [-1.0, 1.0]:
@@ -171,10 +229,10 @@ func _build_door_wall() -> void:
 
 ## Solid like a wall (glass blocks players and creatures) with a glazed opening.
 func _build_window_wall() -> void:
-	var g := config.grid_size
-	var h := config.level_height
+	var g := config.edge_span(angled)
+	var h := _wall_top()
 	var th := config.wall_thickness
-	var ww := config.window_width
+	var ww := config.window_width * g / config.grid_size
 	var y0 := config.window_sill_height
 	var y1 := config.window_top_height
 	_collider(Vector3(0, h / 2.0, 0), Vector3(g, h, th))
@@ -247,6 +305,91 @@ func _build_ramp() -> void:
 			Vector3(0.1, 0.12, len), materials.accent, rot)
 
 
+## Open guard rail: posts about a metre apart, a broad hand rail and two thin bars.
+func _build_railing() -> void:
+	var g := config.edge_span(angled)
+	var h := config.railing_height
+	var th := config.railing_thickness
+	_collider(Vector3(0, h / 2.0, 0), Vector3(g, h, th))
+	_box(Vector3(0, h - 0.035, 0), Vector3(g, 0.07, th), materials.panel)
+	_box(Vector3(0, h - 0.085, 0), Vector3(g - 0.04, 0.03, th * 0.55), materials.trim)
+	for y: float in [0.4, 0.68]:
+		_box(Vector3(0, y, 0), Vector3(g - 0.04, 0.035, 0.035), materials.dark)
+	_box(Vector3(0, 0.07, 0), Vector3(g - 0.04, 0.14, 0.03), materials.trim)
+	var bays := maxi(2, roundi(g / 1.1))
+	var reach := g - 0.09
+	for i in bays + 1:
+		var x := -reach / 2.0 + reach * float(i) / float(bays)
+		_box(Vector3(x, h * 0.5 - 0.04, 0), Vector3(0.07, h - 0.08, 0.07), materials.trim)
+		_box(Vector3(x, 0.025, 0), Vector3(0.09 if i == 0 or i == bays else 0.16, 0.05, th + 0.04), materials.dark)
+		_box(Vector3(x, h - 0.16, 0), Vector3(0.078, 0.07, 0.078), materials.accent)
+
+
+## Thin interior wall. It stops inside the deck above, so it never shows on the storey over it.
+func _build_partition() -> void:
+	var g := config.edge_span(angled)
+	var h := config.partition_height
+	_collider(Vector3(0, h / 2.0, 0), Vector3(g, h, config.partition_thickness))
+	_partition_visual(-g / 2.0, g / 2.0, 0.0, h)
+	_partition_trim(-g / 2.0, g / 2.0)
+
+
+func _build_partition_door() -> void:
+	var g := config.edge_span(angled)
+	var h := config.partition_height
+	var th := config.partition_thickness
+	var dw := config.door_width
+	var dh := config.door_height
+	var side_w := (g - dw) / 2.0
+	for s: float in [-1.0, 1.0]:
+		_collider(Vector3(s * (dw + side_w) / 2.0, h / 2.0, 0), Vector3(side_w, h, th))
+		_partition_visual(minf(s * dw / 2.0, s * g / 2.0), maxf(s * dw / 2.0, s * g / 2.0), 0.0, h)
+		_partition_trim(minf(s * dw / 2.0, s * g / 2.0), maxf(s * dw / 2.0, s * g / 2.0))
+		_box(Vector3(s * (dw / 2.0 + 0.05), dh / 2.0, 0), Vector3(0.1, dh, th + 0.06), materials.trim)
+		_box(Vector3(s * (dw / 2.0 + 0.05), 1.28, 0), Vector3(0.05, 0.3, th + 0.075), materials.accent)
+	_collider(Vector3(0, (dh + h) / 2.0, 0), Vector3(dw, h - dh, th))
+	_partition_visual(-dw / 2.0, dw / 2.0, dh, h)
+	_box(Vector3(0, dh + 0.05, 0), Vector3(dw + 0.2, 0.1, th + 0.06), materials.trim)
+
+
+## Half-height divider with a ledge wide enough to read as furniture, not as an unfinished wall.
+func _build_divider() -> void:
+	var g := config.edge_span(angled)
+	var h := config.divider_height
+	var th := config.divider_thickness
+	_collider(Vector3(0, h / 2.0, 0), Vector3(g, h, th))
+	_box(Vector3(0, h / 2.0, 0), Vector3(g, h - 0.02, th - 0.03), materials.panel)
+	_box(Vector3(0, 0.09, 0), Vector3(g, 0.18, th + 0.01), materials.dark)
+	_box(Vector3(0, h - 0.03, 0), Vector3(g, 0.06, th + 0.1), materials.trim)
+	_box(Vector3(0, h - 0.085, 0), Vector3(g, 0.025, th + 0.02), materials.accent)
+	for s: float in [-1.0, 1.0]:
+		_box(Vector3(s * (g / 2.0 - 0.05), h / 2.0 - 0.02, 0), Vector3(0.1, h - 0.06, th + 0.03), materials.trim)
+
+
+func _partition_visual(x0: float, x1: float, y0: float, y1: float) -> void:
+	var th := config.partition_thickness
+	_box(Vector3((x0 + x1) / 2.0, (y0 + y1) / 2.0, 0), Vector3(x1 - x0, y1 - y0, th - 0.02), materials.panel)
+
+
+func _partition_trim(x0: float, x1: float) -> void:
+	var th := config.partition_thickness
+	var mid := (x0 + x1) / 2.0
+	var w := x1 - x0
+	_box(Vector3(mid, 0.07, 0), Vector3(w, 0.14, th + 0.02), materials.dark)
+	_box(Vector3(mid, 0.98, 0), Vector3(w, 0.06, th + 0.02), materials.trim)
+	_box(Vector3(mid, 1.02, 0), Vector3(w, 0.02, th + 0.026), materials.accent)
+	_box(Vector3(mid, config.partition_height - 0.2, 0), Vector3(w, 0.1, th + 0.02), materials.trim)
+	var bays := maxi(1, roundi(w / 1.35))
+	for i in bays + 1:
+		var x := x0 + 0.03 + (w - 0.06) * float(i) / float(bays)
+		_box(Vector3(x, config.partition_height / 2.0, 0), Vector3(0.06, config.partition_height, th + 0.015), materials.trim)
+
+
+## An angled wall crosses decks that may be whole tiles, so it ends just under their top surface.
+func _wall_top() -> float:
+	return config.level_height - (0.02 if angled else 0.0)
+
+
 # --- Helpers ---------------------------------------------------------------------------------------
 
 ## Panelled wall segment between x0..x1 and y0..y1.
@@ -259,14 +402,20 @@ func _wall_visual(x0: float, x1: float, y0: float, y1: float, th: float) -> void
 			Vector3(0.03, y1 - y0 - 0.2, th - 0.02), materials.trim)
 
 
-func _wall_trim(g: float, h: float, th: float) -> void:
+## `opening` leaves the skirting out across a doorway, so nothing lies at shin height when it is open.
+func _wall_trim(g: float, h: float, th: float, opening: float = 0.0) -> void:
+	var run := (g - opening) * 0.5
 	for side: float in [-1.0, 1.0]:
 		var x := side * (g * 0.5 - 0.095)
 		_box(Vector3(x, h * 0.5, 0), Vector3(0.19, h, th + 0.06), materials.trim)
 		_box(Vector3(x, h - 0.46, 0), Vector3(0.055, 0.44, th + 0.075), materials.accent)
-	_box(Vector3(0, 0.15, 0), Vector3(g, 0.3, th), materials.trim)
+		if opening > 0.0:
+			_box(Vector3(side * (g - run) * 0.5, 0.15, 0), Vector3(run, 0.3, th), materials.trim)
+			_box(Vector3(side * (g - run) * 0.5, 0.45, 0), Vector3(run, 0.07, th + 0.02), materials.accent)
 	_box(Vector3(0, h - 0.075, 0), Vector3(g, 0.15, th), materials.trim)
-	_box(Vector3(0, 0.45, 0), Vector3(g, 0.07, th + 0.02), materials.accent)
+	if opening <= 0.0:
+		_box(Vector3(0, 0.15, 0), Vector3(g, 0.3, th), materials.trim)
+		_box(Vector3(0, 0.45, 0), Vector3(g, 0.07, th + 0.02), materials.accent)
 
 
 func _box(center: Vector3, size: Vector3, mat: Material, basis: Basis = Basis.IDENTITY, parent: Node3D = null) -> MeshInstance3D:
@@ -295,6 +444,56 @@ func _box(center: Vector3, size: Vector3, mat: Material, basis: Basis = Basis.ID
 	mi.transform = Transform3D(basis, center)
 	(parent if parent else self).add_child(mi)
 	return mi
+
+
+## Triangular slab of the shared shell between y0 and y1 (see half_tile_corners).
+func _prism(inset: float, y0: float, y1: float, mat: StandardMaterial3D) -> void:
+	if _batch == null:
+		return
+	var color := mat.albedo_color.srgb_to_linear()
+	color.a = 1.0 if mat == materials.accent else 0.0
+	var c := half_tile_corners(config.grid_size, inset)
+	for face: Array in [[y1, Vector3.UP], [y0, Vector3.DOWN]]:
+		var y: float = face[0]
+		_tri([Vector3(c[0].x, y, c[0].y), Vector3(c[1].x, y, c[1].y), Vector3(c[2].x, y, c[2].y)], face[1], c, color)
+	for i in 3:
+		var a := c[i]
+		var b := c[(i + 1) % 3]
+		var out := Vector3((b - a).y, 0, -(b - a).x).normalized()
+		var length := a.distance_to(b)
+		var low_a := Vector3(a.x, y0, a.y)
+		var low_b := Vector3(b.x, y0, b.y)
+		var up := Vector3.UP * (y1 - y0)
+		_tri([low_a, low_b, low_b + up], out, [Vector2(0, y0), Vector2(length, y0), Vector2(length, y1)], color)
+		_tri([low_a, low_b + up, low_a + up], out, [Vector2(0, y0), Vector2(length, y1), Vector2(0, y1)], color)
+
+
+## One triangle of the shell, wound to face along `normal`.
+func _tri(points: Array[Vector3], normal: Vector3, uvs: PackedVector2Array, color: Color) -> void:
+	var order: Array[int] = [0, 1, 2]
+	if (points[1] - points[0]).cross(points[2] - points[0]).dot(normal) > 0.0:
+		order = [0, 2, 1]
+	for i in order:
+		_batch.set_color(color)
+		_batch.set_normal(normal)
+		_batch.set_uv(uvs[i])
+		_batch.add_vertex(points[i])
+
+
+func _prism_collider(y0: float, y1: float) -> void:
+	var cs := CollisionShape3D.new()
+	cs.shape = _prism_shape(half_tile_corners(config.grid_size, 0.0), y0, y1)
+	add_child(cs)
+
+
+static func _prism_shape(corners: PackedVector2Array, y0: float, y1: float) -> ConvexPolygonShape3D:
+	var points := PackedVector3Array()
+	for c: Vector2 in corners:
+		points.append(Vector3(c.x, y0, c.y))
+		points.append(Vector3(c.x, y1, c.y))
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	return shape
 
 
 func _collider(center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY, parent: Node3D = null) -> CollisionShape3D:

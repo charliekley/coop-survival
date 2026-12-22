@@ -255,6 +255,15 @@ signals `directives_changed(key)`, `directive_completed(key, id)` (server + owni
 (HUD line) and `DirectivesPanel` (PDA tab); the `show_hints` setting off hides the HUD line, the objective card
 and their compass marker (the PDA tab still lists the directives). Text rule: the pod computer speaks (upper-case system lines), never the player.
 
+**Wreck interior** (`world.story.wreck: WreckService`, child node `Wreck` of StoryService, saved as
+`story.wreck`, optional key): host state for the power cell, the sealed hatch and the searched lockers.
+Clients call `request_use(id)` / `request_cut(item_id)`; the host checks reach, life, carried items and
+one-time loot, then sends the whole small state to everyone (and to late joiners). `WreckInterior`
+(`game/environment/`) is the stateless scene part, built by PoiBuilder on every peer. Its solids are box
+shapes generated with the model by `tools/blender/wreck_interior.py`; move a wall there, never in the
+scene, and keep the constants of the two files equal. Its rooms are a shelter provider, building is
+refused in its ways through (`blocks_way`), and resource nodes are pushed out of it (`node_keepout`).
+
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,
 server `server_place(piece, xform, owner="", state={}) -> entity_id`, `server_remove(entity_id, refund_to="")`,
@@ -724,3 +733,13 @@ The three machines take their actions through `PowerService.request_configure`, 
 **Bred seeds** carry their traits in the item id: `bulbstalk_seed~2101` is yield 2, growth 1, low thirst 0, hardiness 1. A wild seed is always the plain id. Slots stay `{id, count}`, so stacks, links, pickups, snapshots and saves need no change and lines never merge. `SeedGenes.ensure(id)` derives the ItemDef on first sight. Inventory, pickups and the held item call it. Any new path that brings item ids in from the network or a file without an Inventory must call it too. There are at most 255 derived definitions per crop, and malformed ids are ignored.
 
 **GeneticsLab** keeps its job, studied samples and last result in the replicated and saved `settings_text`. Materials wait in the input buffer until the job finishes, so cancelling or dismantling returns them. The screen and the host both use `odds_for()` and `problem_with()`.
+
+## Half tiles and angled walls
+
+A 4 m cell is cut by its diagonals into four quarters (0 = +X, 1 = +Z, 2 = -X, 3 = -Z). Every tile stores
+the quarters it covers as a bitmask: a square tile covers all four, a triangular one two. Occupancy, shelter
+and room air compare quarters, so mixed cells need no special cases. The list of ids that are half tiles,
+diagonals, partitions or need a floor is in `BuildConfig`; a new shape joins by its id and a `StructurePiece`
+kind. `StructurePiece.get_query_shape` gives the exact overlap shape where a box would be too large. Quarters
+are derived from the piece id and its transform, so the save format is unchanged. There is no load-bearing
+simulation: a piece stays when what is under it is removed.

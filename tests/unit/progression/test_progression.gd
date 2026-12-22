@@ -195,6 +195,9 @@ func test_generated_worlds_place_every_scan_source() -> void:
 		for entry: Dictionary in ScanProps.LAYOUT:
 			assert_true(names.has(str(entry["poi"])), "seed %d: poi %s for %s exists" % [world_seed, entry["poi"], entry["key"]])
 			have[entry["id"]] = int(have.get(entry["id"], 0)) + 1
+		assert_not_null(env.find_child(WreckInterior.NODE_NAME, true, false), "seed %d: wreck interior" % world_seed)
+		for sid: String in WreckInterior.SCANS:
+			have[sid] = 1
 		for id: String in env.get_landmarks():
 			have[ScanProps.LANDMARK_PREFIX + id] = 1
 		var pois: Dictionary = {}

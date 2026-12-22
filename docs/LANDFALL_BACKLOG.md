@@ -1,6 +1,6 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 62 delivered · 3 in progress · 15 open
+**Refit · 21 December 2026** | 64 delivered · 3 in progress · 13 open
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
@@ -53,7 +53,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 32 Move machines while preserving contents and configuration.
 - [x] 33 Extend foundation legs to uneven terrain.
 - [x] 34 Highlight snap points and show clearer placement guides.
-- [ ] 35 Add triangular foundations, angled walls, rails and interior partitions.
+- [x] 35 Add triangular foundations, angled walls, rails and interior partitions. Delivered: 11 pieces that snap by quarter cell. The game has no load-bearing system; a piece stays when its support is removed.
 - [x] 36 Add panoramic windows and glass ceilings.
 - [x] 37 Expand doors with sliding variants, airlocks and proximity sensors.
 - [x] 38 Support custom base colors and finishes.
@@ -107,7 +107,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 74 Give machines recognizable startup, running, shutdown and fault sounds.
 - [ ] 75 Add adaptive music for exploration, danger and story discoveries.
 - [ ] 76 Replace explanatory text with environmental clues.
-- [ ] 77 Build connected spacecraft interiors and crew quarters.
+- [x] 77 Build connected spacecraft interiors and crew quarters. Delivered: airlock, corridor, galley, crew quarters and sealed suit stores with two ways to open them. Check the look and cost on a real GPU.
 - [ ] 78 Add optional mysteries and side stories with worthwhile rewards.
 - [ ] 79 Let discoveries change the environment and wildlife over time.
 - [ ] 80 Give each of the three endings distinct playable consequences.

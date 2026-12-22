@@ -15,7 +15,7 @@ extends WorldService
 ##
 ## The escape pod's directive chain (the "first 15 minutes" guidance) is `directives`, a
 ## DirectiveService child node ("Directives") this service creates, forwards its hooks to and saves
-## under "directives".
+## under "directives". `wreck` (WreckService, node "Wreck") works the same way for the wreck interior.
 
 signal log_collected(player_key: String, log_id: String)
 ## A player's read markers changed (server and that player's client).
@@ -25,14 +25,17 @@ signal logs_read_changed(player_key: String)
 const SURVEY_ARC := "survey"
 ## Tender relic readouts (ScannableDef "tender_relic".log_sequence), also listed under Discoveries.
 const RELIC_ARC := "relic"
+## Readouts of the wreck interior (WreckInterior.SCANS), also listed under Discoveries.
+const WRECK_ARC := "wreck"
 ## Arcs the PDA Discoveries tab lists, in display order.
-const DISCOVERY_ARCS: PackedStringArray = [SURVEY_ARC, RELIC_ARC]
+const DISCOVERY_ARCS: PackedStringArray = [SURVEY_ARC, RELIC_ARC, WRECK_ARC]
 
 const PAD_SIZE := Vector3(0.5, 0.08, 0.35)
 const PAD_COLOR := Color(0.18, 0.2, 0.22)
 const SCREEN_COLOR := Color(0.3, 0.95, 0.85)
 const PICKUP_INTERACT_DISTANCE := 3.0
 const SAVE_DIRECTIVES := "directives"
+const SAVE_WRECK := "wreck"
 const ANSWER := "log_signal_answer"
 const LIFT := "log_lift"
 const GARDEN := "log_garden"
@@ -65,6 +68,8 @@ var read: Dictionary = {}
 var pickup_positions: Dictionary = {}
 ## The pod computer's directive chain (per-player guidance steps). Same node path on every peer.
 var directives: DirectiveService
+## The wreck interior's hatch, cell and lockers. Same node path on every peer.
+var wreck: WreckService
 var _root: Node3D
 
 
@@ -73,6 +78,10 @@ func _ready() -> void:
 	directives.name = "Directives"
 	directives.world = world
 	add_child(directives)
+	wreck = WreckService.new()
+	wreck.name = "Wreck"
+	wreck.world = world
+	add_child(wreck)
 
 
 func get_save_key() -> String:
@@ -83,7 +92,8 @@ func serialize() -> Dictionary:
 	var charts := {}
 	for key: String in _charts:
 		charts[key] = Marshalls.raw_to_base64(_charts[key])
-	return {"charts": charts, "logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize()}
+	return {"charts": charts, "logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize(),
+		SAVE_WRECK: wreck.serialize()}
 
 
 ## Saves from before read markers have no "read": everything collected then counts as read.
@@ -111,6 +121,7 @@ func deserialize(data: Dictionary) -> void:
 			route = id
 			break
 	directives.deserialize(data.get(SAVE_DIRECTIVES, {}))
+	wreck.deserialize(data.get(SAVE_WRECK, {}))
 
 
 static func _known_logs(ids: Variant) -> Array:
@@ -123,6 +134,7 @@ static func _known_logs(ids: Variant) -> Array:
 
 func on_world_configured() -> void:
 	directives.on_world_configured()
+	wreck.on_world_configured()
 	if _root != null:
 		return
 	if is_server():
@@ -157,6 +169,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 		_rpc_snapshot.rpc_id(peer, info.player_key, get_collected_logs(info.player_key),
 			PackedStringArray(read.get(info.player_key, [])), chart(info.player_key))
 	directives.on_peer_ready(info)
+	wreck.on_peer_ready(info)
 
 
 # --- Queries -------------------------------------------------------------------------------------

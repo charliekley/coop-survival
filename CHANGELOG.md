@@ -27,6 +27,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Added five recipes that use the gases for more titanium, umbral alloy, polymer and battery acid, and a cheaper heat core. Each returns the empty canister.
 - Added the Genetics Lab (Chemistry blueprint, 12 W). Study plant samples, then cross seeds for yield, growth, low thirst and hardiness, three levels each. The odds are on screen before you commit, and parents are never used up.
 - Growbeds honour seed traits and return the same line at harvest. Bred seeds show a +N badge. Existing saves load unchanged.
+### Bulkhead update
+
+- Added triangular foundations, floors and ceilings, with angled walls, doorways, windows and railings that close the shapes they make. Two triangles fill one square tile, and rooms built from them hold air.
+- Added deck railings and three interior partitions: a thin wall, a doorway and a half-height divider. They need a floor under them.
+- Triangles and angled walls turn to fit their neighbours on their own. R still overrides the facing, and grid painting continues a row of half tiles.
+- Added Angled and Interior tabs to the build menu, which now scrolls. Square ceilings have a lighter panelled underside, and doorways no longer have skirting across them.
+- Opened up the crash wreck. A torn airlock leads to a corridor, a galley, crew quarters and suit stores sealed behind a dead hatch. Seat a power cell in the hatch or cut its latch with a mining drill.
+- Added three wreck readouts to Discoveries and one-time finds in the wreck's lockers. The hatch, power cell and lockers are shared by everyone and saved.
 
 ### Hearth update
 

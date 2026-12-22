@@ -12,6 +12,7 @@ const LIST_MIN_HEIGHT := 300.0
 const ROW_HEIGHT := 44.0
 const READER_TEXT_WIDTH := 520.0
 const NEW_TAG := "NEW"
+const WRECK_HEADER := "Meridian wreck"
 const RELIC_HEADER := "Tender relics"
 const EMPTY_HINT := "Nothing surveyed yet. Strange places stand out in every biome: hold the scanner on one to survey it."
 
@@ -118,12 +119,17 @@ func get_unread_count() -> int:
 
 func _count_text(entries: Array[DataLogDef]) -> String:
 	var relics := 0
+	var wreck := 0
 	for def: DataLogDef in entries:
 		if def.arc == StoryService.RELIC_ARC:
 			relics += 1
-	var text := "%d of %d sites surveyed" % [entries.size() - relics, StoryService.count_in_arc(StoryService.SURVEY_ARC)]
+		elif def.arc == StoryService.WRECK_ARC:
+			wreck += 1
+	var text := "%d of %d sites surveyed" % [entries.size() - relics - wreck, StoryService.count_in_arc(StoryService.SURVEY_ARC)]
 	if relics > 0:
 		text += "\n%d of %d relics read" % [relics, StoryService.count_in_arc(StoryService.RELIC_ARC)]
+	if wreck > 0:
+		text += "\n%d of %d wreck readouts" % [wreck, StoryService.count_in_arc(StoryService.WRECK_ARC)]
 	return text
 
 
@@ -147,10 +153,14 @@ func refresh() -> void:
 		_rewards.text = "\n".join(rows)
 	var ids: Array[String] = []
 	var relic_header := false
+	var wreck_header := false
 	for def: DataLogDef in entries:
 		if def.arc == StoryService.RELIC_ARC and not relic_header:
 			relic_header = true
 			_list.add_child(UiStyle.label(RELIC_HEADER, UiStyle.VARIATION_DIM))
+		elif def.arc == StoryService.WRECK_ARC and not wreck_header:
+			wreck_header = true
+			_list.add_child(UiStyle.label(WRECK_HEADER, UiStyle.VARIATION_DIM))
 		ids.append(def.id)
 		_list.add_child(_make_row(def))
 	if entries.is_empty():

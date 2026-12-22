@@ -70,6 +70,8 @@ func build(env: GameEnvironment, heights: PackedFloat32Array, cfg: GrassConfig, 
 		# The crash site has its own soft bare patch (crash_bare).
 		if not Vector2(ex.x, ex.y).is_equal_approx(_crash):
 			_exclusions.append(ex)
+	# No blades through the walls and deck of the crash wreck's rooms.
+	_exclusions.append(WreckInterior.node_keepout(env))
 	# Steepest ground around each texel (itself and its 8 neighbours): grass fades in the shader between
 	# texels, so a texel next to a cliff must already be bare.
 	var ny := PackedFloat32Array()

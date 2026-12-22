@@ -8,10 +8,10 @@ const SHEET := preload("res://assets/icons/structures.png")
 const CARD_WIDTH := 164.0
 ## Build menu sections in this order (any other category follows, alphabetically) and their headings.
 const CATEGORY_ORDER: Array[String] = [
-	"structure", "storage", "power", "processing", "life_support", "automation", "utility", "decor", "machine",
+	"structure", "angled", "interior", "storage", "power", "processing", "life_support", "automation", "utility", "decor", "machine",
 ]
 const CATEGORY_TITLES: Dictionary = {
-	"structure": "Structure", "storage": "Storage", "power": "Power", "processing": "Processing",
+	"structure": "Structure", "angled": "Angled", "interior": "Interior", "storage": "Storage", "power": "Power", "processing": "Processing",
 	"life_support": "Life support", "automation": "Automation", "utility": "Utility", "decor": "Decor", "machine": "Machines",
 }
 
@@ -40,7 +40,11 @@ func _build_body(body: VBoxContainer) -> void:
 	body.add_child(row)
 	_list = VBoxContainer.new()
 	_list.custom_minimum_size.x = 682
-	row.add_child(_list)
+	var scroll := make_scroll()
+	scroll.custom_minimum_size.x = 696
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
+	row.add_child(scroll)
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"InnerPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL

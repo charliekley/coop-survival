@@ -59,6 +59,7 @@ func _init() -> void:
 	_heat = _bar(box, "Heat", UiStyle.COLOR_AMBER)
 	_note = UiStyle.label("", UiStyle.VARIATION_WARN)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.custom_minimum_size.x = WIDTH - PADDING * 2.0   # or it wraps every letter before the first layout
 	box.add_child(_note)
 	_hints = UiStyle.label("", UiStyle.VARIATION_SMALL)
 	box.add_child(_hints)

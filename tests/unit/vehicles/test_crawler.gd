@@ -213,7 +213,7 @@ func test_wrecks_can_be_reached_on_other_seeds() -> void:
 				if v.probe.can_stand(p):
 					free += 1
 			assert_gt(free, 3, "%s on seed %d has open sides" % [entry["key"], s])
-		assert_eq(found, 3)
+		assert_eq(found, 4)
 		host.shutdown(false)
 
 

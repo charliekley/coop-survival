@@ -38,6 +38,7 @@ const REST_STEP := 2.5
 const REST_ANGLES := 8
 const REST_NORMAL_Y := 0.8
 const MAX_SAVED := 64
+const NONE: Array[Drone] = []
 const STALL_STEP := 0.005
 const STALL_S := 1.0
 ## WeatherSpec.wind of the badlands gale: what `gale_push` is meant for.
@@ -557,7 +558,7 @@ func _physics_process(delta: float) -> void:
 	var relay := _relay_wait <= 0.0
 	if relay:
 		_relay_wait = 1.0 / config.send_rate
-	for d: Drone in get_drones():
+	for d: Drone in (get_drones() if not _drones.is_empty() else NONE):
 		if d.state == Drone.State.GROUNDED:
 			continue
 		_burn(d, delta)

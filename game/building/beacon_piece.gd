@@ -4,8 +4,14 @@ extends StaticBody3D
 ## away and shown on everyone's compass. Pure visual + collision; the registry entry (owner, position)
 ## comes from BuildService on every peer.
 
+## Model: tools/blender/base_machines.py (its top is at BuildConfig.beacon_height).
+const MODEL := "res://assets/models/building/beacon.glb"
+const LENS_HEIGHT := 2.03
+const LENS_GLOW := 1.4
+
 var config: BuildConfig
 var _beam_mat: StandardMaterial3D
+var _lens_mat: StandardMaterial3D
 var _light: OmniLight3D
 
 
@@ -24,17 +30,12 @@ func _ready() -> void:
 	if (vw != null and not vw.wants_visuals()) or DisplayServer.get_name() == "headless":
 		return
 	var color := get_color()
-	var pole := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = config.beacon_pole_radius
-	pm.bottom_radius = config.beacon_pole_radius * 1.5
-	pm.height = config.beacon_height
-	pole.mesh = pm
-	pole.position.y = config.beacon_height * 0.5
-	var pole_mat := StandardMaterial3D.new()
-	pole_mat.albedo_color = config.tether_pole_color
-	pole.material_override = pole_mat
-	add_child(pole)
+	PropModel.add_part(self, MODEL, "Model")
+	_lens_mat = StandardMaterial3D.new()
+	_lens_mat.roughness = 0.3
+	_lens_mat.emission_enabled = true
+	_lens_mat.emission_energy_multiplier = LENS_GLOW
+	PropModel.add_part(self, MODEL, "Lens", Vector3(0, LENS_HEIGHT, 0), _lens_mat)
 	var beam := MeshInstance3D.new()
 	var bm := CylinderMesh.new()
 	bm.top_radius = config.beacon_beam_radius
@@ -60,6 +61,7 @@ func _ready() -> void:
 	light.position.y = config.beacon_height
 	add_child(light)
 	_light = light
+	refresh_color()
 	if vw != null and vw.players != null:
 		vw.players.suit_color_changed.connect(func(_k: String, _c: String) -> void: refresh_color())
 
@@ -70,6 +72,8 @@ func refresh_color() -> void:
 		return
 	var color := get_color()
 	_beam_mat.albedo_color = Color(color, config.beacon_beam_alpha)
+	_lens_mat.albedo_color = color
+	_lens_mat.emission = color
 	_light.light_color = color
 
 

@@ -69,6 +69,15 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Ores read as seams in broken rock: iron, copper, titanium, magmatite, umbral, quartz, sulfur, lithium salt, cave
   crystals, Tender relics, stones and rocks. Distant ones switch to a simpler mesh.
 
+### Foundry update
+
+- Remodelled 28 machines and small base props that were still simple blocks: storage crate, fabricator, smelter,
+  field cooker, solar panel, battery, growbeds, collectors, oxygenator, generators, pole, tether, beacon, lamps,
+  signal array, extractor, sorter, assembler, labs, furnace, geothermal tap, bioreactor, charger and transfer link.
+- Machine screens and lit strips dim when the machine has no power. The battery shows its charge as a filling column.
+- Remodelled the pod locker, the pod workbench and the cargo crates at the crash site.
+- Sizes, collision, controls, power links and saves are unchanged. New build menu pictures.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

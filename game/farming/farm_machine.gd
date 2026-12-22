@@ -5,6 +5,10 @@ extends Machine
 ## PowerService every physics frame, so they keep working while nobody is near); clients mirror the
 ## replicated properties and redraw. Requests are RPCs on the machine node itself (same path on all peers).
 
+## Level shown in build menu pictures, before a placed machine reports its own.
+const PREVIEW_LEVEL := 0.6
+const WATER_MATERIAL := "res://assets/materials/power/water.tres"
+
 static var _shared_config: FarmConfig
 
 var _visual_root: Node3D

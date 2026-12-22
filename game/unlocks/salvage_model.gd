@@ -65,11 +65,6 @@ func attach(body: Node3D, id: String) -> float:
 			"specimen_case": _case()
 			"sunset_print": _poster()
 			"hull_liner": _liner()
-			"kiln_front": _kiln_front()
-			"kiln_gate": _kiln_gate()
-			"feed_screw": _feed_screw()
-			"arc_gate": _arc_gate()
-			"extractor_skirt": _extractor_skirt()
 			_:
 				if id.begins_with(CacheVisual.LID):
 					_supply_lid()
@@ -476,53 +471,6 @@ func _liner() -> void:
 		var tail := anchor+Vector3(1.18+i*.37,-.38,-.31+i*.15)
 		_hose([anchor+Vector3.BACK*.53,anchor+Vector3(.17,.04,-.24),tail],.041,RUST if i==0 else STEEL)
 		_drum(tail,.073,.142,RUBBER,ACROSS)
-
-
-func _kiln_front() -> void:
-	for side: float in [-1.,1.]:
-		_box(Vector3(side*.442,.551,.731),Vector3(.103,1.069,.119),DARK)
-		_box(Vector3(side*.442,.551,.794),Vector3(.034,.992,.028),STEEL)
-		_box(Vector3(side*.618,.53,.706),Vector3(.112,.58,.045),STEEL)
-	_box(Vector3(0,.21,.746),Vector3(1.14,.15,.213),STEEL)
-	_box(Vector3(0,.214,.86),Vector3(.913,.076,.019),RUST,1)
-	_box(Vector3(0,.506,.757),Vector3(.579,.394,.04),EMBER,5)
-	for j in 3:
-		_drum(Vector3.UP*(1.153+j*.105),.73-j*.045,.046,DARK)
-	_box(Vector3(0,1.046,.719),Vector3(.799,.11,.061),STEEL)
-
-
-func _kiln_gate() -> void:
-	_box(Vector3(0,.523,.822),Vector3(.833,.452,.084),DARK)
-	for i in 4:
-		_box(Vector3(0,.386+i*.09,.873),Vector3(.73,.058,.046),STEEL if i>0 else BRASS)
-	_box(Vector3(0,.561,.904),Vector3(.27,.118,.028),DARK)
-	_box(Vector3(0,.561,.922),Vector3(.204,.031,.017),RUST,3)
-
-
-func _extractor_skirt() -> void:
-	for i in 3:
-		_drum(Vector3.UP*(.88+i*.217),.524-i*.023,.048,DARK)
-	for i in 12:
-		var rot := Basis(Vector3.UP,i*TAU/12.)
-		_box(rot.z*.469+Vector3.UP,Vector3(.081,.124,.048),STEEL,0,rot)
-	_drum(Vector3.UP*1.358,.31,.105,STEEL)
-	_drum(Vector3.UP*1.604,.27,.064,BRASS)
-
-
-func _feed_screw() -> void:
-	_drum(Vector3.UP*.534,.126,.827,STEEL)
-	for i in 39:
-		var rot := Basis(Vector3.UP,i*.41)
-		_box(rot.z*.164+Vector3.UP*(.17+i*.018),Vector3(.115,.048,.168),BRASS if i%5 else STEEL,0,rot*Basis(Vector3.BACK,.26))
-	_drum(Vector3.UP*.812,.247,.163,RUBBER)
-
-
-func _arc_gate() -> void:
-	for i in 3:
-		_box(Vector3(0,.474+i*.129,1.024),Vector3(.994,.105,.089),DARK)
-		_box(Vector3(0,.483+i*.129,1.077),Vector3(.874,.032,.038),BRASS)
-	for side: float in [-1.,1.]:
-		_box(Vector3(side*.51,.6,1.024),Vector3(.083,.459,.11),STEEL)
 
 
 ## Interior detail in floor coordinates. Local +Z faces into the cabin.

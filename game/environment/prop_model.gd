@@ -26,10 +26,15 @@ const GLASS_ROUGHNESS: float = 0.05
 ## How much world-space scorch the prop shader adds (0 = clean indoor fixture .. 1 = default).
 @export_range(0.0, 1.0) var scorch_scale: float = 1.0
 
+## Share of the glow left when a machine is switched off (screens still show a faint reflection).
+const UNLIT_GLOW: float = 0.04
+
 static var _materials: Dictionary = {}
 static var _glass: StandardMaterial3D
 static var _noise: Texture2D
 static var _cache: Dictionary = {}
+
+var _mesh: MeshInstance3D
 
 
 func _ready() -> void:
@@ -49,8 +54,16 @@ func _ready() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
 	mi.mesh = mesh
-	mi.material_override = material(scorch_scale)
+	mi.material_override = glass_material() if mesh_name == GLASS_MESH else material(scorch_scale)
 	add_child(mi)
+	_mesh = mi
+
+
+## Lights and screens on or off (machines call this when their power comes and goes). Swaps between two
+## shared materials, so it costs nothing per frame.
+func set_lit(lit: bool) -> void:
+	if _mesh != null and mesh_name != GLASS_MESH:
+		_mesh.material_override = material(scorch_scale, lit)
 
 
 ## Object name -> Mesh of every MeshInstance3D in the .glb (cached; empty if the file is missing).
@@ -71,6 +84,23 @@ static func load_meshes(path: String) -> Dictionary:
 	return out
 
 
+## Adds one mesh of a model to `parent` (pieces that build their visuals in code). `mat` null = the prop
+## material. Returns null when the mesh is missing.
+static func add_part(parent: Node3D, path: String, part_name: String, at: Vector3 = Vector3.ZERO, mat: Material = null,
+		scorch: float = 0.15) -> MeshInstance3D:
+	var mesh: Mesh = load_meshes(path).get(part_name)
+	if mesh == null:
+		push_warning("PropModel: no mesh '%s' in %s" % [part_name, path])
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	mi.mesh = mesh
+	mi.material_override = mat if mat != null else material(scorch)
+	mi.position = at
+	parent.add_child(mi)
+	return mi
+
+
 ## Trimesh collision from the model's "Collision" object (null if it has none).
 static func collision_shape(path: String) -> ConcavePolygonShape3D:
 	var mesh: Mesh = load_meshes(path).get(COLLISION_MESH)
@@ -81,15 +111,18 @@ static func collision_shape(path: String) -> ConcavePolygonShape3D:
 	return shape
 
 
-## Shared prop material for this scorch scale.
-static func material(scorch: float = 1.0) -> ShaderMaterial:
-	if _materials.has(scorch):
-		return _materials[scorch]
+## Shared prop material for this scorch scale (`lit` false = lights and screens off).
+static func material(scorch: float = 1.0, lit: bool = true) -> ShaderMaterial:
+	var key := Vector2(scorch, 1.0 if lit else 0.0)
+	if _materials.has(key):
+		return _materials[key]
 	var m := ShaderMaterial.new()
 	m.shader = load(SHADER) as Shader
 	m.set_shader_parameter("detail_noise", _noise_texture())
 	m.set_shader_parameter("scorch_strength", _default("scorch_strength") * scorch)
-	_materials[scorch] = m
+	if not lit:
+		m.set_shader_parameter("glow", UNLIT_GLOW)
+	_materials[key] = m
 	return m
 
 

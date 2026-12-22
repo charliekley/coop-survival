@@ -9,6 +9,11 @@ extends FarmMachine
 
 const NO_PLOT := ""
 const VIEW_SEP := "|"
+## Models: tools/blender/base_machines.py (the sight glass there must match these).
+const MODEL := "res://assets/models/power/hydro_bed.glb"
+const MODEL_LARGE := "res://assets/models/power/growbed_large.glb"
+const GAUGE_FOOT := 0.15
+const GAUGE_HEIGHT := 0.34
 const CROP_DIR := "res://assets/models/crops/"
 
 ## Replicated: per plot "<seed_item>|<stage>" ("" = free).
@@ -334,15 +339,11 @@ func _plot_offsets() -> Array[Vector3]:
 
 func _build_visuals() -> void:
 	var large := plot_count() > 1
-	var s := 2.2 if large else 1.2
-	var wood := material(Color(0.5, 0.42, 0.34), 0.9)
-	var soil := material(Color(0.2, 0.15, 0.12), 1.0)
-	part(_visual_root, box(Vector3(s + 0.2, 0.5, s + 0.2)), wood, Vector3(0, 0.25, 0))
-	part(_visual_root, box(Vector3(s, 0.08, s)), soil, Vector3(0, 0.5, 0))
-	for sx: float in [-1.0, 1.0]:
-		part(_visual_root, box(Vector3(0.1, 0.18, s + 0.2)), wood, Vector3((s * 0.5 + 0.05) * sx, 0.55, 0))
-		part(_visual_root, box(Vector3(s + 0.2, 0.18, 0.1)), wood, Vector3(0, 0.55, (s * 0.5 + 0.05) * sx))
-	_water_mesh = part(_visual_root, box(Vector3(0.08, 0.06, s * 0.8)), material(Color(0.25, 0.55, 1.0), 0.15, 0.0, 0.4, 0.85), Vector3(s * 0.5 + 0.14, 0.2, 0))
+	PropModel.add_part(_visual_root, MODEL_LARGE if large else MODEL, "Model")
+	# The water column in the sight glass on the front wall.
+	_water_mesh = part(_visual_root, box(Vector3(0.09, 1.0, 0.012)), load(WATER_MATERIAL) as Material,
+		Vector3(0.55 if large else 0.30, GAUGE_FOOT, 1.228 if large else 0.728))
+	_show_level(PREVIEW_LEVEL)
 	for off: Vector3 in _plot_offsets():
 		var n := Node3D.new()
 		n.position = off + Vector3(0, 0.0, 0)
@@ -354,15 +355,19 @@ func _build_visuals() -> void:
 func _refresh_visuals() -> void:
 	if water_pct != _shown_pct and _water_mesh != null:
 		_shown_pct = water_pct
-		var h := maxf(0.001, 0.4 * float(water_pct) / PERCENT)
-		_water_mesh.visible = water_pct > 0
-		_water_mesh.scale = Vector3(1, h / 0.06, 1)
-		_water_mesh.position.y = 0.06 + h * 0.5
+		_show_level(float(water_pct) / PERCENT)
 	for i in _plot_nodes.size():
 		var v := plots_view[i] if i < plots_view.size() else NO_PLOT
 		if v != _plot_shown[i]:
 			_plot_shown[i] = v
 			_rebuild_plot(_plot_nodes[i], v)
+
+
+func _show_level(fraction: float) -> void:
+	var h := maxf(0.001, GAUGE_HEIGHT * fraction)
+	_water_mesh.visible = fraction > 0.0
+	_water_mesh.scale = Vector3(1, h, 1)
+	_water_mesh.position.y = GAUGE_FOOT + h * 0.5
 
 
 func _rebuild_plot(holder: Node3D, view: String) -> void:

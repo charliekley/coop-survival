@@ -28,7 +28,7 @@ const FIN_SINK: float = 0.6
 ## Cargo crates: (x, z offset from crash_site, yaw degrees); variants alternate intact / burst.
 const CRATE_SPOTS: Array[Vector3] = [Vector3(2.0, -12.0, 20.0), Vector3(16.0, 4.0, -35.0), Vector3(-16.0, 14.0, 70.0), Vector3(4.0, -14.5, 75.0)]
 const CRATE_VARIANTS: int = 2
-## Collision box of a crate (matches tools/blender/wreckage.py crate()).
+## Collision box of a crate (matches tools/blender/wreckage.py CRATE_SIZE).
 const CRATE_SIZE: Vector3 = Vector3(1.6, 1.0, 1.05)
 ## Cable bundles spilled from the hull: (x, z offset, yaw degrees).
 const CABLE_SPOTS: Array[Vector3] = [Vector3(-7.0, -5.0, 30.0), Vector3(-9.0, -13.0, -60.0), Vector3(-1.0, -15.0, 110.0)]

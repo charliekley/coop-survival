@@ -3,7 +3,7 @@ extends Node3D
 ## Client-side life for a machine model: spins a part (rotor, drum, arm) and lights a glow while the
 ## parent Machine is powered; wind turbines spin with their output. Nothing runs headless.
 
-## Part to rotate (child of the machine) and its local axis.
+## Part to rotate, or to drive through the work `cycle` (child of the machine), and its local axis.
 @export var spin_path: NodePath
 @export var spin_axis: Vector3 = Vector3.UP
 ## Radians per second at full speed.
@@ -38,17 +38,7 @@ func _ready() -> void:
 	_spin = get_node_or_null(spin_path) as Node3D if not spin_path.is_empty() else null
 	_light = get_node_or_null(light_path) as Light3D if not light_path.is_empty() else null
 	if cycle != Cycle.FREE:
-		match cycle:
-			Cycle.SMELTER:
-				_install("kiln_front")
-				_cycle_part = _install("kiln_gate")
-			Cycle.EXTRACTOR:
-				_install("extractor_skirt")
-				_cycle_part = _install("feed_screw")
-			Cycle.ARC:
-				_cycle_part = _install("arc_gate")
-			_:
-				_cycle_part = _spin
+		_cycle_part = _spin
 		if _cycle_part != null:
 			_rest = _cycle_part.transform
 	if _light != null:
@@ -76,14 +66,6 @@ func _process(delta: float) -> void:
 	if _light != null:
 		var e := light_energy * (1.0 - pulse_depth * 0.5 + pulse_depth * 0.5 * sin(_t * pulse_speed)) if on else 0.0
 		_light.light_energy = lerpf(_light.light_energy, e, minf(1.0, delta * 4.0))
-
-
-func _install(id: String) -> Node3D:
-	var holder := Node3D.new()
-	holder.name = id
-	add_child(holder)
-	SalvageModel.new().attach(holder,id)
-	return holder
 
 
 ## The drive follows replicated job progress. Pausing power freezes the mechanism.

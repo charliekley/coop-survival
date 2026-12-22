@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/power/charger_machine.gd" id="1"]
 [ext_resource type="Script" path="res://game/environment/prop_model.gd" id="2"]
@@ -9,10 +9,10 @@
 size = Vector3(1.1, 1.5, 0.9)
 
 [sub_resource type="SphereMesh" id="lamp"]
-radius = 0.06
-height = 0.12
-radial_segments = 12
-rings = 6
+radius = 0.027
+height = 0.054
+radial_segments = 10
+rings = 5
 
 [node name="PowerCellCharger" type="StaticBody3D"]
 collision_layer = 12
@@ -30,7 +30,7 @@ mesh_name = "Model"
 scorch_scale = 0.15
 
 [node name="StatusLight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.32, 0.42)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.21, 0.374)
 mesh = SubResource("lamp")
 material_override = ExtResource("3")
 

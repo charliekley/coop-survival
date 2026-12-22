@@ -26,6 +26,8 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 import hardsurface as hs  # noqa: E402
+from machine_kit import (  # noqa: E402
+    ALLOY, BONE, FRAME, IVORY, MATTE, METAL, ORANGE, PAINT, RUBBER, STEEL, VOID, Kit, face)
 from hardsurface import P, box, box_between, tube, cable, plate_grid, lerp3  # noqa: E402
 
 import bpy  # noqa: E402
@@ -326,50 +328,92 @@ def fin(o):
 
 # --- crates, plates, cables ---------------------------------------------------------------------------
 
-def crate(o, i):
-    random.seed(51 + i)
-    parts = []
-    w, d, h = 1.6, 1.05, 1.0
-    if i == 0:
-        parts.append(P(box(o + Vector((0, 0, h * 0.5)), (w, d, h), bev=0.03), hull_colour(seed=i, scorch=0.25,
-                       stripe=lambda c: True), hs.PAINT_WORN))
-    else:
-        # Burst crate: floor and three walls, one side bent open, contents spilled.
-        parts.append(P(box(o + Vector((0, 0, 0.05)), (w, d, 0.1), bev=0.01), hs.ORANGE, hs.PAINT_WORN))
-        for side in (-1, 1):
-            parts.append(P(box(o + Vector((side * (w * 0.5 - 0.03), 0, h * 0.5)), (0.06, d, h), bev=0.01),
-                           hull_colour(seed=i + side, scorch=0.4, stripe=lambda c: True), hs.PAINT_WORN))
-        parts.append(P(box(o + Vector((0, d * 0.5 - 0.03, h * 0.5)), (w, 0.06, h), bev=0.01),
-                       hull_colour(seed=3, scorch=0.4, stripe=lambda c: True), hs.PAINT_WORN))
-        door = box((0, 0, 0), (w * 0.95, 0.05, h * 0.9), bev=0.01)
-        m = Matrix.Translation(o + Vector((0, -d * 0.5 - 0.35, 0.08))) @ Matrix.Rotation(-1.35, 4, "X") @ \
-            Matrix.Translation((0, 0, h * 0.45))
-        parts.append(P(hs.place(door, m), hull_colour(seed=9, scorch=0.5, stripe=lambda c: True), hs.PAINT_WORN))
-        for k in range(5):
-            c = o + Vector((random.uniform(-0.6, 0.6), random.uniform(-1.4, 0.3), 0.12))
-            if k % 2:
-                parts.append(P(tube(c, c + Vector((random.uniform(-0.4, 0.4), random.uniform(-0.4, 0.4), 0.02)), 0.12, verts=10),
-                               (0.85, 0.85, 0.82), hs.PAINT))
-            else:
-                parts.append(P(box(c, (0.35, 0.25, 0.22), rot=(0, 0, random.uniform(0, 3)), bev=0.01),
-                               random.choice(((0.35, 0.45, 0.4), (0.8, 0.78, 0.7))), hs.PAINT_WORN))
-    # Corner posts, ribs, latches, stencil.
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            parts.append(P(box(o + Vector((sx * (w * 0.5 - 0.02), sy * (d * 0.5 - 0.02), h * 0.5)), (0.08, 0.08, h + 0.02),
-                               bev=0.01), hs.GUNMETAL, hs.METAL))
-    for k in range(1, 4):
-        x = -w * 0.5 + w * k / 4
-        parts.append(P(box(o + Vector((x, d * 0.5 + 0.01, h * 0.5)), (0.05, 0.03, h * 0.9)), hs.HULL_DARK, hs.METAL))
-        if i == 0:
-            parts.append(P(box(o + Vector((x, -d * 0.5 - 0.01, h * 0.5)), (0.05, 0.03, h * 0.9)), hs.HULL_DARK, hs.METAL))
-    if i == 0:
-        parts.append(P(box(o + Vector((0.35, -d * 0.5 - 0.025, h * 0.62)), (0.5, 0.01, 0.22)), (0.9, 0.9, 0.86), hs.PAINT))
-        for k in range(4):
-            parts.append(P(box(o + Vector((0.18 + k * 0.11, -d * 0.5 - 0.032, h * 0.62)), (0.06, 0.01, 0.14)), hs.BLACK,
-                           hs.PAINT))
-        parts.append(P(box(o + Vector((-0.45, -d * 0.5 - 0.03, h * 0.5)), (0.1, 0.05, 0.16), bev=0.01), hs.GUNMETAL, hs.METAL))
-    return parts
+CRATE_SIZE = (1.6, 1.05, 1.0)
+CRATE_WEATHER = 0.12  # above this the prop shader self-lights pale paint, which glows at night (paint_weather)
+RUST_ORANGE = (0.84, 0.47, 0.20)
+
+
+def _crate_side(k, m, w, h, seed):
+    """One ribbed cargo panel: plate, pressed ribs, edge frame. The paint is chipped and sooty."""
+    paint = hull_colour(seed=seed, scorch=0.6)
+    k.box((0, 0, 0.0), (w, h, 0.045), lambda co, n: lerp3(RUST_ORANGE, paint(co, n)[:3], 0.34), rm=PAINT, m=m)
+    n = 5 if w > 1.2 else 3
+    for i in range(n):
+        u = -w / 2 + w * (i + 0.5) / n
+        k.plate(m, u, 0, w / n * 0.42, h * 0.80, 0.030, lambda co, n: lerp3(RUST_ORANGE, paint(co, n)[:3], 0.24), bev=0.012, lift=0.022)
+
+
+def _crate_frame(k, w, d, h, corners=((-1, -1), (-1, 1), (1, -1), (1, 1))):
+    for sx, sy in corners:
+        x, y = sx * (w / 2 - 0.02), sy * (d / 2 - 0.02)
+        k.box((x, y, h / 2), (0.10, 0.10, h), STEEL, bev=0.012, rm=METAL)
+        for z in (0.06, h - 0.05):
+            k.box((x, y, z), (0.135, 0.135, 0.12), BONE, bev=0.016)
+            k.tube((x + sx * 0.066, y, z), (x + sx * 0.070, y, z), 0.028, VOID, verts=8, rm=MATTE)
+    for y in (-0.30, 0.30):
+        k.box((0, y, 0.035), (w - 0.10, 0.16, 0.07), FRAME, rm=METAL)
+
+
+def crates():
+    """Cargo crates: V0 closed and strapped, V1 burst open with its supplies spilled."""
+    w, d, h = CRATE_SIZE
+    k = Kit()
+    k.weather = CRATE_WEATHER
+    _crate_side(k, face(0, d / 2 - 0.035, h / 2), w - 0.10, h - 0.14, 1.0)
+    _crate_side(k, face(180, d / 2 - 0.035, h / 2), w - 0.10, h - 0.14, 2.0)
+    for s in (-1, 1):
+        _crate_side(k, face(90 * s, w / 2 - 0.035, h / 2), d - 0.10, h - 0.14, 3.0 + s)
+        k.handle(face(90 * s, w / 2 - 0.01, h * 0.62), 0, 0, 0.30, FRAME, out=0.05)
+        k.box((s * 0.44, 0, h / 2), (0.075, d + 0.055, h + 0.03), FRAME, bev=0.010, rm=METAL)  # straps
+        k.box((s * 0.44, -d / 2 - 0.035, h * 0.52), (0.13, 0.05, 0.16), ALLOY, bev=0.012, rm=METAL)
+        k.box((s * 0.44, -d / 2 - 0.062, h * 0.50), (0.06, 0.02, 0.10), ORANGE, bev=0.006)
+    _crate_frame(k, w, d, h)
+    k.box((0, 0, h - 0.045), (w - 0.10, d - 0.10, 0.06), BONE, bev=0.012)
+    for x in (-0.60, -0.22, 0.0, 0.22, 0.60):
+        k.box((x, 0, h - 0.008), (0.10, d - 0.24, 0.028), IVORY, bev=0.010)
+    f = face(0, d / 2 + 0.018, h * 0.56)
+    k.plate(f, 0.02, 0, 0.44, 0.26, 0.010, IVORY, bev=0.005)
+    for i in range(8):
+        k.mark(f, -0.14 + i * 0.026, 0.045, 0.012 if i % 3 else 0.020, 0.10, VOID, out=0.011)
+    k.mark(f, 0.15, 0.045, 0.10, 0.10, ORANGE, out=0.011)
+    k.mark(f, 0.02, -0.065, 0.34, 0.022, STEEL, out=0.011)
+    k.mark(f, -0.03, -0.100, 0.24, 0.016, STEEL, out=0.011)
+    whole = k.finish("V0", ao_distance=0.35)
+
+    k = Kit()
+    k.weather = CRATE_WEATHER
+    k.box((0, 0, 0.075), (w - 0.08, d - 0.08, 0.05), FRAME, rm=METAL)
+    for i in range(7):
+        k.box((-0.66 + i * 0.22, 0, 0.105), (0.13, d - 0.14, 0.014), STEEL, rm=METAL)
+    _crate_side(k, face(180, d / 2 - 0.035, h / 2), w - 0.10, h - 0.14, 5.0)
+    _crate_side(k, face(90, w / 2 - 0.035, h / 2), d - 0.10, h - 0.14, 6.0)
+    lean = Matrix.Translation((-w / 2 - 0.05, 0, 0.48)) @ Matrix.Rotation(math.radians(-14), 4, "Y") @ Matrix.Translation((w / 2, 0, -h / 2))
+    _crate_side(k, lean @ face(-90, w / 2 - 0.035, h / 2), d - 0.10, h - 0.14, 7.0)
+    _crate_frame(k, w, d, h, ((1, -1), (1, 1), (-1, 1)))
+    k.bar((-w / 2 + 0.02, -d / 2 + 0.02, 0.0), (-w / 2 - 0.10, -d / 2 - 0.10, 0.52), 0.10, 0.10, STEEL, rm=METAL)
+    # The front, blown out and lying on its face, latch still on it.
+    fallen = Matrix.Translation((0.05, -d / 2 - 0.45, 0.10)) @ Matrix.Rotation(math.radians(9), 4, "Z") @ Matrix.Rotation(math.radians(-7), 4, "X")
+    _crate_side(k, fallen, w - 0.14, h - 0.16, 9.0)
+    k.latch(fallen @ Matrix.Translation((0.35, 0.30, 0.035)), 0, 0, ALLOY, 1.3)
+    # Supplies: cases with latches, canisters, a coil of hose and packing foam.
+    for x, y, z, yaw, c in ((0.46, 0.18, 0.26, 8, IVORY), (0.42, 0.15, 0.53, -14, STEEL), (-0.12, 0.24, 0.23, 24, BONE), (0.62, -1.02, 0.24, 35, IVORY)):
+        m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
+        k.box((0, 0, 0), (0.42, 0.30, 0.24), c, bev=0.018, m=m)
+        k.box((0, 0, 0.045), (0.435, 0.315, 0.022), FRAME, rm=METAL, m=m)
+        q = m @ face(0, 0.15, 0.0)
+        k.mark(q, 0, -0.04, 0.16, 0.07, ORANGE)
+        for s in (-1, 1):
+            k.plate(q, s * 0.14, 0.045, 0.045, 0.075, 0.016, ALLOY, bev=0.004, rm=METAL)
+    for x, y, z, yaw, c in ((-0.34, -0.62, 0.24, 20, ORANGE), (-0.62, -0.95, 0.12, 74, IVORY), (0.10, -1.15, 0.20, -32, STEEL)):
+        m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+        k.lathe([(0.085, -0.20), (0.105, -0.17), (0.105, 0.14), (0.06, 0.20), (0.035, 0.205), (0.035, 0.25)], lerp3(c, BONE, 0.3), verts=12, m=m,
+                bands={0: (FRAME, METAL, 0.0), 4: (FRAME, METAL, 0.0)})
+        k.lathe([(0.107, -0.04), (0.107, 0.03)], FRAME, verts=12, m=m, caps=False)
+    ring_pts = [(-0.45 + math.cos(a) * 0.17, 0.02 + math.sin(a) * 0.17, 0.15 + 0.012 * i) for i, a in
+                enumerate(math.radians(60 * i) for i in range(12))]
+    k.sweep(ring_pts, 0.026, RUBBER, verts=6, steps=2)
+    burst = k.finish("V1", ao_distance=0.35)
+    return [whole, burst]
 
 
 def plate(o, i):
@@ -443,11 +487,19 @@ def variants(builder, count, ao):
     return out
 
 
+def single_kind(builder):
+    """A builder that finishes its own objects."""
+    lib.reset()
+    hs.setup_materials()
+    hs.CTX["weather"] = 1.0
+    return builder()
+
+
 KINDS = {
     "wreck_hull": lambda: single(hull_section, "wreck_hull", 1.2),
     "wreck_nacelle": lambda: single(nacelle, "wreck_nacelle", 0.8),
     "wreck_fin": lambda: single(fin, "wreck_fin", 0.6),
-    "wreck_crate": lambda: variants(crate, 2, 0.4),
+    "wreck_crate": lambda: single_kind(crates),
     "wreck_plate": lambda: variants(plate, 4, 0.3),
     "wreck_cables": lambda: variants(cables, 2, 0.2),
 }

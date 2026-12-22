@@ -131,3 +131,46 @@ func test_removed_under_a_client() -> void:
 	assert_true(p.global_position.is_finite())
 	assert_eq(_client.world.power.vehicles.get_vehicles().size(), 0)
 	assert_false(p.collision.disabled)
+
+
+## Client drives the Mule, host rides along, a passenger gets up only once it stands.
+func test_crawler_with_a_passenger() -> void:
+	_host = await start_host()
+	_client = await join_client(_host)
+	for s: Session in [_host, _client]:
+		s.world.creatures.ai_enabled = false
+	_hv = await place_vehicle(_host, "crawler", _host.world.environment.get_poi("crash_site") + Vector3(30, 0, 30))
+	var run := open_run(_hv, _hv.global_position, 26.0)
+	_host.world.power.vehicles.server_jump(_hv, run.origin, run.basis.get_euler().y)
+	assert_true(await eventually(func() -> bool: return _client.world.power.vehicles.get_vehicle(_hv.entity_id) != null))
+	_cv = _client.world.power.vehicles.get_vehicle(_hv.entity_id)
+	put_player(_host, CLIENT_KEY, run.origin + run.basis.x * 3.5 + Vector3.UP * 0.5)
+	put_player(_host, HOST_KEY, run.origin - run.basis.x * 3.5 + Vector3.UP * 0.5)
+	await wait_physics_frames(15)
+	await _client_drives()
+	_host.world.power.vehicles.request_seat(_hv.entity_id)
+	assert_true(await eventually(func() -> bool: return _cv.seat_of(HOST_KEY) == 1), "both peers see the passenger")
+	var from := _hv.global_position
+	_cv.drive(1.0, 0.0)
+	await wait_physics_frames(150)
+	assert_gt(from.distance_to(_hv.global_position), 4.0)
+	var rider := _host.world.players.get_local_player()
+	assert_true(_host.world.is_sheltered(rider.global_position), "indoors while driving")
+	assert_true(_host.world.is_breathable(rider.global_position))
+	_host.world.power.vehicles.request_leave()
+	await wait_physics_frames(5)
+	assert_true(rider.is_riding(), "not while it moves")
+	_cv.drive(0, 0, false, true)
+	await wait_physics_frames(80)
+	_host.world.power.vehicles.request_leave()
+	await wait_physics_frames(15)
+	assert_false(rider.is_riding())
+	assert_true(_hv.is_inside(rider.global_position), "on their feet in the cabin")
+	assert_true(await eventually(func() -> bool: return _cv.has_standing()), "the driver's side knows")
+	var stop := _cv.global_position
+	_cv.drive(1.0, 0.0)
+	await wait_physics_frames(60)
+	assert_lt(stop.distance_to(_cv.global_position), 0.8, "and holds")
+	assert_eq(_hv.epoch, _cv.epoch)
+	_client.shutdown(false)
+	assert_true(await eventually(func() -> bool: return _hv.parked, 12.0), "parks itself without its driver")

@@ -200,3 +200,22 @@ func test_scout_errands() -> void:
 	for s: int in SEEDS:
 		arrived += await _errands("scout", s, 90.0)
 	assert_gt(arrived, 8, "reaches most places without a road")
+
+
+func test_crawler_seed_a() -> void:
+	await _sim("crawler", SEEDS[0])
+
+
+func test_crawler_seed_b() -> void:
+	await _sim("crawler", SEEDS[1])
+
+
+func test_crawler_seed_c() -> void:
+	await _sim("crawler", SEEDS[2])
+
+
+func test_crawler_errands() -> void:
+	var arrived := 0
+	for s: int in SEEDS:
+		arrived += await _errands("crawler", s, 200.0)
+	assert_gt(arrived, 7, "slow, but it gets there")

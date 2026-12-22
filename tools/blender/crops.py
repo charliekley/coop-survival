@@ -88,7 +88,40 @@ def shroom(g, s):
         hp.spore_shroom(g, polar(2.4, 0.19), 0.19, 0.09, polar(2.4, 0.03), sacs=0, sides=8, warts=0)
 
 
-KINDS = {"bulbstalk_seed": bulbstalk, "fiber_sprout": fibre, "lumen_spore": lumen, "shroom_spore": shroom}
+TOMATO_LEAF = [(0.16, 0.3, 0.16), (0.26, 0.46, 0.22), (0.42, 0.6, 0.32)]
+VINE = (0.4, 0.55, 0.3)
+
+
+def fruit(g, at, r, ripe):
+    """A ribbed tomato hanging from its calyx."""
+    red, green = (0.78, 0.16, 0.1), (0.5, 0.64, 0.3)
+    g.lathe(at, (0, 0, -1), [(0.0, 0.1 * r), (0.55 * r, 0.0), (r, 0.72 * r), (0.72 * r, 1.42 * r), (0.0, 1.62 * r)], 8,
+            lambda k, a: (*mix(green, mix(red, (0.92, 0.42, 0.24), 0.3 * k), ripe), 0.0), lobe=lambda k, a: (1 + 0.06 * math.cos(a * 4) * (1 - k), 0.0))
+    for k in range(4):
+        a = k * math.tau / 4
+        g.leaf([at, at + polar(a, r * 0.6, 0.12 * r), at + polar(a, r * 0.95, -0.25 * r)], lambda t: r * 0.18 * (1 - t), polar(a + 1.57),
+               lambda t, s: (*TOMATO_LEAF[1], 0.0))
+
+
+def tomato(g, s):
+    """The crew's own plant from home, tied to a stake cut from antenna wire."""
+    if s == 0:
+        mound(g, (0.46, 0.64, 0.32))
+        return
+    h, leaves = ((0.16, 5), (0.36, 8), (0.52, 10))[s - 1]
+    if s > 1:
+        g.tube([Vector((-0.02, 0.02, -0.02)), Vector((-0.02, 0.02, h + 0.1))], [0.008, 0.008], 4, lambda t, a: (0.62, 0.64, 0.66, 0.0), tip=False)
+    vine = [Vector((0.018 * math.sin(k * 1.7), 0.018 * math.cos(k * 2.1), h * k / 4 - 0.01)) for k in range(5)]
+    g.tube(vine, [0.014, 0.012, 0.011, 0.009, 0.005], 5, lambda t, a: (*VINE, 0.0))
+    for k in range(leaves):
+        t = (k + 0.7) / leaves
+        hp.leafy(g, vine[0].lerp(vine[4], t), k * 2.4, (0.1 + 0.1 * s / 3) * (1.15 - 0.45 * t), 0.05, 0.03 + 0.008 * s, TOMATO_LEAF, (0.6, 0.72, 0.42), segs=3, droop=-0.3)
+    spots = ((0.6, 0.38, 0.09), (2.7, 0.5, 0.1), (4.6, 0.3, 0.1), (1.7, 0.72, 0.08), (3.8, 0.8, 0.07))
+    for k, (a, t, d) in enumerate(spots[:{1: 0, 2: 2, 3: 5}[s]]):
+        fruit(g, vine[0].lerp(vine[4], t) + polar(a, d), 0.03 if s == 2 else 0.05 - 0.004 * k, 0.0 if s == 2 else 1.0)
+
+
+KINDS = {"tomato_seed": tomato, "bulbstalk_seed": bulbstalk, "fiber_sprout": fibre, "lumen_spore": lumen, "shroom_spore": shroom}
 
 
 def main():

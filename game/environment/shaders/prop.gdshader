@@ -23,6 +23,8 @@ uniform float scratch_strength = 0.25;
 uniform float glow_energy = 3.0;
 // 0..1 multiplier on the glow (e.g. a prop whose lights are off).
 uniform float glow = 1.0;
+// 0..1 how black the glowing parts turn (dead seams: without it their pale paint still reads as lit by day).
+uniform float dead = 0.0;
 // Pale paint on the outside (the pod's ivory) keeps reading as off-white in shade: under the violet sky
 // light it went grey. A faint warm self-light on bright, non-metal, weathered (exterior) surfaces, in
 // proportion to the albedo, so lit faces barely change and nothing looks unlit.
@@ -84,6 +86,7 @@ void fragment() {
 	float rough = clamp(UV.x + (fine - 0.5) * 0.25 + scorch * 0.35 - scratches * (1.0 - scorch), 0.04, 1.0);
 	ROUGHNESS = mix(rough, max(rough, paint_roughness), pale);
 	METALLIC = clamp(UV.y * (1.0 - scorch * 0.7), 0.0, 1.0);
+	ALBEDO *= 1.0 - dead * smoothstep(0.02, 0.12, COLOR.a);
 	EMISSION = pow(COLOR.rgb, vec3(2.2)) * COLOR.a * glow_energy * glow;
 	EMISSION += ALBEDO * paint_shade_tint * paint_shade_lift * pale;
 	SPECULAR = mix(0.5, paint_specular, pale);

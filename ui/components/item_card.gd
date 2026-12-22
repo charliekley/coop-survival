@@ -11,9 +11,10 @@ const EFFECT_NAMES: Dictionary = {
 	"well_fed_time": "Well fed (s)", "heat_guard": "Heat guard (s)",
 }
 const STAT_NAMES: Dictionary = {"o2_capacity": "Oxygen capacity", "heat_resist": "Heat shielding",
-	"thin_air_resist": "Thin-air relief", "scan_reduction":"Scan time saved", "drill_boost":"Drill bonus", "thrust": "Thrust"}
+	"thin_air_resist": "Thin-air relief", "scan_reduction":"Scan time saved", "drill_boost":"Drill bonus", "thrust": "Thrust",
+	"hush": "Quieter to stalkers"}
 ## Stats stored as 0..1 fractions, shown as percentages.
-const PERCENT_STATS: PackedStringArray = ["heat_resist", "thin_air_resist", "scan_reduction"]
+const PERCENT_STATS: PackedStringArray = ["heat_resist", "thin_air_resist", "scan_reduction", "hush"]
 const PERCENT := 100.0
 
 var _picture: ItemIconView

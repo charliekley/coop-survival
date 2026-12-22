@@ -16,6 +16,10 @@ signal player_drained(entity_id: int, player_key: String, amount: float)
 signal drain_warned(text: String)
 
 const CREATURE_CAUSE: String = "creature"
+## Most that worn gear (stat "hush") can take off a stalker's notice range.
+const MAX_HUSH := 0.6
+const GRAZER: String = "lantern_grazer"
+const STALKER: String = "stalker"
 const DRAIN_WARNING: String = "A %s is draining your suit's oxygen! Swat it away."
 
 ## Server AI + director on/off (tests turn it off and step creatures by hand).
@@ -58,6 +62,10 @@ var _last_attack: Dictionary = {} # player_key -> msec
 var _rng := RandomNumberGenerator.new()
 
 
+## def id -> its spawn rule / params as the story changed them (StoryService.wildlife()); see spawn_rule().
+var _rules: Dictionary = {}
+var _tempers: Dictionary = {}
+
 var _drain_warned_at: Dictionary = {}  # player_key -> seconds of the last drain warning (server)
 
 func _ready() -> void:
@@ -67,6 +75,52 @@ func _ready() -> void:
 	giant.name = "Horizon"
 	giant.setup(self)
 	add_child(giant)
+
+
+func on_world_configured() -> void:
+	if world.story != null and not world.story.wildlife_changed.is_connected(_forget_rules):
+		world.story.wildlife_changed.connect(_forget_rules)
+
+
+func _forget_rules() -> void:
+	_rules.clear()
+	_tempers.clear()
+
+
+## Where a creature may live now: its def's spawn rule, widened by what the story did.
+func spawn_rule(def: CreatureDef) -> Dictionary:
+	if not _rules.has(def.id):
+		var rule := def.spawn
+		if def.id == GRAZER and world.story != null and bool(world.story.wildlife().get("grove", false)):
+			rule = def.spawn.duplicate(true)
+			(rule["biomes"] as Array).append("grove")
+		_rules[def.id] = rule
+	return _rules[def.id]
+
+
+## A grazer's params with its fear of people as the story left it.
+func temper(def: CreatureDef) -> Dictionary:
+	if not _tempers.has(def.id):
+		var p := def.params
+		var k := float(world.story.wildlife().get("flee", 1.0)) if world.story != null else 1.0
+		if k != 1.0:
+			p = def.params.duplicate()
+			for key: String in ["panic_range", "sprint_flee_range"]:
+				if p.has(key):
+					p[key] = float(p[key]) * k
+		_tempers[def.id] = p
+	return _tempers[def.id]
+
+
+## How many of a creature may be alive at once for this many players, after what the story did.
+func alive_cap(def: CreatureDef, player_count: int) -> int:
+	var cap := CreatureAI.max_alive_for(def.spawn, def.params, player_count)
+	if world.story == null:
+		return cap
+	var wild := world.story.wildlife()
+	if def.id == GRAZER:
+		return maxi(1, roundi(cap * float(wild.get("grazer_share", 1.0)))) + int(wild.get("grazers", 0))
+	return cap + (int(wild.get("stalkers", 0)) if def.id == STALKER else 0)
 
 
 func on_peer_ready(info: PlayerInfo) -> void:
@@ -362,6 +416,7 @@ func get_player_snapshots() -> Array:
 			"dead": world.survival.is_dead(p.player_key), "speed": float(_speeds.get(p.player_key, 0.0)),
 			"yaw": p.rotation.y, "pitch": p.head_pitch, "flashlight": p.flashlight_on,
 			"sight": (world.time_service.weather.sight_at(pos) if world.time_service != null else 1.0) \
+				* (1.0 - clampf(world.inventory.get_equipment_stat(p.player_key, "hush"), 0.0, MAX_HUSH)) \
 				* world.power.vehicles.noise_of(p.player_key),
 		})
 	_snapshots = out
@@ -416,7 +471,7 @@ func server_director_tick() -> void:
 	for def: CreatureDef in Content.creatures.values():
 		if not in_time_window(def):
 			continue
-		var cap := CreatureAI.max_alive_for(def.spawn, def.params, positions.size())
+		var cap := alive_cap(def, positions.size())
 		var batch := int(def.params.get("spawn_batch", 1))
 		while batch > 0 and int(counts.get(def.id, 0)) < cap and total < max_creatures:
 			batch -= 1
@@ -433,32 +488,39 @@ func server_director_tick() -> void:
 ## Server: spawns `size` creatures, the first at `pos`, the rest scattered within `params.group_radius`
 ## and led by it (`Creature.leader_id`). Followers obey the def's spawn biomes and keep out of shelters and
 ## lamp light like the leader's spot does (a few tries each; a follower with no good spot is skipped).
+## `settled`: the story gave this herd a home outside its usual biomes, so the home's biome counts too.
 ## Returns how many spawned.
-func server_spawn_group(def: CreatureDef, pos: Vector3, size: int) -> int:
+func server_spawn_group(def: CreatureDef, pos: Vector3, size: int, settled := false) -> int:
 	var family := def.id=="lantern_grazer" and size>1
 	var anchor := Vector3(pos.x,world.get_height(pos.x,pos.z)+.45,pos.z)
 	var leader := server_spawn(def.id, pos, 0, anchor if family else Vector3.INF, 0 if family else -1)
 	if leader == 0:
 		return 0
 	var n := 1
+	var slot := 1
+	if family and world.story != null and not bool(world.story.wildlife().get("young", true)):
+		slot = 2  # Slot 1 is the young one.
 	for i in size - 1:
-		var spot := _find_follower_pos(def, pos)
+		var spot := _find_follower_pos(def, pos, settled)
 		if spot == Vector3.INF:
 			continue
-		var id := server_spawn(def.id, spot, leader, anchor if family else Vector3.INF, n if family else -1)
+		var id := server_spawn(def.id, spot, leader, anchor if family else Vector3.INF, slot if family else -1)
 		if id == 0:
 			continue
 		n += 1
+		slot += 1
 	return n
 
 
-func _find_follower_pos(def: CreatureDef, leader_pos: Vector3) -> Vector3:
+func _find_follower_pos(def: CreatureDef, leader_pos: Vector3, settled: bool) -> Vector3:
 	var radius := float(def.params.get("group_radius", 3.0))
+	var here := biome_at(leader_pos) if settled else ""
 	for attempt in follower_attempts:
 		var a := _rng.randf() * TAU
 		var r := _rng.randf_range(radius * 0.3, radius)
 		var spot := leader_pos + Vector3(cos(a) * r, 0.0, sin(a) * r)
-		if CreatureAI.biome_ok(biome_at(spot), def.spawn) and not world.is_safe_from_creatures(spot):
+		var biome := biome_at(spot)
+		if ((settled and biome == here) or CreatureAI.biome_ok(biome, spawn_rule(def))) and not world.is_safe_from_creatures(spot):
 			return spot
 	return Vector3.INF
 
@@ -481,7 +543,7 @@ func _find_spawn_pos(def: CreatureDef, positions: Array) -> Vector3:
 		var r := _rng.randf_range(lo, hi)
 		var pos := Vector3(center.x + cos(a) * r, 0.0, center.z + sin(a) * r)
 		pos.y = world.get_height(pos.x, pos.z)
-		if not CreatureAI.biome_ok(biome_at(pos), def.spawn):
+		if not CreatureAI.biome_ok(biome_at(pos), spawn_rule(def)):
 			continue
 		if def.id=="lantern_grazer" and not territory_free(pos):
 			continue

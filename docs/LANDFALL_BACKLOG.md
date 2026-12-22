@@ -1,6 +1,6 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 71 delivered · 3 in progress · 6 open
+**Refit · 21 December 2026** | 75 delivered · 3 in progress · 2 open
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
@@ -106,11 +106,11 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 73 Vary footsteps by metal, sand, stone, vegetation and interiors.
 - [x] 74 Give machines recognizable startup, running, shutdown and fault sounds.
 - [x] 75 Add adaptive music for exploration, danger and story discoveries. Delivered: layered score with silences and three stingers. Nobody has listened to it yet: judge levels and mood by ear.
-- [ ] 76 Replace explanatory text with environmental clues.
+- [x] 76 Replace explanatory text with environmental clues. Delivered: Seven notes shortened; the places show it instead. Remaining: a hand playthrough.
 - [x] 77 Build connected spacecraft interiors and crew quarters. Delivered: airlock, corridor, galley, crew quarters and sealed suit stores with two ways to open them. Check the look and cost on a real GPU.
-- [ ] 78 Add optional mysteries and side stories with worthwhile rewards.
-- [ ] 79 Let discoveries change the environment and wildlife over time.
-- [ ] 80 Give each of the three endings distinct playable consequences.
+- [x] 78 Add optional mysteries and side stories with worthwhile rewards. Delivered: Two optional side stories with no markers. Remaining: a hand playthrough.
+- [x] 79 Let discoveries change the environment and wildlife over time. Delivered: Two places and the herds change for good. Remaining: a hand playthrough.
+- [x] 80 Give each of the three endings distinct playable consequences. Delivered: Each ending leaves its own lasting place and routine. Remaining: a hand playthrough.
 
 ## Progression reference
 

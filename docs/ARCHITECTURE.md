@@ -264,6 +264,26 @@ shapes generated with the model by `tools/blender/wreck_interior.py`; move a wal
 scene, and keep the constants of the two files equal. Its rooms are a shelter provider, building is
 refused in its ways through (`blocks_way`), and resource nodes are pushed out of it (`node_keepout`).
 
+**After the ending** (`world.story.aftermath: AftermathService`, child node `Aftermath` of StoryService, saved as
+`story.aftermath`, optional key): once `story.route` is set the host finds spots with `StorySites.find()` (outside
+POI clearings, rock zones, vents, nodes, flora and player pieces; level ground), saves them and publishes the whole
+small state in one RPC; `AftermathView` builds solids and targets on every peer and meshes only with visuals.
+Rules advance once per dawn (`dawn_index()`), at most `MAX_DAWNS` after an absence. `StoryService.story_circles()`
+is the ground the story took (BuildService refuses pieces there), `get_markers()` what the map shows, and
+`wildlife()` how the animals changed: CreatureService reads it in `spawn_rule()`, `temper()` and `alive_cap()`.
+`GameEnvironment.heart_silent` stops the beat, its glow wave and the hums; nothing touches the sky.
+**Discoveries change the world** (`world.story.changes: WorldChanges`, node `Changes`, optional key `story.changes`):
+the host polls once a second for crew finds (`crew_found()`), so old saves catch up. The glowing pool and the stone
+ring go ASLEEP > STIRRING (surveyed) > AWAKE (next dawn); a silent heart sends both back. Kills by people raise
+`hunted`, which fades per dawn and sets `wary`. `StoryService.wildlife()` merges both child services.
+**Side stories** (`world.story.traces: SideStories`, node `Traces`, optional key `story.traces`): the host places four
+sites once with `StorySites.find()`, old worlds included, and saves them; doors, clamps and per-player pickups are one
+small published state. The clamp window is a function of the world clock, so peers agree without extra RPCs.
+It also stages the clues that replaced note text (`carrier`: the lit studs after the monolith is read). Every story site
+goes through `StorySites.settle()`, which widens its search step by step. Test placement with visuals on: a headless
+world has no plants (`get_flora_bases()` is empty), so spots are much easier to find there. `is_blocked()` catches solids
+that no keep-out list knows (lone boulders, parked vehicles).
+
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,
 server `server_place(piece, xform, owner="", state={}) -> entity_id`, `server_remove(entity_id, refund_to="")`,

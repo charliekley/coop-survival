@@ -327,6 +327,15 @@ func _on_piece_removed(entity_id: int) -> void:
 	_upload(mask.remove_keepout(p.x, p.y))
 
 
+## Bare ground under something the story put there (StorySites); `restore_spot` lets it grow back.
+func clear_spot(x: float, z: float, radius: float) -> void:
+	_upload(mask.add_keepout(x, z, radius))
+
+
+func restore_spot(x: float, z: float) -> void:
+	_upload(mask.remove_keepout(x, z))
+
+
 func _upload(rect: Rect2) -> void:
 	if rect.has_area():
 		mask.write_rect(_mask_img, rect)

@@ -27,6 +27,8 @@ const VISUAL_SNAP_DISTANCE: float = 3.0
 ## Behaviour ids (CreatureDef.behaviour).
 const GRAZER := "passive_grazer"
 const PREDATOR := "night_predator"
+## Night amount a wary grazer's lure is drawn with: below the day value, so it is all but out.
+const DARK_LURE := -0.2
 ## Territorial creatures (stalker logic, any hour, leashed to `home`).
 const GUARDIAN := "guardian"
 const AMBUSHER := "ambusher"
@@ -275,7 +277,7 @@ func _process(delta: float) -> void:
 	_anim_clock += delta
 	if not _pose_due(delta):
 		return
-	_visuals.animate(_anim_clock, anim, _night_amount(), _flash / FLASH_TIME, _death_progress, _pose_time)
+	_visuals.animate(_anim_clock, anim, _lure_night(), _flash / FLASH_TIME, _death_progress, _pose_time)
 	_last_pose = anim
 	_pose_time = 0.0
 
@@ -312,6 +314,11 @@ func _smooth_pivot() -> void:
 		draw_yaw = rotation.y
 	var local := Basis(Vector3.UP, rotation.y).inverse() * (draw_pos - position)
 	_pivot.transform = Transform3D(Basis(Vector3.UP, angle_difference(rotation.y, draw_yaw)), local)
+
+
+## Hunted herds carry their lures dark (WorldChanges).
+func _lure_night() -> float:
+	return DARK_LURE if def.id == CreatureService.GRAZER and world.story != null and world.story.wildlife().has("dark") else _night_amount()
 
 
 ## 0 by day .. 1 at night, ramping through twilight (presentation only).
@@ -453,6 +460,13 @@ func can_stand(pos: Vector3) -> bool:
 	var half := world.environment.get_world_size() * 0.5 - BOUNDS_MARGIN
 	if absf(pos.x) > half or absf(pos.z) > half:
 		return false
+	# Giants walk round what the story put there; one that already stands in it may leave.
+	if float(def.params.get("body_radius", 0.0)) >= StorySites.BIG_BODY and world.story != null:
+		for spot: Vector3 in world.story.story_circles():
+			var gap := spot.z + float(def.params["body_radius"])
+			var d := Vector2(pos.x - spot.x, pos.z - spot.y).length()
+			if d < gap and d < Vector2(position.x - spot.x, position.z - spot.y).length():
+				return false
 	if def.params.has("avoid_shelter"):
 		# Light-lovers (glimmer swarms) only keep out of bases; everyone else also shuns lamp light.
 		var blocked := world.is_sheltered(pos) if def.params.has("light_ok") else world.is_safe_from_creatures(pos)

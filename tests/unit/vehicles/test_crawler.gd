@@ -215,3 +215,34 @@ func test_wrecks_can_be_reached_on_other_seeds() -> void:
 			assert_gt(free, 3, "%s on seed %d has open sides" % [entry["key"], s])
 		assert_eq(found, 3)
 		host.shutdown(false)
+
+
+func test_a_player_can_build_it_and_not_dismantle_it_around_someone() -> void:
+	var host := await start_host({}, KEY, true)
+	var w := host.world
+	w.creatures.ai_enabled = false
+	for piece: String in ["scout", "crawler"]:
+		var probe_car := await place_vehicle(host, "scout", w.environment.get_poi("crash_site") + Vector3(30, 0, 30))
+		var run := open_run(probe_car, probe_car.global_position, 14.0)
+		w.building.server_remove(probe_car.entity_id, "")
+		put_player(host, KEY, run.origin + run.basis.z * 5.5 + Vector3.UP * 0.5)
+		await wait_physics_frames(5)
+		assert_eq(w.building.check_place(KEY, piece, run), "Blueprint not unlocked")
+		w.unlocks.server_unlock(KEY, "bp_" + piece)
+		w.inventory.server_give(KEY, w.building.config.build_tool_item, 1)
+		var cost: Dictionary = Content.get_build_piece(piece).cost
+		assert_eq(w.building.check_place(KEY, piece, run), "Not enough materials")
+		for item: String in cost:
+			w.inventory.server_give(KEY, item, int(cost[item]))
+		var before := w.power.vehicles.get_vehicles().size()
+		assert_eq(w.building.check_place(KEY, piece, run), "", "%s fits in open ground" % piece)
+		w.building.request_place(piece, run)
+		await wait_physics_frames(4)
+		assert_eq(w.power.vehicles.get_vehicles().size(), before + 1, "%s built and paid for" % piece)
+	var mule: Vehicle
+	for v: Vehicle in w.power.vehicles.get_vehicles():
+		if v is Crawler:
+			mule = v
+	put_player(host, KEY, mule.global_transform * Vector3(0, 1.05, 1.2))
+	w.building._try_remove(KEY, mule.entity_id, false)
+	assert_not_null(w.power.vehicles.get_vehicle(mule.entity_id), "not around somebody standing in it")

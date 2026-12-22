@@ -954,7 +954,7 @@ func _try_remove(key: String, entity_id: int, undo: bool) -> void:
 		_reject(key, "Too far away")
 		return
 	var vehicle := get_piece_node(entity_id) as Vehicle
-	if vehicle != null and vehicle.is_occupied():
+	if vehicle != null and (vehicle.is_occupied() or vehicle.has_standing()):
 		_reject(key, "Somebody is in it")
 		return
 	if undo:

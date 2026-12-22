@@ -825,6 +825,10 @@ func test_guide_hides_unobserved_species() -> void:
 	assert_eq(pda._guide._selected,1)
 	pda._guide._show_entry(7)
 	assert_eq(pda._guide._selected,1)
+	host.world.unlocks.server_register_scan("local:host",HorizonGiant.SCANNABLE_ID,HorizonGiant.INSTANCE_KEY)
+	pda.show_tab(InventoryScreen.Tab.GUIDE)
+	pda._guide._show_entry(8)
+	assert_eq(pda._guide._selected,8,"the horizon giant has a page although it is no creature")
 	ui.close_screen()
 
 

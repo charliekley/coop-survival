@@ -16,6 +16,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Settings scroll instead of running off a 1280x720 screen, and menu messages have a readable strip.
 - Added `tools/run_tests_parallel.sh`, the full suite split over several processes.
 
+### Living sky update
+
+- Every biome now has its own weather: drizzle and light shafts in the meadows, spore fog in the groves, dust
+  gales in the badlands, static haze in the barrens, and heavy silty air in the crystal cave. Colour, fog,
+  particles and sound ease in when the weather turns or you cross a border.
+- Local weather has small effects: less sun for solar panels, more water for collectors in the rain, more wind
+  for turbines in a gale, and hunters notice you from a shorter distance. The Weather Station forecasts it.
+- Added an adaptive score with day, night, home, biome, danger and awe layers, and long stretches of silence.
+  Scans, landmarks and data logs have short stingers. It follows the Music volume.
+- Something enormous now walks past outside the rim every few days, at dusk, at dawn or in heavy weather. The
+  ground shakes, animals stop to listen, and the scanner can read it from anywhere on the map.
+- Weather changes no longer rebuild the sky's lighting map, which every dust storm step used to do.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

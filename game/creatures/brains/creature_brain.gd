@@ -40,6 +40,11 @@ func on_hurt(_c: Creature, _attacker_key: String, _attacker_pos: Vector3) -> voi
 	pass
 
 
+## The horizon giant sounded at `from`: true if this creature stopped for it (then `decide` is skipped).
+func listens(_c: Creature, _from: Vector3) -> bool:
+	return false
+
+
 ## A random idle duration from params `<prefix>_min` / `<prefix>_max`.
 static func idle_time(c: Creature, prefix: String) -> float:
 	return c.rng.randf_range(c.p(prefix + "_min", 1.0), maxf(c.p(prefix + "_max", 2.0), 1.1))

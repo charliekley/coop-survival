@@ -100,6 +100,9 @@ func _effect(pos: Vector3, field: StringName) -> float:
 
 ## Name of the weather around `pos` ("" when it is calm or barely there).
 func name_at(pos: Vector3) -> String:
+	if config.cave != null and _time != null and _time.world != null and _time.world.environment != null \
+			and _time.world.environment.cave_depth(pos.x, pos.z) > 0.0:
+		return config.cave.display_name
 	var local := amounts_at(pos)
 	var best := local.max_axis_index()
 	return config.biomes[best].display_name if local[best] >= config.notice_amount else ""

@@ -35,6 +35,9 @@ func machine_tick(delta: float) -> void:
 	var air := "Clear air" if hazards.is_empty() else ", ".join(hazards).replace("_"," ").capitalize()
 	if world.time_service.storm.is_storm():
 		air = "Dust" if hazards.is_empty() else "Dust + "+air
+	var steps := world.creatures.giant.report_from(global_position) if world.creatures != null else ""
+	if steps != "":
+		air = steps
 	set_status("%s   /   %s   /   %s" % [forecast(world.time_service.storm),
 		world.time_service.weather.forecast_at(global_position), air])
 

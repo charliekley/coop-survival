@@ -9,6 +9,18 @@ const SUNSET_WIDTH: float = 0.25
 const STORM_STEP: float = 0.01
 ## How far the fog colour moves toward the dust tint at full storm.
 const STORM_TINT: float = 0.85
+## `horizon_color` mirrors sky.gdshaderinc for a point this high (sine of its elevation).
+const HAZE_ELEVATION: float = 0.2
+## Share of the fog colour in it even under a clear sky.
+const HAZE_FOG: float = 0.45
+## Twilight haze scatters light the fog colour lacks: how far it leans to a paler grey, and how bright that is.
+const HAZE_PALE: float = 0.3
+const HAZE_LIFT: float = 1.2
+const HORIZON_DAY: Color = Color(0.93, 0.74, 0.6)
+const TOP_DAY: Color = Color(0.09, 0.3, 0.52)
+const HORIZON_NIGHT: Color = Color(0.07, 0.07, 0.2)
+const TOP_NIGHT: Color = Color(0.012, 0.015, 0.06)
+const SUNSET: Color = Color(1.0, 0.38, 0.22)
 const SKY_SHADER: String = "res://game/environment/shaders/sky.gdshader"
 const SKY_STATIC_SHADER: String = "res://game/environment/shaders/sky_static.gdshader"
 
@@ -191,6 +203,23 @@ func apply(t: float, force: bool = false, force_sky: bool = true) -> void:
 		_sky_mat.set_shader_parameter("moon2_dir", moon2)
 		_sky_mat.set_shader_parameter("day_amount", day)
 		_sky_mat.set_shader_parameter("twilight_amount", sunset)
+
+
+## Linear sky colour a little above the horizon toward `dir`, under the current fog. Something huge and far
+## away fades into this instead of the fog colour, so it never looks cut out of the sky.
+func horizon_color(dir: Vector3) -> Vector3:
+	var day := 1.0 - night_amount
+	var c := HORIZON_NIGHT.srgb_to_linear().lerp(TOP_NIGHT.srgb_to_linear(), pow(HAZE_ELEVATION, 0.5)).lerp(
+		HORIZON_DAY.srgb_to_linear().lerp(TOP_DAY.srgb_to_linear(), pow(HAZE_ELEVATION, 0.32)), day)
+	var twilight := clampf(1.0 - absf(sun_vector.y - 0.02) / SUNSET_WIDTH, 0.0, 1.0)
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized() * sqrt(1.0 - HAZE_ELEVATION * HAZE_ELEVATION)
+	var toward := maxf(0.0, (flat + Vector3.UP * HAZE_ELEVATION).dot(sun_vector))
+	c += SUNSET.srgb_to_linear() * (pow(toward, 3.0) * twilight * exp(-HAZE_ELEVATION * 4.0) * 1.2)
+	var env := _world_env.environment if _world_env != null else null
+	if env != null:
+		c = c.lerp(env.fog_light_color.srgb_to_linear(), maxf(HAZE_FOG, env.fog_sky_affect))
+	c = c.lerp(Color.WHITE * (c.get_luminance() * HAZE_LIFT), HAZE_PALE * twilight)
+	return Vector3(c.r, c.g, c.b)
 
 
 func _orbit(angle: float, tilt_deg: float, azimuth_deg: float) -> Vector3:

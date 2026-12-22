@@ -35,6 +35,17 @@ func on_hurt(c: Creature, _attacker_key: String, attacker_pos: Vector3) -> void:
 	_flee_t = c.p("flee_time", 4.0)
 
 
+## Stops grazing and looks up, unless it is running or something nearer is worth running from.
+func listens(c: Creature, from: Vector3) -> bool:
+	if _flee_t > 0.0 or c.state in [CreatureAI.State.FLEE, CreatureAI.State.DEN] \
+			or not CreatureAI.drifter_threat(c.position, c.service.get_player_snapshots(), c.def.params).is_empty() \
+			or not CreatureAI.predator_threat(c.position, c.service.get_creature_snapshots(), c.def.params, c.entity_id).is_empty():
+		return false
+	c.alarm_source = Vector3.INF
+	c.hold(from, CreatureAI.Anim.ALERT)
+	return true
+
+
 func decide(c: Creature, _dt: float) -> void:
 	var players := c.service.get_player_snapshots()
 	var threat := CreatureAI.drifter_threat(c.position, players, c.def.params)

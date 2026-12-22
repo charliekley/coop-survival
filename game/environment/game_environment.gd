@@ -666,6 +666,11 @@ func set_dust(fraction: float) -> void:
 		_dust.set_amount_fraction(fraction * _particle_density)
 
 
+## Linear colour of the sky low over the horizon in direction `dir`, weather haze included.
+func get_horizon_color(dir: Vector3) -> Vector3:
+	return _sky.horizon_color(dir) if _sky != null else Vector3.ZERO
+
+
 ## The local adaptive score (null on headless runs).
 func get_music() -> MusicDirector:
 	return _music

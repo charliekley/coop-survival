@@ -239,6 +239,8 @@ func bind(p_world: World) -> void:
 		_apply_stats(world.survival.get_local_stats())
 	if world.unlocks != null:
 		world.unlocks.scan_progress.connect(_on_scan_progress)
+	if world.creatures != null and world.creatures.giant != null:
+		world.creatures.giant.aim_changed.connect(_on_giant_aimed)
 	_poll()
 
 
@@ -431,7 +433,27 @@ func _on_aim_changed(target: Interactable) -> void:
 	_update_prompt()
 
 
+func _on_giant_aimed(_aimed: bool) -> void:
+	_update_prompt()
+
+
+## The horizon giant has no body to aim at; its own prompt shows while nothing nearer is aimed at.
+func _giant_prompt() -> String:
+	if world == null or world.creatures == null or world.creatures.giant == null or not world.creatures.giant.aimed \
+			or _placement.visible or player == null or is_instance_valid(_aim):
+		return ""
+	var def := Content.get_scannable(HorizonGiant.SCANNABLE_ID)
+	if world.unlocks.has_scanned_instance(world.local_player_key(), HorizonGiant.SCANNABLE_ID):
+		return def.display_name + "   /   Scanned"
+	return "[Hold LMB] Scan " + def.display_name
+
+
 func _update_prompt() -> void:
+	var far := _giant_prompt()
+	if far != "":
+		_prompt.text = far
+		_reticle.set_target(true)
+		return
 	if _placement.visible or _aim == null or not is_instance_valid(_aim) or player == null:
 		_prompt.text = ""
 		_reticle.set_target(false)

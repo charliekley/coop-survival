@@ -44,6 +44,8 @@ const DRAIN_WARNING: String = "A %s is draining your suit's oxygen! Swat it away
 @export var snapshot_interval: float = 0.1
 
 var container: Node3D
+## The Cradleback beyond the rim (fixed name "Horizon"; saved under "giant" in this service's data).
+var giant: HorizonGiant
 var _creatures: Dictionary = {}   # entity_id -> Creature
 var _director_t: float = 0.0
 var _snapshots: Array = []
@@ -61,6 +63,15 @@ var _drain_warned_at: Dictionary = {}  # player_key -> seconds of the last drain
 func _ready() -> void:
 	container = world.make_entity_container("Creatures", _spawn_creature)
 	_rng.randomize()
+	giant = HorizonGiant.new()
+	giant.name = "Horizon"
+	giant.setup(self)
+	add_child(giant)
+
+
+func on_peer_ready(info: PlayerInfo) -> void:
+	if info.peer_id != multiplayer.get_unique_id():
+		giant.send_snapshot(info.peer_id)
 
 
 # --- Persistence ------------------------------------------------------------------------------------
@@ -83,10 +94,11 @@ func serialize() -> Dictionary:
 		if c.leader_id != 0:
 			e["leader"] = c.leader_id
 		list.append(e)
-	return {"creatures": list}
+	return {"creatures": list, "giant": giant.serialize()}
 
 
 func deserialize(data: Dictionary) -> void:
+	giant.deserialize(data.get("giant"))
 	for d: Variant in data.get("creatures", []):
 		var e: Dictionary = d
 		var def := Content.get_creature(str(e.get("def", "")))

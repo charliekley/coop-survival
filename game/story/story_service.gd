@@ -16,7 +16,8 @@ extends WorldService
 ## The escape pod's directive chain (the "first 15 minutes" guidance) is `directives`, a
 ## DirectiveService child node ("Directives") this service creates, forwards its hooks to and saves
 ## under "directives". `wreck` (WreckService, node "Wreck") works the same way for the wreck interior, and
-## `aftermath` (AftermathService, node "Aftermath") for what the chosen ending leaves in the world.
+## `aftermath` (AftermathService, node "Aftermath") for what the chosen ending leaves in the world, and
+## `changes` (WorldChanges, node "Changes") for how discoveries change places and animals.
 
 signal log_collected(player_key: String, log_id: String)
 ## A player's read markers changed (server and that player's client).
@@ -38,6 +39,7 @@ const PICKUP_INTERACT_DISTANCE := 3.0
 const SAVE_DIRECTIVES := "directives"
 const SAVE_WRECK := "wreck"
 const SAVE_AFTERMATH := "aftermath"
+const SAVE_CHANGES := "changes"
 const ANSWER := "log_signal_answer"
 const LIFT := "log_lift"
 const GARDEN := "log_garden"
@@ -76,6 +78,8 @@ var directives: DirectiveService
 var wreck: WreckService
 ## What the chosen ending leaves in the world. Same node path on every peer.
 var aftermath: AftermathService
+## How the world answers to discoveries. Same node path on every peer.
+var changes: WorldChanges
 var _wildlife: Dictionary = {}
 var _root: Node3D
 
@@ -93,6 +97,10 @@ func _ready() -> void:
 	aftermath.name = "Aftermath"
 	aftermath.world = world
 	add_child(aftermath)
+	changes = WorldChanges.new()
+	changes.name = "Changes"
+	changes.world = world
+	add_child(changes)
 
 
 func get_save_key() -> String:
@@ -104,7 +112,8 @@ func serialize() -> Dictionary:
 	for key: String in _charts:
 		charts[key] = Marshalls.raw_to_base64(_charts[key])
 	return {"charts": charts, "logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize(),
-		SAVE_WRECK: wreck.serialize(), SAVE_AFTERMATH: aftermath.serialize()}
+		SAVE_WRECK: wreck.serialize(), SAVE_AFTERMATH: aftermath.serialize(),
+		SAVE_CHANGES: changes.serialize()}
 
 
 ## Saves from before read markers have no "read": everything collected then counts as read.
@@ -134,6 +143,7 @@ func deserialize(data: Dictionary) -> void:
 	directives.deserialize(data.get(SAVE_DIRECTIVES, {}))
 	wreck.deserialize(data.get(SAVE_WRECK, {}))
 	aftermath.deserialize(data.get(SAVE_AFTERMATH, {}))
+	changes.deserialize(data.get(SAVE_CHANGES, {}))
 
 
 static func _known_logs(ids: Variant) -> Array:
@@ -148,6 +158,7 @@ func on_world_configured() -> void:
 	directives.on_world_configured()
 	wreck.on_world_configured()
 	aftermath.on_world_configured()
+	changes.on_world_configured()
 	if _root != null:
 		return
 	if is_server():
@@ -184,6 +195,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 	directives.on_peer_ready(info)
 	wreck.on_peer_ready(info)
 	aftermath.on_peer_ready(info)
+	changes.on_peer_ready(info)
 
 
 # --- The changed world ----------------------------------------------------------------------------
@@ -194,6 +206,7 @@ func story_circles() -> Array[Vector3]:
 	for id: String in aftermath.sites:
 		var at := aftermath.sites[id].origin
 		out.append(Vector3(at.x, at.z, float(AftermathService.SITES[id][1])))
+	out.append_array(changes.circles())
 	return out
 
 
@@ -204,13 +217,16 @@ func get_markers() -> Array[Array]:
 
 ## How discoveries and endings changed the animals (all keys optional): "grazers" extra lantern grazers alive
 ## at once, "grazer_share" factor on their number, "young" false = no juveniles, "grove" they also live in the
-## grove, "flee" factor on how close people get, "stalkers" extra stalkers. CreatureService applies it.
+## grove, "flee" factor on how close people get, "stalkers" extra stalkers, "dark" herds hide their lures. CreatureService applies it.
 func wildlife() -> Dictionary:
 	return _wildlife
 
 
 func refresh_wildlife() -> void:
-	var now := aftermath.wildlife()
+	var now := aftermath.wildlife().duplicate()
+	var other := changes.wildlife()
+	for key: String in other:
+		now[key] = float(now[key]) * float(other[key]) if key == "flee" and now.has(key) else other[key]
 	if now == _wildlife:
 		return
 	_wildlife = now

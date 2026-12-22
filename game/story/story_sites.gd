@@ -252,7 +252,7 @@ static func tracks(world: World, parent: Node3D, part: String, points: PackedVec
 		at.y = world.get_height(at.x, at.z)
 		var fwd := (dir - n * dir.dot(n)).normalized()
 		# The model points along +Y in Blender = -Z here.
-		mm.set_instance_transform(i, Transform3D(Basis(fwd.cross(n), n, -fwd).scaled_local(Vector3.ONE * size), at + n * 0.025))
+		mm.set_instance_transform(i, Transform3D(Basis(fwd.cross(n), n, -fwd).scaled_local(Vector3.ONE * size), at + n * 0.03))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Tracks"
 	mmi.multimesh = mm

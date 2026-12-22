@@ -79,7 +79,7 @@ def egg(k, center, r, col=SHELL, glow=0.0, lean=(0, 0)):
             caps=False)
 
 
-def flat_shape(k, pts, col, z=0.0, rm=MATTE):
+def flat_shape(k, pts, col, z=0.012, rm=MATTE):
     bm = bmesh.new()
     bm.faces.new([bm.verts.new((x, y, z)) for x, y in pts])
     obj = hs.obj_from_bm(bm, "flat")
@@ -792,6 +792,15 @@ def print_paw():
     return k
 
 
+def print_six():
+    """One stride of a lantern grazer: six small pricks, three a side."""
+    k = Kit()
+    for s in (-1, 1):
+        for i in range(3):
+            flat_shape(k, oval(s * (0.13 + 0.02 * (i == 1)), (i - 1) * 0.15 + 0.03 * s, 0.028, 0.042, n=6), (0.10, 0.085, 0.075))
+    return k
+
+
 def print_drag():
     k = Kit()
     flat_shape(k, [(-0.03, -0.42), (0.03, -0.42), (0.042, 0.0), (0.02, 0.42), (-0.015, 0.42), (-0.03, 0.0)], (0.12, 0.10, 0.09))
@@ -806,7 +815,7 @@ PARTS = {
     "Keepsake": keepsake,
     "Trench": trench, "RailHot": lambda: rail(False), "RailCold": lambda: rail(True), "Flag": flag, "Case": case, "CaseLid": case_lid, "Clamp": clamp,
     "Split": split, "Tape": tape, "ScalePost": scale_post, "ScaleBeam": scale_beam, "Stud": stud, "Bedding": rib_scratch, "Drowned": drowned,
-    "PrintBoot": print_boot, "PrintPaw": print_paw, "PrintDrag": print_drag,
+    "PrintBoot": print_boot, "PrintPaw": print_paw, "PrintSix": print_six, "PrintDrag": print_drag,
 }
 
 

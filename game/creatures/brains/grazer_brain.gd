@@ -181,10 +181,11 @@ func _travel(c: Creature, destination: Vector3, reach: float) -> bool:
 
 func _feeding_ground(c: Creature) -> Vector3:
 	var bearing := fposmod(c.home.x*.81+c.home.z*.63,TAU)
+	var here := c.service.biome_at(c.home)
 	for i in 8:
 		var pt := c.home+Vector3.RIGHT.rotated(Vector3.UP,bearing+i*TAU/8.)*PATCH_RADIUS
 		pt.y = c.ground_y(pt)
-		if c.can_stand(pt) and absf(pt.y-c.home.y)<3. and CreatureAI.biome_ok(c.service.biome_at(pt),c.service.spawn_rule(c.def)) and not c.world.is_safe_from_creatures(pt):
+		if c.can_stand(pt) and absf(pt.y-c.home.y)<3. and (c.service.biome_at(pt)==here or CreatureAI.biome_ok(c.service.biome_at(pt),c.service.spawn_rule(c.def))) and not c.world.is_safe_from_creatures(pt):
 			return pt
 	return c.home
 

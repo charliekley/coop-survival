@@ -83,6 +83,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Each of the three endings now leaves something to live with in the same world: new places on the map, new daily
   work or travel, and animals that behave differently. It is shared, saved, and there for anyone who joins later.
   Worlds that already chose an ending get theirs the next time they load.
+- Two of the old places now answer once somebody has surveyed them: something small that night, more from the next
+  morning on. Worlds where they were already surveyed catch up by themselves.
+- Lantern grazers remember being hunted. After several kills every herd runs earlier and carries its light dark until a
+  few quiet days have passed.
 - Added tomato seeds and tomatoes, a crop from home.
 
 ### Hearth update

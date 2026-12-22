@@ -272,6 +272,10 @@ Rules advance once per dawn (`dawn_index()`), at most `MAX_DAWNS` after an absen
 is the ground the story took (BuildService refuses pieces there), `get_markers()` what the map shows, and
 `wildlife()` how the animals changed: CreatureService reads it in `spawn_rule()`, `temper()` and `alive_cap()`.
 `GameEnvironment.heart_silent` stops the beat, its glow wave and the hums; nothing touches the sky.
+**Discoveries change the world** (`world.story.changes: WorldChanges`, node `Changes`, optional key `story.changes`):
+the host polls once a second for crew finds (`crew_found()`), so old saves catch up. The glowing pool and the stone
+ring go ASLEEP > STIRRING (surveyed) > AWAKE (next dawn); a silent heart sends both back. Kills by people raise
+`hunted`, which fades per dawn and sets `wary`. `StoryService.wildlife()` merges both child services.
 
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,

@@ -33,3 +33,11 @@ What the decision leaves in the world (`world.story.aftermath`, AftermathService
 - **Lift**: the car stands sealed near the aft wreck with 22 pairs of boots beside it. A knock is answered. Raw materials left on the bench are finished by morning, a quarter more when there are meals on the shelf. The beat has stopped for good, the glowing pool has washed up a drowned clutch, herds are halved and have no young. Watering Sun's tray on four different days hatches it and the herds recover.
 - **Pumps on**: the overflow pipe surfaces near the glowing pool. A basket comes up every morning, tomato seeds first, and something the crew needs hangs on the hook as a wish. Herds grow, spread into the grove and tolerate people. More stalkers follow them.
 - **Second car**: a platform near the stone ring and one near the crystal cave. Everyone standing in the car rides, once per beat while the lake counterweight refills. The good spanner is still in the brake.
+
+## What discoveries change
+
+`world.story.changes` (WorldChanges). Nothing announces these; the world shows them.
+
+- **Glowing pool**, once surveyed: lights swim in it at night, and from the next dawn a trodden, six-legged trail leads up the bank to a grazer family that lives there. Killed, it takes two dawns before others move in.
+- **Stone ring**, once surveyed: balance posts stand round the platform, a cup against a stone, and swing with the beat. From the next dawn the platform holds breathable air. The ring's rail goes to the pumps, so when the pumps stop the beams hang and the air is gone.
+- **Herds**: five animals killed by people make every herd wary (dark lures, early flight). It fades by itself.

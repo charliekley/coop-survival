@@ -36,6 +36,15 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Opened up the crash wreck. A torn airlock leads to a corridor, a galley, crew quarters and suit stores sealed behind a dead hatch. Seat a power cell in the hatch or cut its latch with a mining drill.
 - Added three wreck readouts to Discoveries and one-time finds in the wreck's lockers. The hatch, power cell and lockers are shared by everyone and saved.
 
+### Foundry update
+
+- Remodelled 28 machines and small base props that were still simple blocks: storage crate, fabricator, smelter,
+  field cooker, solar panel, battery, growbeds, collectors, oxygenator, generators, pole, tether, beacon, lamps,
+  signal array, extractor, sorter, assembler, labs, furnace, geothermal tap, bioreactor, charger and transfer link.
+- Machine screens and lit strips dim when the machine has no power. The battery shows its charge as a filling column.
+- Remodelled the pod locker, the pod workbench and the cargo crates at the crash site.
+- Sizes, collision, controls, power links and saves are unchanged. New build menu pictures.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

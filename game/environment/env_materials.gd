@@ -2,6 +2,8 @@ class_name EnvMaterials
 extends RefCounted
 ## Builds the shared materials of one environment (client only; never created on headless runs).
 
+## Tint and opacity of smoke and vapour at full night.
+const NIGHT_SMOKE := Color(0.22, 0.24, 0.36, 0.6)
 const TERRAIN_SHADER: String = "res://game/environment/shaders/terrain.gdshader"
 ## Emission strength of glowing flora (night bloom adds on top; higher reads as neon).
 const FLORA_GLOW_ENERGY: float = 1.0
@@ -55,6 +57,7 @@ var _landmark: Dictionary = {}
 ## [ShaderMaterial, parameter name] pairs that follow the night glow (pool water, ...).
 var _glow_followers: Array[Array] = []
 var _night_glow: float = 0.0
+var _night_dimmed: Array[StandardMaterial3D] = []
 ## Materials with the heartbeat uniforms (heartbeat.gdshaderinc), all fed one pulse_time.
 var _pulse_mats: Array[ShaderMaterial] = []
 var _heartbeat: HeartbeatConfig
@@ -156,6 +159,16 @@ func grass_material(cfg: GrassConfig) -> ShaderMaterial:
 	return m
 
 
+## Unshaded smoke and vapour take no light, so without this they stay daylight grey after dark.
+func dim_at_night(m: StandardMaterial3D) -> void:
+	_night_dimmed.append(m)
+	_dim(m)
+
+
+func _dim(m: StandardMaterial3D) -> void:
+	m.albedo_color = Color.WHITE.lerp(NIGHT_SMOKE, _night_glow)
+
+
 ## Night-time bioluminescence 0..1 (flora + moss speckles + landmarks).
 func set_night_glow(amount: float) -> void:
 	_night_glow = amount
@@ -167,6 +180,8 @@ func set_night_glow(amount: float) -> void:
 		(pair[0] as ShaderMaterial).set_shader_parameter(str(pair[1]), amount)
 	stone.set_shader_parameter("glow", amount)
 	terrain.set_shader_parameter("night_glow", amount)
+	for m: StandardMaterial3D in _night_dimmed:
+		_dim(m)
 	PropModel.set_night(amount)
 	SalvageModel.set_night(amount)
 	VehicleVisual.set_night(amount)

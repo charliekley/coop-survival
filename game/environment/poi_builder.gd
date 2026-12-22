@@ -360,7 +360,8 @@ func _smoke(pos: Vector3, node_name: String, amount: int = SMOKE_AMOUNT, size: f
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = gradient
 	var puff := Gradient.new()
-	puff.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	puff.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])  # soft edge: a straight fade reads as a ball
+	puff.colors = PackedColorArray([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.42), Color(1, 1, 1, 0.09), Color(1, 1, 1, 0)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = puff
 	tex.fill = GradientTexture2D.FILL_RADIAL
@@ -385,6 +386,7 @@ func _smoke(pos: Vector3, node_name: String, amount: int = SMOKE_AMOUNT, size: f
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	qm.vertex_color_use_as_albedo = true
 	qm.albedo_texture = tex
+	_mats.dim_at_night(qm)
 	qm.particles_anim_h_frames = 1
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)

@@ -136,6 +136,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Stations such as the Research Terminal light their displays when they have power and go dark when they don't.
 - The pod, vehicles and salvage no longer glow in patches at night.
 - `docs/design/ART_LANGUAGE.md` describes both looks; the values live in `tools/blender/livery.py` and `game/environment/livery.gd`.
+- Smoke and vapour darken with the night and have soft edges; they used to float about as pale grey balls.
 
 ### Hearth update
 

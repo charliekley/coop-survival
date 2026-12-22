@@ -154,7 +154,8 @@ func _plume(pos: Vector3, s: float, node_name: String, color: Color = PLUME_COLO
 	var ramp_tex := GradientTexture1D.new()
 	ramp_tex.gradient = ramp
 	var puff := Gradient.new()
-	puff.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	puff.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])  # soft edge: a straight fade reads as a ball
+	puff.colors = PackedColorArray([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.42), Color(1, 1, 1, 0.09), Color(1, 1, 1, 0)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = puff
 	tex.fill = GradientTexture2D.FILL_RADIAL
@@ -179,6 +180,7 @@ func _plume(pos: Vector3, s: float, node_name: String, color: Color = PLUME_COLO
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	qm.vertex_color_use_as_albedo = true
 	qm.albedo_texture = tex
+	_mats.dim_at_night(qm)
 	var quad := QuadMesh.new()
 	quad.material = qm
 	var p := GPUParticles3D.new()

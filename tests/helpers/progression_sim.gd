@@ -95,6 +95,13 @@ func _step() -> bool:
 			if items.has_all(recipe[1].keys()):
 				for id: String in recipe[2]:
 					changed = _obtain(id,"mod_bench:"+job) or changed
+	# Endings send up seeds from the ship (AftermathService). Only the seeds count here, so a parcel can
+	# never hide that some other item lost its real source.
+	if pieces_built.has("signal_array"):
+		var after := AftermathConfig.load_default()
+		for id: String in after.first_parcel.keys() + after.car_parcel.keys():
+			if _farm_cfg.get_crop(id) != null:
+				changed = _obtain(id, "aftermath") or changed
 	if pieces_built.has("research_terminal") and pieces_built.has("solar_panel"):
 		for bp: String in ResearchTerminal.SAMPLES:
 			if not blueprints.has(bp) and items.has(ResearchTerminal.SAMPLES[bp]):

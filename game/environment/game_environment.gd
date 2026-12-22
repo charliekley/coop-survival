@@ -163,6 +163,8 @@ var _landmarks: PackedStringArray = PackedStringArray()
 var graphics: GraphicsPresetData
 var _clock: float = 0.0
 var _clock_set: bool = false
+## No beat, glow wave or hum any more: the story turned the pumps off (AftermathService sets it on every peer).
+var heart_silent: bool = false
 var _last_beat: int = 0
 var _pulse_origin: Vector3 = Vector3.ZERO
 var _pulse_window: float = 0.0
@@ -473,6 +475,11 @@ func get_decor_exclusions() -> Array[Vector3]:
 	return _exclusions.duplicate()
 
 
+## (x, z, radius) of every larger plant's foot (empty in sessions without visuals, which grow no flora).
+func get_flora_bases() -> PackedVector3Array:
+	return _flora.base_points if _flora != null else PackedVector3Array()
+
+
 ## The ground cover around the camera (null on headless runs and before build()).
 func get_grass() -> GrassField:
 	return _grass
@@ -572,7 +579,7 @@ func get_heartbeat_origin() -> Vector3:
 
 ## 0..1 strength of the heartbeat wave passing `pos` now (it reaches far places later).
 func pulse_strength_at(pos: Vector3) -> float:
-	if heartbeat_config == null:
+	if heartbeat_config == null or heart_silent:
 		return 0.0
 	var d := Vector2(pos.x - _pulse_origin.x, pos.z - _pulse_origin.z).length()
 	return Heartbeat.strength(_clock, d, heartbeat_config)
@@ -593,7 +600,8 @@ func set_world_clock(seconds: float) -> void:
 	elif beat > _last_beat:
 		# A client's clock may jitter back a little on a sync; it never re-fires the same beat.
 		_last_beat = beat
-		heartbeat.emit(beat)
+		if not heart_silent:
+			heartbeat.emit(beat)
 	_update_pulse_visuals()
 
 
@@ -609,7 +617,7 @@ func _update_pulse_visuals() -> void:
 	if _mats == null:
 		return
 	var since := Heartbeat.since_beat(_clock, heartbeat_config.period_s)
-	if since < _pulse_window:
+	if since < _pulse_window and not heart_silent:
 		_pulse_idle = false
 		_mats.set_pulse_time(since)
 		for pair: Array in _pulse_lights:

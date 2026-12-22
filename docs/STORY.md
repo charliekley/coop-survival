@@ -25,3 +25,11 @@ The signal array needs 60 W for 90 powered seconds. Two solar panels at noon suf
 - **Run the second car** uses lake water as a counterweight. The three records unlock this reply. Both groups survive and both benefits apply.
 
 The ending is told through a final record and changes to survival rates. The returned crew do not spawn as NPCs.
+
+## Afterwards
+
+What the decision leaves in the world (`world.story.aftermath`, AftermathService):
+
+- **Lift**: the car stands sealed near the aft wreck with 22 pairs of boots beside it. A knock is answered. Raw materials left on the bench are finished by morning, a quarter more when there are meals on the shelf. The beat has stopped for good, the glowing pool has washed up a drowned clutch, herds are halved and have no young. Watering Sun's tray on four different days hatches it and the herds recover.
+- **Pumps on**: the overflow pipe surfaces near the glowing pool. A basket comes up every morning, tomato seeds first, and something the crew needs hangs on the hook as a wish. Herds grow, spread into the grove and tolerate people. More stalkers follow them.
+- **Second car**: a platform near the stone ring and one near the crystal cave. Everyone standing in the car rides, once per beat while the lake counterweight refills. The good spanner is still in the brake.

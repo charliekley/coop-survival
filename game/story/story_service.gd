@@ -15,7 +15,8 @@ extends WorldService
 ##
 ## The escape pod's directive chain (the "first 15 minutes" guidance) is `directives`, a
 ## DirectiveService child node ("Directives") this service creates, forwards its hooks to and saves
-## under "directives". `wreck` (WreckService, node "Wreck") works the same way for the wreck interior.
+## under "directives". `wreck` (WreckService, node "Wreck") works the same way for the wreck interior, and
+## `aftermath` (AftermathService, node "Aftermath") for what the chosen ending leaves in the world.
 
 signal log_collected(player_key: String, log_id: String)
 ## A player's read markers changed (server and that player's client).
@@ -36,6 +37,7 @@ const SCREEN_COLOR := Color(0.3, 0.95, 0.85)
 const PICKUP_INTERACT_DISTANCE := 3.0
 const SAVE_DIRECTIVES := "directives"
 const SAVE_WRECK := "wreck"
+const SAVE_AFTERMATH := "aftermath"
 const ANSWER := "log_signal_answer"
 const LIFT := "log_lift"
 const GARDEN := "log_garden"
@@ -56,6 +58,8 @@ var _survey_time := 0.0
 var chart_revision := 0
 var route := ""
 signal evidence_changed
+## Server and clients: `wildlife()` reads differently now.
+signal wildlife_changed
 
 var config: CraftingConfig = CraftingConfig.load_default()
 ## player_key -> Array[String] log ids in collection order (client: local player only).
@@ -70,6 +74,9 @@ var pickup_positions: Dictionary = {}
 var directives: DirectiveService
 ## The wreck interior's hatch, cell and lockers. Same node path on every peer.
 var wreck: WreckService
+## What the chosen ending leaves in the world. Same node path on every peer.
+var aftermath: AftermathService
+var _wildlife: Dictionary = {}
 var _root: Node3D
 
 
@@ -82,6 +89,10 @@ func _ready() -> void:
 	wreck.name = "Wreck"
 	wreck.world = world
 	add_child(wreck)
+	aftermath = AftermathService.new()
+	aftermath.name = "Aftermath"
+	aftermath.world = world
+	add_child(aftermath)
 
 
 func get_save_key() -> String:
@@ -93,7 +104,7 @@ func serialize() -> Dictionary:
 	for key: String in _charts:
 		charts[key] = Marshalls.raw_to_base64(_charts[key])
 	return {"charts": charts, "logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize(),
-		SAVE_WRECK: wreck.serialize()}
+		SAVE_WRECK: wreck.serialize(), SAVE_AFTERMATH: aftermath.serialize()}
 
 
 ## Saves from before read markers have no "read": everything collected then counts as read.
@@ -122,6 +133,7 @@ func deserialize(data: Dictionary) -> void:
 			break
 	directives.deserialize(data.get(SAVE_DIRECTIVES, {}))
 	wreck.deserialize(data.get(SAVE_WRECK, {}))
+	aftermath.deserialize(data.get(SAVE_AFTERMATH, {}))
 
 
 static func _known_logs(ids: Variant) -> Array:
@@ -135,6 +147,7 @@ static func _known_logs(ids: Variant) -> Array:
 func on_world_configured() -> void:
 	directives.on_world_configured()
 	wreck.on_world_configured()
+	aftermath.on_world_configured()
 	if _root != null:
 		return
 	if is_server():
@@ -170,6 +183,38 @@ func on_peer_ready(info: PlayerInfo) -> void:
 			PackedStringArray(read.get(info.player_key, [])), chart(info.player_key))
 	directives.on_peer_ready(info)
 	wreck.on_peer_ready(info)
+	aftermath.on_peer_ready(info)
+
+
+# --- The changed world ----------------------------------------------------------------------------
+
+## Ground the story took (x, z, radius): nothing may be built there and no other story site goes there.
+func story_circles() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for id: String in aftermath.sites:
+		var at := aftermath.sites[id].origin
+		out.append(Vector3(at.x, at.z, float(AftermathService.SITES[id][1])))
+	return out
+
+
+## [label, position] of the places the map shows because of the story.
+func get_markers() -> Array[Array]:
+	return aftermath.get_markers()
+
+
+## How discoveries and endings changed the animals (all keys optional): "grazers" extra lantern grazers alive
+## at once, "grazer_share" factor on their number, "young" false = no juveniles, "grove" they also live in the
+## grove, "flee" factor on how close people get, "stalkers" extra stalkers. CreatureService applies it.
+func wildlife() -> Dictionary:
+	return _wildlife
+
+
+func refresh_wildlife() -> void:
+	var now := aftermath.wildlife()
+	if now == _wildlife:
+		return
+	_wildlife = now
+	wildlife_changed.emit()
 
 
 # --- Queries -------------------------------------------------------------------------------------

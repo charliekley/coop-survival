@@ -659,6 +659,10 @@ func _protected_space(piece_id: String, t: Transform3D) -> String:
 		for at: Vector3 in world.story.pickup_positions.values():
 			if bounds.intersects(AABB(at - Vector3(0.85, 0.4, 0.85), Vector3(1.7, 2.4, 1.7))):
 				return "Leave room to reach the recorder"
+		for spot: Vector3 in world.story.story_circles():
+			if Vector2(spot.x, spot.y).distance_to(Vector2(clampf(spot.x, bounds.position.x, bounds.end.x),
+					clampf(spot.y, bounds.position.z, bounds.end.z))) < spot.z:
+				return "Someone else uses this ground"
 	if world.unlocks != null:
 		for entry: Dictionary in ScanProps.LAYOUT:
 			var scan: Dictionary = world.unlocks.scannable_instances.get(entry.key, {})

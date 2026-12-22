@@ -264,6 +264,15 @@ shapes generated with the model by `tools/blender/wreck_interior.py`; move a wal
 scene, and keep the constants of the two files equal. Its rooms are a shelter provider, building is
 refused in its ways through (`blocks_way`), and resource nodes are pushed out of it (`node_keepout`).
 
+**After the ending** (`world.story.aftermath: AftermathService`, child node `Aftermath` of StoryService, saved as
+`story.aftermath`, optional key): once `story.route` is set the host finds spots with `StorySites.find()` (outside
+POI clearings, rock zones, vents, nodes, flora and player pieces; level ground), saves them and publishes the whole
+small state in one RPC; `AftermathView` builds solids and targets on every peer and meshes only with visuals.
+Rules advance once per dawn (`dawn_index()`), at most `MAX_DAWNS` after an absence. `StoryService.story_circles()`
+is the ground the story took (BuildService refuses pieces there), `get_markers()` what the map shows, and
+`wildlife()` how the animals changed: CreatureService reads it in `spawn_rule()`, `temper()` and `alive_cap()`.
+`GameEnvironment.heart_silent` stops the beat, its glow wave and the hums; nothing touches the sky.
+
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,
 server `server_place(piece, xform, owner="", state={}) -> entity_id`, `server_remove(entity_id, refund_to="")`,

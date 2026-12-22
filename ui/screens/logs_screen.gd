@@ -11,9 +11,9 @@ var _selected: String = ""
 var _decision: VBoxContainer
 var _pending := ""
 const CHOICES := {
-	StoryService.LIFT: ["Lift the crew", "Bring all 22 up. The nursery floods. Tanks last twice as long."],
-	StoryService.GARDEN: ["Keep the pumps on", "Keep the nursery alive. The crew stays below. Food and water last longer."],
-	StoryService.RETURN: ["Run the second car", "Bring the crew home and save the nursery. Keep both benefits."],
+	StoryService.LIFT: ["Lift the crew", "Bring all 22 up. The nursery floods and the pumps stop for good. Tanks last twice as long."],
+	StoryService.GARDEN: ["Keep the pumps on", "Keep the nursery alive. The crew stays below and sends up what it can. Food and water last longer."],
+	StoryService.RETURN: ["Run the second car", "Bring the crew home and save the nursery. Keep both benefits and a working car."],
 }
 
 

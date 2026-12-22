@@ -18,6 +18,8 @@ const MIN_SPAN := 80.0
 const ZOOM_STEP := 1.25
 const LABEL_FLIP_GAP := 14.0
 const STRUCTURE_COLOR := Color(0.9, 0.92, 0.95)
+## Places the story opened (StoryService.get_markers).
+const STORY_COLOR := Color("ffcf8f")
 const SHADE_STRENGTH := 0.9
 const LIGHT_DIR := Vector2(-0.6, -0.8)
 const POI_LABELS: Dictionary = {
@@ -373,6 +375,11 @@ func _draw() -> void:
 				color = Compass.OBJECTIVE_COLOR
 				draw_arc(p, OBJECTIVE_RING, 0.0, TAU, 24, color, 2.0)
 			_label(str(POI_LABELS[poi]), p + Vector2(7, 4), color)
+	if world.story != null:
+		for m: Array in world.story.get_markers():
+			var p := world_to_map(m[1])
+			_diamond(p, STORY_COLOR, 6.0)
+			_label(str(m[0]), p + Vector2(8, 4), STORY_COLOR)
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_diamond(world_to_map(pos), Compass.BACKPACK_COLOR, 5.0)

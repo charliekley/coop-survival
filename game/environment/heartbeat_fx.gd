@@ -82,6 +82,8 @@ func _process(_delta: float) -> void:
 		_was_above = above
 	for pair: Array in _hums:
 		var p := pair[0] as AudioStreamPlayer3D
+		if p.stream_paused != _env.heart_silent:
+			p.stream_paused = _env.heart_silent
 		p.volume_db = float(pair[1]) + _cfg.hum_pulse_db * _env.pulse_strength_at(p.global_position)
 
 

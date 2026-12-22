@@ -78,6 +78,13 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Remodelled the pod locker, the pod workbench and the cargo crates at the crash site.
 - Sizes, collision, controls, power links and saves are unchanged. New build menu pictures.
 
+### Undertow update
+
+- Each of the three endings now leaves something to live with in the same world: new places on the map, new daily
+  work or travel, and animals that behave differently. It is shared, saved, and there for anyone who joins later.
+  Worlds that already chose an ending get theirs the next time they load.
+- Added tomato seeds and tomatoes, a crop from home.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

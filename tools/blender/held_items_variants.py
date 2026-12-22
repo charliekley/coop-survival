@@ -242,6 +242,12 @@ def builders(h):
             box((x, y, 0.06), (0.126, 0.014, 0.003), "polymer", bevel=0.0, rot=(0, 0, 0.6 * s))
             box((x - s * 0.05, y, 0.046), (0.085, 0.018, 0.012), "gunmetal", bevel=0.002)
             box((x + s * 0.078, y, 0.055), (0.005, 0.04, 0.013), "safety", bevel=0.001)
+        # The grip is the origin; a bit smaller than life, or it hides the ground ahead.
+        from mathutils import Matrix
+        for o in h.PARTS:
+            o.data.transform(o.matrix_world)
+            o.matrix_world = Matrix.Identity(4)
+            o.data.transform(Matrix.Scale(0.78, 4) @ Matrix.Translation((0, -0.05, 0.02)))
 
     return {"recon_drone": recon_drone, "light_pick": light_pick, "heavy_pick": heavy_pick, "harvest_sickle": harvest_sickle,
             "wide_scanner": wide_scanner, "long_scanner": long_scanner, "rebreather_tank": rebreather_tank,

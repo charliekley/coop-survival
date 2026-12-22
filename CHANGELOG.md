@@ -101,6 +101,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
   the very edge of every world, for thruster packs and stairs too.
 - Daytime haze is a little deeper and thinner, so distant ground keeps its colour.
 
+### Outrider update
+
+- **Petrel recon drone**: launch it from your hand and look at a dangerous place before you walk there. It charts the ground
+  and tags deposits, creatures and hazards for the whole crew on the map and compass. It cannot gather, fight, open or scan.
+  Scan the downed survey drone at the badlands ore field for the blueprint.
+- Your body stays where you left it. E brings you back at once and the drone follows on its own.
+- Limited battery and link range, a lamp for the dark, and real dangers: vent heat, gales, static and low-flying encounters
+  with the wildlife. A lost drone can always be recalled from the map.
+- It charges in your pack beside a powered base, or takes a power cell (R).
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

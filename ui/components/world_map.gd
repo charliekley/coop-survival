@@ -382,7 +382,6 @@ func _draw() -> void:
 			_diamond(at, Compass.VEHICLE_COLOR, 6.0)
 			if not v.is_occupied():
 				_label(v.tuning.display_name, at + Vector2(9, 4), Compass.VEHICLE_COLOR)
-		_draw_drones()
 	if world.survival != null:
 		for pos: Vector3 in world.survival.get_backpack_positions():
 			_diamond(world_to_map(pos), Compass.BACKPACK_COLOR, 5.0)
@@ -395,11 +394,18 @@ func _draw() -> void:
 			if is_instance_valid(pl):
 				_arrow(world_to_map(pl.global_position), pl.rotation.y, _color_of(pl.player_key), pl.player_key == player_key)
 				_label(pl.display_name, world_to_map(pl.global_position) + Vector2(9, -6), _color_of(pl.player_key))
+	if world.power != null:
+		_draw_drones()
 
 
-## Recon drones and what they tagged. Zoomed far out the tags are dots without names.
+## Recon drones and what they tagged, after everything else: a tag's name is left out where it has no room.
 func _draw_drones() -> void:
 	var service := world.power.drones
+	for d: Drone in service.get_drones():
+		var at := world_to_map(d.global_position)
+		_diamond(at, Color("081822"), 7.0)
+		_diamond(at, Compass.VEHICLE_COLOR, 5.0)
+		_label(service.config.display_name, at + Vector2(9, 4), Compass.VEHICLE_COLOR)
 	for t: Dictionary in service.tags:
 		var at := world_to_map(t["pos"])
 		var color: Color = DroneOverlay.COLORS[int(t["kind"])]
@@ -412,12 +418,7 @@ func _draw_drones() -> void:
 			_:
 				draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(5, 4), at + Vector2(-5, 4)]), color)
 		if view_span < TAG_NAME_SPAN:
-			_label(service.tag_label(t), at + Vector2(9, 4), color)
-	for d: Drone in service.get_drones():
-		var at := world_to_map(d.global_position)
-		_diamond(at, Color("081822"), 7.0)
-		_diamond(at, Compass.VEHICLE_COLOR, 5.0)
-		_label(service.config.display_name, at + Vector2(9, 4), Compass.VEHICLE_COLOR)
+			_label(service.tag_label(t), at + Vector2(9, 4), color, false)
 
 
 func _diamond(p: Vector2, color: Color, r: float) -> void:
@@ -435,8 +436,8 @@ func _arrow(p: Vector2, yaw: float, color: Color, local: bool) -> void:
 	draw_colored_polygon(pts, color)
 
 
-## Draws a label, moving it down past any label it would overlap.
-func _label(t: String, at: Vector2, color: Color) -> void:
+## Draws a label, moving it down past any label it would overlap (or leaving it out when it may not move).
+func _label(t: String, at: Vector2, color: Color, may_move: bool = true) -> void:
 	if _font == null or not Rect2(Vector2.ZERO, size).grow(LABEL_FLIP_GAP).has_point(at):
 		return
 	var sz := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
@@ -448,6 +449,8 @@ func _label(t: String, at: Vector2, color: Color) -> void:
 		moved = false
 		for r: Rect2 in _labels:
 			if r.intersects(rect):
+				if not may_move:
+					return
 				rect.position.y = r.end.y + 1.0
 				moved = true
 	_labels.append(rect)

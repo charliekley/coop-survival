@@ -845,3 +845,14 @@ Design and numbers: `docs/design/VEHICLES.md`. Code: `game/vehicles/`; tunables:
 - Parked means left and still. Only parked vehicles are on the power network, which is rebuilt on that change alone.
 - `Crawler` adds a cabin (`is_inside`, air, shelter, `has_standing`). A new vehicle with an inside overrides the same hooks.
 - `VehicleVisual.clear_cache()` and `CrawlerVisual.clear_cache()` drop shared materials on shutdown.
+
+## Recon drone
+
+Design and numbers: `docs/design/DRONE.md`. Code: `game/drone/`; tunables: `data/config/drone.tres`.
+
+- `DroneService` hangs under the power service (`world.power.drones`), which saves it (key `power`, additive). Drones in the
+  world are spawned entities; on foot they are items whose id carries the charge (`DroneCharge`, hooked into `SeedGenes.ensure`).
+- Remote view: `Player.enter_remote(drone)` moves the player's own camera out (`top_level`); `is_remote()`, `view_position()`
+  and `view_yaw()` tell UI where the player looks from. World rules keep using `global_position`, which is the body.
+- Creatures see low drones as player snapshots with the key `drone:<id>`. Anything that acts on a snapshot's key must check
+  `DroneService.is_drone_key()` first, as `server_creature_bite` and `server_drain` do.

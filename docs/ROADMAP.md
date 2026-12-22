@@ -244,6 +244,7 @@ Automated evidence: 349 GUT tests incl. the host+client bot playthrough; `docs/s
 - [x] Raw resource ladder by biome danger: 11 raw items, 9 nodes, thermal vent fields (heat), barrens thin air, chitin/gland drops (agent resources)
 - [x] Side-grade equipment, first-expedition rebalance with a budget test, Expedition Kit field shelter (agent gear)
 - [x] Pika scout: one-seat vehicle with client-owned driving, host checks, charging, cargo, recall (agent vehicles)
+- [x] Petrel recon drone: remote flight, chart and tags, hazards, recall (agent recon-drone)
 - [x] Mule crawler: walk-in mobile base, parked-only interior, bunk, fabricator, storage, solar (agent vehicles)
 - [ ] Playtest all of the above on Windows with two PCs (PLAYTEST.md)
 

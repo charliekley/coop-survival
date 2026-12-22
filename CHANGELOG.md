@@ -7,6 +7,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ### Stability update
 
+- Direct-connection co-op no longer loses movement updates for seconds at a time when ping gets jittery (players, creatures and vehicles), and a driver is not yanked back after a short network stall.
 - Landfall now notices when the graphics driver reset last time. The next launch turns on the new Safe
   graphics setting, a second reset switches to the OpenGL compatibility renderer, and the menu says so.
 - Added adaptive resolution: the 3D resolution eases down while frames stay slow and returns after a

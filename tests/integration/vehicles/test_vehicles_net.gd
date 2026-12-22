@@ -90,6 +90,17 @@ func test_host_refuses_cheats() -> void:
 	assert_lt(_cv.global_position.distance_to(_hv.global_position), 2.0)
 
 
+func test_a_network_stall_does_not_yank_the_driver_back() -> void:
+	await _start()
+	await _client_drives()
+	var svc := _host.world.power.vehicles
+	const STALL_S := 2.5
+	svc._clock += STALL_S
+	var reached := _hv.net_pos + Vector3(_hv.tuning.top_speed * STALL_S, 0.0, 0.0)
+	reached.y = _hv.probe.terrain_height(reached.x, reached.z)
+	assert_true(svc.server_motion(CLIENT_KEY, _hv.entity_id, _hv.epoch, reached, _hv.net_yaw, Vector3.ZERO, Vector3.UP, 0.0, false))
+
+
 func test_driver_disconnects() -> void:
 	await _start()
 	await _client_drives()

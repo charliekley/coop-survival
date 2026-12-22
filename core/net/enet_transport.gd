@@ -2,6 +2,12 @@ class_name EnetTransport
 extends Transport
 ## Direct IP over ENet. Used for development, automated tests and LAN play.
 
+## ENet drops ever more unreliable packets (movement, creatures, vehicles) once ping gets jittery, for seconds
+## on end and even on a perfect line. A few late updates are better than none, so it never slows down.
+const THROTTLE_INTERVAL_MS := 5000
+const THROTTLE_UP := 32
+const THROTTLE_DOWN := 0
+
 var _port: int = 0
 var _address: String = ""
 
@@ -21,6 +27,7 @@ func host(options: Dictionary) -> Error:
 	if err != OK:
 		return err
 	peer = enet
+	enet.peer_connected.connect(_never_throttle)
 	host_ready.emit(get_join_info())
 	return OK
 
@@ -35,8 +42,16 @@ func join(target: String) -> Error:
 		join_failed.emit("Could not create ENet client (%s)" % error_string(err))
 		return err
 	peer = enet
+	enet.peer_connected.connect(_never_throttle)
 	peer_ready.emit(peer)
 	return OK
+
+
+func _never_throttle(id: int) -> void:
+	var enet := peer as ENetMultiplayerPeer
+	var link := enet.get_peer(id) if enet != null else null
+	if link != null:
+		link.throttle_configure(THROTTLE_INTERVAL_MS, THROTTLE_UP, THROTTLE_DOWN)
 
 
 func get_join_info() -> String:

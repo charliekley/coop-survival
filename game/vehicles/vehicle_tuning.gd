@@ -46,6 +46,8 @@ extends Resource
 @export var bank_floor: float = 0.25
 ## Share a vehicle keeps for itself when it feeds a camp (1 = never feeds anything).
 @export var feed_reserve: float = 1.0
+## Life support while somebody is in the cabin.
+@export var cabin_watts: float = 0.0
 @export var swaps_cells: bool = true
 @export_group("Hull")
 @export var safe_impact: float = 7.0

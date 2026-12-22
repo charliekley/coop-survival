@@ -19,6 +19,7 @@ const ACTION_REPAIR := "repair"
 const ACTION_FREE := "free"
 const ACTION_LIGHT := "light"
 const ACTION_RECALL := "recall"
+const ACTION_STEP := "step"
 const EXIT_ANGLES: PackedFloat32Array = [-90.0, 90.0, 180.0, 0.0, -135.0, 135.0, -45.0, 45.0]
 const SEARCH_ANGLES := 12
 const GROUND_LIFT := 0.08
@@ -47,6 +48,7 @@ func on_world_configured() -> void:
 		world.building.piece_placed.connect(_on_pieces_changed.unbind(1))
 		world.building.piece_removed.connect(_on_pieces_changed)
 		world.survival.player_died.connect(_on_player_died)
+		world.survival.player_respawned.connect(_on_player_respawned)
 		world.register_shelter_provider(_is_in_cabin)
 
 
@@ -62,7 +64,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 
 ## Called before PlayerService records the player's position.
 func on_peer_left(info: PlayerInfo) -> void:
-	server_unseat(info.player_key)
+	server_unseat(info.player_key, true)
 
 
 # --- Registry -------------------------------------------------------------------------------------
@@ -188,12 +190,15 @@ func _srv_leave() -> void:
 	server_unseat(key)
 
 
-## Server: takes a player out of whatever they sit in and puts them on clear ground beside it.
-func server_unseat(key: String) -> void:
+## Server: takes a player out of whatever they sit in: on their feet in the cabin if it has one, else on
+## clear ground beside it (`outside` always does that).
+func server_unseat(key: String, outside: bool = false) -> void:
 	var v := vehicle_of(key)
 	if not is_server() or v == null:
 		return
-	var out := find_exit(v, v.seat_of(key))
+	var out := Vector3.INF if outside or v.get_speed() > v.tuning.exit_speed else v.get_cabin_exit(v.seat_of(key))
+	if not out.is_finite():
+		out = find_exit(v, v.seat_of(key))
 	var list := v.seats.duplicate()
 	list[v.seat_of(key)] = ""
 	_send_seats(v, list, {key: out})
@@ -263,6 +268,33 @@ func _on_player_spawned(player: Player) -> void:
 	var v := vehicle_of(player.player_key)
 	if v != null:
 		_sit(player.player_key, v, v.seat_of(player.player_key))
+	elif is_server():
+		_free_trapped.call_deferred(player.player_key)
+
+
+## Somebody who logged out where a vehicle stands now comes back beside it, not in its walls.
+func _free_trapped(key: String) -> void:
+	var player := world.players.get_player_by_key(key) if is_instance_valid(world) and world.players != null else null
+	if player == null or not player.is_inside_tree():
+		return
+	for v: Vehicle in get_vehicles():
+		var local := v.global_transform.affine_inverse() * player.global_position
+		var half := v.tuning.hull_size * 0.5
+		if absf(local.x) < half.x + 0.4 and absf(local.z) < half.z + 0.4 and local.y > -1.0 and local.y < v.tuning.clearance + v.tuning.hull_size.y \
+				and not v.probe.can_stand(player.global_position):
+			world.players.server_teleport(key, find_exit(v, 0))
+			return
+
+
+## Waking up in the bunk of a Mule that is on the move: straight into a seat.
+func _on_player_respawned(player_key: String) -> void:
+	if not is_server():
+		return
+	var v := get_vehicle(world.survival.get_respawn_cot(player_key))
+	if v == null or v.get_driver() == "":
+		return
+	if v.free_seat() < 0 or server_seat(player_key, v.entity_id) != "":
+		world.players.server_teleport(player_key, find_exit(v, 0))
 
 
 func _on_player_died(player_key: String, _cause: Variant = null) -> void:
@@ -428,11 +460,17 @@ func _cl_rest(entity_id: int, pos: Vector3, yaw: float, up: Vector3) -> void:
 func server_jump(v: Vehicle, pos: Vector3, yaw: float) -> void:
 	if not is_server():
 		return
+	var aboard: Dictionary = {}
+	for p: Player in world.players.get_all_players():
+		if not p.is_riding() and v.is_inside(p.global_position):
+			aboard[p.player_key] = v.to_local(p.global_position)
 	var t: Dictionary = _track[v.entity_id]
 	t["budget"] = v.tuning.fastest() * config.burst_seconds
 	t["rise"] = config.rise_speed
 	t["time"] = _clock
 	_cl_jump.rpc(v.entity_id, pos, yaw, v.epoch + 1)
+	for key: String in aboard:   # whoever stood in the cabin comes along
+		world.players.server_teleport(key, v.global_transform * (aboard[key] as Vector3) + Vector3.UP * GROUND_LIFT)
 	_update_parked(v)
 
 
@@ -444,9 +482,9 @@ func _cl_jump(entity_id: int, pos: Vector3, yaw: float, epoch: int) -> void:
 		v.jump_to(pos, yaw)
 
 
-## Parked = empty and still. Only then does it hang on the power network (rebuilt on the change alone).
+## Parked = left and still. Only then does it hang on the power network (rebuilt on the change alone).
 func _update_parked(v: Vehicle) -> void:
-	var still := not v.is_occupied() and (not v.is_awake() or v.motor.is_settled())
+	var still := v.is_left() and (not v.is_awake() or v.motor.is_settled())
 	if v.parked == still:
 		return
 	v.parked = still
@@ -576,9 +614,21 @@ func server_action(key: String, entity_id: int, action: String) -> String:
 			return _repair(v, key)
 		ACTION_FREE:
 			return _free(v)
+		ACTION_STEP:
+			return _step_through(v, key, player)
 		ACTION_LIGHT:
 			if v.seat_of(key) == 0:
 				v.headlight = not v.headlight and v.progress > 0.0
+	return ""
+
+
+## Through the hatch of a cabin, in or out. Works on any ground, ramp or no ramp.
+func _step_through(v: Vehicle, key: String, player: Player) -> String:
+	if not v.get_door_spot().is_finite() or player.is_riding():
+		return ""
+	if v.get_speed() > v.tuning.exit_speed:
+		return "Wait until it stops"
+	world.players.server_teleport(key, find_exit(v, 0) if v.is_inside(player.global_position) else v.get_door_spot())
 	return ""
 
 
@@ -619,7 +669,7 @@ func _free(v: Vehicle) -> String:
 
 func _recall(v: Vehicle) -> String:
 	var t: Dictionary = _track[v.entity_id]
-	if v.is_occupied():
+	if v.is_occupied() or v.has_standing():
 		return "Somebody is in it"
 	if _clock - float(t["recalled"]) < config.recall_cooldown_s:
 		return "It is still on its way back"

@@ -6,6 +6,7 @@ extends RefCounted
 const MASK_WORLD := 1
 const MASK_PLAYER := 2
 const MASK_STRUCTURE := 4
+## Creatures, and the invisible walls at the edge of the map (EdgeGuard) which share their layer.
 const MASK_CREATURE := 16
 const MASK_GROUND := MASK_WORLD | MASK_STRUCTURE
 const MASK_HULL := MASK_WORLD | MASK_STRUCTURE | MASK_PLAYER | MASK_CREATURE

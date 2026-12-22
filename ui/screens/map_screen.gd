@@ -156,7 +156,7 @@ func _refresh_vehicles() -> void:
 		row.add_child(pin)
 		var recall := UiStyle.button("Recall")
 		recall.tooltip_text = "Drives itself back to where it was last docked. Costs %d%% of its battery" % roundi(world.power.vehicles.config.recall_cost * 100.0)
-		recall.disabled = v.is_occupied()
+		recall.disabled = v.is_occupied() or v.has_standing()
 		recall.pressed.connect(_recall_vehicle.bind(v.entity_id, recall))
 		row.add_child(recall)
 

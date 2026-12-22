@@ -20,7 +20,7 @@ const PATH := "res://data/config/crafting.tres"
 ## Station crafts may also use materials from storage crates within this distance (m) of the station.
 @export var station_storage_radius: float = 8.0
 ## Build pieces whose container a station draws from (storage crates, the escape pod locker).
-@export var storage_piece_ids: PackedStringArray = PackedStringArray(["storage_crate", "pod_locker"])
+@export var storage_piece_ids: PackedStringArray = PackedStringArray(["storage_crate", "pod_locker", "crawler"])
 ## Max count of one "craft N" request.
 @export var max_batch: int = 10
 ## Pause progress briefly when aim leaves a target while the button stays held.

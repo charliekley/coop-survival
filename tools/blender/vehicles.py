@@ -1,7 +1,7 @@
 """Builds the vehicles (docs/design/VEHICLES.md) on top of hardsurface.py: worn ivory ceramic shells over
 dark frames, orange working parts, recessed displays. Exported to assets/models/vehicles/<id>.glb.
 
-    blender -b -P tools/blender/vehicles.py -- --out assets/models/vehicles [--renders DIR] [--only scout,scout_wreck]
+    blender -b -P tools/blender/vehicles.py -- --out assets/models/vehicles [--renders DIR] [--only scout,scout_wreck,crawler,crawler_hulk]
 
 Vehicles face +Y here (Godot -Z), origin on the ground between the wheels. Moving parts are separate objects
 with their origin at the pivot; game/vehicles/*_visual.gd places them, so positions here only matter for the
@@ -20,6 +20,7 @@ from hardsurface import P, box, box_between, tube, ring, cable  # noqa: E402
 
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
+from mathutils.geometry import tessellate_polygon  # noqa: E402
 
 IVORY = hs.HULL
 GREY = hs.HULL_GREY
@@ -302,7 +303,287 @@ def scout_wreck():
     return {"Model": (parts, 0.35)}
 
 
-KINDS = {"scout": scout, "scout_wreck": scout_wreck}
+# --- Mule, the crawler ----------------------------------------------------------------------------------
+# Walk-in cabin: floor top at z = 1.0, inside half width 1.32, doorway at the back (-Y). Collision in
+# game/vehicles/crawler.tscn follows these numbers.
+
+MULE_WHEEL_R = 0.6
+MULE_WHEEL_W = 0.5
+MULE_AXLES = (2.35, 0.1, -2.15)
+MULE_TRACK = 3.56
+FLOOR = 1.0
+REAR = -3.2
+WALL_LOW = [(1.2, 0.86), (1.46, 1.08), (1.53, 1.45), (1.53, 1.92), (1.32, 1.92), (1.32, 0.99), (1.2, 0.99)]
+WALL_TOP = [(1.5, 2.42), (1.42, 2.78), (1.2, 3.08), (0.98, 3.17), (0.98, 3.03), (1.14, 2.95), (1.28, 2.7), (1.32, 2.42)]
+WALL_ALL = WALL_LOW[:4] + WALL_TOP[:4] + WALL_TOP[4:] + WALL_LOW[5:]
+
+
+def prism(profile, y0, y1, side=1):
+    """A closed XZ outline extruded from y0 to y1; side -1 mirrors it."""
+    bm = bmesh.new()
+    n = len(profile)
+    # Cut into short lengths so that occlusion in a corner does not darken the whole wall.
+    steps = max(1, round((y1 - y0) / 0.4))
+    rows = [[bm.verts.new((x * side, y0 + (y1 - y0) * k / steps, z)) for x, z in profile] for k in range(steps + 1)]
+    for a, b in zip(rows[:-1], rows[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    # The outlines are hollow on one side, so the ends are cut into triangles that stay inside them.
+    for tri in tessellate_polygon([[Vector((x, z, 0.0)) for x, z in profile]]):
+        for row in (rows[0], rows[-1]):
+            bm.faces.new([row[i] for i in tri])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return hs.obj_from_bm(bm, "prism")
+
+
+def grown(profile, by):
+    """The outline pushed outwards on its outer side, for ribs and bands; the inner side stays inside the wall."""
+    outer = profile[:8]
+    return [(x + by, z + (by if z > 3.05 else 0.0)) for x, z in outer] + [(x + 0.06, z + (0.05 if z > 2.9 else 0.0)) for x, z in profile[8:]]
+
+
+def screen(m, w, h, dead=False, rows=3):
+    """A recessed display in the local XZ plane facing -Y."""
+    parts = [P(box((0, 0.012, 0), (w + 0.05, 0.05, h + 0.05), bev=0.012, matrix=m), BLACK, hs.RUBBER),
+             P(box((0, -0.012, 0), (w, 0.008, h), matrix=m), glow((0.04, 0.16, 0.17), 0.0 if dead else 0.35), hs.GLASSY)]
+    for i in range(rows):
+        k = (0.8, 0.45, 0.62, 0.3)[i % 4]
+        parts.append(P(box((-w * 0.42 + w * 0.42 * k, -0.018, h * 0.3 - i * h * 0.6 / max(rows - 1, 1)), (w * 0.84 * k, 0.005, h * 0.09), matrix=m),
+                       glow(TEAL if i != 1 else AMBER, 0.0 if dead else 0.5), hs.EMIT))
+    return parts
+
+
+def mule_seat(x, y, turn, dead=False):
+    """A padded chair on a pedestal, cushion top at FLOOR + 0.45; turn 0 faces forward."""
+    m = Matrix.Translation((x, y, FLOOR)) @ Matrix.Rotation(turn, 4, "Z")
+    parts = [P(tube(m @ Vector((0, 0, 0)), m @ Vector((0, 0, 0.3)), 0.09, r2=0.07, verts=10), GUN, hs.METAL),
+             P(box((0, 0, 0.02), (0.36, 0.4, 0.04), bev=0.01, matrix=m), GUN, hs.METAL),
+             P(box((0, 0.02, 0.38), (0.48, 0.48, 0.14), bev=0.045, matrix=m), SEAT, hs.CLOTH),
+             P(box((0, 0.05, 0.452), (0.4, 0.016, 0.012), matrix=m), ORANGE, hs.CLOTH)]
+    b = m @ Matrix.Translation((0, -0.26, 0.76)) @ Matrix.Rotation(0.14, 4, "X")
+    parts.append(P(box((0, 0, 0), (0.46, 0.1, 0.66), bev=0.04, matrix=b), SEAT, hs.CLOTH))
+    parts.append(P(box((0, -0.05, -0.02), (0.4, 0.05, 0.56), bev=0.02, matrix=b), paint(IVORY, 0.05, 0.0), hs.PAINT_WORN))
+    parts.append(P(box((0, 0.0, 0.42), (0.28, 0.09, 0.15), bev=0.035, matrix=b), SEAT, hs.CLOTH))
+    for s in (-1, 1):
+        parts.append(P(box((s * 0.12, 0.055, 0.0), (0.05, 0.012, 0.6), matrix=b), ORANGE, hs.CLOTH))
+    return parts
+
+
+def mule_body(wrecked=False):
+    parts = []
+    k = 0.75 if wrecked else 0.08
+    shell = paint(IVORY, k, 1.5)
+    inner = paint((0.66, 0.68, 0.67), k * 0.6, 0.0)
+    trim = paint(ORANGE, k * 0.7, 1.2, 2.0)
+    dark = paint(DARK, k * 0.7, 1.0)
+    frame = hs.METAL
+    lit = 0.0 if wrecked else 1.0
+    # Chassis: a ladder frame with a keel tank and three axle boxes.
+    parts.append(P(loft([section(-3.1, 0.6, 0.64, 0.86, 12), section(-2.9, 0.78, 0.55, 0.88, 12, 4.0), section(2.7, 0.78, 0.55, 0.88, 12, 4.0),
+                         section(3.05, 0.55, 0.66, 0.86, 12)]), dark, hs.PAINT_WORN))
+    for y in MULE_AXLES:
+        parts.append(P(box((0, y, 0.66), (1.9, 0.34, 0.2), bev=0.04), GUN, frame))
+        for s in (-1, 1):
+            parts.append(P(tube((s * 0.98, y - 0.2, 0.98), (s * 1.3, y - 0.2, 0.62), 0.06, verts=9), trim))
+            parts.append(P(tube((s * 0.94, y - 0.2, 1.03), (s * 1.36, y - 0.2, 0.55), 0.032, verts=7), GREY, frame))
+    parts.append(P(box((0, -0.75, 0.94), (2.66, 4.9, 0.11)), dark, frame))
+    # Floor: grip plates with an orange walk line.
+    for i in range(9):
+        parts.append(P(box((0, -2.82 + i * 0.52, FLOOR - 0.008), (1.18, 0.49, 0.02), bev=0.006), (0.3, 0.32, 0.33), frame))
+        for x in (-0.36, 0, 0.36):
+            parts.append(P(box((x, -2.82 + i * 0.52, FLOOR + 0.004), (0.26, 0.04, 0.008)), (0.42, 0.44, 0.45), frame))
+    for s in (-1, 1):
+        parts.append(P(box((s * 0.615, -0.75, FLOOR + 0.001), (0.03, 4.7, 0.012)), ORANGE, hs.PAINT))
+        parts.append(P(box((s * 0.98, -0.75, FLOOR - 0.01), (0.7, 4.86, 0.02)), dark, frame))
+    # Side walls: closed bays aft, a window band ahead, ribs over the joints.
+    for s in (-1, 1):
+        parts.append(P(prism(WALL_ALL, REAR, -0.95, s), shell))
+        parts.append(P(prism(WALL_LOW, -0.95, 2.36, s), shell))
+        parts.append(P(prism(WALL_TOP, -0.95, 1.7, s), shell))
+        for y0, y1 in ((-1.05, -0.87), (0.62, 0.78), (1.58, 1.76), (-3.24, -3.06)):
+            parts.append(P(prism(grown(WALL_ALL, 0.035), y0, y1, s), trim if y0 < -3 or (0 < y0 < 1) else dark, hs.PAINT_WORN))
+        # Outside: equipment lockers, a stripe, a grab rail.
+        for i, y in enumerate((-2.55, -1.75)):
+            parts.append(P(box((s * 1.545, y, 1.62), (0.09, 0.66, 0.5), bev=0.025), paint(GREY, k, 1.4), hs.PAINT_WORN))
+            parts.append(P(box((s * 1.595, y, 1.76), (0.02, 0.2, 0.04), bev=0.006), GUN, frame))
+            parts.append(P(box((s * 1.592, y, 1.5), (0.014, 0.42, 0.05)), trim if i == 0 else GUN))
+        parts.append(P(box((s * 1.51, -2.1, 2.2), (0.05, 1.7, 0.13), bev=0.01), trim))
+        parts.append(P(cable([(s * 1.52, -0.75, 1.85), (s * 1.62, -0.7, 1.82), (s * 1.62, 1.35, 1.82), (s * 1.52, 1.4, 1.85)], 0.022, verts=6, steps=2), GUN, frame))
+        # Inside skirting light and wall ribs.
+        parts.append(P(box((s * 1.0, -0.6, 3.0), (0.07, 4.2, 0.03), bev=0.006), glow(LAMP, 0.55 * lit), hs.EMIT))
+    # Roof with a raised spine.
+    parts.append(P(box((0, -0.72, 3.1), (2.0, 5.0, 0.14)), shell))
+    parts.append(P(box((0, -0.72, 3.025), (1.9, 4.9, 0.02)), inner, hs.PAINT_WORN))
+    for y in (-2.4, -0.9, 0.65):
+        parts.append(P(box((0, y, 3.0), (1.95, 0.09, 0.06), bev=0.012), GUN, frame))
+    # Cab: rounded nose below, slanted screen above, brow over it.
+    parts.append(P(loft([section(2.3, 1.5, 0.86, 1.82, 28, 5.0), section(2.5, 1.49, 0.86, 1.8, 28, 4.6), section(2.9, 1.36, 0.86, 1.7, 28, 4.0),
+                         section(3.2, 1.12, 0.9, 1.54, 28, 3.4), section(3.36, 0.84, 0.98, 1.42, 28, 3.0)]), shell))
+    parts.append(P(loft([section(2.52, 1.5, 0.85, 1.81, 28, 4.55), section(2.68, 1.45, 0.85, 1.775, 28, 4.3)], cap=False), trim))
+    parts.append(P(loft([section(1.6, 1.0, 3.0, 3.2, 16, 3.4), section(2.05, 0.96, 2.98, 3.19, 16, 3.2), section(2.3, 0.86, 2.98, 3.12, 16, 3.0)]), shell))
+    for s in (-1, 1):
+        parts.append(P(box_between((s * 1.24, 2.74, 1.72), (s * 0.93, 2.16, 3.06), 0.1, 0.09, bev=0.02), dark, hs.PAINT_WORN))
+        parts.append(P(box_between((s * 1.44, 1.7, 1.92), (s * 1.32, 2.66, 1.76), 0.07, 0.06), dark, hs.PAINT_WORN))
+        parts.append(P(box_between((s * 1.34, 1.68, 2.5), (s * 0.98, 2.2, 3.05), 0.08, 0.08), dark, hs.PAINT_WORN))
+    parts.append(P(box_between((0, 2.84, 1.7), (0, 2.2, 3.06), 0.045, 0.05), dark, hs.PAINT_WORN))
+    # Face: four lamps, a grille, a winch and a hoop.
+    for s in (-1, 1):
+        for x, r in ((0.78, 0.17), (0.44, 0.115)):
+            at = Vector((s * x, 3.25 if x > 0.6 else 3.34, 1.24))
+            parts.append(P(tube(at - Vector((0, 0.12, 0)), at + Vector((0, 0.07, 0)), r, r2=r * 0.93, verts=18), GUN, frame))
+            parts.append(P(ring(at + Vector((0, 0.075, 0)), r * 0.96, r * 0.7, 0.03, verts=18, axis=(0, 1, 0)), paint(IVORY, 0.05, 0.0)))
+            parts.append(P(tube(at, at + Vector((0, 0.07, 0)), r * 0.72, verts=14), glow(LAMP, 0.75 * lit), hs.GLASSY))
+        parts.append(P(box((s * 0.5, 3.2, 0.92), (0.16, 0.3, 0.14), bev=0.02), GUN, frame))
+    for i in range(4):
+        parts.append(P(box((0, 3.33, 1.1 + i * 0.07), (0.46, 0.09, 0.03)), BLACK, hs.RUBBER))
+    parts.append(P(tube((-0.34, 3.34, 0.93), (0.34, 3.34, 0.93), 0.1, verts=12), (0.36, 0.37, 0.38), frame))
+    parts.append(P(cable([(-1.2, 2.9, 0.92), (-0.95, 3.42, 0.94), (0, 3.56, 0.94), (0.95, 3.42, 0.94), (1.2, 2.9, 0.92)], 0.055, verts=8, steps=5), trim))
+    # Fenders over the six wheels.
+    for sx in (-1, 1):
+        for i, y in enumerate(MULE_AXLES):
+            if wrecked and sx > 0 and i == 0:
+                continue
+            parts.append(P(arc_plate(sx * MULE_TRACK * 0.5, y, MULE_WHEEL_R, 0.76, 0.52, 24, 156, 9, 0.03, 0.05), trim if i == 0 else shell))
+            parts.append(P(box((sx * 1.42, y, 1.28), (0.2, 0.3, 0.08), bev=0.015), GUN, frame))
+    # Rear wall around the doorway, the hatch frame, tail lights and a step.
+    for s in (-1, 1):
+        parts.append(P(box((s * 1.03, REAR + 0.06, 1.96), (0.76, 0.13, 1.96), bev=0.02), shell))
+        parts.append(P(box((s * 0.66, REAR - 0.01, 2.0), (0.09, 0.2, 2.02), bev=0.02), trim))
+        parts.append(P(box((s * 1.18, REAR - 0.02, 1.42), (0.14, 0.05, 0.32), bev=0.015), glow(TAIL, 0.4 * lit), hs.GLASSY))
+        parts.append(P(box((s * 1.18, REAR - 0.02, 2.45), (0.2, 0.05, 0.1), bev=0.012), glow(LAMP, 0.4 * lit), hs.GLASSY))
+        parts.append(P(tube((s * 0.6, REAR - 0.06, 0.98), (s * 0.74, REAR - 0.06, 0.98), 0.075, verts=10), GUN, frame))
+    parts.append(P(box((0, REAR + 0.02, 3.0), (1.5, 0.2, 0.14), bev=0.02), trim))
+    parts.append(P(box((0, REAR + 0.13, 2.94), (0.9, 0.03, 0.03)), glow(TEAL, 0.6 * lit), hs.EMIT))
+    # Cockpit: dash with three displays, a yoke column and switch row.
+    parts.append(P(box((0, 2.2, 1.5), (2.56, 0.3, 0.42), bev=0.05), dark, hs.PAINT_WORN))
+    parts.append(P(box((0, 2.2, 1.79), (1.9, 0.22, 0.18), bev=0.05), paint(GUN, 0.05, 0.0), hs.RUBBER))
+    for x, w in ((-0.56, 0.42), (0.02, 0.36), (0.6, 0.36)):
+        parts += screen(Matrix.Translation((x, 2.075, 1.79)) @ Matrix.Rotation(-0.42, 4, "X"), w, 0.15, wrecked)
+    for i in range(6):
+        parts.append(P(box((0.26 + (i - 2.5) * 0.045 - 0.02, 2.045, 1.62), (0.026, 0.03, 0.04)), glow((AMBER, ORANGE, TEAL)[i % 3], 0.3 * lit), hs.EMIT))
+    parts.append(P(box((0, 1.72, 1.16), (0.3, 0.5, 0.34), bev=0.04), dark, hs.PAINT_WORN))
+    parts.append(P(tube((0, 1.6, 1.33), (0, 1.52, 1.52), 0.025, verts=8), GREY, frame))
+    parts.append(P(box((0, 1.51, 1.54), (0.07, 0.07, 0.09), bev=0.02), ORANGE, hs.PAINT))
+    if not wrecked:
+        for x, y, t in ((-0.56, 1.3, 0.0), (0.56, 1.3, 0.0), (-0.98, -0.52, -math.pi * 0.5), (-0.98, 0.18, -math.pi * 0.5)):
+            parts += mule_seat(x, y, t)
+        # Bunk with a drawer, blanket, pillow, reading lamp and a net.
+        parts.append(P(box((-0.97, -2.12, 1.2), (0.68, 1.94, 0.4), bev=0.02), inner, hs.PAINT_WORN))
+        parts.append(P(box((-0.625, -2.12, 1.2), (0.02, 1.5, 0.22), bev=0.008), paint(GREY, 0.05, 0.0), hs.PAINT_WORN))
+        parts.append(P(box((-0.61, -2.12, 1.26), (0.02, 0.3, 0.03)), ORANGE, hs.PAINT))
+        parts.append(P(box((-0.97, -2.12, 1.45), (0.64, 1.88, 0.13), bev=0.045), (0.5, 0.54, 0.55), hs.CLOTH))
+        parts.append(P(box((-0.97, -1.84, 1.5), (0.67, 1.26, 0.1), bev=0.04), (0.72, 0.34, 0.12), hs.CLOTH))
+        parts.append(P(box((-0.97, -1.24, 1.512), (0.66, 0.16, 0.1), bev=0.04), (0.8, 0.78, 0.7), hs.CLOTH))
+        parts.append(P(box((-0.97, -2.8, 1.56), (0.46, 0.3, 0.12), bev=0.05), (0.8, 0.8, 0.76), hs.CLOTH))
+        parts.append(P(box((-1.1, -2.1, 2.72), (0.3, 1.7, 0.36), bev=0.03), inner, hs.PAINT_WORN))
+        for i in range(3):
+            parts.append(P(box((-0.945, -2.65 + i * 0.55, 2.72), (0.014, 0.46, 0.26), bev=0.005), paint(IVORY, 0.05, 0.0), hs.PAINT_WORN))
+            parts.append(P(box((-0.932, -2.65 + i * 0.55, 2.64), (0.02, 0.14, 0.025)), ORANGE, hs.PAINT))
+        parts.append(P(box((-1.22, -2.72, 2.3), (0.06, 0.2, 0.06), bev=0.015), glow(hs.WARM_LIGHT, 0.6), hs.EMIT))
+        # Storage wall: two columns of drawers.
+        parts.append(P(box((1.1, -2.2, 1.85), (0.42, 1.76, 1.7), bev=0.02), dark, hs.PAINT_WORN))
+        for c in range(3):
+            for r in range(4):
+                if c == 1 and r == 2:
+                    continue
+                at = Vector((0.885, -2.78 + c * 0.58, 1.22 + r * 0.41))
+                parts.append(P(box(at, (0.03, 0.54, 0.37), bev=0.012), trim if (c * 3 + r) % 7 == 1 else shell))
+                parts.append(P(box(at + Vector((-0.02, 0, 0.1)), (0.025, 0.2, 0.035), bev=0.006), GUN, frame))
+        parts += screen(Matrix.Translation((0.885, -2.2, 2.04)) @ Matrix.Rotation(-math.pi * 0.5, 4, "Z"), 0.4, 0.24)
+        # Fabricator bench: print bed, gantry, hood.
+        parts.append(P(box((1.02, -0.48, 1.36), (0.6, 1.12, 0.72), bev=0.03), shell))
+        parts.append(P(box((0.74, -0.48, 1.3), (0.05, 0.9, 0.4), bev=0.015), dark, hs.PAINT_WORN))
+        parts.append(P(box((0.98, -0.5, 1.735), (0.5, 0.62, 0.05), bev=0.01), BLACK, hs.RUBBER))
+        parts.append(P(box((0.98, -0.5, 1.764), (0.4, 0.5, 0.01)), glow(TEAL, 0.35), hs.EMIT))
+        for y in (-0.86, -0.14):
+            parts.append(P(box((1.2, y, 2.05), (0.07, 0.07, 0.62)), GREY, frame))
+        parts.append(P(box((1.2, -0.5, 2.36), (0.09, 0.8, 0.08), bev=0.01), trim))
+        parts.append(P(tube((1.05, -0.5, 2.36), (1.05, -0.5, 2.2), 0.035, r2=0.012, verts=8), GUN, frame))
+        parts.append(P(box((1.12, -0.5, 2.36), (0.16, 0.1, 0.1), bev=0.015), GUN, frame))
+        parts += screen(Matrix.Translation((0.71, -0.48, 1.36)) @ Matrix.Rotation(-math.pi * 0.5, 4, "Z"), 0.5, 0.2)
+        # Suit rack and an extinguisher in the gap by the right front seat.
+        parts.append(P(box((1.2, 0.42, 1.75), (0.16, 0.34, 1.3), bev=0.03), dark, hs.PAINT_WORN))
+        parts.append(P(tube((1.05, 0.42, 1.2), (1.05, 0.42, 1.72), 0.085, verts=12), (0.8, 0.2, 0.1), hs.PAINT))
+        parts.append(P(tube((1.05, 0.42, 1.72), (1.05, 0.42, 1.8), 0.04, verts=8), GUN, frame))
+    # Roof: solar deck, light bar, beacon, mast, spare case.
+    for i in range(3):
+        y = -2.45 + i * 1.12
+        if wrecked and i == 1:
+            continue
+        parts.append(P(box((0, y, 3.235), (1.86, 1.04, 0.05), bev=0.012), GUN, frame))
+        for gx in range(4):
+            for gy in range(2):
+                parts.append(P(box((-0.675 + gx * 0.45, y - 0.245 + gy * 0.49, 3.265), (0.42, 0.46, 0.012)), (0.06, 0.1, 0.22), hs.GLASSY))
+    parts.append(P(box((0, 2.12, 3.25), (1.3, 0.12, 0.1), bev=0.03), GUN, frame))
+    for i in range(5):
+        parts.append(P(box((-0.5 + i * 0.25, 2.185, 3.25), (0.19, 0.02, 0.06), bev=0.006), glow(LAMP, 0.6 * lit), hs.GLASSY))
+    parts.append(P(box((0.55, 1.3, 3.27), (0.6, 0.5, 0.22), bev=0.05), paint(GREY, k, 0.0), hs.PAINT_WORN))
+    parts.append(P(tube((-0.62, 1.25, 3.18), (-0.62, 1.25, 3.3), 0.09, verts=12), GUN, frame))
+    parts.append(P(tube((-0.62, 1.25, 3.3), (-0.62, 1.25, 3.42), 0.065, r2=0.05, verts=12), glow(ORANGE, 0.5 * lit), hs.EMIT))
+    if not wrecked:
+        parts.append(P(tube((-0.85, 0.95, 3.15), (-0.85, 0.85, 4.35), 0.014, r2=0.006, verts=5), GUN, frame))
+        parts.append(P(ring((0.55, 1.3, 3.4), 0.2, 0.15, 0.03, verts=16), trim))
+    return parts
+
+
+def mule_glass():
+    parts = []
+    for s in (-1, 1):
+        parts.append(P(box((s * 1.41, 0.3, 2.17), (0.02, 2.5, 0.52)), (0.5, 0.7, 0.75), hs.GLASSY))
+        bm = bmesh.new()
+        vs = [bm.verts.new(p) for p in ((s * 1.42, 1.74, 1.92), (s * 1.24, 2.7, 1.74), (s * 0.97, 2.18, 3.0), (s * 1.36, 1.74, 2.5))]
+        bm.faces.new(vs)
+        parts.append(P(hs.obj_from_bm(bm, "quarter"), (0.5, 0.7, 0.75), hs.GLASSY))
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in ((-1.22, 2.76, 1.7), (1.22, 2.76, 1.7), (0.93, 2.18, 3.04), (-0.93, 2.18, 3.04))]
+    bm.faces.new(vs)
+    parts.append(P(hs.obj_from_bm(bm, "front"), (0.5, 0.7, 0.75), hs.GLASSY))
+    return parts
+
+
+def mule_ramp():
+    """The hatch: hinge at the origin, lying back along -Y when down; folded up it closes the doorway."""
+    parts = [P(box((0, -0.98, -0.03), (1.2, 1.9, 0.07), bev=0.015), paint(IVORY, 0.1, 0.3)),
+             P(box((0, -0.98, 0.012), (1.02, 1.8, 0.02)), (0.3, 0.32, 0.33), hs.METAL),
+             P(box((0, -1.93, -0.03), (1.2, 0.07, 0.06), bev=0.015), ORANGE, hs.PAINT)]
+    for i in range(9):
+        parts.append(P(box((0, -0.16 - i * 0.2, 0.03), (0.94, 0.045, 0.022)), (0.45, 0.47, 0.48), hs.METAL))
+    for s in (-1, 1):
+        parts.append(P(box((s * 0.56, -0.98, 0.02), (0.05, 1.8, 0.05)), ORANGE, hs.PAINT))
+        parts.append(P(tube((s * 0.2, -0.01, -0.02), (s * 0.55, -0.01, -0.02), 0.045, verts=8), GUN, hs.METAL))
+    parts.append(P(box((0, -1.0, -0.075), (0.7, 0.5, 0.03), bev=0.01), paint(GREY, 0.1, 0.0), hs.PAINT_WORN))
+    return parts
+
+
+def crawler():
+    return {"Body": (mule_body(), 0.4), "Glass": (mule_glass(), 0.05), "Ramp": (mule_ramp(), 0.2),
+            "Wheel": (wheel(MULE_WHEEL_R, MULE_WHEEL_W, 12, 18), 0.15), "Arm": (arm(0.36), 0.1)}
+
+
+def crawler_hulk():
+    """A survey crawler left where it stopped: burnt, stripped, half its wheels gone."""
+    parts = mule_body(True)
+    for sx, i, lean in ((-1, 0, 0.35), (-1, 2, 0.0), (1, 1, -0.2)):
+        m = Matrix.Translation((sx * MULE_TRACK * 0.5, MULE_AXLES[i], MULE_WHEEL_R)) @ Matrix.Rotation(lean, 4, "Z") \
+            @ Matrix.Rotation(0.0 if sx > 0 else math.pi, 4, "Z")
+        for p in wheel(MULE_WHEEL_R, MULE_WHEEL_W, 10, 14):
+            p.data.transform(m)
+            parts.append(p)
+    rng = random.Random(9)
+    for i in range(10):
+        side = rng.choice((-1, 1))
+        at = Vector((side * rng.uniform(1.9, 2.7), rng.uniform(-3.0, 3.4), 0.55))
+        parts.append(P(box(at, (rng.uniform(0.2, 0.6), rng.uniform(0.2, 0.5), 0.03), rot=(rng.uniform(-.3, .3), rng.uniform(-.3, .3), rng.uniform(0, 3)), bev=0.008),
+                       paint(IVORY, 0.7, 0.8)))
+    parts.append(P(cable([(0.4, 0.4, 2.98), (0.45, 0.45, 2.3), (0.3, 0.2, 1.9)], 0.02, verts=5, steps=4), ORANGE, hs.RUBBER))
+    # It has sunk to its axles.
+    for p in parts:
+        p.data.transform(Matrix.Translation((0, 0, -0.42)))
+    return {"Model": (parts, 0.4)}
+
+
+KINDS = {"scout": scout, "scout_wreck": scout_wreck, "crawler": crawler, "crawler_hulk": crawler_hulk}
 ## Preview placement of the moving parts: name -> list of matrices.
 PREVIEW = {
     "scout": {
@@ -311,6 +592,12 @@ PREVIEW = {
                   for sx in (-1, 1) for sy in (-1, 1)],
         "Arm": [Matrix.Translation((sx * 0.32, sy * SCOUT_BASE * 0.5, 0.46)) @ Matrix.Rotation(0 if sx > 0 else math.pi, 4, "Z")
                 for sx in (-1, 1) for sy in (-1, 1)],
+    },
+    "crawler": {
+        "Ramp": [Matrix.Translation((0, -3.28, 0.98)) @ Matrix.Rotation(0.52, 4, "X")],
+        "Wheel": [Matrix.Translation((sx * MULE_TRACK * 0.5, y, MULE_WHEEL_R)) @ Matrix.Rotation(0 if sx > 0 else math.pi, 4, "Z")
+                  for sx in (-1, 1) for y in MULE_AXLES],
+        "Arm": [Matrix.Translation((sx * 1.12, y, 0.66)) @ Matrix.Rotation(0 if sx > 0 else math.pi, 4, "Z") for sx in (-1, 1) for y in MULE_AXLES],
     },
 }
 
@@ -343,7 +630,10 @@ def preview(name, objs, out_dir):
             bpy.context.scene.collection.objects.link(c)
         o.hide_render = True
     views = {"front": (3.0, 3.6, 2.0), "rear": (-2.9, -3.6, 2.2), "side": (4.8, 0.1, 1.2), "eye": None}
-    size = 1.0 if "crawler" not in name else 3.0
+    size = 1.0 if "crawler" not in name else 2.3
+    for o in objs:
+        if o.name == "Glass":
+            o.hide_render = True
     for v, at in views.items():
         if at is None:
             if name != "scout":
@@ -352,6 +642,11 @@ def preview(name, objs, out_dir):
         else:
             lib.camera(tuple(Vector(at) * size), (0, 0, 0.65 * size), lens=38)
         lib.render(os.path.join(out_dir, "%s_%s.png" % (name, v)))
+    if name == "crawler":
+        for v, eye, at in (("inside_front", (0.1, -2.9, 2.5), (0, 1.5, 1.7)), ("inside_back", (0.0, 1.2, 2.5), (0, -2.5, 1.6)), ("driver", (-0.56, 1.3, 2.21), (-0.5, 4, 1.75))):
+            lib.light("POINT", (0, 0, 2.8), 60.0, (1.0, 0.9, 0.8))
+            lib.camera(eye, at, lens=17)
+            lib.render(os.path.join(out_dir, "%s_%s.png" % (name, v)))
 
 
 def main():

@@ -38,6 +38,9 @@ static var _material: ShaderMaterial
 @export var lamp: Vector3 = Vector3(0, 0.75, -1.45)
 @export var steer_angle: float = 0.5
 @export var travel: float = 0.24
+## Steering of the hindmost wheels as a share of the front ones (negative = the other way).
+@export var rear_steer: float = 0.0
+@export var lean_scale: float = 1.0
 
 var vehicle: Vehicle
 var _body: Node3D
@@ -186,7 +189,7 @@ func _pose_wheels() -> void:
 	for i in _wheels.size():
 		var at := wheels[i]
 		var side := signf(at.x)
-		var turn := -_steer * steer_angle if at.z < 0.0 else 0.0
+		var turn := -_steer * steer_angle * (1.0 if i < 2 else (rear_steer if i >= wheels.size() - 2 else 0.0))
 		var b := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, _spin)
 		if side < 0.0:
 			b = b * Basis(Vector3.UP, PI)
@@ -204,7 +207,7 @@ func _lean_body(delta: float) -> void:
 	var accel := (v - _last_velocity) / maxf(delta, 0.001)
 	_last_velocity = v
 	var local := accel.limit_length(30.0) * global_basis
-	var want := Vector2(local.x, local.z) * LEAN_PER_ACCEL
+	var want := Vector2(local.x, local.z) * LEAN_PER_ACCEL * lean_scale
 	_lean = _lean.lerp(want.limit_length(LEAN_MAX), 1.0 - exp(-LEAN_RATE * delta))
 	_body.basis = Basis.from_euler(Vector3(_lean.y, 0.0, -_lean.x))
 	var ride := 0.0

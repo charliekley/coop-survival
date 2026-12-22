@@ -116,7 +116,7 @@ static func note_for(v: Vehicle) -> String:
 		return "Battery flat. Crawling home"
 	if v.is_leaving():
 		return "Stopping"
-	return ""
+	return v.hold_reason()
 
 
 func _hint_text(v: Vehicle, short: bool) -> String:

@@ -76,12 +76,16 @@ func _ready() -> void:
 	_interactable.prompt = ""
 	for part: Node in find_children("*", "Interactable", true, false):
 		if part != _interactable:
-			(part as Interactable).interacted.connect(_on_panel_used)
+			_hook_part(part as Interactable)
 	if DisplayServer.get_name() != "headless":
 		visual = _make_visual()
 		visual.setup(self)
 		add_child(visual)
 	set_process(false)   # the status light of ordinary machines
+
+
+func _hook_part(part: Interactable) -> void:
+	part.interacted.connect(_on_panel_used)
 
 
 func _make_visual() -> VehicleVisual:
@@ -264,6 +268,35 @@ func get_range() -> float:
 
 func can_move() -> bool:
 	return true
+
+
+## Why the driver cannot set off ("" = nothing holds it).
+func hold_reason() -> String:
+	return ""
+
+
+## Nobody aboard keeps it from being parked.
+func is_left() -> bool:
+	return not is_occupied()
+
+
+## Vehicles with a cabin: whether a point is inside it.
+func is_inside(_pos: Vector3) -> bool:
+	return false
+
+
+## Somebody is inside without a seat.
+func has_standing() -> bool:
+	return false
+
+
+## Where to stand up inside (infinite = this one has no inside).
+func get_cabin_exit(_seat: int) -> Vector3:
+	return Vector3.INF
+
+
+func get_door_spot() -> Vector3:
+	return Vector3.INF
 
 
 func _read_input() -> void:
@@ -508,7 +541,9 @@ func _create_inventories() -> void:
 	world.inventory.server_create_inventory(get_cargo_id(), machine_def.output_slots)
 
 
-func _on_interacted(_player: Player) -> void:
+func _on_interacted(player: Player) -> void:
+	if is_inside(player.global_position):
+		return
 	world.power.vehicles.request_seat(entity_id)
 
 

@@ -1,0 +1,294 @@
+[gd_scene load_steps=36 format=3]
+
+[ext_resource type="Script" path="res://game/vehicles/crawler.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/vehicle_crawler.tres" id="2"]
+[ext_resource type="Script" path="res://core/interaction/interactable.gd" id="3"]
+[ext_resource type="Script" path="res://game/vehicles/vehicle_seat_interactable.gd" id="4"]
+
+[sub_resource type="BoxShape3D" id="s_Chassis"]
+size = Vector3(1.7, 0.36, 6.2)
+
+[sub_resource type="BoxShape3D" id="s_WheelsLeft"]
+size = Vector3(0.5, 1.2, 5.8)
+
+[sub_resource type="BoxShape3D" id="s_WheelsRight"]
+size = Vector3(0.5, 1.2, 5.8)
+
+[sub_resource type="BoxShape3D" id="s_Floor"]
+size = Vector3(2.8, 0.2, 5.6)
+
+[sub_resource type="BoxShape3D" id="s_WallLeft"]
+size = Vector3(0.2, 2.1, 5.6)
+
+[sub_resource type="BoxShape3D" id="s_WallRight"]
+size = Vector3(0.2, 2.1, 5.6)
+
+[sub_resource type="BoxShape3D" id="s_Roof"]
+size = Vector3(2.7, 0.2, 5.5)
+
+[sub_resource type="BoxShape3D" id="s_Nose"]
+size = Vector3(2.7, 0.92, 1.1)
+
+[sub_resource type="BoxShape3D" id="s_Screen"]
+size = Vector3(2.6, 1.3, 0.12)
+
+[sub_resource type="BoxShape3D" id="s_RearLeft"]
+size = Vector3(0.76, 2, 0.14)
+
+[sub_resource type="BoxShape3D" id="s_RearRight"]
+size = Vector3(0.76, 2, 0.14)
+
+[sub_resource type="BoxShape3D" id="s_BunkBase"]
+size = Vector3(0.68, 0.54, 1.92)
+
+[sub_resource type="BoxShape3D" id="s_Lockers"]
+size = Vector3(0.32, 0.36, 1.7)
+
+[sub_resource type="BoxShape3D" id="s_StorageWall"]
+size = Vector3(0.42, 1.72, 1.76)
+
+[sub_resource type="BoxShape3D" id="s_Bench"]
+size = Vector3(0.6, 0.76, 1.12)
+
+[sub_resource type="BoxShape3D" id="s_SuitRack"]
+size = Vector3(0.24, 1.3, 0.36)
+
+[sub_resource type="BoxShape3D" id="s_ChairA"]
+size = Vector3(0.46, 1, 0.44)
+
+[sub_resource type="BoxShape3D" id="s_ChairB"]
+size = Vector3(0.46, 1, 0.44)
+
+[sub_resource type="BoxShape3D" id="s_ChairC"]
+size = Vector3(0.44, 1, 0.46)
+
+[sub_resource type="BoxShape3D" id="s_ChairD"]
+size = Vector3(0.44, 1, 0.46)
+
+[sub_resource type="BoxShape3D" id="s_Dash"]
+size = Vector3(2.6, 0.6, 0.32)
+
+[sub_resource type="BoxShape3D" id="s_Hatch"]
+size = Vector3(1.24, 2, 0.1)
+
+[sub_resource type="BoxShape3D" id="s_Ramp"]
+size = Vector3(1.2, 0.08, 1.95)
+
+[sub_resource type="BoxShape3D" id="b_Seat0"]
+size = Vector3(0.54, 1.14, 0.56)
+
+[sub_resource type="BoxShape3D" id="b_Seat1"]
+size = Vector3(0.54, 1.14, 0.56)
+
+[sub_resource type="BoxShape3D" id="b_Seat2"]
+size = Vector3(0.56, 1.14, 0.54)
+
+[sub_resource type="BoxShape3D" id="b_Seat3"]
+size = Vector3(0.56, 1.14, 0.54)
+
+[sub_resource type="BoxShape3D" id="b_Bunk"]
+size = Vector3(0.78, 0.74, 1.96)
+
+[sub_resource type="BoxShape3D" id="b_Storage"]
+size = Vector3(0.44, 1.78, 1.8)
+
+[sub_resource type="BoxShape3D" id="b_Fabricator"]
+size = Vector3(0.62, 1.46, 1.16)
+
+[sub_resource type="BoxShape3D" id="b_Door"]
+size = Vector3(0.7, 0.7, 0.3)
+
+[node name="Crawler" type="StaticBody3D"]
+collision_layer = 12
+collision_mask = 0
+script = ExtResource("1")
+tuning = ExtResource("2")
+
+[node name="Chassis" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.72, 0)
+shape = SubResource("s_Chassis")
+
+[node name="WheelsLeft" type="CollisionShape3D" parent="."]
+position = Vector3(-1.78, 0.62, 0)
+shape = SubResource("s_WheelsLeft")
+
+[node name="WheelsRight" type="CollisionShape3D" parent="."]
+position = Vector3(1.78, 0.62, 0)
+shape = SubResource("s_WheelsRight")
+
+[node name="Floor" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0.42)
+shape = SubResource("s_Floor")
+
+[node name="WallLeft" type="CollisionShape3D" parent="."]
+position = Vector3(-1.43, 2.05, 0.42)
+shape = SubResource("s_WallLeft")
+
+[node name="WallRight" type="CollisionShape3D" parent="."]
+position = Vector3(1.43, 2.05, 0.42)
+shape = SubResource("s_WallRight")
+
+[node name="Roof" type="CollisionShape3D" parent="."]
+position = Vector3(0, 3.13, 0.5)
+shape = SubResource("s_Roof")
+
+[node name="Nose" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.36, -2.85)
+shape = SubResource("s_Nose")
+
+[node name="Screen" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.45, -2.42)
+shape = SubResource("s_Screen")
+
+[node name="RearLeft" type="CollisionShape3D" parent="."]
+position = Vector3(-1.02, 2, 3.14)
+shape = SubResource("s_RearLeft")
+
+[node name="RearRight" type="CollisionShape3D" parent="."]
+position = Vector3(1.02, 2, 3.14)
+shape = SubResource("s_RearRight")
+
+[node name="BunkBase" type="CollisionShape3D" parent="."]
+position = Vector3(-0.97, 1.27, 2.12)
+shape = SubResource("s_BunkBase")
+
+[node name="Lockers" type="CollisionShape3D" parent="."]
+position = Vector3(-1.12, 2.72, 2.1)
+shape = SubResource("s_Lockers")
+
+[node name="StorageWall" type="CollisionShape3D" parent="."]
+position = Vector3(1.1, 1.86, 2.2)
+shape = SubResource("s_StorageWall")
+
+[node name="Bench" type="CollisionShape3D" parent="."]
+position = Vector3(1.02, 1.38, 0.48)
+shape = SubResource("s_Bench")
+
+[node name="SuitRack" type="CollisionShape3D" parent="."]
+position = Vector3(1.17, 1.72, -0.42)
+shape = SubResource("s_SuitRack")
+
+[node name="ChairA" type="CollisionShape3D" parent="."]
+position = Vector3(-0.56, 1.5, -1.22)
+shape = SubResource("s_ChairA")
+
+[node name="ChairB" type="CollisionShape3D" parent="."]
+position = Vector3(0.56, 1.5, -1.22)
+shape = SubResource("s_ChairB")
+
+[node name="ChairC" type="CollisionShape3D" parent="."]
+position = Vector3(-1.08, 1.5, 0.52)
+shape = SubResource("s_ChairC")
+
+[node name="ChairD" type="CollisionShape3D" parent="."]
+position = Vector3(-1.08, 1.5, -0.18)
+shape = SubResource("s_ChairD")
+
+[node name="Dash" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.6, -2.2)
+shape = SubResource("s_Dash")
+
+[node name="Hatch" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2, 3.2)
+shape = SubResource("s_Hatch")
+disabled = true
+
+[node name="Ramp" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.5, 4.1)
+shape = SubResource("s_Ramp")
+
+[node name="Seat0" type="StaticBody3D" parent="."]
+position = Vector3(-0.56, 1.55, -1.25)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Seat0"]
+shape = SubResource("b_Seat0")
+
+[node name="Use" type="Node" parent="Seat0"]
+script = ExtResource("4")
+seat = 0
+
+[node name="Seat1" type="StaticBody3D" parent="."]
+position = Vector3(0.56, 1.55, -1.25)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Seat1"]
+shape = SubResource("b_Seat1")
+
+[node name="Use" type="Node" parent="Seat1"]
+script = ExtResource("4")
+seat = 1
+
+[node name="Seat2" type="StaticBody3D" parent="."]
+position = Vector3(-1.02, 1.55, 0.52)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Seat2"]
+shape = SubResource("b_Seat2")
+
+[node name="Use" type="Node" parent="Seat2"]
+script = ExtResource("4")
+seat = 2
+
+[node name="Seat3" type="StaticBody3D" parent="."]
+position = Vector3(-1.02, 1.55, -0.18)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Seat3"]
+shape = SubResource("b_Seat3")
+
+[node name="Use" type="Node" parent="Seat3"]
+script = ExtResource("4")
+seat = 3
+
+[node name="Bunk" type="StaticBody3D" parent="."]
+position = Vector3(-0.95, 1.35, 2.12)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Bunk"]
+shape = SubResource("b_Bunk")
+
+[node name="Use" type="Node" parent="Bunk"]
+script = ExtResource("3")
+prompt = "Set respawn / sleep"
+
+[node name="Storage" type="StaticBody3D" parent="."]
+position = Vector3(1.06, 1.88, 2.2)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Storage"]
+shape = SubResource("b_Storage")
+
+[node name="Use" type="Node" parent="Storage"]
+script = ExtResource("3")
+prompt = "Open Mule storage and controls"
+
+[node name="Fabricator" type="StaticBody3D" parent="."]
+position = Vector3(0.98, 1.72, 0.48)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fabricator"]
+shape = SubResource("b_Fabricator")
+
+[node name="Use" type="Node" parent="Fabricator"]
+script = ExtResource("3")
+prompt = "Use fabricator"
+
+[node name="Door" type="StaticBody3D" parent="."]
+position = Vector3(0.98, 2, 3.2)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Door"]
+shape = SubResource("b_Door")
+
+[node name="Use" type="Node" parent="Door"]
+script = ExtResource("3")
+prompt = "Step through the hatch"

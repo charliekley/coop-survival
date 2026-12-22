@@ -41,6 +41,8 @@ const LAYOUT: Array[Dictionary] = [
 	{"id": "tool_locker", "key": "lost_pod_locker_0", "poi": "lost_pod", "off": Vector2(5.5, 4.5)},
 	# Vehicles (docs/design/VEHICLES.md).
 	{"id": "scout_wreck", "key": "aft_scout_0", "poi": "aft_section", "off": Vector2(-4, 12)},
+	{"id": "crawler_hulk", "key": "badlands_hulk_0", "poi": "ore_field", "off": Vector2(-17, -13)},
+	{"id": "crawler_hulk", "key": "barrens_hulk_0", "poi": "cave", "off": Vector2(15, 14)},
 ]
 
 

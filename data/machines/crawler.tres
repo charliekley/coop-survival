@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crawler"
+display_name = "Mule Crawler"
+behaviour = "vehicle"
+power = 0.0
+station = "fabricator"
+output_slots = 24
+params = {"capacity": 24000.0, "level_radius": 3.6, "level_step": 1.4, "solar": 30.0}

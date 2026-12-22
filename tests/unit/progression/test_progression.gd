@@ -13,7 +13,6 @@ const UNOBTAINABLE: Dictionary = {
 }
 ## Obtainable items that intentionally have no use yet (id -> reason).
 const NO_USE_YET: Dictionary = {
-	"power_cell": "goes into power_cell_charger slots (machine code, not a recipe or cost)",
 	"power_cell_empty": "goes into power_cell_charger slots (machine code, not a recipe or cost)",
 }
 ## Obtainable items with no use that need a DESIGN decision (id -> what is needed). Reported with pending()

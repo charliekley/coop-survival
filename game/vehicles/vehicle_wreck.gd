@@ -4,6 +4,7 @@ extends RefCounted
 
 const MODELS: Dictionary = {
 	"scout_wreck": {"path": "res://assets/models/vehicles/scout_wreck.glb", "size": Vector3(2.0, 1.3, 3.0)},
+	"crawler_hulk": {"path": "res://assets/models/vehicles/crawler_hulk.glb", "size": Vector3(3.6, 2.7, 6.6)},
 }
 
 

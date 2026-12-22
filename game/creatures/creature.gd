@@ -68,6 +68,9 @@ const YOUNG_SCALE := .66
 var target_key: String = ""
 var attack_cd: float = 0.0
 var brain: CreatureBrain
+## Server: the horizon giant was heard; animals stop and face it for a moment (`hush`).
+var _hush_t: float = 0.0
+var _hush_at: Vector3 = Vector3.ZERO
 var _decide_t: float = 0.0
 var _range_timer := 0.0
 var _distant := false
@@ -353,12 +356,14 @@ func server_step(delta: float) -> void:
 		return
 	state_time += delta
 	attack_cd = maxf(0.0, attack_cd - delta)
+	_hush_t = maxf(0.0, _hush_t - delta)
 	brain.tick(self, delta)
 	_decide_t += delta
 	if _decide_t >= decision_period(p("decision_interval",0.1)):
 		var dt := _decide_t
 		_decide_t = 0.0
-		brain.decide(self, dt)
+		if _hush_t <= 0.0 or not brain.listens(self, _hush_at):
+			brain.decide(self, dt)
 		if not is_inside_tree() or is_queued_for_deletion():
 			return
 	_apply_move(delta)
@@ -386,8 +391,15 @@ func bite(target: Dictionary, amount: float = -1.0) -> void:
 		service.server_creature_bite(self, str(target["key"]), dmg)
 
 
+## Server: something vast sounded at `from`; hold still and listen for `seconds` (CreatureBrain.listens).
+func hush(from: Vector3, seconds: float) -> void:
+	_hush_at = from
+	_hush_t = maxf(_hush_t, seconds)
+
+
 ## Called by the service when hurt.
 func server_on_hurt(attacker_key: String, attacker_pos: Vector3) -> void:
+	_hush_t = 0.0
 	if attacker_key != "":
 		last_attacker = attacker_key
 	brain.on_hurt(self, attacker_key, attacker_pos)

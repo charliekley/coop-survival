@@ -1,6 +1,6 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 67 delivered · 3 in progress · 10 open
+**Refit · 21 December 2026** | 70 delivered · 3 in progress · 7 open
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
@@ -83,7 +83,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 56 Vary vegetation growth, wind response and distant detail.
 - [x] 57 Add drifting spores, dust devils, steam and ash where appropriate.
 - [x] 58 Improve nighttime lighting from machines, windows, flora and fauna.
-- [ ] 59 Give each biome distinct weather and visual identity.
+- [x] 59 Give each biome distinct weather and visual identity. Delivered: drizzle, spore fog, dust gale, static haze and cave air, with effects on power, water and hunters. Check the cost on a real GPU.
 - [ ] 60 Unify human technology around worn ceramic, dark metal, orange safety markings and recessed displays. Define separate alien materials.
 
 ## 61–70 • Living planet
@@ -96,7 +96,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 66 Make wildlife react to storms, machines, light and movement.
 - [x] 67 Create juvenile and adult variants.
 - [x] 68 Turn biological scans into an illustrated field guide.
-- [ ] 69 Introduce a rare giant creature first seen on the horizon.
+- [x] 69 Introduce a rare giant creature first seen on the horizon. Delivered: the Cradleback walks past beyond the rim from day 2, can be scanned, and never enters the map.
 - [x] 70 Make species interact independently of the player.
 
 ## 71–80 • Animation, sound and story
@@ -105,7 +105,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 72 Improve hand weight, momentum, finger positions and transitions.
 - [x] 73 Vary footsteps by metal, sand, stone, vegetation and interiors.
 - [x] 74 Give machines recognizable startup, running, shutdown and fault sounds.
-- [ ] 75 Add adaptive music for exploration, danger and story discoveries.
+- [x] 75 Add adaptive music for exploration, danger and story discoveries. Delivered: layered score with silences and three stingers. Nobody has listened to it yet: judge levels and mood by ear.
 - [ ] 76 Replace explanatory text with environmental clues.
 - [x] 77 Build connected spacecraft interiors and crew quarters. Delivered: airlock, corridor, galley, crew quarters and sealed suit stores with two ways to open them. Check the look and cost on a real GPU.
 - [ ] 78 Add optional mysteries and side stories with worthwhile rewards.

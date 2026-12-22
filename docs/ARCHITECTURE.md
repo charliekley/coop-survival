@@ -786,3 +786,27 @@ air, shelter (`PowerService` registers one shelter provider for all of them) and
 Packing checks room, distance and life twice: when asked, and again deferred after the fold, because the locker or the
 backpack may have changed. Only then are the locker emptied, the piece removed and the items given. A failed second
 check moves nothing and the hood goes back up. A kit that never made air comes back whole, otherwise spent.
+
+## Living sky update
+
+**Biome weather.** `BiomeWeather` (node `Weather` under TimeService) owns one `WeatherSpell` per biome. The host
+advances and turns them (`server_set(biome, active, seconds, strength)`), sends a reliable RPC on each change and a
+snapshot to joiners; clients only count down. Saved under `weather` in the time service's data. Queries on every
+peer: `amounts()`, `amounts_at(pos)`, `solar_at`, `collector_at`, `wind_power_at`, `sight_at`, `name_at`,
+`forecast_at`. Tunables: `weather_config.tres` (one `WeatherSpec` per biome plus the cave's air). `WeatherView`
+(clients) samples it four times a second, eases the result and feeds `SkyDirector.set_air`, `AmbientDrift.want`,
+the storm dust, terrain wetness and `AudioDirector.set_weather_loop`. Weather must never write a sky uniform:
+that re-filters the radiance map.
+
+**Music.** `MusicDirector` (client only, `Music` bus) plays loops of one length in an `AudioStreamSynchronized`;
+`MusicMixer` (pure, unit-tested) decides layer gains on the bar and leaves silences. Danger comes from replicated
+creature animations, never from AI state, and a hidden ambusher adds none. `play_stinger(kind)` queues for the
+next beat; `set_awe(0..1)` fades in the open layer.
+
+**Horizon giant.** `HorizonGiant` (node `Horizon` under CreatureService) replicates only a `GiantPass` (start,
+bearing, side, close); position, gait, footfalls and calls are pure functions of the world clock. The line lies
+outside the playable square by construction (`GiantPass.distance`) and it has no collider. Host: schedule and
+`Creature.hush` (brains decide through `CreatureBrain.listens`). Scans use the instance key `wild:giant`, answered
+by `HorizonGiant.scan_target()` in `UnlockService._scan_target`. Saved under `giant` in the creatures data
+(optional key). Its shader is unshaded and does its own haze in linear colour; unshaded output must be encoded
+when `OUTPUT_IS_SRGB`, or the Compatibility renderer shows it far too dark.

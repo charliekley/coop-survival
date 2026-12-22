@@ -50,7 +50,10 @@ func _find_target() -> Scannable:
 	if not is_holding_scanner():
 		return null
 	var aim := player.get_aim_target()
-	return Scannable.find_for(aim.get_parent()) if aim else null
+	if aim == null:
+		# Nothing within reach: perhaps the giant on the horizon, which has no body to aim at.
+		return world.creatures.giant.subject_for(player) if world.creatures != null else null
+	return Scannable.find_for(aim.get_parent())
 
 
 ## One frame against an explicit target (null = nothing scannable aimed at).

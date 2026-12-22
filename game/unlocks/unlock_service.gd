@@ -244,6 +244,8 @@ func _scan_target(instance_key: String) -> Dictionary:
 		return _node_target(instance_key)
 	if not instance_key.begins_with(WILD_PREFIX):
 		return scannable_instances.get(instance_key,{})
+	if instance_key == HorizonGiant.INSTANCE_KEY:
+		return world.creatures.giant.scan_target() if world.creatures != null else {}
 	var id := instance_key.trim_prefix(WILD_PREFIX).to_int()
 	if id<=0 or instance_key!=WILD_PREFIX+str(id) or world.creatures==null:
 		return {}

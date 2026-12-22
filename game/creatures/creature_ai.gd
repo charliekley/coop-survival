@@ -55,7 +55,7 @@ static func flat_dist(a: Vector3, b: Vector3) -> float:
 
 
 ## Nearest attackable player (not sheltered, not dead) within `aggro_range`; the preferred key
-## (last attacker) gets a larger range. Returns the snapshot or {} when there is none.
+## (last attacker) gets a larger range, and thick weather around the player (`sight`) shortens it. Returns the snapshot or {} when there is none.
 static func pick_target(pos: Vector3, snaps: Array, aggro_range: float, prefer_key: String = "") -> Dictionary:
 	var best: Dictionary = {}
 	var best_d: float = INF
@@ -63,7 +63,8 @@ static func pick_target(pos: Vector3, snaps: Array, aggro_range: float, prefer_k
 		if bool(s.get("sheltered", false)) or bool(s.get("dead", false)):
 			continue
 		var d := flat_dist(pos, s["pos"])
-		var limit := aggro_range * (PREFERRED_RANGE_MULT if str(s.get("key", "")) == prefer_key and prefer_key != "" else 1.0)
+		var limit := aggro_range * float(s.get("sight", 1.0)) \
+			* (PREFERRED_RANGE_MULT if str(s.get("key", "")) == prefer_key and prefer_key != "" else 1.0)
 		if d <= limit and d < best_d:
 			best_d = d
 			best = s

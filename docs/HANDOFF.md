@@ -104,6 +104,11 @@ decision is made or a big piece of work lands.
 - Outfitter update done (backlog 29, 30, 50): side-grades use `ItemDef.variant_of`, card lines come from `GearTradeoffs`.
   The first-expedition budget is pinned by `test_first_expedition.gd`; change costs or yields with that test open. Items
   with `deploys` place a build piece from the hand; `Machine.get_panel_action()` adds one button to a machine's panel.
+- Living sky update done (backlog 59, 69, 75): biome weather (`BiomeWeather` / `WeatherView`, `weather_config.tres`), adaptive
+  score (`MusicDirector`, `music_config.tres`), horizon giant (`HorizonGiant`, `horizon_giant_config.tres`; preview with
+  `world.creatures.giant.server_begin(close)` on the host). Weather must never write sky uniforms. The music and giant
+  sounds were checked only by analysis; the owner should listen. Do not run `tools/audio/generate_sounds.py` as is, it drops
+  later rows of `sound_library.tres`; add sounds with `tools/audio/sound_table.py`.
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder

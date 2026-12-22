@@ -109,7 +109,8 @@ func get_player_by_key(player_key: String) -> Player:
 
 
 func get_local_player() -> Player:
-	return get_player_node(multiplayer.get_unique_id()) if container else null
+	# The peer is gone for the last frames of a session that is shutting down.
+	return get_player_node(multiplayer.get_unique_id()) if container and multiplayer.has_multiplayer_peer() else null
 
 
 func get_all_players() -> Array[Player]:

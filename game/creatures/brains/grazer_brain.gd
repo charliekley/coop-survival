@@ -9,6 +9,7 @@ var _flee_from: Vector3 = Vector3.ZERO
 var _idle_t: float = 0.0
 const LAMP_CONE := {"flashlight_range":14.0,"flashlight_half_angle":19.0}
 const PATCH_RADIUS := 10.0
+const DRIZZLE := "Drizzle"
 var _pasture := Vector3.INF
 var _detour := 0.0
 var _attention := 0.0
@@ -32,6 +33,17 @@ func tick(_c: Creature, delta: float) -> void:
 func on_hurt(c: Creature, _attacker_key: String, attacker_pos: Vector3) -> void:
 	_flee_from = attacker_pos
 	_flee_t = c.p("flee_time", 4.0)
+
+
+## Stops grazing and looks up, unless it is running or something nearer is worth running from.
+func listens(c: Creature, from: Vector3) -> bool:
+	if _flee_t > 0.0 or c.state in [CreatureAI.State.FLEE, CreatureAI.State.DEN] \
+			or not CreatureAI.drifter_threat(c.position, c.service.get_player_snapshots(), c.def.params).is_empty() \
+			or not CreatureAI.predator_threat(c.position, c.service.get_creature_snapshots(), c.def.params, c.entity_id).is_empty():
+		return false
+	c.alarm_source = Vector3.INF
+	c.hold(from, CreatureAI.Anim.ALERT)
+	return true
 
 
 func decide(c: Creature, _dt: float) -> void:
@@ -73,7 +85,10 @@ func decide(c: Creature, _dt: float) -> void:
 		_idle_t = idle_time(c, "graze")
 	if c.state == CreatureAI.State.GRAZE:
 		var groom := c.def.id=="lantern_grazer" and c.state_time>1.6 and c.state_time<3.1
-		c.set_move(Vector3.ZERO,0.,CreatureAI.Anim.GROOM if groom else CreatureAI.Anim.IDLE)
+		var pause := CreatureAI.Anim.GROOM
+		if groom and c.world.time_service.weather.name_at(c.position)==DRIZZLE:
+			pause = CreatureAI.Anim.DRINK  # Drinking the rain off the leaves.
+		c.set_move(Vector3.ZERO,0.,pause if groom else CreatureAI.Anim.IDLE)
 		if c.state_time >= _idle_t:
 			var center := _pasture if c.nest_slot>=0 else _herd_center(c)
 			var radius := 2.6 if c.nest_slot>=0 else c.p("wander_radius", 10.0)

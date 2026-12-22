@@ -103,6 +103,8 @@ uniform vec3 scorch_rect = vec3(-320.0, -320.0, 0.0015625);
 uniform vec3 scorch_color : source_color = vec3(0.07, 0.05, 0.045);
 uniform float scorch_strength = 0.92;
 uniform float scorch_warp = 0.8;
+// Rain on the meadow moss (WeatherView): darker, glossier ground near the camera.
+uniform float wetness = 0.0;
 
 #include "res://game/environment/shaders/heartbeat.gdshaderinc"
 
@@ -328,6 +330,10 @@ void fragment() {
 	ALBEDO = mix(earth, vec3(0.28, 0.32, 0.44), haze * 0.38);
 	ROUGHNESS = mix(0.95, 0.75, w_bar);
 	SPECULAR = 0.2 + 0.2 * w_bar;
+	float wet = wetness * w_meadow * (1.0 - haze);
+	ALBEDO *= 1.0 - 0.3 * wet;
+	ROUGHNESS = mix(ROUGHNESS, 0.42 + 0.2 * coarse, wet);
+	SPECULAR = mix(SPECULAR, 0.45, wet);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);
 	EMISSION = rim_color * fres * rim_strength * 0.3;
 

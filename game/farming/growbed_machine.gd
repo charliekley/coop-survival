@@ -95,10 +95,10 @@ func _measure_light() -> bool:
 	return sun_reaches()
 
 
-## Daylight strength 0..1 (cosine around noon, cut by dust storms), like the solar panel.
+## Daylight strength 0..1 (cosine around noon, cut by dust storms and local weather), like the solar panel.
 func sun_strength() -> float:
 	var t := world.time_service.get_time_of_day() - world.power.config.solar_peak_time
-	return maxf(0.0, cos(t * TAU)) * world.time_service.get_solar_mult()
+	return maxf(0.0, cos(t * TAU)) * world.time_service.get_solar_mult(global_position)
 
 
 func sun_reaches() -> bool:

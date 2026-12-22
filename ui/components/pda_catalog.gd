@@ -26,12 +26,16 @@ static func category_name(category: int) -> String:
 	return str(CATEGORY_NAMES.get(category, "Other"))
 
 
+## A vehicle may carry a workbench, but it is never the place a recipe is named after.
+const VEHICLE_BEHAVIOUR := "vehicle"
+
+
 ## "By hand", "Fabricator", "Field Cooker"... for a recipe station id.
 static func station_name(station: String) -> String:
 	if station == HAND_STATION or station == "":
 		return HAND_STATION_NAME
 	for m: MachineDef in Content.machines.values():
-		if m.station == station:
+		if m.station == station and m.behaviour != VEHICLE_BEHAVIOUR:
 			return m.display_name
 	return station.capitalize()
 

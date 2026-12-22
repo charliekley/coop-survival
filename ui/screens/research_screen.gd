@@ -318,7 +318,8 @@ func _route(res: Resource) -> String:
 		for piece: BuildPieceDef in Content.build_pieces.values():
 			if not piece.buildable or piece.machine_id == "" or piece.requires_blueprint in ["",selected]:
 				continue
-			if Content.get_machine(piece.machine_id).station == station:
+			var machine := Content.get_machine(piece.machine_id)
+			if machine.station == station and machine.behaviour != PdaCatalog.VEHICLE_BEHAVIOUR:
 				return piece.requires_blueprint
 	if res is BuildPieceDef:
 		for input: String in (res as BuildPieceDef).cost:

@@ -59,6 +59,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
   ground shakes, animals stop to listen, and the scanner can read it from anywhere on the map.
 - Weather changes no longer rebuild the sky's lighting map, which every dust storm step used to do.
 
+### Highlands update
+- The planet now has mountains. The row of paper cones round the map is gone: beyond the edge stands an eroded
+  range with ridgelines, gullies, saddles, foothills, a middle belt and high country fading into the haze. Each
+  side takes after the biome that borders it: slate over the meadows, dark violet over the grove, banded rust
+  over the badlands, pale jagged rock over the barrens. Every world turns the range its own way.
+- New worlds (terrain version 5) have a natural foot of the mountains at the edge of the map: scree, a layered
+  rock face with buttresses and gullies, and shoulders that lead into the range. It cannot be climbed.
+- Worlds from before keep their exact ground. They get the same mountains and rock, and the needles at their
+  edge are filled out to the eye where nobody can stand.
+- Nobody can leave the map any more: the old edge could be climbed in places. An unseen barrier now stands on
+  the very edge of every world, for thruster packs and stairs too.
+- Daytime haze is a little deeper and thinner, so distant ground keeps its colour.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

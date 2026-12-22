@@ -84,6 +84,7 @@ static func shape(env: GameEnvironment, heights: PackedFloat32Array) -> Array:
 		var r0 := half / maxf(absf(dir.x), absf(dir.y))
 		var foot := dir * (r0 - TUCK.x)
 		var edge := ground(env, heights, foot.x, foot.y)
+		var lip := ground(env, heights, dir.x * r0, dir.y * r0)
 		var blend := env.get_biome_weights(foot.x, foot.y)
 		var w := Vector4(pow(blend.x, CHARACTER), pow(blend.y, CHARACTER), pow(blend.z, CHARACTER), pow(blend.w, CHARACTER))
 		w /= maxf(w.x + w.y + w.z + w.w, 0.0001)
@@ -102,7 +103,7 @@ static func shape(env: GameEnvironment, heights: PackedFloat32Array) -> Array:
 			var out := (OUTER_RADIUS - r0) * reach[r]
 			var i := r * width + c
 			if r == 0:
-				gap = edge - h
+				gap = lip - h
 				pile = clampf(gap / TALL_EDGE, 0.0, 0.8)
 				positions[i] = Vector3(foot.x, edge - TUCK.y, foot.y)
 			else:
@@ -110,7 +111,7 @@ static func shape(env: GameEnvironment, heights: PackedFloat32Array) -> Array:
 				h += lift[c % COLUMNS] * h * (1.0 - smoothstep(LIFT_FADE.x, LIFT_FADE.y, out))
 				# Where the edge is already higher than the range, it slopes back instead of piling up.
 				var still := 1.0 - smoothstep(0.0, JOIN, out)
-				positions[i] = Vector3(p.x, h + (gap - (h - edge + gap) * pile) * still, p.y)
+				positions[i] = Vector3(p.x, h + (gap - (h - lip + gap) * pile) * still, p.y)
 			# Coloured like the terrain where they meet, decided farther out.
 			var tint := soft.lerp(w, smoothstep(0.0, JOIN, out))
 			colors[i] = Color(tint.x, tint.y, tint.z, tint.w)

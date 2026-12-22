@@ -287,6 +287,7 @@ void fragment() {
 	cliff *= 1.0 - seam * 0.35 * cliff_near;
 	cliff *= 1.0 + (streak - 0.5) * 2.0 * cliff_streak_strength * cliff_near;
 	ground = mix(ground, cliff, cliff_t);
+	float wall_t = cliff_t;
 	float beyond = max(abs(w_pos.x), abs(w_pos.z)) - mountain_edge.x;
 	float mountain = 0.0;
 	// The true face under the pixel: at the foot and the lip of a wall the smooth normal still says "ground".
@@ -336,7 +337,7 @@ void fragment() {
 		// Screen-space bump of the noise lumps; it fades out on cliffs, where (stretched across steep
 		// faces at a grazing view) its derivatives broke into a woven, burlap-like moire.
 		float noise_h = coarse * bump_coarse * far_fade + fine * bump_fine * grain;
-		float bump_h = (noise_h + .009 * (bedrock + .32*turf) * grain) * (1.0 - cliff_t) - crack * w_bad * 0.04 * grain;
+		float bump_h = (noise_h + .009 * (bedrock + .32*turf) * grain) * (1.0 - wall_t) - crack * w_bad * 0.04 * grain;
 		bump_h *= 1.0 - worn * 0.7;
 		NORMAL = bump(NORMAL, VERTEX, bump_h);
 		// Cliffs get their relief from the rock layers instead: an analytic slope of the thick layers

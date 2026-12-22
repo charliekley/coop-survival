@@ -75,6 +75,7 @@ static func find(world: World, near: Vector3, ring: Vector2, radius: float, salt
 	var env := world.environment
 	var half := env.get_world_size() * 0.5 - RIM_GAP - radius
 	var first := posmod(hash([env.world_seed, salt]), DIRECTIONS)
+	var tried: Dictionary[Vector2, float] = {}
 	for spread: float in SPREADS:
 		var r := ring.x
 		while r <= ring.y:
@@ -84,10 +85,16 @@ static func find(world: World, near: Vector3, ring: Vector2, radius: float, salt
 				var a := TAU * float(first + step) / DIRECTIONS
 				var x := near.x + cos(a) * r
 				var z := near.z + sin(a) * r
-				if absf(x) > half or absf(z) > half or not _free(taken, x, z, radius):
-					continue
-				if not env.is_clear_for_decor(x, z, radius * 0.5) or height_spread(world, x, z, radius) > spread:
-					continue
+				if tried.has(Vector2(x, z)):
+					if tried[Vector2(x, z)] > spread:
+						continue
+				else:
+					# Everything but the slope stays the same from pass to pass: look at each spot once.
+					var usable := absf(x) <= half and absf(z) <= half and _free(taken, x, z, radius) and env.is_clear_for_decor(x, z, radius * 0.5)
+					var steep := height_spread(world, x, z, radius) if usable else INF
+					tried[Vector2(x, z)] = steep
+					if steep > spread:
+						continue
 				if is_blocked(world, x, z, radius * BODY_SHARE, spread):
 					continue
 				return Vector3(x, world.get_height(x, z), z)

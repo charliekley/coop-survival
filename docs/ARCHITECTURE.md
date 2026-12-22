@@ -281,7 +281,8 @@ sites once with `StorySites.find()`, old worlds included, and saves them; doors,
 small published state. The clamp window is a function of the world clock, so peers agree without extra RPCs.
 It also stages the clues that replaced note text (`carrier`: the lit studs after the monolith is read). Every story site
 goes through `StorySites.settle()`, which widens its search step by step. Test placement with visuals on: a headless
-world has no plants (`get_flora_bases()` is empty), so spots are much easier to find there.
+world has no plants (`get_flora_bases()` is empty), so spots are much easier to find there. `is_blocked()` catches solids
+that no keep-out list knows (lone boulders, parked vehicles).
 
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,

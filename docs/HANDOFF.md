@@ -104,6 +104,13 @@ decision is made or a big piece of work lands.
 - Outfitter update done (backlog 29, 30, 50): side-grades use `ItemDef.variant_of`, card lines come from `GearTradeoffs`.
   The first-expedition budget is pinned by `test_first_expedition.gd`; change costs or yields with that test open. Items
   with `deploys` place a build piece from the hand; `Machine.get_panel_action()` adds one button to a machine's panel.
+- Models refit (Foundry + Verdure): machines come from `tools/blender/base_machines.py` and `machines.py` on
+  `machine_kit.py`. Moving parts are separate named meshes whose pivots match the part nodes in the `.tscn`;
+  `PropModel.set_lit()` swaps two shared materials for power on/off. Keep prop weathering at or below 0.12 (above
+  it pale paint lights itself at night; only the pod hull does that). Plants, ores and crops come from
+  `flora.py`, `nodes.py` and `crops.py` on `organic.py`: UV.y holds the gill/vein lines, F meshes are the far
+  versions of stones, S0-S3 are crop stages. Never change the number of variants: it decides what grows where.
+  `PLANT_SOFT_LIGHT` (EnvMaterials) keeps shaded plants readable.
 - Living sky update done (backlog 59, 69, 75): biome weather (`BiomeWeather` / `WeatherView`, `weather_config.tres`), adaptive
   score (`MusicDirector`, `music_config.tres`), horizon giant (`HorizonGiant`, `horizon_giant_config.tres`; preview with
   `world.creatures.giant.server_begin(close)` on the host). Weather must never write sky uniforms. The music and giant

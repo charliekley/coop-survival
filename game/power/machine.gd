@@ -48,6 +48,8 @@ var _wants_power: bool = false
 var _transfer_timer: float = 0.0
 var _interactable: Interactable
 var _light: MeshInstance3D
+## Model parts whose lights and screens follow the power.
+var _lit_models: Array[PropModel] = []
 var _light_state: int = -1
 var _mat_on: Material
 var _mat_off: Material
@@ -68,6 +70,9 @@ func _ready() -> void:
 	else:
 		_mat_on = load(LIGHT_MATERIAL_ON)
 		_mat_off = load(LIGHT_MATERIAL_OFF)
+		for c: Node in get_children():
+			if c is PropModel:
+				_lit_models.append(c as PropModel)
 
 
 ## Override to add replicated properties (subclasses return SYNC_PROPS + their own).
@@ -123,6 +128,8 @@ func _process(_delta: float) -> void:
 	if state != _light_state:
 		_light_state = state
 		_light.material_override = _mat_on if powered else _mat_off
+		for m: PropModel in _lit_models:
+			m.set_lit(powered)
 
 
 ## Machines that make a running noise: power consumers and fuel generators (not solar, poles,

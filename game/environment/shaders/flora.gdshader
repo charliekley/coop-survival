@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Flora / stones: vertex color = albedo, alpha = bioluminescence mask, UV.x = sway weight.
+// Flora / stones: vertex color = albedo, alpha = bioluminescence mask, UV.x = sway weight,
+// UV.y = line phase: a thin groove darkens every half-integer of it (gills, ribs, leaf veins, growth
+// rings; tools/blender/organic.py), so fine detail needs no triangles. Off while line_depth is 0.
 // The glow mask also flares as the heartbeat wave passes (heartbeat.gdshaderinc).
 // Plants sway in the shared wind (wind.gdshaderinc, same gusts as the grass) and their lowest
 // base_height metres blend into the ground colour under them and darken (ground.gdshaderinc), so they
@@ -17,6 +19,13 @@ uniform float sway = 0.1;
 uniform float sway_speed = 1.4;
 uniform float hue_variation = 0.55;
 uniform float roughness = 0.65;
+// Tilts shading normals towards the sky, on both sides of a leaf: thin tissue scatters light, so shaded
+// sides stay readable instead of going black.
+uniform float soft_light : hint_range(0.0, 1.0) = 0.0;
+uniform float line_depth : hint_range(0.0, 1.0) = 0.0;
+// Soft blotches in the tissue (one noise sample in model space); off at 0 or beyond mottle_range.
+uniform float mottle : hint_range(0.0, 1.0) = 0.0;
+uniform float mottle_scale = 0.11;
 
 uniform float base_blend : hint_range(0.0, 1.0) = 0.0;
 uniform float base_darken : hint_range(0.0, 1.0) = 0.0;
@@ -30,11 +39,13 @@ varying float v_var;
 varying float v_pulse;
 varying float v_base;
 varying vec3 v_ground;
+varying vec3 v_model;
 
 void vertex() {
 	vec4 origin = MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float k = UV.x * UV.x;
+	v_model = VERTEX;
 	v_var = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	if (sway > 0.0) {
 		// Wind bend (world space) plus a little leaf flutter, moved into model space.
@@ -56,8 +67,20 @@ void vertex() {
 
 void fragment() {
 	vec3 c = pow(mix(COLOR.rgb, COLOR.bgr, hue_variation * v_var), vec3(2.2)); // vertex colors are authored in sRGB
+	if (mottle > 0.0) {
+		vec2 q = v_model.xz + v_model.y * vec2(0.43, -0.71) + v_var;
+		c *= 1.0 + mottle * (texture(detail_noise, q * mottle_scale).r - 0.5) * 2.0;
+	}
+	float lit = 1.0;
+	if (line_depth > 0.0) {
+		float w = fwidth(UV.y);
+		float groove = 1.0 - smoothstep(0.0, 0.2 + w, abs(fract(UV.y) - 0.5));
+		lit = 1.0 - line_depth * groove * clamp(1.6 - 2.0 * w, 0.0, 1.0);
+		c *= lit;
+	}
 	float b = v_base * v_base * (3.0 - 2.0 * v_base);
 	ALBEDO = mix(c, v_ground, b * base_blend) * (1.0 - b * base_darken);
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, soft_light));
 	ROUGHNESS = roughness;
 	RIM = 0.25;
 	RIM_TINT = 0.5;
@@ -67,6 +90,6 @@ void fragment() {
 	// Cooler edges and a warm core along the existing luminous veins.
 	float edge = 1.0-facing;
 	vec3 tissue = mix(ec, ec.bgr, glow * edge * edge * 0.32);
-	EMISSION = tissue * COLOR.a * g * glow_energy * (mix(1.0, face_glow, facing) + glow * 0.34);
+	EMISSION = tissue * COLOR.a * lit * g * glow_energy * (mix(1.0, face_glow, facing) + glow * 0.34);
 	EMISSION += c * glow * edge * edge * .12;
 }

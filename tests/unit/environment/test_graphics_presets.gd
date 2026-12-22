@@ -87,3 +87,10 @@ func test_safe_mode_is_lighter_than_low() -> void:
 	assert_false(safe.local_shadows)
 	assert_false(safe.volumetric_fog or safe.ssao or safe.sdfgi or safe.sky_twinkle)
 	assert_true(low.local_shadows, "the shared preset resource is untouched")
+
+
+func test_contact_shading_stays_off_on_the_opengl_fallback() -> void:
+	var medium := GraphicsPresets.load_preset("medium")
+	assert_true(GraphicsPresets.wants_ssao(medium, "forward_plus"))
+	assert_false(GraphicsPresets.wants_ssao(medium, CrashGuard.COMPATIBILITY_METHOD))
+	assert_false(GraphicsPresets.wants_ssao(GraphicsPresets.load_preset("low"), "forward_plus"))

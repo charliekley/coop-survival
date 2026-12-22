@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/power/processor_machine.gd" id="1"]
 [ext_resource type="Script" path="res://game/environment/prop_model.gd" id="2"]
@@ -9,10 +9,10 @@
 size = Vector3(2.1, 2.6, 2.1)
 
 [sub_resource type="SphereMesh" id="lamp"]
-radius = 0.06
-height = 0.12
-radial_segments = 12
-rings = 6
+radius = 0.026
+height = 0.052
+radial_segments = 10
+rings = 5
 
 [node name="ArcFurnace" type="StaticBody3D"]
 collision_layer = 12
@@ -29,8 +29,15 @@ model_path = "res://assets/models/power/arc_furnace.glb"
 mesh_name = "Model"
 scorch_scale = 0.15
 
+[node name="Gate" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.975)
+script = ExtResource("2")
+model_path = "res://assets/models/power/arc_furnace.glb"
+mesh_name = "Gate"
+scorch_scale = 0.15
+
 [node name="StatusLight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.6, 1.06)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.41, 1.034)
 mesh = SubResource("lamp")
 material_override = ExtResource("3")
 
@@ -46,3 +53,4 @@ script = ExtResource("4")
 light_path = NodePath("../Glow")
 light_energy = 1.2
 cycle = 6
+spin_path = NodePath("../Gate")

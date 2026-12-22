@@ -37,8 +37,10 @@ const CONFIG_PATH := "res://data/config/farming.tres"
 @export var sky_ray_height: float = 40.0
 ## Stages shown: 0 seed mound .. last = ripe. Growth fraction at which each stage starts.
 @export var stage_starts: PackedFloat32Array = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
-## Visual scale of the reused flora model per stage.
-@export var stage_scales: PackedFloat32Array = PackedFloat32Array([0.0, 0.2, 0.4, 0.6])
+## Look of the plants: random size per plot, extra size in a single-plot bed, extra size per yield level.
+@export var crop_scale_range: Vector2 = Vector2(1.02, 1.18)
+@export var crop_scale_single: float = 1.15
+@export var crop_yield_bulk: float = 0.08
 @export var crops: Array[CropDef] = []
 
 # --- Bred seeds (SeedGenes), per trait level --------------------------------------------------

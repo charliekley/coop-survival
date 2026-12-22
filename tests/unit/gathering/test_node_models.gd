@@ -90,3 +90,35 @@ func test_mineral_finishes_share_grain_and_reuse_materials() -> void:
 		assert_same(mat.get_shader_parameter("grain_map"), PropModel._noise_texture())
 		colors[mat.get_shader_parameter("seam_color")] = true
 	assert_eq(colors.size(), 9)
+
+
+func test_stones_swap_to_a_simple_far_mesh() -> void:
+	var cfg := load(CONFIG_PATH) as GatherConfig
+	var with_far := 0
+	for def: ResourceNodeDef in _defs():
+		var path := cfg.model_dir.path_join(def.id + ".glb")
+		var near := FloraScatter.load_model_meshes(path)
+		var far := FloraScatter.load_model_meshes(path, FloraScatter.FAR_PREFIX)
+		if far.is_empty():
+			continue
+		with_far += 1
+		assert_eq(far.size(), near.size(), "%s: a far mesh per variant" % def.id)
+	assert_gt(with_far, 8, "the ores have far meshes")
+	var vis := NodeVisuals.new()
+	vis.set_config(cfg)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var n := ResourceNode.new()
+	n.setup(1, load(NODE_DIR + "iron_vein.tres") as ResourceNodeDef, Vector3.ZERO, 0.0, 1.0, vis, rng, cfg, func(_a: int, _b: String) -> void: pass)
+	add_child_autofree(n)
+	var model := n.find_child("Model", true, false) as MeshInstance3D
+	var far_model := n.find_child(NodeVisuals.FAR_MODEL, true, false) as MeshInstance3D
+	assert_false(far_model.visible, "only the full model until a draw distance is set")
+	n.set_draw_distance(100.0, 20.0)
+	assert_true(far_model.visible)
+	assert_almost_eq(model.visibility_range_end, 20.0, 0.001)
+	assert_almost_eq(far_model.visibility_range_begin, 20.0, 0.001, "takes over where the full model stops")
+	assert_almost_eq(far_model.visibility_range_end, 100.0, 0.001)
+	n.set_draw_distance(100.0)
+	assert_false(far_model.visible)
+	assert_almost_eq(model.visibility_range_end, 100.0, 0.001)

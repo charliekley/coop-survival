@@ -559,6 +559,25 @@ sun scatter, volumetric fog (Medium/High), AgX contrast and saturation from `sky
 presets also switch the terrain shader's bump/glint detail (`terrain_detail`, off on Low) and scale the
 ambient particle systems in `GameEnvironment.PARTICLE_GROUP` (smoke, geyser plumes).
 
+**Plants, ores and crops** (`tools/blender/organic.py` toolkit; `flora.py`, `nodes.py`, `crops.py`). Vertex colour =
+sRGB albedo x AO (alpha = glow), UV.x = sway weight, UV.y = line phase: `flora.gdshader` darkens a thin groove at
+every half-integer (gills, ribs, veins), so lines cost no triangles. Meshes are named `V0..` per variant, and the
+variant count decides what grows where, so never change it. Stones add `F0..`, a simple far mesh per variant:
+`FloraScatter.load_model_meshes` skips them unless asked, and `ResourceNode.set_draw_distance` swaps them in at
+`GatherConfig.far_model_distance`. Crops are `assets/models/crops/<seed item>.glb` with `S0..S3` (one mesh per
+growth stage), drawn with the wild plant's shared material from `GatherService.model_material(id)`.
+**Mountains.** Version 5 (`MOUNTAIN_FOOT_TERRAIN_VERSION`) only changes the raised edge, the outer `rim_margin` metres:
+`_mountain_foot` builds scree, a rock face too steep to stand on all the way round, and shoulders (config group
+"Mountain foot"). Ground, POIs and nodes inside are identical to version 4. `TerrainBuilder` adds `EdgeGuard`, four
+invisible walls on the map's edge for every version, on layer 5 (creature): players collide with it, the horizon
+giant's sight ray, building and animals' feelers do not. `TerrainBuilder.heights` is always the real ground;
+`drawn` is what the chunks show and differs only in worlds before version 5, high on the edge and only where it is
+too steep to stand (`_soften_old_edge`). Behind the edge stands `MountainRange` (clients only, no collision, no
+shadows, no per-frame work): 8 sectors of one ring, whose shapes and fine relief were eroded offline by
+`tools/terrain/backdrop_range.py` (one strip per biome in `assets/textures/terrain/range_*.png`; its constants
+must match `mountain_range.gd`). It bends its inner rows to the edge of whatever terrain version is there. It is
+not gameplay: changing it never moves the ground. Rock colours of both are in `range.gdshaderinc`.
+
 ### Audio (F + lead)
 `Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in
 `assets/audio/sound_library.tres` (no-op headless). `AudioDirector` (in the environment) runs the day/night bed and

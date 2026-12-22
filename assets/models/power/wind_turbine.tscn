@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/power/wind_machine.gd" id="1"]
 [ext_resource type="Script" path="res://game/environment/prop_model.gd" id="2"]
@@ -9,10 +9,10 @@
 size = Vector3(1.2, 6.2, 1.2)
 
 [sub_resource type="SphereMesh" id="lamp"]
-radius = 0.06
-height = 0.12
-radial_segments = 12
-rings = 6
+radius = 0.025
+height = 0.05
+radial_segments = 10
+rings = 5
 
 [node name="WindTurbine" type="StaticBody3D"]
 collision_layer = 12
@@ -37,7 +37,7 @@ mesh_name = "Rotor"
 scorch_scale = 0.15
 
 [node name="StatusLight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.7, 0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.64, 0.415)
 mesh = SubResource("lamp")
 material_override = ExtResource("3")
 

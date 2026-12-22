@@ -2,6 +2,9 @@ class_name BuildConfig
 extends Resource
 ## Tunables for the building system (data/config/building.tres).
 
+## Emission of the tether heads and glow lamp crystals.
+const TETHER_GLOW := 1.0
+const LAMP_GLOW := 0.9
 const DEFAULT_PATH: String = "res://data/config/building.tres"
 
 # --- Grid ---
@@ -97,7 +100,6 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 @export var tether_height: float = 1.6
 @export var tether_pole_radius: float = 0.05
 @export var tether_light_range: float = 3.0
-@export var tether_pole_color: Color = Color(0.75, 0.78, 0.82)
 @export var tether_link_color: Color = Color(0.35, 0.95, 1.0)
 @export var tether_inactive_color: Color = Color(0.8, 0.25, 0.2)
 @export var tether_line_segments: int = 8
@@ -133,6 +135,8 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 ## Contents of a removed crate/machine with no one to receive them spill this high above it (m).
 @export var rescue_drop_lift: float = 0.6
 
+var _glow_materials: Dictionary = {}
+
 
 ## Length of an edge piece: a cell's side, or its diagonal.
 func edge_span(diagonal: bool) -> float:
@@ -142,3 +146,27 @@ func edge_span(diagonal: bool) -> float:
 static func load_default() -> BuildConfig:
 	var c := load(DEFAULT_PATH) as BuildConfig
 	return c if c != null else BuildConfig.new()
+
+
+## Lamp material of a tether head, shared by every tether in the same state.
+func tether_material(active: bool) -> StandardMaterial3D:
+	return _glow_material("tether_on" if active else "tether_off",
+		tether_link_color if active else tether_inactive_color, TETHER_GLOW)
+
+
+## The glow lamps' crystal, shared by every lamp.
+func lamp_material() -> StandardMaterial3D:
+	return _glow_material("lamp", lamp_color, LAMP_GLOW)
+
+
+func _glow_material(key: String, color: Color, energy: float) -> StandardMaterial3D:
+	if _glow_materials.has(key):
+		return _glow_materials[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.3
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	_glow_materials[key] = m
+	return m

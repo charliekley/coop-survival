@@ -376,3 +376,20 @@ func test_skylight_admits_sun_until_an_opaque_roof_blocks_it() -> void:
 	w.building.server_place("roof", Transform3D(Basis.IDENTITY, FAR + Vector3.UP * 9.0), KEY)
 	await wait_physics_frames(3)
 	assert_false(bed.sun_reaches())
+
+
+func test_every_crop_has_a_model_per_stage() -> void:
+	var cfg := load(FarmConfig.CONFIG_PATH) as FarmConfig
+	var max_tris := 650
+	for crop: CropDef in cfg.crops:
+		assert_not_null(Content.get_resource_node(crop.visual_node), "%s borrows a wild plant's material" % crop.seed_item)
+		var last := 0.0
+		for stage in cfg.ripe_stage() + 1:
+			var mesh := GrowbedMachine.crop_mesh(crop, stage)
+			assert_not_null(mesh, "%s stage %d" % [crop.seed_item, stage])
+			if mesh == null:
+				continue
+			var top := mesh.get_aabb().end.y
+			assert_gt(top, last, "%s grows taller at stage %d" % [crop.seed_item, stage])
+			last = top
+			assert_lt((mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, max_tris, "%s stage %d triangles" % [crop.seed_item, stage])

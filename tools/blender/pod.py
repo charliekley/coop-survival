@@ -48,6 +48,8 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 import hardsurface as hs  # noqa: E402
+from machine_kit import (  # noqa: E402
+    ALLOY, AMBER, BARE, BONE, FRAME, GLASS, MATTE, METAL, ORANGE, STEEL, VOID, Kit, face, top)
 from hardsurface import P, box, box_between, tube, cable, plate_grid, lerp3  # noqa: E402
 
 import bpy  # noqa: E402
@@ -1185,59 +1187,103 @@ def collision(door=True):
 # --- fixtures -------------------------------------------------------------------------------------------
 
 def locker():
-    """Tall double locker (0.86 x 0.5 x 2.05), vented doors, latch handles, number plates."""
-    parts = []
+    """Tall double locker (0.86 x 0.5 x 2.05): framed doors with louvres, long pulls, hinges, a keypad and
+    a stencilled number each."""
+    k = Kit()
     w, d, h = 0.86, 0.5, 2.05
-    parts.append(P(box((0, 0, h * 0.5), (w, d, h), bev=0.025), hs.weathered(hs.HULL_GREY, scorch=0.1, seed=6.0),
-                   hs.PAINT_WORN))
-    parts.append(P(box((0, 0, 0.05), (w + 0.02, d + 0.02, 0.1), bev=0.01), hs.GUNMETAL, hs.METAL))
-    for side in (-1, 1):
-        x = side * w * 0.25
-        door = box((x, -d * 0.5 - 0.005, h * 0.52), (w * 0.47, 0.03, h * 0.86), bev=0.012)
-        parts.append(P(door, hs.weathered((0.86, 0.86, 0.83), scorch=0.08, seed=side), hs.PAINT))
-        for i in range(6):
-            parts.append(P(box((x, -d * 0.5 - 0.022, 1.55 + i * 0.045), (w * 0.3, 0.01, 0.018)), hs.BLACK, hs.METAL))
-        parts.append(P(box((x - side * w * 0.17, -d * 0.5 - 0.04, 1.05), (0.03, 0.04, 0.26), bev=0.008), hs.GUNMETAL,
-                       hs.METAL))
-        parts.append(P(box((x, -d * 0.5 - 0.022, 1.86), (0.14, 0.008, 0.07)), hs.ORANGE, hs.PAINT))
-        parts.append(P(box((x, -d * 0.5 - 0.022, 0.4), (w * 0.4, 0.008, 0.05)), hs.ORANGE, hs.PAINT))
-    parts.append(P(box((0, -d * 0.5 - 0.01, h * 0.52), (0.012, 0.03, h * 0.86)), hs.BLACK, hs.METAL))
-    parts.append(P(box((0, 0, h + 0.02), (w + 0.03, d + 0.03, 0.05), bev=0.01), hs.GUNMETAL, hs.METAL))
-    parts.append(P(hs.blob((0.3, -d * 0.5 - 0.07, 1.4), (0.025, 0.025, 0.025), segments=8, rings=4),
-                   (lambda co, n: (*hs.TEAL_GLOW, 1.0)), hs.EMIT))
-    return hs.finish(parts, "Locker", ao_distance=0.25)
+    k.box((0, 0, h * 0.5 + 0.02), (w - 0.02, d - 0.03, h - 0.06), FRAME, rm=METAL)
+    k.box((0, 0, 0.05), (w + 0.02, d + 0.02, 0.10), FRAME, bev=0.010, rm=METAL)
+    k.hazard(face(0, d * 0.5 + 0.01, 0.05), 0, 0, 0.60, 0.055, 7)
+    k.box((0, 0, h + 0.015), (w + 0.03, d + 0.03, 0.065), STEEL, bev=0.014, rm=METAL)
+    for s in (-1, 1):
+        m = face(90 * s, w * 0.5 - 0.01, h * 0.5)
+        k.panels(m, d - 0.06, h - 0.22, 1, [1, 1.3, 1], BONE, t=0.012, bev=0.007)
+        k.box((s * (w * 0.5 - 0.025), -d * 0.5 + 0.02, h * 0.5 + 0.02), (0.05, 0.05, h - 0.10), STEEL, bev=0.010, rm=METAL)
+    f = face(0, d * 0.5 - 0.015, h * 0.5 + 0.02)
+    for s in (-1, 1):
+        u = s * 0.192
+        k.plate(f, u, 0, 0.365, 1.84, 0.028, IVORY, bev=0.010)
+        g = f @ Matrix.Translation((u, 0, 0.027))
+        k.plate(g, 0, -0.40, 0.29, 0.86, 0.007, BONE, bev=0.005)
+        k.vent(g, 0, 0.56, 0.24, 0.26, 6)
+        k.plate(g, -s * 0.0, 0.80, 0.20, 0.085, 0.008, ORANGE, bev=0.004)
+        for i in range(2 if s > 0 else 1):  # locker number as tally bars
+            k.mark(g, -0.02 + i * 0.04 if s > 0 else 0, 0.80, 0.016, 0.055, VOID, out=0.009)
+        k.handle(g, -s * 0.135, 0.09, 0.34, ALLOY, out=0.045, vertical=True)
+        k.mark(g, 0, -0.78, 0.29, 0.045, ORANGE, out=0.0085)
+        k.bolts(g @ Matrix.Translation((0, -0.40, 0.006)), 0.29, 0.86, r=0.009, inset=0.022)
+        for v in (-0.72, 0.0, 0.72):
+            k.tube((s * 0.394, v - 0.05, 0.030), (s * 0.394, v + 0.05, 0.030), 0.014, ALLOY, verts=8, rm=METAL, m=f)
+    p = f @ Matrix.Translation((0.265, 0.12, 0.027))
+    k.plate(p, 0, 0, 0.10, 0.17, 0.016, FRAME, bev=0.006, rm=METAL)
+    k.mark(p, 0, 0.050, 0.070, 0.034, hs.TEAL_GLOW, glow=0.4, out=0.017)
+    for i in range(9):
+        k.mark(p, -0.024 + (i % 3) * 0.024, -0.052 + (i // 3) * 0.024, 0.016, 0.016, IVORY if i else ORANGE, out=0.017)
+    return k.finish("Locker", ao_distance=0.25)
 
 
 def workbench():
-    """Pod fabricator: a work counter with a printer bay, tool rail, two screens and a status strip."""
-    parts = []
+    """Pod fabricator: a work counter with a printer bay, drawers, tool rail and two screens. The damaged
+    right-hand display and the hazard strip on top are drawn by InstrumentPanel.damaged_display, so the
+    screen backs and the header stay where they are."""
+    k = Kit()
     w, d = 1.35, 0.62
-    parts.append(P(box((0, 0.02, 0.43), (w, d - 0.04, 0.86), bev=0.02), hs.weathered(hs.HULL_GREY, scorch=0.1, seed=8.0),
-                   hs.PAINT_WORN))
-    parts.append(P(box((0, 0, 0.9), (w + 0.04, d, 0.06), bev=0.015), hs.GUNMETAL, (0.5, 0.6)))
-    # Printer bay: recessed dark box with an emitter head and a glowing bed.
-    parts.append(P(box((-0.3, -0.05, 0.45), (0.55, 0.5, 0.6), bev=0.01), hs.BLACK, hs.METAL))
-    parts.append(P(box((-0.3, -0.07, 0.2), (0.45, 0.4, 0.02)), (lambda co, n: (*hs.TEAL_GLOW, 0.8)), hs.EMIT))
-    parts.append(P(tube((-0.3, -0.07, 0.72), (-0.3, -0.07, 0.6), 0.04, verts=8, r2=0.015), hs.ORANGE, hs.METAL))
+    k.box((0, 0.02, 0.05), (w - 0.06, d - 0.10, 0.10), FRAME, rm=METAL)
+    for s in (-1, 1):
+        k.box((s * (w * 0.5 - 0.025), 0.02, 0.48), (0.05, d - 0.04, 0.80), IVORY, bev=0.010)
+        m = face(90 * s, w * 0.5, 0.48, at=(0, 0.02))
+        k.vent(m, 0, 0.10, 0.34, 0.26, 5)
+        k.mark(m, 0, -0.26, 0.40, 0.035, ORANGE)
+    k.box((0, 0.27, 0.48), (w - 0.08, 0.05, 0.80), FRAME, rm=METAL)
+    k.box((0.055, 0.02, 0.48), (0.06, d - 0.08, 0.80), STEEL, rm=METAL)
+    k.box((0, 0.0, 0.895), (w + 0.04, d, 0.070), STEEL, bev=0.014, rm=METAL)
+    k.box((0, 0.0, 0.856), (w - 0.02, d - 0.03, 0.018), ORANGE)
+    k.mark(top(0, -0.01, 0.931), 0, -0.02, 1.22, 0.42, FRAME, out=0.001, rm=GLASS)
+    for i in range(21):
+        k.mark(top(-0.60 + i * 0.06, -0.255, 0.931), 0, 0, 0.004, 0.030 if i % 5 else 0.05, IVORY, out=0.002)
+    # Printer bay: open cabinet with a lit bed, corner rails and the head on its bar.
+    k.box((-0.30, 0.0, 0.13), (0.62, 0.50, 0.07), STEEL, bev=0.008, rm=METAL)
+    k.mark(top(-0.30, -0.02, 0.166), 0, 0, 0.46, 0.36, hs.TEAL_GLOW, glow=0.30, out=0.001)
+    for i in range(5):
+        k.mark(top(-0.30 - 0.18 + i * 0.09, -0.02, 0.1665), 0, 0, 0.006, 0.36, FRAME, out=0.002)
+    for s in (-1, 1):
+        k.tube((-0.30 + s * 0.27, -0.20, 0.16), (-0.30 + s * 0.27, -0.20, 0.85), 0.014, ALLOY, verts=8, rm=BARE)
+    k.box((-0.30, -0.18, 0.60), (0.60, 0.045, 0.05), STEEL, bev=0.006, rm=METAL)
+    k.box((-0.26, -0.19, 0.58), (0.15, 0.13, 0.13), ORANGE, bev=0.012)
+    k.tube((-0.26, -0.19, 0.515), (-0.26, -0.19, 0.45), 0.034, FRAME, verts=8, r2=0.012, rm=METAL)
+    k.box((-0.30, 0.24, 0.50), (0.56, 0.012, 0.60), VOID, rm=MATTE)
+    k.box((-0.30, -0.255, 0.815), (0.60, 0.03, 0.05), IVORY, bev=0.006)
+    k.mark(face(0, 0.27, 0.815), -0.30, 0, 0.44, 0.012, hs.TEAL_GLOW, glow=0.35)
+    # Drawers on the right.
+    f = face(0, 0.27, 0.0)
     for i in range(3):
-        parts.append(P(box((0.35, -d * 0.5 + 0.01, 0.25 + i * 0.22), (0.5, 0.02, 0.18), bev=0.01),
-                       (0.8, 0.8, 0.77), hs.PAINT))
-        parts.append(P(box((0.35, -d * 0.5 - 0.005, 0.31 + i * 0.22), (0.12, 0.02, 0.025)), hs.GUNMETAL, hs.METAL))
-    # Back panel with screens and a tool rail.
-    parts.append(P(box((0, d * 0.5 - 0.05, 1.45), (w, 0.08, 1.05), bev=0.02), hs.HULL_DARK, hs.PAINT_WORN))
-    for x, glow in ((-0.32, hs.TEAL_GLOW), (0.32, (1.0, 0.72, 0.3))):
-        parts.append(P(box((x, d * 0.5 - 0.1, 1.55), (0.56, 0.04, 0.38), bev=0.01), hs.GUNMETAL, hs.METAL))
-        parts.append(P(box((x, d * 0.5 - 0.125, 1.55), (0.5, 0.01, 0.32)),
-                       (lambda co, n, g=glow: (*lerp3((0.03, 0.06, 0.07), g, 0.7), 1.0)), hs.GLASSY))
-        for j in range(3):
-            parts.append(P(box((x - 0.1 + j * 0.05, d * 0.5 - 0.132, 1.48 + j * 0.06), (0.22, 0.004, 0.018)),
-                           (lambda co, n: (0.95, 1.0, 0.95, 1.0)), hs.EMIT))
-    parts.append(P(tube((-0.6, d * 0.5 - 0.14, 1.12), (0.6, d * 0.5 - 0.14, 1.12), 0.015, verts=6), hs.GUNMETAL, hs.METAL))
-    for i, x in enumerate((-0.45, -0.3, 0.2, 0.42)):
-        parts.append(P(box((x, d * 0.5 - 0.16, 1.03), (0.04, 0.03, 0.18 + 0.03 * i), bev=0.006),
-                       hs.ORANGE if i % 2 else (0.7, 0.7, 0.72), hs.METAL))
-    parts.append(P(box((0, d * 0.5 - 0.1, 1.95), (w, 0.1, 0.04)), (lambda co, n: (*hs.TEAL_GLOW, 0.9)), hs.EMIT))
-    return hs.finish(parts, "Workbench", ao_distance=0.25)
+        v = 0.245 + i * 0.235
+        k.box((0.36, 0.02, v), (0.55, 0.56, 0.20), FRAME, rm=METAL)
+        k.plate(f, 0.36, v, 0.56, 0.215, 0.028, IVORY, bev=0.008)
+        k.handle(f @ Matrix.Translation((0, 0, 0.027)), 0.36, v + 0.035, 0.24, FRAME, out=0.030, t=0.016)
+        k.mark(f, 0.135, v - 0.03, 0.050, 0.075, ORANGE, out=0.029)
+        k.mark(f, 0.52, v - 0.055, 0.14, 0.030, BONE, out=0.029)
+    # Back panel: frame, two screens (positions shared with InstrumentPanel), tool rail with tools.
+    k.box((0, d * 0.5 - 0.05, 1.45), (w, 0.08, 1.05), FRAME, bev=0.014, rm=METAL)
+    b = face(0, -(d * 0.5 - 0.09), 0.0)
+    for s in (-1, 1):
+        k.plate(b, s * (w * 0.5 - 0.022), 1.45, 0.044, 1.04, 0.030, IVORY, bev=0.008)
+        k.plate(b, s * 0.32, 1.55, 0.56, 0.38, 0.030, STEEL, bev=0.008, rm=METAL)
+        k.bolts(b @ Matrix.Translation((s * 0.32, 1.55, 0.029)), 0.56, 0.38, r=0.007, inset=0.014)
+    k.mark(b, 0.32, 1.55, 0.50, 0.32, VOID, out=0.031, rm=GLASS)
+    k.screen(b @ Matrix.Translation((0, 0, 0.028)), -0.32, 1.55, 0.46, 0.28, "graph", hs.TEAL_GLOW, AMBER, depth=0.016)
+    k.vent(b, 0, 1.815, 0.90, 0.075, 3)
+    k.mark(b, 0, 1.29, 1.20, 0.014, ORANGE)
+    k.tube((-0.60, 0.17, 1.215), (0.60, 0.17, 1.215), 0.012, ALLOY, verts=8, rm=BARE)
+    for x in (-0.58, 0.0, 0.58):
+        k.box((x, 0.195, 1.215), (0.03, 0.06, 0.04), STEEL, rm=METAL)
+    for i, x in enumerate((-0.48, -0.36, -0.22, 0.16, 0.30, 0.45)):
+        l = 0.13 + 0.025 * (i % 3)
+        k.box((x, 0.155, 1.20 - l * 0.5), (0.030, 0.026, l), ORANGE if i % 2 == 0 else FRAME, bev=0.005)
+        k.box((x, 0.155, 1.20 - l - 0.035), (0.050 if i % 3 == 0 else 0.018, 0.014, 0.075), ALLOY, rm=BARE)
+    k.box((0, d * 0.5 - 0.10, 1.95), (w, 0.10, 0.07), STEEL, bev=0.008, rm=METAL)
+    k.hose([(0.60, 0.20, 0.94), (0.63, 0.14, 1.12), (0.62, 0.20, 1.34)], 0.014, steps=4)
+    return k.finish("Workbench", ao_distance=0.25)
 
 
 def bunk():

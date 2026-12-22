@@ -6,9 +6,12 @@ extends StaticBody3D
 ## `tether_air_radius`. The network logic lives in BuildService (it runs on every peer from the
 ## replicated piece list); this node is only the visual + collision.
 
+## Model: tools/blender/base_machines.py (its head is at BuildConfig.tether_height).
+const MODEL := "res://assets/models/building/o2_tether.glb"
+
 var config: BuildConfig
 var active: bool = false
-var _tip_mat: StandardMaterial3D
+var _tip: MeshInstance3D
 var _light: OmniLight3D
 
 
@@ -26,27 +29,8 @@ func _ready() -> void:
 	var vw := World.of(self)
 	if (vw != null and not vw.wants_visuals()) or DisplayServer.get_name() == "headless":
 		return
-	var pole := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = config.tether_pole_radius
-	pm.bottom_radius = config.tether_pole_radius * 1.6
-	pm.height = config.tether_height
-	pole.mesh = pm
-	pole.position.y = config.tether_height * 0.5
-	var pole_mat := StandardMaterial3D.new()
-	pole_mat.albedo_color = config.tether_pole_color
-	pole.material_override = pole_mat
-	add_child(pole)
-	var tip := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = config.tether_pole_radius * 3.0
-	sm.height = sm.radius * 2.0
-	tip.mesh = sm
-	tip.position.y = config.tether_height
-	_tip_mat = StandardMaterial3D.new()
-	_tip_mat.emission_enabled = true
-	tip.material_override = _tip_mat
-	add_child(tip)
+	PropModel.add_part(self, MODEL, "Model")
+	_tip = PropModel.add_part(self, MODEL, "Tip", Vector3(0, config.tether_height, 0), config.tether_material(false))
 	_light = OmniLight3D.new()
 	_light.light_color = config.tether_link_color
 	_light.omni_range = config.tether_light_range
@@ -67,9 +51,7 @@ func get_local_bounds() -> AABB:
 ## Lit cyan when linked to an air source, dim red when not.
 func set_active(value: bool) -> void:
 	active = value
-	if _tip_mat == null:
+	if _tip == null:
 		return
-	var c := config.tether_link_color if active else config.tether_inactive_color
-	_tip_mat.albedo_color = c
-	_tip_mat.emission = c
+	_tip.material_override = config.tether_material(active)
 	_light.visible = active

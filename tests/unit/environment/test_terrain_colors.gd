@@ -55,11 +55,12 @@ func test_vertex_colours_match_biome_weights() -> void:
 					var w := env.get_biome_blend(v.x, v.z)
 					var col := cols[k]
 					checked += 1
+					var inside := maxf(absf(v.x), absf(v.z)) < cfg.world_size * 0.5 - cfg.rim_margin - cfg.cell_size
 					if absf(col.g - w.y) > TOLERANCE or absf(col.b - w.z) > TOLERANCE or absf(col.a - w.w) > TOLERANCE \
-							or absf(col.r) > TOLERANCE:
+							or (inside and absf(col.r) > TOLERANCE):
 						bad += 1
 		assert_gt(checked, 1000, "sampled plenty of vertices")
-		assert_eq(bad, 0, "seed %d: every sampled vertex colour equals the soft biome blend there (R unused)" % world_seed)
+		assert_eq(bad, 0, "seed %d: every sampled vertex colour equals the soft biome blend there (R only on the raised edge)" % world_seed)
 
 
 func test_ore_field_is_badlands_and_crash_site_meadow() -> void:

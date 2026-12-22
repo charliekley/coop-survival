@@ -9,6 +9,12 @@ extends FarmMachine
 
 const NO_PLOT := ""
 const VIEW_SEP := "|"
+## Models: tools/blender/base_machines.py (the sight glass there must match these).
+const MODEL := "res://assets/models/power/hydro_bed.glb"
+const MODEL_LARGE := "res://assets/models/power/growbed_large.glb"
+const GAUGE_FOOT := 0.15
+const GAUGE_HEIGHT := 0.34
+const CROP_DIR := "res://assets/models/crops/"
 
 ## Replicated: per plot "<seed_item>|<stage>" ("" = free).
 var plots_view: PackedStringArray = PackedStringArray()
@@ -29,7 +35,6 @@ var _plot_nodes: Array[Node3D] = []
 var _plot_shown: PackedStringArray = PackedStringArray()
 var _water_mesh: MeshInstance3D
 var _shown_pct: int = -1
-static var _node_visuals: NodeVisuals
 
 
 func _sync_props() -> PackedStringArray:
@@ -334,15 +339,11 @@ func _plot_offsets() -> Array[Vector3]:
 
 func _build_visuals() -> void:
 	var large := plot_count() > 1
-	var s := 2.2 if large else 1.2
-	var wood := material(Color(0.5, 0.42, 0.34), 0.9)
-	var soil := material(Color(0.2, 0.15, 0.12), 1.0)
-	part(_visual_root, box(Vector3(s + 0.2, 0.5, s + 0.2)), wood, Vector3(0, 0.25, 0))
-	part(_visual_root, box(Vector3(s, 0.08, s)), soil, Vector3(0, 0.5, 0))
-	for sx: float in [-1.0, 1.0]:
-		part(_visual_root, box(Vector3(0.1, 0.18, s + 0.2)), wood, Vector3((s * 0.5 + 0.05) * sx, 0.55, 0))
-		part(_visual_root, box(Vector3(s + 0.2, 0.18, 0.1)), wood, Vector3(0, 0.55, (s * 0.5 + 0.05) * sx))
-	_water_mesh = part(_visual_root, box(Vector3(0.08, 0.06, s * 0.8)), material(Color(0.25, 0.55, 1.0), 0.15, 0.0, 0.4, 0.85), Vector3(s * 0.5 + 0.14, 0.2, 0))
+	PropModel.add_part(_visual_root, MODEL_LARGE if large else MODEL, "Model")
+	# The water column in the sight glass on the front wall.
+	_water_mesh = part(_visual_root, box(Vector3(0.09, 1.0, 0.012)), load(WATER_MATERIAL) as Material,
+		Vector3(0.55 if large else 0.30, GAUGE_FOOT, 1.228 if large else 0.728))
+	_show_level(PREVIEW_LEVEL)
 	for off: Vector3 in _plot_offsets():
 		var n := Node3D.new()
 		n.position = off + Vector3(0, 0.0, 0)
@@ -354,15 +355,19 @@ func _build_visuals() -> void:
 func _refresh_visuals() -> void:
 	if water_pct != _shown_pct and _water_mesh != null:
 		_shown_pct = water_pct
-		var h := maxf(0.001, 0.4 * float(water_pct) / PERCENT)
-		_water_mesh.visible = water_pct > 0
-		_water_mesh.scale = Vector3(1, h / 0.06, 1)
-		_water_mesh.position.y = 0.06 + h * 0.5
+		_show_level(float(water_pct) / PERCENT)
 	for i in _plot_nodes.size():
 		var v := plots_view[i] if i < plots_view.size() else NO_PLOT
 		if v != _plot_shown[i]:
 			_plot_shown[i] = v
 			_rebuild_plot(_plot_nodes[i], v)
+
+
+func _show_level(fraction: float) -> void:
+	var h := maxf(0.001, GAUGE_HEIGHT * fraction)
+	_water_mesh.visible = fraction > 0.0
+	_water_mesh.scale = Vector3(1, h, 1)
+	_water_mesh.position.y = GAUGE_FOOT + h * 0.5
 
 
 func _rebuild_plot(holder: Node3D, view: String) -> void:
@@ -371,35 +376,35 @@ func _rebuild_plot(holder: Node3D, view: String) -> void:
 	if view == NO_PLOT:
 		return
 	var cfg := get_config()
-	var crop := cfg.get_crop(view.get_slice(VIEW_SEP, 0))
-	var stage := int(view.get_slice(VIEW_SEP, 1))
+	var seed_item := view.get_slice(VIEW_SEP, 0)
+	var crop := cfg.get_crop(seed_item)
+	var stage := clampi(int(view.get_slice(VIEW_SEP, 1)), 0, cfg.ripe_stage())
 	if crop == null:
 		return
-	var scale_ := cfg.stage_scales[clampi(stage, 0, cfg.stage_scales.size() - 1)]
-	if scale_ <= 0.0:
-		part(holder, SphereMesh.new(), material(Color(0.3, 0.22, 0.16), 1.0), Vector3(0, 0.0, 0)).scale = Vector3(0.22, 0.08, 0.22)
+	var mesh := crop_mesh(crop, stage)
+	if mesh == null:
 		return
-	var plant := Node3D.new()
-	holder.add_child(plant)
-	var def := Content.get_resource_node(crop.visual_node) if crop.visual_node != "" else null
-	if def != null:
-		if _node_visuals == null:
-			_node_visuals = NodeVisuals.new()
-			_node_visuals.set_config(load("res://data/config/gathering.tres") as GatherConfig)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = entity_id * 31 + holder.get_index()
-		plant.add_child(_node_visuals.build(def, rng))
-	else:
-		_build_mushroom(plant, crop, stage >= cfg.ripe_stage())
+	var plant := MeshInstance3D.new()
+	plant.name = "Plant"
+	plant.mesh = mesh
+	plant.material_override = _crop_material(crop)
+	# Every plot stands turned and sized a little differently, the same on every peer.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = entity_id * 31 + _plot_nodes.find(holder)
+	plant.rotation.y = rng.randf() * TAU
 	# Heavy-yield lines stand visibly bigger.
-	var bulk := 1.0 + 0.08 * SeedGenes.level(view.get_slice(VIEW_SEP, 0), SeedGenes.Trait.YIELD)
-	plant.scale = Vector3.ONE * scale_ * bulk * (1.0 if plot_count() == 1 else 0.9)
+	var bulk := 1.0 + cfg.crop_yield_bulk * SeedGenes.level(seed_item, SeedGenes.Trait.YIELD)
+	plant.scale = Vector3.ONE * bulk * rng.randf_range(cfg.crop_scale_range.x, cfg.crop_scale_range.y) \
+		* (cfg.crop_scale_single if plot_count() == 1 else 1.0)
+	holder.add_child(plant)
 
 
-func _build_mushroom(plant: Node3D, crop: CropDef, ripe: bool) -> void:
-	part(plant, cyl(0.07, 0.1, 0.6, 8), material(Color(0.85, 0.82, 0.75), 0.8), Vector3(0, 0.3, 0))
-	var cap := material(crop.color, 0.5, 0.0, 1.6 if (crop.glows and ripe) else 0.0)
-	var sph := SphereMesh.new()
-	sph.radius = 0.5
-	sph.height = 0.7
-	part(plant, sph, cap, Vector3(0, 0.66, 0)).scale = Vector3(1.0, 0.6, 1.0)
+## The model of `crop` at `stage` (tools/blender/crops.py: S0 sown .. S3 ripe), null if it is missing.
+## Loaded once and shared by every bed (PropModel's cache).
+static func crop_mesh(crop: CropDef, stage: int) -> Mesh:
+	return PropModel.load_meshes(CROP_DIR + crop.seed_item + ".glb").get("S%d" % stage) as Mesh
+
+
+## The wild plant's own material, so a bed looks and glows at night like the plant it came from.
+func _crop_material(crop: CropDef) -> Material:
+	return world.gathering.model_material(crop.visual_node) if world != null and world.gathering != null else null

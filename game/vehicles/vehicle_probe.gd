@@ -117,6 +117,15 @@ func _forget(rid: RID) -> void:
 func sweep(at: Transform3D, motion: Vector3) -> Dictionary:
 	_hull.transform = at
 	for i in MAX_TRIES:
+		# Jolt's cast ignores what it already touches, so ask for that first.
+		_hull.motion = Vector3.ZERO
+		var touching := _space().get_rest_info(_hull)
+		if not touching.is_empty():
+			var body_hit := instance_from_id(int(touching["collider_id"]))
+			if _is_foreign(body_hit):
+				_forget(touching["rid"])
+				continue
+			return {"fraction": 0.0, "normal": touching["normal"], "collider": body_hit, "rid": touching["rid"], "inside": true}
 		_hull.motion = motion
 		var cast := _space().cast_motion(_hull)
 		if cast.size() < 2 or cast[0] >= 1.0:
@@ -134,7 +143,7 @@ func sweep(at: Transform3D, motion: Vector3) -> Dictionary:
 		if _is_foreign(node):
 			_forget(rest["rid"])
 			continue
-		return {"fraction": cast[0], "normal": rest["normal"], "collider": node, "rid": rest["rid"], "inside": cast[1] <= 0.0}
+		return {"fraction": cast[0], "normal": rest["normal"], "collider": node, "rid": rest["rid"], "inside": false}
 	return {}
 
 

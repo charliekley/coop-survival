@@ -39,6 +39,8 @@ const LAYOUT: Array[Dictionary] = [
 	{"id": "assembler_fragment", "key": "cave_assembler_1", "poi": "cave", "off": Vector2(-2, 1)},
 	# Side-grade patterns: a reason to walk out to the second escape pod.
 	{"id": "tool_locker", "key": "lost_pod_locker_0", "poi": "lost_pod", "off": Vector2(5.5, 4.5)},
+	# Vehicles (docs/design/VEHICLES.md).
+	{"id": "scout_wreck", "key": "aft_scout_0", "poi": "aft_section", "off": Vector2(-4, 12)},
 ]
 
 
@@ -90,13 +92,17 @@ static func build_prop(scannable_id: String, instance_key: String) -> StaticBody
 	body.name = instance_key
 	body.collision_layer = LAYER_STRUCTURE | LAYER_INTERACTABLE
 	body.collision_mask = 0
-	var height := SalvageModel.new().attach(body,scannable_id)
-	var radius := 1.0 if scannable_id != "alien_artifact" else 0.9
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(radius * 2.0, height, radius * 2.0)
+	if VehicleWreck.has(scannable_id):
+		VehicleWreck.attach(body, scannable_id)
+		box.size = VehicleWreck.get_size(scannable_id)
+	else:
+		var height := SalvageModel.new().attach(body,scannable_id)
+		var radius := 1.0 if scannable_id != "alien_artifact" else 0.9
+		box.size = Vector3(radius * 2.0, height, radius * 2.0)
 	shape.shape = box
-	shape.position.y = height * 0.5
+	shape.position.y = box.size.y * 0.5
 	body.add_child(shape)
 	add_scan_target(body, scannable_id, instance_key, SCAN_INTERACT_DISTANCE)
 	return body

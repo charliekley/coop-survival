@@ -197,6 +197,20 @@ func get_piece_transform(entity_id: int) -> Transform3D:
 	return (_pieces.get(entity_id, {}) as Dictionary).get("xform", Transform3D.IDENTITY)
 
 
+## Every peer: a vehicle moved itself. Keeps the registry (reach checks, saves, map, late joiners) on it.
+func track_piece(entity_id: int, xform: Transform3D) -> void:
+	if not _pieces.has(entity_id):
+		return
+	_pieces[entity_id].xform = xform
+	if is_server():
+		_moves[entity_id] = xform
+
+
+## Whether a piece at `xform` would block the pod hatch, the wreck passage, a recorder or a scan site.
+func is_protected_space(piece_id: String, xform: Transform3D) -> bool:
+	return _protected_space(piece_id, xform) != ""
+
+
 ## Used by InventoryService (if it registers a locator): world position of a container/machine inventory.
 ## Returns a Vector3, or null when the inventory does not belong to a piece.
 func get_container_position(inventory_id: String) -> Variant:
@@ -624,6 +638,8 @@ func check_place(player_key: String, piece_id: String, xform: Transform3D, movin
 	if moving != 0:
 		if not _pieces.has(moving) or _pieces[moving].piece != piece_id or not get_piece_node(moving) is Machine or def.snap != BuildPieceDef.Snap.FREE:
 			return "Only freestanding machines can move"
+		if get_piece_node(moving) is Vehicle:
+			return "Drive it where you want it"
 		if _pieces[moving].owner != player_key or player_key == config.pod_owner:
 			return "Only the original builder can move this"
 		if player.global_position.distance_to(get_piece_transform(moving).origin) > config.deconstruct_range:
@@ -936,6 +952,10 @@ func _try_remove(key: String, entity_id: int, undo: bool) -> void:
 		return
 	if player.global_position.distance_to(get_piece_transform(entity_id).origin) > config.deconstruct_range:
 		_reject(key, "Too far away")
+		return
+	var vehicle := get_piece_node(entity_id) as Vehicle
+	if vehicle != null and vehicle.is_occupied():
+		_reject(key, "Somebody is in it")
 		return
 	if undo:
 		_undo.erase(key)
@@ -1343,7 +1363,8 @@ func can_select_machine(id: int, key: String) -> bool:
 	if not _pieces.has(id) or _pieces[id].owner != key:
 		return false
 	var def := Content.get_build_piece(_pieces[id].piece)
-	return def != null and def.buildable and def.snap == BuildPieceDef.Snap.FREE and get_piece_node(id) is Machine
+	return def != null and def.buildable and def.snap == BuildPieceDef.Snap.FREE and get_piece_node(id) is Machine \
+			and not get_piece_node(id) is Vehicle
 
 
 func placement_summary() -> String:

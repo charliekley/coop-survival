@@ -8,11 +8,11 @@ const SHEET := preload("res://assets/icons/structures.png")
 const CARD_WIDTH := 164.0
 ## Build menu sections in this order (any other category follows, alphabetically) and their headings.
 const CATEGORY_ORDER: Array[String] = [
-	"structure", "angled", "interior", "storage", "power", "processing", "life_support", "automation", "utility", "decor", "machine",
+	"structure", "angled", "interior", "storage", "power", "processing", "life_support", "automation", "vehicles", "utility", "decor", "machine",
 ]
 const CATEGORY_TITLES: Dictionary = {
 	"structure": "Structure", "angled": "Angled", "interior": "Interior", "storage": "Storage", "power": "Power", "processing": "Processing",
-	"life_support": "Life support", "automation": "Automation", "utility": "Utility", "decor": "Decor", "machine": "Machines",
+	"life_support": "Life support", "automation": "Automation", "vehicles": "Vehicles", "utility": "Utility", "decor": "Decor", "machine": "Machines",
 }
 
 var _list: VBoxContainer

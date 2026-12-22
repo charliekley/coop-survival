@@ -17,6 +17,9 @@ const TILT_RATE := 9.0
 const AIR_CONTROL := 0.25
 const UPHILL_STOP := 40.0
 const PUSH_OUT := 2.5
+const UNDER_BELLY := 0.8
+## Gap (m) kept to whatever stopped the hull.
+const SKIN := 0.01
 const HOLD_SPEED := 0.35
 const GRAVITY_ASSIST := 0.25
 const NUDGE_SECONDS := 1.0
@@ -157,7 +160,8 @@ func _substep(dt: float) -> void:
 	_distance += Vector2(position.x - before.x, position.z - before.z).length()
 	_sample()
 	_fall(dt)
-	up = up.slerp(_tilt_target() if grounded else up, 1.0 - exp(-TILT_RATE * dt)).normalized()
+	if grounded:
+		up = up.lerp(_tilt_target(), 1.0 - exp(-TILT_RATE * dt)).normalized()
 
 
 func _steer(dt: float) -> void:
@@ -253,6 +257,9 @@ func _move(motion: Vector3) -> void:
 			velocity.z *= NUDGE_SLOWDOWN
 			continue
 		var n: Vector3 = hit["normal"]
+		if bool(hit["inside"]) and n.y > UNDER_BELLY:
+			position += motion   # something low under the floor: roll over it
+			return
 		n.y = 0.0
 		if n.length_squared() < 0.01:
 			n = -motion
@@ -264,7 +271,7 @@ func _move(motion: Vector3) -> void:
 				position += motion
 				return
 		else:
-			position += motion * maxf(0.0, float(hit["fraction"]) - 0.002)
+			position += motion * maxf(0.0, float(hit["fraction"]) - SKIN / motion.length())
 			motion *= 1.0 - float(hit["fraction"])
 		var into := -(velocity.x * n.x + velocity.z * n.z)
 		if into > 0.0:
@@ -340,8 +347,12 @@ func _fall(dt: float) -> void:
 
 ## The body leans with the ground, but never further than it can climb.
 func _tilt_target() -> Vector3:
-	var most := tuning.no_grip_angle()
-	return Vector3.UP.slerp(_normal, clampf(most / maxf(slope, 0.001), 0.0, 1.0)).normalized()
+	var angle := minf(slope, tuning.no_grip_angle())
+	var side := Vector2(_normal.x, _normal.z)
+	if side.length_squared() < 0.000001:
+		return Vector3.UP
+	side = side.normalized() * sin(angle)
+	return Vector3(side.x, cos(angle), side.y)
 
 
 func _keep_sane() -> void:

@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "bp_automation"
 display_name = "Automation"
-description = "Auto-extractors, smelters, wiring, automatic doors and weather instruments."
+description = "Auto-extractors, smelters, wiring, automatic doors, weather instruments and a storage terminal."
 unlocks_recipes = PackedStringArray("copper_wire", "circuit_board")
-unlocks_build_pieces = PackedStringArray("auto_extractor", "smelter", "sensor_door", "airlock", "weather_station")
+unlocks_build_pieces = PackedStringArray("auto_extractor", "smelter", "sensor_door", "airlock", "weather_station", "logistics_terminal")
 default_unlocked = false
 hint = "Scan auto-extractor fragments (2)."
 tier = 2

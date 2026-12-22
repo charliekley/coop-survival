@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "bp_chemistry"
 display_name = "Bio-Chemistry"
-description = "Bioreactor and chem lab: biofuel, fertilizer, polymer, battery acid, thermal tonic and oxygen candles."
+description = "Bioreactor, chem lab and genetics lab: biofuel, fertilizer, polymer, battery acid, thermal tonic and oxygen candles."
 unlocks_recipes = PackedStringArray("biofuel", "biofuel_spores", "fertilizer", "polymer", "battery_acid", "thermal_tonic", "oxygen_candle")
-unlocks_build_pieces = PackedStringArray("bioreactor", "chem_lab")
+unlocks_build_pieces = PackedStringArray("bioreactor", "chem_lab", "genetics_lab")
 default_unlocked = false
 hint = "Scan the overgrown lab modules in the mushroom grove (2)."
 tier = 2

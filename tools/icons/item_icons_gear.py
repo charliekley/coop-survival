@@ -53,5 +53,36 @@ def drawings(m):
             x = 64 + math.sin(a * 2.1) * 8
             p.ellipse((x - 4, 6 + a * 4, x + 4, 14 + a * 4), (255, 235, 200, 220), line=False)
 
+    def _bottle(p, band, full):
+        """The shared gas bottle: ivory steel, a coloured band, a caged valve."""
+        ivory = (212, 220, 214, 255)
+        if full:
+            p.halo((26, 40, 102, 112), band, 90)
+        p.rect((38, 30, 90, 114), ivory, radius=16)
+        p.rect((44, 44, 51, 102), (244, 248, 244, 255), radius=3, line=False)
+        p.rect((38, 58, 90, 88), band, radius=1)
+        p.rect((58, 18, 70, 32), (120, 125, 135, 255), radius=2)
+        p.rect((46, 10, 82, 20), (255, 116, 41, 255) if full else (90, 95, 105, 255), radius=3)
+        p.rect((78, 94, 84, 106), band if full else (60, 70, 80, 255), radius=2, line=False)
+
+    def gas_canister(p, c):
+        _bottle(p, (69, 96, 117, 255), False)
+        p.line([(54, 73), (74, 73)], (212, 220, 214, 255), 4)
+
+    def argon_canister(p, c):
+        _bottle(p, c, True)
+        p.ellipse((56, 65, 72, 81), (240, 250, 255, 255), line=False)
+        p.ellipse((60, 69, 68, 77), c, line=False)
+
+    def methane_canister(p, c):
+        _bottle(p, c, True)
+        for (x, y, r) in [(56, 77, 5), (66, 69, 6), (75, 78, 4)]:
+            p.ellipse((x - r, y - r, x + r, y + r), (236, 255, 226, 255), line=False)
+
+    def vapor_canister(p, c):
+        _bottle(p, c, True)
+        for x in (54, 64, 74):
+            p.line([(x, 83), (x + 4, 76), (x - 2, 70), (x + 2, 63)], (255, 240, 214, 255), 3)
+
     return {k: v for k, v in locals().items() if callable(v) and not k.startswith("_")
             and k not in ("shade",)}

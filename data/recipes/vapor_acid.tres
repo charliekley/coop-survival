@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "vapor_acid"
+display_name = "Vent Acid"
+description = "Condenses vent vapour into battery acid: no sulfur needed."
+inputs = {"filtered_water": 1, "vapor_canister": 1}
+outputs = {"battery_acid": 2, "gas_canister": 1}
+station = "chem_lab"
+craft_time = 10.0
+requires_blueprint = "bp_geothermal"

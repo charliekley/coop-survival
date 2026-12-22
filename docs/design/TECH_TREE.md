@@ -144,5 +144,15 @@ pops into your inventory (or into the machine's output tray if full). Uses the i
   half heat damage, stacks multiplicatively with the layer) and `oxygen_candle` (lithium salt x2 + sulfur;
   +90 O2 at once, for barrens trips). Every raw resource now has at least one recipe use
   (`tests/unit/crafting/test_badlands_gear.gd` also checks every recipe is reachable).
+- Gases: `atmospheric_processor` (`bp_geothermal`, 18 W, open sky) fills `gas_canister`s, one per 75 s at 100%.
+  Meadow argon 25%, badlands argon 40%, barrens argon 100%, grove methane 100%, vapour 100% within 4.5 m of a
+  thermal vent; a dust storm doubles it. The good spots are the dangerous ones. Uses: argon (`argon_titanium`,
+  `argon_umbral`), methane (`methane_polymer`), vapour (`vapor_acid`, `vapor_heat_core`). They improve on
+  existing recipes and never gate progress. Every one returns the empty canister.
+- Genetics: `genetics_lab` (`bp_chemistry`, 12 W). Four traits, levels 0-3. A studied sample teaches one trait up
+  to level 2 (spore sac yield, plant fiber growth, water bulb low thirst, lumen cap hardiness, 65% per try);
+  level 3 needs a cross. Parents that differ: 65% the better level. Equal parents: 25% to step up (10% from
+  wild). One bio-paste per cross, two seedlings, parents kept.
+- `logistics_terminal` (`bp_automation`, 6 W): stock of every crate on its network or within 24 m.
 - Relic lore: each distinct relic node scanned gives the next of 3 short readouts (`data/logs/relic_readout_*`,
   arc `relic`), shown under Discoveries > Tender relics.

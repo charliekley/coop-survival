@@ -41,12 +41,30 @@ const CONFIG_PATH := "res://data/config/farming.tres"
 @export var stage_scales: PackedFloat32Array = PackedFloat32Array([0.0, 0.2, 0.4, 0.6])
 @export var crops: Array[CropDef] = []
 
+# --- Bred seeds (SeedGenes), per trait level --------------------------------------------------
+## Extra harvest as a fraction of CropDef.harvest_count, rounded up per level.
+@export var yield_per_level: float = 0.5
+## Growth speed added.
+@export var growth_per_level: float = 0.25
+## Water saved.
+@export var thrift_per_level: float = 0.25
+## Growth speed kept while the bed is dark or dry (wild plants stop).
+@export var hardy_per_level: float = 0.25
 
+var _by_seed: Dictionary = {}
+
+
+## The crop a seed grows into (wild or bred), null when it is not a seed.
 func get_crop(seed_item: String) -> CropDef:
-	for c: CropDef in crops:
-		if c.seed_item == seed_item:
-			return c
-	return null
+	if _by_seed.is_empty():
+		for c: CropDef in crops:
+			_by_seed[c.seed_item] = c
+	var hit: CropDef = _by_seed.get(seed_item)
+	return hit if hit != null or not SeedGenes.is_bred(seed_item) else _by_seed.get(SeedGenes.base_id(seed_item))
+
+
+func bonus_harvest(crop: CropDef, trait_level: int) -> int:
+	return ceili(crop.harvest_count * yield_per_level) * trait_level
 
 
 func stage_for(growth: float) -> int:

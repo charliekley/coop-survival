@@ -45,6 +45,12 @@ Agent letters refer to the ownership table in `AGENTS.md`.
 - [x] 57 Spore drift, ash, dust devils and vent steam.
 - [x] Delivered in Wildlight.
 
+## Harvest update
+
+- [x] 46 Logistics Terminal: search, take, store and locate across connected crates.
+- [x] 48 Atmospheric Processor with argon, methane and vent vapour canisters.
+- [x] 49 Genetics Lab, four seed traits and growbeds that honour them.
+
 ## Haven update
 
 - [x] 37 Sensor doors, two-panel slides and interlocked gates.

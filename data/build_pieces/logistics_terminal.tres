@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "logistics_terminal"
+display_name = "Logistics Terminal"
+description = "Search, take from and refill every connected crate: any crate on its power network or within 24 m. Draws 6 W."
+cost = {"metal_plate": 3, "circuit_board": 2, "glass": 1}
+snap = 3
+requires_blueprint = "bp_automation"
+machine_id = "logistics_terminal"
+build_category = "storage"
+max_health = 150
+scene_path = "res://assets/models/power/logistics_terminal.tscn"

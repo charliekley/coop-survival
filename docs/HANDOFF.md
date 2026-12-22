@@ -94,6 +94,9 @@ decision is made or a big piece of work lands.
   viewport, cheap on Iris). Pick/knife hits now land with the strike (`hit_delay`). Remote players now see the use: `Player.use_anim`/`use_pulse`
   replicate, `ViewmodelProfile.avatar_anim` picks strike/slash/hold/consume, `AstronautModel.set_use` poses the right arm (NetTest `test_use_anim_coop`).
   Beacons use the owner's suit colour. Pod shade lift raised in `prop.gdshader` (`paint_shade_lift` 0.85, `paint_luma` 0.22-0.42).
+- Harvest update done (backlog 46, 48, 49): Logistics Terminal, Atmospheric Processor, Genetics Lab. A bred seed's
+  traits live in its item id (`bulbstalk_seed~2101`); code that brings item ids in from the network or a file
+  without going through `Inventory` must call `SeedGenes.ensure(id)`. See ARCHITECTURE.md "Harvest update".
 - First-15-minutes guidance is done as **pod directives** (`data/directives/`, `DirectiveService` under
   StoryService): terse pod-computer lines on the HUD + a PDA Directives tab, event-driven, per player,
   saved; Settings > Show hints turns the HUD guidance off. Ideas not done yet: a pod flight-recorder

@@ -112,7 +112,36 @@ def builders(h):
         for rot in ((0, 0, 0), (math.pi / 2, 0, 0), (0, math.pi / 2, 0)):
             h.torus((0, 0.04, 0), 0.037, 0.004, "gunmetal", rot=rot, seg=18, mseg=5)
 
-    out = dict(glass=glass, silicon=silicon, titanium_ingot=titanium_ingot, umbral_alloy=umbral_alloy,
+    def _gas_bottle(accent, full):
+        """Gas bottle: ivory steel body, a wide coloured band, a caged valve and an orange handle."""
+        mat("ivory", (0.81, 0.86, 0.83), rough=0.45)
+        mat("band", accent if full else (0.27, 0.38, 0.46), rough=0.4)
+        mat("signal", (1.0, 0.45, 0.16), rough=0.5)
+        lathe([(0.0, -0.07), (0.03, -0.07), (0.036, -0.062), (0.036, 0.045), (0.028, 0.062), (0.013, 0.07), (0.0, 0.07)],
+              "ivory", (0, 0.04, 0), verts=18)
+        ring_band((0, 0.04, -0.01), 0.0366, 0.05, "band", verts=18)
+        for z in (-0.04, 0.02):
+            ring_band((0, 0.04, z), 0.0375, 0.006, "gunmetal", verts=18)
+        cyl((0, 0.04, 0.066), (0, 0.04, 0.088), 0.01, "steel", verts=10, bevel=0.002)
+        box((0, 0.04, 0.092), (0.05, 0.012, 0.009), "signal", bevel=0.003)
+        if full:
+            box((0, 0.04 - 0.0375, -0.01), (0.01, 0.002, 0.034), "glow", bevel=0.0)
+
+    def gas_canister(accent):
+        _gas_bottle(accent, False)
+
+    def argon_canister(accent):
+        _gas_bottle(accent, True)
+
+    def methane_canister(accent):
+        _gas_bottle(accent, True)
+
+    def vapor_canister(accent):
+        _gas_bottle(accent, True)
+
+    out = dict(gas_canister=gas_canister, argon_canister=argon_canister, methane_canister=methane_canister,
+               vapor_canister=vapor_canister,
+               glass=glass, silicon=silicon, titanium_ingot=titanium_ingot, umbral_alloy=umbral_alloy,
                titanium_plate=titanium_plate, composite_plate=composite_plate, polymer=polymer, biofuel=biofuel,
                fertilizer=fertilizer, battery_acid=battery_acid, battery_cell=battery_cell, power_cell=power_cell,
                power_cell_empty=power_cell_empty, heat_core=heat_core)

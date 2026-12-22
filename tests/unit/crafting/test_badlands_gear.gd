@@ -113,6 +113,14 @@ func test_every_recipe_is_reachable() -> void:
 				for k: Variant in r.outputs:
 					have[str(k)] = true
 				changed = true
+		# The Atmospheric Processor fills empty canisters, once it can be built.
+		var gas := Content.get_build_piece("atmospheric_processor")
+		var air: Dictionary = Content.get_machine("atmospheric_processor").params
+		if bps.has(gas.requires_blueprint) and have.has_all(gas.cost.keys()) and have.has(str(air["canister"])):
+			for place: Array in (air["biomes"] as Dictionary).values() + [air["vent"]]:
+				if not have.has(str(place[0])):
+					have[str(place[0])] = true
+					changed = true
 	for rid: String in Content.recipes:
 		assert_true(craftable.has(rid), "%s is reachable" % rid)
 	assert_true(Content.get_scannable("tender_relic").unlocks_blueprints.has("bp_tender_mantle"))

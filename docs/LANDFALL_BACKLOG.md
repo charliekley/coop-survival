@@ -1,12 +1,12 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 59 delivered · 3 in progress · 18 open
+**Refit · 21 December 2026** | 62 delivered · 3 in progress · 15 open
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
 **Design goals** — Keep every campaign route playable solo. Preserve forgiving oxygen in clear air and progression from damaged pod printer to player-built fabricator. Favor discovery, physical interactions and optional guidance. Measure frame times before and after costly changes.
 
-**Next pass** — Start with 29 and 30. Give tools distinct tradeoffs and check the first expedition for repeat trips. Then tackle 46 for linked storage. Continue 8, 11 and 16 on physical hardware. Append each release to Landfall-Fieldbook.html with matching captures whenever possible. Continue through Industry, Homestead, Expedition, Living Planet, Meridian and Final Polish.
+**Next pass** — Start with 29 and 30. Give tools distinct tradeoffs and check the first expedition for repeat trips. Continue 8, 11 and 16 on physical hardware. Append each release to Landfall-Fieldbook.html with matching captures whenever possible. Continue through Industry, Homestead, Expedition, Living Planet, Meridian and Final Polish.
 
 ## 01–10 • Reliability and solo play
 
@@ -67,10 +67,10 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [ ] 43 Recon Drone — remotely survey hazardous terrain.
 - [x] 44 Weather Station — forecast storms and local atmospheric hazards.
 - [ ] 45 Survey Rover — carry cargo and travel long distances.
-- [ ] 46 Logistics Terminal — search and retrieve connected storage.
+- [x] 46 Logistics Terminal — search and retrieve connected storage. Delivered: search, take, store and locate across connected crates. Verify with a long-running large base.
 - [x] 47 Equipment Modification Bench — customize suits, tools and scanners.
-- [ ] 48 Atmospheric Processor — collect gases for advanced materials.
-- [ ] 49 Genetics Lab — study plants and breed improved crops.
+- [x] 48 Atmospheric Processor — collect gases for advanced materials. Delivered: argon, methane and vent vapour in reusable canisters, five optional recipes. Rates need a play balance pass.
+- [x] 49 Genetics Lab — study plants and breed improved crops. Delivered: four seed traits, crossing with visible odds, growbeds honour them. Odds need a play balance pass.
 - [ ] 50 Portable Expedition Kit — temporary shelter, storage and emergency power.
 
 ## 51–60 • Art and environment

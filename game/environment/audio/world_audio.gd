@@ -167,7 +167,7 @@ static func family(behaviour: String) -> String:
 	match behaviour:
 		"generator_biomass", "extractor": return "rotor"
 		"processor", "assembler", "recycler": return "press"
-		"oxygenator", "recovery_pod": return "air"
+		"oxygenator", "recovery_pod", "atmospheric_processor": return "air"
 		_: return "relay"
 
 

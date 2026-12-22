@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "bp_geothermal"
 display_name = "Geothermal Power"
-description = "Geothermal taps, heat cores, battery and power cells, the power cell charger and the heat-shield weave."
-unlocks_recipes = PackedStringArray("heat_core", "battery_cell", "power_cell", "heat_shield_weave")
-unlocks_build_pieces = PackedStringArray("geothermal_tap", "power_cell_charger")
+description = "Geothermal taps, heat cores, battery and power cells, the power cell charger the heat-shield weave and gas processing."
+unlocks_recipes = PackedStringArray("heat_core", "battery_cell", "power_cell", "heat_shield_weave", "gas_canister", "argon_titanium", "methane_polymer", "vapor_acid", "vapor_heat_core")
+unlocks_build_pieces = PackedStringArray("geothermal_tap", "power_cell_charger", "atmospheric_processor")
 default_unlocked = false
 hint = "Scan the survey probe out in the badlands."
 tier = 3

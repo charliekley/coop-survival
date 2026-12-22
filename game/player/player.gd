@@ -111,6 +111,8 @@ var flashlight_on: bool = false:
 		flashlight_on = value
 		if is_node_ready():
 			$Head/Flashlight.visible = value
+			if _viewmodel != null:
+				_viewmodel.set_torch($Head/Flashlight as SpotLight3D, value)
 
 var _grace_left: float = 0.0
 var _jump_left: float = 0.0
@@ -212,6 +214,7 @@ func _ready() -> void:
 			refresh_gear()
 		_viewmodel = Viewmodel.new()
 		camera.add_child(_viewmodel)
+		_viewmodel.set_torch($Head/Flashlight as SpotLight3D, flashlight_on)
 		if _world and _world.players:
 			_viewmodel.set_suit_color(SuitPalette.color(_world.players.get_suit_color(player_key)))
 			_world.players.suit_color_changed.connect(_on_suit_color_changed)

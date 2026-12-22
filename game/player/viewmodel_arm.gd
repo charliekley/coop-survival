@@ -32,6 +32,9 @@ var _fingers: Dictionary = {}
 static var _weave: ImageTexture
 var _forearm: int = -1
 var _hand: int = -1
+## The hands and the held item sit on their own render layer (2), so a light can leave them out.
+const RENDER_LAYER: int = 1 << 1
+
 var _accent_materials: Array[BaseMaterial3D] = []
 
 
@@ -198,6 +201,7 @@ static func prepare_materials(root: Node, fov: float, z_clip_scale: float, accen
 	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = RENDER_LAYER
 		if mi.material_override is BaseMaterial3D:
 			mi.material_override = _viewmodel_material(mi.material_override as BaseMaterial3D, fov, z_clip_scale, accents)
 			continue

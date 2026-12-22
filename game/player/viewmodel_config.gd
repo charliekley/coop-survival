@@ -21,6 +21,11 @@ const DEFAULT_PATH := "res://data/config/viewmodel.tres"
 @export var fov: float = 72.0
 ## Depth squash toward the camera so the hands never clip into walls (BaseMaterial3D z_clip_scale).
 @export_range(0.01, 1.0) var z_clip_scale: float = 0.12
+## The flashlight starts beside the hands and would burn them white, so they get this soft light of
+## their own while it is on: energy, reach (m) and position in camera space.
+@export var torch_fill_energy: float = 0.35
+@export var torch_fill_range: float = 1.6
+@export var torch_fill_position: Vector3 = Vector3(0.05, 0.12, 0.1)
 
 ## Most the wrists bend (radians) to point the forearms along the profile's reach directions.
 @export var max_wrist_bend: float = 1.1

@@ -12,11 +12,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Every item now sits in the hand properly. Tanks and bottles are gripped round the side, ore, food and
   boxes rest on the open palm, and each finger closes on the item's real shape. Before, 57 of 89 items sank
   into the glove.
+- The flashlight no longer burns your gloves and tools white at night. They get a soft light of their own while it
+  is on (`hands_sheet.tscn -- --night` shows it).
 - Added `tools/fit_grips.tscn` (fits items to the hand), `tools/hands_sheet.tscn` (contact sheets of every
   item and motion), and the pose audit now checks the glove mesh itself.
 
 ### Stability update
 
+- Tests that use a partly charged recon drone clean up its item, so later tests in the same run (as on CI) pass again.
 - Direct-connection co-op no longer loses movement updates for seconds at a time when ping gets jittery (players, creatures and vehicles), and a driver is not yanked back after a short network stall.
 - Landfall now notices when the graphics driver reset last time. The next launch turns on the new Safe
   graphics setting, a second reset switches to the OpenGL compatibility renderer, and the menu says so.

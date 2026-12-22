@@ -54,6 +54,27 @@ func test_hands_follow_suit_colour() -> void:
 		return me.get_viewmodel().get_right_arm().get_accent() == SuitPalette.color("green")), "cuff turns green")
 
 
+func test_flashlight_leaves_the_hands_to_their_own_light() -> void:
+	var host := await start_host({}, "local:host", true)
+	var me := host.world.get_local_player()
+	host.world.inventory.server_give(host.local_player_key(), "pickaxe", 1)
+	_select(host, "pickaxe")
+	await wait_process_frames(2)
+	var torch := me.get_node("Head/Flashlight") as SpotLight3D
+	var fill := me.get_viewmodel().get_node("TorchFill") as OmniLight3D
+	assert_false(fill.visible, "off with the flashlight")
+	me.flashlight_on = true
+	assert_true(torch.visible and fill.visible, "both come on")
+	var meshes := me.get_viewmodel().find_children("*", "MeshInstance3D", true, false)
+	assert_gt(meshes.size(), 0)
+	for mi: MeshInstance3D in meshes:
+		assert_eq(mi.layers & torch.light_cull_mask, 0, "%s is not in the beam" % mi.name)
+		assert_ne(mi.layers & fill.light_cull_mask, 0, "%s gets the soft light" % mi.name)
+	assert_eq(fill.light_cull_mask & 1, 0, "the soft light never touches the world")
+	me.flashlight_on = false
+	assert_false(fill.visible)
+
+
 func test_pickaxe_hit_lands_with_the_strike() -> void:
 	var host := await start_host({}, "local:host", true)
 	var me := host.world.get_local_player()

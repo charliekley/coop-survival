@@ -2,8 +2,10 @@ extends Node
 ## Contact sheets of the first-person hands, plus a check of the real skinned arm mesh (pose_audit.gd
 ## only tests the held items' boxes). Needs a renderer; no world is loaded, so it takes under a minute:
 ##   xvfb-run -a godot --rendering-method gl_compatibility --path . res://tools/hands_sheet.tscn -- \
-##     --out=/tmp/hands [--set=items|poses|gestures] [--fov=80] [--size=480x270] [--only=knife,scanner]
+##     --out=/tmp/hands [--set=items|poses|gestures] [--fov=80] [--size=480x270] [--only=knife,scanner] [--night]
 ## items = every item at rest; poses = one item per grip through every motion; gestures = the left hand.
+## --night = dark scene with the player's flashlight on, to check the hands do not burn out
+## (add --raw to see them in the full beam).
 
 const COLUMNS := 6
 const POSE_ITEMS: Array[String] = ["pickaxe", "light_pick", "heavy_pick", "mining_drill", "survival_knife", "scanner",
@@ -45,6 +47,14 @@ func _run() -> void:
 	_vm = Viewmodel.new()
 	_camera.add_child(_vm)
 	_vm.set_process(false)
+	if _args.has("night"):
+		var player := (load("res://game/player/player.tscn") as PackedScene).instantiate()
+		var torch := player.get_node("Head/Flashlight").duplicate() as SpotLight3D
+		player.free()
+		torch.visible = true
+		_camera.add_child(torch)
+		if not _args.has("raw"):
+			_vm.set_torch(torch, true)
 	var labels: Array[String] = []
 	var kind := str(_args.get("set", "poses"))
 	var ids: Array[String] = []
@@ -87,6 +97,11 @@ func _stage(view: SubViewport) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.7, 0.0)
 	sun.light_energy = 1.3
+	if _args.has("night"):
+		env.environment.background_color = Color(0.02, 0.03, 0.07)
+		env.environment.ambient_light_color = Color(0.3, 0.4, 0.8)
+		env.environment.ambient_light_energy = 0.35
+		sun.light_energy = 0.08
 	view.add_child(sun)
 
 

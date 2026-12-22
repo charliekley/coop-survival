@@ -6,7 +6,8 @@ extends Node3D
 ## Rendering: every hand and item material is a duplicate with BaseMaterial3D `fov_override` (its own
 ## FOV, independent of the gameplay FOV setting and the sprint FOV boost) and `z_clip_scale` (depth
 ## squashed toward the camera, so the hands draw over walls they would otherwise poke into). No extra
-## viewport or camera: lighting, shadows and the flashlight still fall on the hands; they cast no shadows.
+## viewport or camera: world lighting and shadows still fall on the hands; they cast no shadows. The own
+## flashlight skips them (it starts beside them and burns them white); a soft fill light stands in for it.
 ##
 ## Animation is procedural: the right fist's frame (ViewmodelArm) is placed at the profile's rest pose
 ## plus equip raise, idle sway, look lag, walk bob, sprint lowering, the use motion (keyframes in the
@@ -25,6 +26,7 @@ var working: bool = false
 var aim_point: Vector3 = Vector3.INF
 
 var _rig: Node3D
+var _torch_fill: OmniLight3D
 var _grips: ViewmodelGrips
 var _left_fit := PackedFloat32Array()
 var _right: ViewmodelArm
@@ -86,6 +88,14 @@ func _init(p_config: ViewmodelConfig = null) -> void:
 		_rig.add_child(_mount)
 	if _left != null:
 		add_child(_left)
+	_torch_fill = OmniLight3D.new()
+	_torch_fill.name = "TorchFill"
+	_torch_fill.light_cull_mask = ViewmodelArm.RENDER_LAYER
+	_torch_fill.light_energy = config.torch_fill_energy
+	_torch_fill.omni_range = config.torch_fill_range
+	_torch_fill.position = config.torch_fill_position
+	_torch_fill.visible = false
+	add_child(_torch_fill)
 	set_suit_color(_accent)
 	visible = false
 
@@ -93,6 +103,13 @@ func _init(p_config: ViewmodelConfig = null) -> void:
 func _process(delta: float) -> void:
 	advance(delta)
 	_warm_next()
+
+
+## Lights the hands for `torch`, the player's own flashlight, which itself passes them by.
+func set_torch(torch: SpotLight3D, on: bool) -> void:
+	torch.light_cull_mask &= ~ViewmodelArm.RENDER_LAYER
+	_torch_fill.light_color = torch.light_color
+	_torch_fill.visible = on
 
 
 # --- setup -----------------------------------------------------------------------------------------

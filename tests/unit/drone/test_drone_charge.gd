@@ -2,6 +2,10 @@ extends GutTest
 ## The charge in the item id: round trips, never gains, and nonsense ids stay nonsense.
 
 
+func after_each() -> void:
+	DroneCharge.clear_cache()
+
+
 func test_ids_round_trip_in_steps() -> void:
 	assert_eq(DroneCharge.make_id(1.0), "recon_drone")
 	assert_eq(DroneCharge.make_id(0.0), "recon_drone#0")

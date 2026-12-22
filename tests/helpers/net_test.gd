@@ -29,6 +29,8 @@ func after_each() -> void:
 			s.queue_free()
 	sessions.clear()
 	await wait_physics_frames(3)
+	# Used drones register their item in the global Content; later tests must see only the shipped items.
+	DroneCharge.clear_cache()
 	_rm_rf(save_root)
 
 

@@ -6,8 +6,22 @@ const KEY := "local:host"
 const YAWS: Array[float] = [0.0, PI * 0.5, PI, -PI * 0.5]
 
 
+## An old world the way players have one: a save made on that terrain.
+func _reopen_as(host: Session, version: int) -> Session:
+	var saves := host.world.save_service
+	assert_eq(saves.save_now(), OK)
+	var data := saves.read_save()
+	data["world"]["info"]["terrain_version"] = version
+	var path := saves.save_path()
+	host.shutdown(false)
+	assert_eq(SaveIO.write_atomic(path, JSON.stringify(data), 0, true), OK)
+	return await start_host({"new": false}, KEY, true)
+
+
 func _edges(piece: String, version: int) -> void:
-	var host := await start_host({"terrain_version": version}, KEY, true)
+	var host := await start_host({}, KEY, true)
+	if version != GameEnvironment.TERRAIN_VERSION:
+		host = await _reopen_as(host, version)
 	var w := host.world
 	w.creatures.ai_enabled = false
 	assert_eq(w.environment.terrain_version, version, "the world asked for")

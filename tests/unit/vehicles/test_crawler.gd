@@ -193,3 +193,25 @@ func test_save_round_trip() -> void:
 	_v.deserialize_entity(state)
 	assert_almost_eq(_v.progress, 0.42, 0.01)
 	assert_almost_eq(_v.hull, 0.7, 0.001)
+
+
+func test_wrecks_can_be_reached_on_other_seeds() -> void:
+	for s: int in [1234, 77, 4242]:
+		var host := await start_host({"seed": s}, KEY, true)
+		var v := await place_vehicle(host, "scout", host.world.environment.get_poi("crash_site") + Vector3(30, 0, 30))
+		var found := 0
+		for entry: Dictionary in ScanProps.LAYOUT:
+			if not VehicleWreck.has(str(entry["id"])):
+				continue
+			found += 1
+			var off: Vector2 = entry["off"]
+			var at := host.world.environment.get_poi(str(entry["poi"])) + Vector3(off.x, 0, off.y)
+			var free := 0
+			for i in 12:
+				var p := at + Vector3(sin(TAU * i / 12.0), 0, cos(TAU * i / 12.0)) * 4.4
+				p.y = host.world.get_height(p.x, p.z) + 0.15
+				if v.probe.can_stand(p):
+					free += 1
+			assert_gt(free, 3, "%s on seed %d has open sides" % [entry["key"], s])
+		assert_eq(found, 3)
+		host.shutdown(false)

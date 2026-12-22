@@ -64,8 +64,12 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Added the Pika, a one-seat scout and the first vehicle. Scan the wrecked runabout beside the lost aft section, then build it from the new Vehicles page. It cruises at 14 m/s and boosts to 19 (a sprint is 8.5 and tires you), climbs hills, slides back off cliffs and rolls about 1.5 km on a charge.
 - Park within 8 m of powered machines to charge it, or swap in a power cell. It has six cargo slots, a headlight, first-person and chase views, and a readout with speed, range and hull. You still breathe from your own tank.
 - Hunters hear it from further away. A bite knocks it about and hurts less, and after two knocks the hunter gives up for a while. Small animals are nudged aside.
+- Added the Mule, a six-wheeled mobile base. Scan both survey crawler hulks (badlands ore field, barrens cave) and build it from late-game parts. It carries four, at 6.5 m/s.
+- The Mule has a walk-in cabin with air and shelter, a bunk you can sleep and respawn in, 24 storage slots and a fabricator that uses them. Its roof makes solar power, and a parked Mule charges a Pika or runs a small camp.
+- You can walk around in the Mule while it is parked. Everyone sits while it moves, and it waits for anyone still standing.
 - Vehicles show on the compass and the survey chart. The chart can pin them or recall an empty one to its last dock, and the panel can lift a stuck one to clear ground.
 - In co-op the driver steers without lag and the host checks every move, seat, joule and item. Vehicles, their cargo and charge are saved. Old saves load unchanged.
+
 ### Verdure update
 
 - Crops in a growbed are real plants now: bulbstalk, fibre, lumen caps and spore shrooms each have their own

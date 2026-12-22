@@ -48,10 +48,17 @@ the empty cell.
 
 ## Inside the Mule: parked only
 
-Players walk around the cabin **only while it is parked**. Before it moves the driver's start seals the hatch and everybody
-must be in a seat; the host will not release the brake while someone is standing in it. Walking on a moving floor would mean a
-second movement frame for every player's client-owned motion, and any packet delay would push people through
-walls. Seats have one owner, one position and nothing to desynchronise.
+Players walk around the cabin **only while it is parked**; while it moves everybody sits. Walking on a moving floor would
+mean a second frame of reference for every player, creature, dropped item and collision, on every peer, at every ping.
+When that goes wrong people fall through floors, and the owner asked for a robust thing. So:
+
+- The driver's client holds the brake while anyone stands in the cabin ("Someone is still standing" on the readout). The
+  host does not check this one itself: a modified driver could set off, and the person standing would end up on the ground.
+- A passenger who asks to get up while it moves gets up when it stops, on their feet in the aisle.
+- The ramp folds up as the hatch when it leaves and comes down to the ground when it parks. The panel beside the hatch
+  steps you in or out on any ground, so nobody is ever shut in.
+- It cannot be dismantled or recalled with anyone inside. "Set on clear ground" takes whoever stands in it along.
+- Whoever respawns at the bunk while it is on the move wakes up in a free seat, or beside it when all are taken.
 
 ## Handling
 

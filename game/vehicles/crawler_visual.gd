@@ -67,6 +67,7 @@ func enter_world() -> void:
 	_cabin_light.light_energy = CABIN_ENERGY
 	_cabin_light.omni_range = CABIN_RANGE
 	_cabin_light.shadow_enabled = false
+	_cabin_light.light_specular = 0.05
 	_cabin_light.distance_fade_enabled = true
 	_cabin_light.distance_fade_begin = CABIN_FADE
 	_cabin_light.position = Vector3(0, 2.6, 0.3)

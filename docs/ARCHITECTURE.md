@@ -829,3 +829,19 @@ outside the playable square by construction (`GiantPass.distance`) and it has no
 by `HorizonGiant.scan_target()` in `UnlockService._scan_target`. Saved under `giant` in the creatures data
 (optional key). Its shader is unshaded and does its own haze in linear colour; unshaded output must be encoded
 when `OUTPUT_IS_SRGB`, or the Compatibility renderer shows it far too dark.
+
+## Motor Pool update
+
+Design and numbers: `docs/design/VEHICLES.md`. Code: `game/vehicles/`; tunables: `data/config/vehicle*.tres`.
+
+- `VehicleService` hangs under the power service (`world.power.vehicles`), so `world.tscn` is unchanged. A `Vehicle` is a
+  `BatteryMachine` build piece: existence, cargo, charge and saves go through building and power. Extra state (hull, dock)
+  is optional keys in the piece's `state`.
+- Host decides seats, cargo, energy, hull, light, recall and parking. The driver's client owns the motion and sends states; the host
+  checks speed budget, climb, map bounds and finite numbers, and answers a bad state with `_cl_jump` and a higher `epoch`
+  (states from an older epoch are dropped). Other peers interpolate.
+- `VehicleMotor` is a kinematic body on the height field; `VehicleProbe` does its sweeps. The sweep mask must keep layer 5:
+  the EdgeGuard walls are on it.
+- Parked means left and still. Only parked vehicles are on the power network, which is rebuilt on that change alone.
+- `Crawler` adds a cabin (`is_inside`, air, shelter, `has_standing`). A new vehicle with an inside overrides the same hooks.
+- `VehicleVisual.clear_cache()` and `CrawlerVisual.clear_cache()` drop shared materials on shutdown.

@@ -132,12 +132,15 @@ func test_salvage_reuses_one_surface_per_design() -> void:
 	for row: Dictionary in ScanProps.LAYOUT:
 		var body := ScanProps.build_prop(row.id, row.key)
 		assert_eq(body.get_node("Scannable").instance_key, row.key)
-		var mesh: Mesh = body.get_node("Salvage").mesh
+		# Vehicle wrecks are models of their own, not drawn headless; the same rules hold for them.
+		var wreck := VehicleWreck.has(row.id)
+		var mesh: Mesh = PropModel.load_meshes(str(VehicleWreck.MODELS[row.id].path)).get("Model") if wreck \
+				else body.get_node("Salvage").mesh
 		assert_eq(mesh.get_surface_count(), 1)
 		if meshes.has(row.id):
 			assert_same(mesh, meshes[row.id])
 		meshes[row.id] = mesh
 		var box: BoxShape3D = body.find_children("*", "CollisionShape3D", false, false)[0].shape
-		assert_almost_eq(box.size.y, float(SalvageModel.HEIGHTS[row.id]), 0.001)
+		assert_almost_eq(box.size.y, VehicleWreck.get_size(row.id).y if wreck else float(SalvageModel.HEIGHTS[row.id]), 0.001)
 		body.free()
-	assert_eq(meshes.size(), 13)
+	assert_eq(meshes.size(), 15)

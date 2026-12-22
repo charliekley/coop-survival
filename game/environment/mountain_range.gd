@@ -30,9 +30,11 @@ const CHARACTER: float = 3.0
 const EYE_LEVELS := Vector2(-30.0, 170.0)
 ## Mean edge height (m) from which the front range is lifted, over how many columns either way it is
 ## averaged, the most it may grow (share), and where (m out) the lift ends.
-const LIFT_FROM: float = 42.0
+const LIFT_FROM: float = 58.0
 const LIFT_SPAN: int = 9
-const MAX_LIFT: float = 1.4
+const MAX_LIFT: float = 0.6
+## An edge this much (m) above the range counts as tall.
+const TALL_EDGE: float = 50.0
 const LIFT_FADE := Vector2(70.0, 170.0)
 const SEED_SALT: int = 7919
 
@@ -85,10 +87,11 @@ static func shape(env: GameEnvironment, heights: PackedFloat32Array) -> Array:
 		var blend := env.get_biome_weights(foot.x, foot.y)
 		var w := Vector4(pow(blend.x, CHARACTER), pow(blend.y, CHARACTER), pow(blend.z, CHARACTER), pow(blend.w, CHARACTER))
 		w /= maxf(w.x + w.y + w.z + w.w, 0.0001)
-		var color := Color(w.x, w.y, w.z, w.w)
+		var soft := env.get_biome_blend(foot.x, foot.y)
 		var bc := posmod((-c if mirror else c) + shift, COLUMNS)
 		var u := (float(-c if mirror else c) + shift) / COLUMNS
 		var gap := 0.0
+		var pile := 0.0
 		for r in ROWS:
 			var h := 0.0
 			for k in STRIPS:
@@ -100,12 +103,17 @@ static func shape(env: GameEnvironment, heights: PackedFloat32Array) -> Array:
 			var i := r * width + c
 			if r == 0:
 				gap = edge - h
+				pile = clampf(gap / TALL_EDGE, 0.0, 0.8)
 				positions[i] = Vector3(foot.x, edge - TUCK.y, foot.y)
 			else:
 				var p := dir * (r0 + out)
 				h += lift[c % COLUMNS] * h * (1.0 - smoothstep(LIFT_FADE.x, LIFT_FADE.y, out))
-				positions[i] = Vector3(p.x, h + gap * (1.0 - smoothstep(0.0, JOIN, out)), p.y)
-			colors[i] = color
+				# Where the edge is already higher than the range, it slopes back instead of piling up.
+				var still := 1.0 - smoothstep(0.0, JOIN, out)
+				positions[i] = Vector3(p.x, h + (gap - (h - edge + gap) * pile) * still, p.y)
+			# Coloured like the terrain where they meet, decided farther out.
+			var tint := soft.lerp(w, smoothstep(0.0, JOIN, out))
+			colors[i] = Color(tint.x, tint.y, tint.z, tint.w)
 			uvs[i] = Vector2(u, float(r) / (ROWS - 1))
 			uv2s[i] = Vector2(smoothstep(0.0, JOIN * 0.5, out), flip)
 	return [positions, colors, uvs, uv2s]

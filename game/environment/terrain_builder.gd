@@ -9,9 +9,11 @@ const EDGE_GUARD_LAYER: int = 16
 const CREST_REACH: Array[int] = [2, 5, 9]
 const CREST_GAIN: float = 0.8
 
-## _soften_old_edge: metres into the raised edge where it starts and is complete, reach (cells), slope of the
+## _soften_old_edge: metres into the raised edge where it starts and is complete, the
+## slopes between which it sets in, reach (cells), slope of the
 ## shoulders, and frequency (per cell) of their unevenness.
 const OLD_EDGE_RISE := Vector2(26.0, 38.0)
+const OLD_EDGE_STEEP := Vector2(1.1, 1.7)
 const OLD_EDGE_SPAN: int = 18
 const OLD_EDGE_SLOPE: float = 0.85
 const OLD_EDGE_FREQUENCY: float = 0.06
@@ -144,8 +146,16 @@ static func _crest(cfg: EnvironmentConfig, grid: PackedFloat32Array, n: int, i: 
 	return clampf(0.55 + rel / CREST_REACH.size() * CREST_GAIN, 0.0, 1.0)
 
 
+static func _slope(grid: PackedFloat32Array, n: int, i: int, j: int, cell: float) -> float:
+	var i0 := maxi(i - 1, 0)
+	var i1 := mini(i + 1, n - 1)
+	var j0 := maxi(j - 1, 0)
+	var j1 := mini(j + 1, n - 1)
+	return Vector2((grid[j * n + i1] - grid[j * n + i0]) / (i1 - i0), (grid[j1 * n + i] - grid[j0 * n + i]) / (j1 - j0)).length() / cell
+
+
 ## Worlds from before terrain version 5 keep their ground, a wall of needles at the edge. Only its look is
-## changed, high up where it is far too steep to stand: the needles swell into shoulders that run together.
+## changed, high up and only where it is too steep to stand: the needles swell into shoulders that run together.
 func _soften_old_edge() -> PackedFloat32Array:
 	var n := grid_size(_cfg)
 	var out := heights.duplicate()
@@ -159,13 +169,17 @@ func _soften_old_edge() -> PackedFloat32Array:
 			var beyond := (margin - mini(in_x, in_z)) * _cfg.cell_size
 			if beyond <= OLD_EDGE_RISE.x:
 				continue
+			# Never over ground someone could stand on: it would bury them.
+			var steep := smoothstep(OLD_EDGE_STEEP.x, OLD_EDGE_STEEP.y, _slope(heights, n, i, j, _cfg.cell_size))
+			if steep <= 0.0:
+				continue
 			var side := n if in_x < in_z else 1
 			var along := j if in_x < in_z else i
 			var at := heights[j * n + i]
 			var top := at
 			for k in range(maxi(-OLD_EDGE_SPAN, -along), mini(OLD_EDGE_SPAN, n - 1 - along) + 1):
 				top = maxf(top, heights[j * n + i + k * side] - absf(k) * _cfg.cell_size * OLD_EDGE_SLOPE)
-			var share := smoothstep(OLD_EDGE_RISE.x, OLD_EDGE_RISE.y, beyond) * (0.72 + 0.5 * noise.get_noise_2d(i, j))
+			var share := smoothstep(OLD_EDGE_RISE.x, OLD_EDGE_RISE.y, beyond) * (0.72 + 0.5 * noise.get_noise_2d(i, j)) * steep
 			out[j * n + i] = lerpf(at, top, clampf(share, 0.0, 1.0))
 	return out
 

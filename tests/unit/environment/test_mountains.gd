@@ -10,7 +10,12 @@ const JUMP_UP: float = 1.6
 ## How far a sprint jump carries upwards, in grid cells.
 const LEAP_CELLS: int = 3
 ## Heights of a version 4 world, seed 4242, taken before version 5 existed: x, z, height.
-const V4_GROUND: Array[Vector3] = [@@V4@@]
+const V4_GROUND: Array[Vector3] = [
+	Vector3(0, 0, 0.50000), Vector3(120, -80, -4.71671), Vector3(-200, 150, 9.05431), Vector3(240, 240, -1.70563),
+	Vector3(-270, 30, -0.16218), Vector3(285, 10, 7.18710), Vector3(300, -120, 25.01325), Vector3(312, 200, 30.26136),
+	Vector3(-318, -40, 74.26786), Vector3(90, 319, 96.67767), Vector3(-150, -300, 27.12122), Vector3(310, 310, 69.38248),
+	Vector3(-306, 298, 51.00907), Vector3(20, -314, 63.74872),
+]
 
 
 func _make_env(world_seed: int, version: int = GameEnvironment.TERRAIN_VERSION) -> GameEnvironment:
@@ -83,6 +88,27 @@ func test_edge_guard_stops_players_but_not_the_giants_sight_ray() -> void:
 				HorizonGiant.SIGHT_MASK)).is_empty(), "sight is not")
 
 
+## Old worlds only look different where nobody can stand, so no player or base ends up inside the drawn rock.
+func test_old_edge_is_redrawn_only_where_it_is_too_steep() -> void:
+	var env := _make_env(1234, GameEnvironment.PLATEAU_TERRAIN_VERSION)
+	var builder := TerrainBuilder.new()
+	builder._cfg = env.config
+	builder.heights = TerrainBuilder.sample_heights(env)
+	var drawn := builder._soften_old_edge()
+	var n := TerrainBuilder.grid_size(env.config)
+	var changed := 0
+	var buried := 0
+	for j in range(1, n - 1):
+		for i in range(1, n - 1):
+			var k := j * n + i
+			if drawn[k] != builder.heights[k]:
+				changed += 1
+				if drawn[k] < builder.heights[k] or _can_stand(builder.heights, n, k, env.config.cell_size):
+					buried += 1
+	assert_gt(changed, 1000, "the needles are filled out")
+	assert_eq(buried, 0, "standable ground is drawn where it is")
+
+
 func test_range_joins_the_edge_and_is_deterministic() -> void:
 	for version: int in [GameEnvironment.TERRAIN_VERSION, GameEnvironment.PLATEAU_TERRAIN_VERSION]:
 		var env := _make_env(1234, version)
@@ -144,8 +170,7 @@ func test_horizon_giant_stays_in_view() -> void:
 							seen += 1
 				var share := float(seen) / total
 				gut.p("seed %d version %d close=%s: %.2f" % [s, version, close, share])
-				assert_gt(share, 0.8 if version >= GameEnvironment.MOUNTAIN_FOOT_TERRAIN_VERSION else 0.6,
-						"seed %d version %d close=%s: body over the skyline" % [s, version, close])
+				assert_gt(share, 0.85, "seed %d version %d close=%s: body over the skyline" % [s, version, close])
 
 
 # --- helpers --------------------------------------------------------------------------------------

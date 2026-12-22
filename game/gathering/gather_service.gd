@@ -168,6 +168,15 @@ func _clear_nodes() -> void:
 		container = null
 
 
+## Shared material of node model `id` (follows the night glow and heartbeat); growbed crops borrow it.
+func model_material(id: String) -> ShaderMaterial:
+	var known := _visuals.get_model_materials().size()
+	var m := _visuals._model_material(id)
+	if world.environment != null and _visuals.get_model_materials().size() > known:
+		world.environment.follow_heartbeat(m, world.environment.heartbeat_config.node_gain)
+	return m
+
+
 func _build_visuals() -> void:
 	var env := world.environment
 	if env != null and not env.night_glow_changed.is_connected(_visuals.set_night_glow):
@@ -200,7 +209,8 @@ func _build_visuals() -> void:
 func _apply_draw_distance(data: GraphicsPresetData) -> void:
 	for n: ResourceNode in _visual_nodes:
 		if is_instance_valid(n) and n.def != null:
-			n.set_draw_distance(float(config.draw_distance.get(n.def.placement, config.draw_distance_default)) * data.flora_visibility)
+			n.set_draw_distance(float(config.draw_distance.get(n.def.placement, config.draw_distance_default)) * data.flora_visibility,
+				config.far_model_distance * data.flora_visibility)
 			n.set_shadows(data.node_shadows)
 
 

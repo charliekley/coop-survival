@@ -559,6 +559,14 @@ sun scatter, volumetric fog (Medium/High), AgX contrast and saturation from `sky
 presets also switch the terrain shader's bump/glint detail (`terrain_detail`, off on Low) and scale the
 ambient particle systems in `GameEnvironment.PARTICLE_GROUP` (smoke, geyser plumes).
 
+**Plants, ores and crops** (`tools/blender/organic.py` toolkit; `flora.py`, `nodes.py`, `crops.py`). Vertex colour =
+sRGB albedo x AO (alpha = glow), UV.x = sway weight, UV.y = line phase: `flora.gdshader` darkens a thin groove at
+every half-integer (gills, ribs, veins), so lines cost no triangles. Meshes are named `V0..` per variant, and the
+variant count decides what grows where, so never change it. Stones add `F0..`, a simple far mesh per variant:
+`FloraScatter.load_model_meshes` skips them unless asked, and `ResourceNode.set_draw_distance` swaps them in at
+`GatherConfig.far_model_distance`. Crops are `assets/models/crops/<seed item>.glb` with `S0..S3` (one mesh per
+growth stage), drawn with the wild plant's shared material from `GatherService.model_material(id)`.
+
 ### Audio (F + lead)
 `Sfx.play_3d(parent, id, pos)`, `Sfx.play_ui(node, id)`, `Sfx.stop(player)`; ids are in
 `assets/audio/sound_library.tres` (no-op headless). `AudioDirector` (in the environment) runs the day/night bed and

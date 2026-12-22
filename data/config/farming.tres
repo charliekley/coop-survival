@@ -11,7 +11,6 @@ harvest_count = 2
 seed_return = 1
 grow_seconds = 900.0
 visual_node = "water_bulb_plant"
-color = Color(0.35, 0.65, 1, 1)
 
 [sub_resource type="Resource" id="c1"]
 script = ExtResource("2")
@@ -21,26 +20,24 @@ harvest_count = 4
 seed_return = 1
 grow_seconds = 600.0
 visual_node = "fiber_plant"
-color = Color(0.35, 0.8, 0.45, 1)
 
 [sub_resource type="Resource" id="c2"]
 script = ExtResource("2")
 seed_item = "lumen_spore"
+visual_node = "lumen_cap_patch"
 harvest_item = "lumen_cap"
 harvest_count = 2
 seed_return = 1
 grow_seconds = 1200.0
-color = Color(0.5, 0.95, 0.85, 1)
-glows = true
 
 [sub_resource type="Resource" id="c3"]
 script = ExtResource("2")
 seed_item = "shroom_spore"
+visual_node = "spore_shroom"
 harvest_item = "spore_sac"
 harvest_count = 2
 seed_return = 1
 grow_seconds = 1200.0
-color = Color(0.75, 0.55, 0.9, 1)
 
 [resource]
 script = ExtResource("1")

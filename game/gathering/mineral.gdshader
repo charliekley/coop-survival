@@ -7,6 +7,8 @@ uniform float warmth = 0.;
 uniform float glow = 0.;
 uniform float glow_floor = 0.;
 uniform float roughness = .6;
+// Ore dusted through the bare stone (the seams themselves are modelled and painted).
+uniform float stain : hint_range(0., 1.) = .22;
 varying vec3 stone;
 varying float pulse;
 varying float close_detail;
@@ -44,14 +46,14 @@ void fragment(){
 		float cleave = crystal*exposed;
 		facets += seam_color*(.32*rim+.12*layer)*cleave;
 		vec3 c = mix(rock,facets,exposed);
-		float trace = clamp(vein*(.27+cluster*.8)+cluster*.46,0.,1.);
+		float trace = clamp(vein*(.27+cluster*.8)+cluster*.46,0.,1.)*mix(stain,.6,exposed);
 		c = mix(c,seam_color*grain,trace*(1.-.66*cleave));
-		c *= 1.-fissure*.78;
+		c *= 1.-fissure*.5;
 		c += vec3(.26,.29,.31)*step(.79,grit)*(.3+.7*cluster);
 		float contact = smoothstep(-.06,.19,stone.y+mass*.045);
 		ALBEDO = mix(base,c*(.56+.44*contact),close_detail);
 		ROUGHNESS = mix(roughness,clamp(roughness+.32*(grit-.5)+.28*fissure-.18*cluster,.13,.98),close_detail);
 		METALLIC += close_detail*(1.-crystal)*(.16+.38*trace);
-		EMISSION += close_detail*seam_color*(fissure*(.07+warmth*1.65)+trace*.11+g*cleave*.31);
+		EMISSION += close_detail*seam_color*((fissure*(.07+warmth*1.65)+trace*.11)*mix(stain,1.,exposed)+g*cleave*.31*COLOR.a);
 	}
 }

@@ -18,40 +18,41 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import hardsurface as hs  # noqa: E402
+import livery  # noqa: E402
 
 import bmesh  # noqa: E402
 from mathutils import Euler, Matrix, Vector  # noqa: E402
 
-# --- palette (sRGB), shared with StationGeometry -----------------------------------------------------
-IVORY = (0.83, 0.86, 0.83)
-BONE = (0.70, 0.73, 0.71)
-STEEL = (0.43, 0.52, 0.575)
-ALLOY = (0.60, 0.66, 0.70)
-FRAME = (0.17, 0.25, 0.32)
-VOID = (0.045, 0.07, 0.095)
-ORANGE = (1.0, 0.55, 0.17)
-RUBBER = (0.075, 0.09, 0.105)
-COPPER = (0.72, 0.42, 0.25)
+# --- palette (sRGB): livery.py under the names these scripts use --------------------------------------
+IVORY = livery.CERAMIC
+BONE = livery.CERAMIC_SHADE
+STEEL = livery.STEEL
+ALLOY = livery.ALLOY
+FRAME = livery.DARK_METAL
+VOID = livery.RECESS
+ORANGE = livery.ORANGE
+RUBBER = livery.RUBBER
+COPPER = livery.COPPER
 SOIL = (0.19, 0.135, 0.10)
-MINT = (0.24, 0.95, 0.78)
+MINT = livery.SCREEN
 LENS = (0.40, 0.80, 0.98)
-AMBER = (1.0, 0.66, 0.24)
+AMBER = livery.AMBER
 HOT = (1.0, 0.42, 0.12)
 GREEN = (0.50, 0.90, 0.32)
-RED = (0.95, 0.24, 0.16)
+RED = livery.RED
 
 # (roughness, metallic)
-PAINT = (0.5, 0.08)
-METAL = (0.45, 0.15)
-BARE = (0.36, 0.4)
-MATTE = (0.85, 0.0)
-GLASS = (0.14, 0.05)
-LIT = (0.4, 0.0)
+PAINT = livery.PAINT
+METAL = livery.METAL
+BARE = livery.BARE
+MATTE = livery.MATTE
+GLASS = livery.GLASS
+LIT = livery.LIT
 
-SCREEN = 0.34     # glow mask of display marks: readable at night, never neon
-LAMP = 0.5
-FIRE = 0.62
-WEATHER = 0.1     # below the shader's exterior-paint band, so ivory does not self-light at night
+SCREEN = livery.SCREEN_GLOW     # glow mask of display marks
+LAMP = livery.LAMP_GLOW
+FIRE = livery.FIRE_GLOW
+WEATHER = livery.WEATHER
 EDGE_LIFT = 0.22
 AO_FLOOR = 0.42
 

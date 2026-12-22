@@ -5,8 +5,8 @@ extends RefCounted
 ## there is one; otherwise a stand-in built from a few primitives: tools get a shape per `tool_kind`,
 ## everything else a small generic shape by category.
 
-const METAL := Color(0.62, 0.66, 0.7)
-const DARK := Color(0.18, 0.2, 0.24)
+const METAL := Livery.ALLOY
+const DARK := Livery.DARK_METAL
 const GRIP := Color(0.32, 0.22, 0.16)
 ## Pickaxe-kind tools from this tier up are powered drills (held like the build tool).
 const DRILL_TIER := 2

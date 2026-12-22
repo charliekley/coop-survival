@@ -99,10 +99,10 @@ func _init(world_seed: int, specs: Array[FloraSpec]) -> void:
 	stone.set_shader_parameter("glow_floor", 0.35)
 	stone.set_shader_parameter("roughness", 0.85)
 	rock = _solid(Color.WHITE, 0.95, 0.0)
-	hull = _solid(Color.WHITE, 0.45, 0.65)
-	pod_shell = _solid(Color(0.92, 0.95, 1.0), 0.35, 0.3)
-	dark_metal = _solid(Color(0.18, 0.18, 0.21), 0.6, 0.7)
-	screen_glow = _emissive(Color(0.3, 1.0, 0.8), 2.0)
+	hull = _solid(Color.WHITE, 0.6, Livery.METAL.y)
+	pod_shell = _solid(Livery.CERAMIC, Livery.PAINT.x, Livery.PAINT.y)
+	dark_metal = _solid(Livery.DARK_METAL, Livery.METAL.x, Livery.METAL.y)
+	screen_glow = _emissive(Livery.SCREEN, 1.0)
 	warning_glow = _emissive(Color(1.0, 0.35, 0.1), 2.5)
 	crystal = _emissive(Color(0.7, 0.35, 1.0), 2.2)
 
@@ -167,6 +167,9 @@ func set_night_glow(amount: float) -> void:
 		(pair[0] as ShaderMaterial).set_shader_parameter(str(pair[1]), amount)
 	stone.set_shader_parameter("glow", amount)
 	terrain.set_shader_parameter("night_glow", amount)
+	PropModel.set_night(amount)
+	SalvageModel.set_night(amount)
+	VehicleVisual.set_night(amount)
 
 
 ## The trail wear texture (GroundWear levels, R8) the terrain shader samples; `corner` is the world x/z of

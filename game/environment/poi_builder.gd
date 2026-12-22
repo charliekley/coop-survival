@@ -74,8 +74,8 @@ const CHUTE_FOLD: float = 0.16
 const CHUTE_GATHER: float = 0.5
 const CHUTE_LINE_WIDTH: float = 0.025
 const CHUTE_LINE_STEPS: int = 8
-const CHUTE_ORANGE: Color = Color(0.92, 0.36, 0.07)
-const CHUTE_WHITE: Color = Color(0.88, 0.87, 0.82)
+const CHUTE_ORANGE: Color = Livery.ORANGE
+const CHUTE_WHITE: Color = Livery.CERAMIC
 const CHUTE_DIRT: Color = Color(0.3, 0.26, 0.22)
 const CHUTE_LINE_COLOR: Color = Color(0.75, 0.74, 0.7)
 ## Thin smoke wisp from the broken heat shield (pod model frame), only for the first world seconds.
@@ -722,7 +722,7 @@ func _build_artifact_site() -> void:
 		_add_visual(world_pm, _mats.stone if _visual else null, "Stone_%d" % i)
 	if _visual:
 		var dais_prof := PackedVector2Array([Vector2(0.0, 0.06), Vector2(_cfg.artifact_clear_radius + 0.6, 0.06), Vector2(_cfg.artifact_clear_radius + 0.9, 0.0)])
-		var c := Color(0.16, 0.15, 0.24)
+		var c := Livery.STONE
 		var dais := ProcMeshes.lathe(dais_prof, PackedColorArray([c, c, c]), 18)
 		_add_visual(_baked(dais, Transform3D(Basis(), Vector3(art.x, art.y, art.z))), _mats.rock, "ArtifactDais", false)
 		_light(art + Vector3(0, 2.0, 0), Color(0.35, 1.0, 0.9), 0.8, 10.0, "ArtifactGlow")
@@ -739,7 +739,7 @@ func _build_aft_section() -> void:
 	for i in radii.size():
 		var t := float(i) / float(radii.size() - 1)
 		profile.append(Vector2(AFT_HULL_RADIUS * radii[i], t * AFT_HULL_LENGTH))
-		cols.append(Color(0.3, 0.26, 0.28).lerp(Color(0.7, 0.73, 0.8), sin(t * PI)))
+		cols.append(Livery.DARK_PAINT.lerp(Livery.CERAMIC_SHADE, sin(t * PI)))
 	# 260-degree shell; the torn-open side (centred on AFT_GAP_DEG) faces up and toward the approach.
 	var gap := deg_to_rad(AFT_GAP_DEG)
 	var half_gap := deg_to_rad(AFT_GAP_WIDTH_DEG) * 0.5
@@ -750,7 +750,7 @@ func _build_aft_section() -> void:
 	_add_trimesh(body, hull_world)
 	_add_visual(hull_world, _mats.hull if _visual else null, "AftHull")
 	var bell_prof := PackedVector2Array([Vector2(0.7, 0.0), Vector2(1.0, 0.6), Vector2(1.4, 1.8), Vector2(1.7, 2.6)])
-	var bell_cols := PackedColorArray([Color(0.2, 0.2, 0.22), Color(0.4, 0.38, 0.4), Color(0.25, 0.2, 0.18), Color(0.12, 0.1, 0.1)])
+	var bell_cols := PackedColorArray([Livery.DARK_METAL, Livery.STEEL, Livery.DARK_PAINT, Livery.DARK_METAL])
 	var bell := ProcMeshes.lathe(bell_prof, bell_cols, 10, Vector2(0.0, TAU), true, null, 0.0, 0.0)
 	var bell_basis := Basis(Vector3.BACK, -PI * 0.5) * Basis(Vector3.RIGHT, deg_to_rad(8.0))
 	for side: float in [-1.0, 1.0]:

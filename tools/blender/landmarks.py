@@ -18,6 +18,7 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
+import livery  # noqa: E402
 from lib import blob, skin_chain  # noqa: E402
 from flora import P, finish, lerp3, solid  # noqa: E402
 
@@ -25,9 +26,9 @@ import bpy  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-BLACK = (0.05, 0.055, 0.07)
-BLACK_HI = (0.11, 0.12, 0.15)
-SEAM = (0.25, 1.0, 0.9)
+BLACK = livery.STONE
+BLACK_HI = livery.STONE_HI
+SEAM = livery.SEAM
 BONE = (0.82, 0.74, 0.58)
 BONE_DARK = (0.5, 0.42, 0.3)
 

@@ -26,6 +26,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 import hardsurface as hs  # noqa: E402
+import livery  # noqa: E402
 from machine_kit import (  # noqa: E402
     ALLOY, BONE, FRAME, IVORY, MATTE, METAL, ORANGE, PAINT, RUBBER, STEEL, VOID, Kit, face)
 from hardsurface import P, box, box_between, tube, cable, plate_grid, lerp3  # noqa: E402
@@ -154,7 +155,7 @@ def hull_section(o):
         s1 = HULL_L - random.uniform(0.0, 1.5) - (random.uniform(2.0, 5.0) if k % 3 == 0 else 0.0)
         strs.append(box_between(hull_point(phi, s0, 0.3), hull_point(phi, s1, 0.3), 0.1, 0.14,
                                 up=Vector((math.cos(phi), 0, math.sin(phi)))))
-    parts.append(P(hs.join_parts(strs), (0.3, 0.31, 0.33), hs.METAL))
+    parts.append(P(hs.join_parts(strs), hs.HULL_DARK, hs.METAL))
     # Torn deck beams across the lower hull and cables hanging out of the tear.
     for j in range(1, HULL_ROWS, 2):
         s = vs[j] + 0.6
@@ -165,7 +166,7 @@ def hull_section(o):
         s = random.uniform(1.0, HULL_L - 1.0)
         a = hull_point(HULL_ARC[1] + random.uniform(0.0, 0.3), s, 0.25)
         b = a + Vector((random.uniform(-0.4, 0.4), random.uniform(-0.8, 0.8), -random.uniform(1.0, 2.8)))
-        col = random.choice((hs.ORANGE, hs.BLACK, (0.2, 0.45, 0.5), (0.7, 0.7, 0.68)))
+        col = random.choice((hs.ORANGE, hs.BLACK, livery.STEEL, hs.HULL_GREY))
         parts.append(P(cable([a, (a + b) * 0.5 + Vector((0.3, 0, 0)), b], random.uniform(0.025, 0.05), verts=6, steps=5),
                        col, hs.RUBBER))
     # Burnt insulation clumps stuck to the inside.
@@ -207,15 +208,15 @@ def nacelle(o):
     shell = plate_grid(corner, us, vs, holes, inset=0.03, depth=0.015, thickness=0.1)
 
     def burnt(co, n):
-        c = hull_colour(seed=5.0, scorch=0.85)(co, n)[:3]
+        c = hull_colour(seed=5.0, scorch=0.5)(co, n)[:3]
         heat = max(0.0, (-co.y - 3.8) / 2.0)
-        c = lerp3(c, (0.22, 0.2, 0.3), heat * 0.6)
+        c = lerp3(c, (0.36, 0.35, 0.42), heat * 0.6)
         return (*c, 0.0)
     parts = [P(shell, burnt, hs.METAL)]
     # Intake lip ring and the inner core.
     parts.append(P(hs.ring((0, -0.12, 0), nac_radius(0.15) + 0.06, nac_radius(0.15) - 0.18, 0.22, verts=segs, axis=(0, 1, 0)),
                    hs.weathered(hs.HULL_DARK, scorch=0.7, seed=3.0), hs.METAL))
-    parts.append(P(tube((0, -0.6, 0), (0, -5.6, 0), 0.75, verts=16), (0.12, 0.11, 0.12), hs.METAL))
+    parts.append(P(tube((0, -0.6, 0), (0, -5.6, 0), 0.75, verts=16), hs.GUNMETAL, hs.METAL))
     # Fan: hub and blades, half of them gone.
     parts.append(P(tube((0, -0.2, 0), (0, -0.75, 0), 0.32, verts=14, r2=0.42), hs.GUNMETAL, hs.METAL))
     parts.append(P(tube((0, 0.15, 0), (0, -0.2, 0), 0.05, verts=12, r2=0.32), hs.GUNMETAL, hs.METAL))
@@ -228,7 +229,7 @@ def nacelle(o):
         blade = box((0, 0, 0), (0.24, 0.04, length), bev=0.0)
         m = Matrix((d.cross(Vector((0, 1, 0))), Vector((0, 1, 0)), d)).transposed().to_4x4() @ Matrix.Rotation(0.5, 4, "Z")
         m.translation = Vector((0, -0.45, 0)) + d * (0.38 + length * 0.5)
-        parts.append(P(hs.place(blade, m), (0.38, 0.36, 0.35), hs.METAL))
+        parts.append(P(hs.place(blade, m), livery.STEEL, hs.METAL))
     # Exhaust petals, heat-blued.
     for k in range(12):
         a = k * math.tau / 12
@@ -236,9 +237,9 @@ def nacelle(o):
         p0 = Vector((0, -5.3, 0)) + d * (nac_radius(5.3) - 0.08)
         p1 = Vector((0, -6.1, 0)) + d * (nac_radius(5.3) - 0.35 + (0.1 if k % 4 == 0 else 0.0))
         parts.append(P(box_between(p0, p1, 0.4, 0.05, up=d),
-                       lambda co, n: (*lerp3((0.32, 0.24, 0.2), (0.25, 0.25, 0.45), max(0.0, -co.y - 5.4) * 1.5), 0.0),
-                       (0.4, 0.9)))
-    parts.append(P(tube((0, -5.0, 0), (0, -5.5, 0), 0.5, verts=12, r2=0.15), (0.1, 0.09, 0.09), hs.METAL))
+                       lambda co, n: (*lerp3((0.48, 0.40, 0.34), (0.43, 0.43, 0.52), max(0.0, -co.y - 5.4) * 1.5), 0.0),
+                       hs.METAL))
+    parts.append(P(tube((0, -5.0, 0), (0, -5.5, 0), 0.5, verts=12, r2=0.15), hs.BLACK, hs.METAL))
     # Torn pylon on top with cables.
     top = nac_radius(2.5)
     pylon = box((0, -2.6, top + 0.45), (0.5, 3.2, 1.0), bev=0.03)
@@ -314,7 +315,7 @@ def fin(o):
                                        up=(side, 0, 0)), hs.HULL_DARK, hs.METAL))
     # Spars torn out of the root.
     for y in (0.5, -0.6):
-        parts.append(P(box_between((0, y, -0.6), (0.05, y - 0.1, 0.9), 0.12, 0.18), (0.3, 0.3, 0.33), hs.METAL))
+        parts.append(P(box_between((0, y, -0.6), (0.05, y - 0.1, 0.9), 0.12, 0.18), hs.HULL_DARK, hs.METAL))
         parts.append(P(box_between((0, y, -0.3), (0.3, y + 0.2, -0.9), 0.1, 0.12), hs.SCORCH, hs.METAL))
     # Navigation light at the tip (dead) and a hazard-striped root band.
     parts.append(P(hs.blob((0, -1.4 - 0.65, FIN_SPAN + 0.05), (0.1, 0.18, 0.1), segments=8, rings=4), (0.5, 0.15, 0.1),
@@ -330,7 +331,7 @@ def fin(o):
 
 CRATE_SIZE = (1.6, 1.05, 1.0)
 CRATE_WEATHER = 0.12  # above this the prop shader self-lights pale paint, which glows at night (paint_weather)
-RUST_ORANGE = (0.84, 0.47, 0.20)
+RUST_ORANGE = livery.FREIGHT
 
 
 def _crate_side(k, m, w, h, seed):
@@ -451,12 +452,12 @@ def cables(o, i):
         for s in range(6):
             x = -2.0 + s * 0.8
             pts.append(o + Vector((x, y + math.sin(s * 1.3 + k + i) * 0.35, 0.06 + 0.04 * k + (0.25 if s == 3 else 0.0))))
-        col = (hs.BLACK, hs.ORANGE, (0.2, 0.45, 0.5), (0.7, 0.7, 0.68))[k % 4]
+        col = (hs.BLACK, hs.ORANGE, livery.STEEL, hs.HULL_GREY)[k % 4]
         parts.append(P(cable(pts, 0.035 + 0.01 * (k % 2), verts=6, steps=4), col, hs.RUBBER))
         end = pts[-1]
         for w in range(3):
             parts.append(P(cable([end, end + Vector((0.25, random.uniform(-0.15, 0.15), random.uniform(0.0, 0.2)))], 0.008,
-                                 verts=4, sag=-0.05, steps=3), hs.COPPER, (0.35, 0.95)))
+                                 verts=4, sag=-0.05, steps=3), hs.COPPER, livery.BARE))
     parts.append(P(box(o + Vector((-2.15, 0, 0.12)), (0.3, 0.45, 0.24), bev=0.02), hs.GUNMETAL, hs.METAL))
     parts.append(P(box(o + Vector((-2.32, 0, 0.12)), (0.06, 0.38, 0.18)), hs.ORANGE, hs.PAINT))
     return parts

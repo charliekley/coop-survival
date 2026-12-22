@@ -37,9 +37,9 @@ static func _model() -> ArrayMesh:
 		return _cached
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var graphite := Color("203144")
-	var orange := Color("f07725")
-	var ivory := Color("ece7cd")
+	var graphite := Livery.DARK_METAL
+	var orange := Livery.ORANGE
+	var ivory := Livery.CERAMIC
 	_panel(st, Vector3(0,.205,0), Vector3(.45,.35,.28), orange)
 	for y in [.04,.36]:
 		_panel(st, Vector3(0,y,0), Vector3(.5,.07,.32), graphite)

@@ -1,5 +1,7 @@
 shader_type spatial;
 uniform sampler2D wear : filter_linear_mipmap, repeat_enable;
+// 0 by day .. 1 at night (SalvageModel.set_night): most of the shade lift goes with the daylight.
+uniform float night = 0.;
 varying vec3 chassis;
 
 void vertex(){
@@ -18,8 +20,8 @@ void fragment(){
 	float seam = min(min(p.x,p.y),min(1.-p.x,1.-p.y));
 	float rim = 1.-smoothstep(.002,.028,seam);
 	float spall = smoothstep(.61,.69,grain*.34+flecks*.35+field*.31+rim*.22);
-	float heat = (1.-smoothstep(.03,.65,chassis.y+field*.28))*.82;
-	float streak = smoothstep(.52,.84,drag)*(.1+.4*paint);
+	float heat = (1.-smoothstep(.03,.65,chassis.y+field*.28))*.5;
+	float streak = smoothstep(.52,.84,drag)*(.05+.14*paint);
 	float kind = floor(UV2.x+.5);
 	if (kind == 9.){
 		float diamond = abs(fract((pos.x+pos.y)*4.)-.5)+abs(fract((pos.y-pos.x)*4.)-.5);
@@ -27,11 +29,11 @@ void fragment(){
 		heat *= .2;
 	}
 	vec3 lit = vec3(0.);
-	float metal = .28;
+	float metal = .12;
 	float rough = .66;
 	if (kind == 1.) {
 		// Retroreflective caution tape on the service hatches.
-		c = mix(vec3(.017,.022,.026),vec3(.96,.39,.034),step(.52,fract(p.x*8.+p.y*.53)));
+		c = mix(vec3(.017,.022,.026),vec3(1.,.268,.024),step(.52,fract(p.x*8.+p.y*.53)));
 	} else if(kind == 2.) {
 		// Indium cells, busbars, and hairline faults. Work in each panel's own UV frame.
 		vec2 f = fract(p * vec2(4.,6.));
@@ -51,7 +53,7 @@ void fragment(){
 		float segment = step(.11,fract(p.x*15.));
 		float scan = .68+.32*sin(p.y*58.+TIME*2.);
 		float live = .64+.24*sin(TIME*2.8+MODEL_MATRIX[3].x)+.12*segment;
-		lit=c*live*(.75+.6*scan);
+		lit=c*live*(.5+.4*scan);
 		c *= .24;
 		spall *= .2;
 	} else if(kind == 4.) {
@@ -72,13 +74,15 @@ void fragment(){
 		lit = c*(.35+.58*gill+.24*sin(TIME*1.6+chassis.y*6.));
 		spall = 0.; metal = 0.; rough = .38;
 	} else if(kind == 7.){
-		// Fractured opaline stone. A slow wave travels up the inlaid grooves.
+		// Alien seam: a hairline flush in the stone, lit just enough to follow. A slow wave travels up it.
 		float wave = .5+.5*cos(chassis.y*5.-TIME*1.8);
-		lit = c*(.43+1.6*pow(wave,4.));
-		metal = .6; rough = .18; spall = 0.;
+		lit = c*(.3+.3*pow(wave,4.));
+		c *= .3;
+		metal = 0.; rough = .4; spall = 0.; heat = 0.; paint = 0.;
 	} else if(kind == 8.){
-		c = mix(c,vec3(.05,.15,.18),smoothstep(.42,.76,field+.12*flecks));
-		metal=.56; rough=.31; spall*=.18;
+		// Alien stone (livery.gd STONE): one matte mass with a pale grain, no chips and no rust.
+		c = mix(c,vec3(.087,.096,.141),.55*smoothstep(.5,.8,field+.12*flecks));
+		metal=.05; rough=.62; spall=0.; heat*=.5;
 	}
 	if(kind == 10.){
 		// A horizontal print of the sea at sunset, with a distant headland.
@@ -100,10 +104,10 @@ void fragment(){
 	}
 	vec3 ox = mix(vec3(.062,.075,.085),vec3(.33,.116,.028),smoothstep(.48,.78,drag));
 	c = mix(c,ox,spall*.86);
-	c *= (1.-.48*paint)*(1.-streak)*(1.-heat)*(.83+.28*grain);
+	c *= (1.-.24*paint)*(1.-streak)*(1.-heat)*(.83+.28*grain);
 	c += vec3(.23,.26,.29)*rim*step(.55,flecks)*.42;
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough+.21*paint-.2*spall+.08*grain,.14,.98);
 	METALLIC = mix(metal,.75,spall);
-	EMISSION = lit + .21*c;
+	EMISSION = lit + .21*c*(1.-.8*night);
 }

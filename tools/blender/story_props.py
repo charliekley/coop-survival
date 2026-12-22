@@ -24,12 +24,8 @@ from machine_kit import (ALLOY, AMBER, BARE, BONE, COPPER, FRAME, IVORY, MATTE, 
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-STONE = (0.25, 0.265, 0.31)
-STONE_HI = (0.39, 0.41, 0.46)
-BRONZE = (0.52, 0.42, 0.31)
-BRONZE_HI = (0.69, 0.56, 0.41)
-SEAM = (0.30, 0.86, 0.78)
-SEAM_GLOW = 0.26
+from livery import BRONZE, BRONZE_HI, SEAM, SEAM_GLOW, STONE, STONE_HI  # noqa: E402
+
 WARM = (1.0, 0.74, 0.42)
 WARM_GLOW = 0.42
 ROCK = (0.50, 0.475, 0.46)

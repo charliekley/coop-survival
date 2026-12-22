@@ -4,8 +4,10 @@ Each reads as a different silhouette from the tool it stands in for, not a repai
 
 import math
 
-IVORY = (0.86, 0.84, 0.78)
-SAFETY = (0.92, 0.42, 0.13)
+import livery
+
+IVORY = livery.CERAMIC
+SAFETY = livery.ORANGE
 
 
 def builders(h):

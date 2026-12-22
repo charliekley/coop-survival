@@ -72,6 +72,11 @@ static func clear_cache() -> void:
 	_material = null
 
 
+## Night 0..1: the daylight shade lift fades out (EnvMaterials).
+static func set_night(amount: float) -> void:
+	material().set_shader_parameter("night", amount)
+
+
 static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()

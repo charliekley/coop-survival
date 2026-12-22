@@ -34,6 +34,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 import hardsurface as hs  # noqa: E402
+import livery  # noqa: E402
 from hardsurface import P, box, box_between, tube, cable, lerp3  # noqa: E402
 
 from mathutils import Vector  # noqa: E402
@@ -54,9 +55,9 @@ RAMP_DROP = 0.5
 # ---------------------------------------------------------------------------------------------------
 
 SOLIDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../game/environment/wreck_solids.gd")
-IVORY = (0.80, 0.79, 0.74)
-LOWER = (0.58, 0.61, 0.62)
-DECK = (0.46, 0.47, 0.48)
+IVORY = livery.CERAMIC
+LOWER = livery.CERAMIC_SHADE
+DECK = livery.STEEL
 FOAM = (0.46, 0.40, 0.31)
 BLANKETS = ((0.30, 0.42, 0.50), (0.52, 0.30, 0.18), (0.36, 0.44, 0.34), (0.45, 0.42, 0.50))
 random.seed(41)

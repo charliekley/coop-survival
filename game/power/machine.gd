@@ -24,8 +24,15 @@ const HUM_GENERATOR_BEHAVIOUR := "generator_biomass"
 var world: World
 var entity_id: int = 0
 var machine_def: MachineDef
+## Scorch of the shared prop material every machine is drawn with (PropModel).
+const MACHINE_SCORCH := 0.15
+
 ## Replicated status.
-var powered: bool = false
+var powered: bool = false:
+	set(value):
+		if powered != value:
+			powered = value
+			_show_power()
 ## 0..1 fraction of the current work cycle.
 var progress: float = 0.0
 var status_text: String = ""
@@ -73,6 +80,20 @@ func _ready() -> void:
 		for c: Node in get_children():
 			if c is PropModel:
 				_lit_models.append(c as PropModel)
+	_show_power.call_deferred()  # after the station has built its meshes
+
+
+## Lit marks of stations built in code follow the power. Swaps between the two shared prop materials, like
+## PropModel.set_lit(), and only when the power comes or goes.
+func _show_power() -> void:
+	if world == null or not world.wants_visuals():
+		return
+	var live := powered or machine_def == null or machine_def.power >= 0.0  # nothing to run out of
+	var lit := PropModel.material(MACHINE_SCORCH)
+	for c: Node in get_children():
+		var mi := c as MeshInstance3D
+		if mi != null and mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.mesh.surface_get_material(0) == lit:
+			mi.material_override = null if live else PropModel.material(MACHINE_SCORCH, false)
 
 
 ## Override to add replicated properties (subclasses return SYNC_PROPS + their own).

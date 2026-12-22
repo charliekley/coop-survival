@@ -17,37 +17,38 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
+import livery  # noqa: E402
 
 import bpy  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-# --- palette (sRGB) --------------------------------------------------------------------------------
-HULL = (0.88, 0.89, 0.86)
-HULL_GREY = (0.70, 0.72, 0.72)
-HULL_DARK = (0.30, 0.32, 0.35)
-GUNMETAL = (0.17, 0.18, 0.20)
-ORANGE = (0.95, 0.42, 0.08)
-BLACK = (0.05, 0.05, 0.06)
-SCORCH = (0.07, 0.06, 0.06)
-SOOT = (0.16, 0.14, 0.13)
+# --- palette (sRGB): livery.py under the names these scripts use --------------------------------------
+HULL = livery.CERAMIC
+HULL_GREY = livery.CERAMIC_SHADE
+HULL_DARK = livery.DARK_PAINT
+GUNMETAL = livery.DARK_METAL
+ORANGE = livery.ORANGE
+BLACK = livery.RECESS
+SCORCH = (0.13, 0.115, 0.105)
+SOOT = (0.22, 0.20, 0.18)
 DUST = (0.40, 0.46, 0.44)
 SOIL = (0.24, 0.21, 0.19)
 PADDING = (0.62, 0.60, 0.55)
 FABRIC = (0.26, 0.30, 0.34)
-TEAL_GLOW = (0.25, 1.0, 0.85)
-WARM_LIGHT = (1.0, 0.86, 0.66)
-RED_GLOW = (1.0, 0.25, 0.12)
-COPPER = (0.72, 0.42, 0.25)
+TEAL_GLOW = livery.SCREEN
+WARM_LIGHT = livery.WARM_LIGHT
+RED_GLOW = livery.RED
+COPPER = livery.COPPER
 
 # Roughness / metallic presets.
-PAINT = (0.45, 0.15)
-PAINT_WORN = (0.6, 0.25)
-METAL = (0.35, 0.85)
-RUBBER = (0.85, 0.0)
+PAINT = livery.PAINT
+PAINT_WORN = livery.PAINT_WORN
+METAL = livery.METAL
+RUBBER = livery.MATTE
 CLOTH = (0.95, 0.0)
-GLASSY = (0.12, 0.0)
-EMIT = (0.4, 0.0)
+GLASSY = livery.GLASS
+EMIT = livery.LIT
 
 
 def lerp3(a, b, t):
@@ -320,13 +321,14 @@ def weathered(base, origin=(0, 0, 0), scorch=0.5, dust_height=0.7, freq=1.3, soo
 
 def finish(objs, name, ao_distance=0.45, ao_floor=0.3, samples=24, pivot=(0, 0, 0), smooth_angle=35.0):
     """Joins painted parts into one object, multiplies baked AO into "Col", sets hard-surface
-    normals (auto smooth) and the single material."""
+    normals (auto smooth) and the single material. The occlusion is applied as light (the shader decodes
+    the colours as sRGB): applied to the sRGB value it squared itself and turned shaded hulls black."""
     obj = lib.join([o for o in objs if o is not None], name, pivot)
     me = obj.data
     ao = lib.compute_ao([obj], ao_distance, samples)[obj.name]
     col = me.color_attributes["Col"]
     for loop in me.loops:
-        k = ao_floor + (1.0 - ao_floor) * ao[loop.vertex_index]
+        k = (ao_floor + (1.0 - ao_floor) * ao[loop.vertex_index]) ** (1.0 / 2.2)
         r, g, b, glow = col.data[loop.index].color
         if glow > 0.0:
             k = max(k, 0.85)

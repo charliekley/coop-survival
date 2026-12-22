@@ -34,8 +34,8 @@ const WRECK_ARC := "wreck"
 const DISCOVERY_ARCS: PackedStringArray = [SURVEY_ARC, RELIC_ARC, WRECK_ARC]
 
 const PAD_SIZE := Vector3(0.5, 0.08, 0.35)
-const PAD_COLOR := Color(0.18, 0.2, 0.22)
-const SCREEN_COLOR := Color(0.3, 0.95, 0.85)
+const PAD_COLOR := Livery.DARK_METAL
+const SCREEN_COLOR := Livery.SCREEN
 const PICKUP_INTERACT_DISTANCE := 3.0
 const SAVE_DIRECTIVES := "directives"
 const SAVE_WRECK := "wreck"

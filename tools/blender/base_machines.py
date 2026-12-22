@@ -18,6 +18,7 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
+import livery  # noqa: E402
 import hardsurface as hs  # noqa: E402
 from machine_kit import *  # noqa: E402,F403
 from machine_kit import Kit, face, top, lerp3  # noqa: E402
@@ -25,7 +26,7 @@ from machine_kit import Kit, face, top, lerp3  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-CRATE = (0.93, 0.53, 0.21)
+CRATE = livery.FREIGHT
 CELL = (0.05, 0.13, 0.27)
 CELL_LIGHT = (0.08, 0.21, 0.38)
 

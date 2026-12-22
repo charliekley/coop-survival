@@ -99,7 +99,7 @@ func _ready() -> void:
 			_bar(Vector3(0,.36+.055*i,.25),Vector3(.31,.025,.036),FRAME)
 		_bar(Vector3(0,1.41,0),Vector3(1.36,.82,.34),FRAME)
 		_bar(Vector3(0,1.43,.18),Vector3(1.18,.61,.04),STEEL)
-		_bar(Vector3(0,1.43,.205),Vector3(1.14,.56,.02),Color("061d2b"))
+		_bar(Vector3(0,1.43,.205),Vector3(1.14,.56,.02),GLASS)
 		_bar(Vector3(0,1.05,.22),Vector3(1.34,.12,.57),PORCELAIN)
 		_bar(Vector3(0,1.116,.365),Vector3(1.07,.02,.216),FRAME)
 		for side: int in [-1,1]:

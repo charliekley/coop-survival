@@ -33,6 +33,8 @@ static var _materials: Dictionary = {}
 static var _glass: StandardMaterial3D
 static var _noise: Texture2D
 static var _cache: Dictionary = {}
+## How dark it is outside (0 day .. 1 night), for materials made later.
+static var _night: float = 0.0
 
 var _mesh: MeshInstance3D
 
@@ -122,8 +124,16 @@ static func material(scorch: float = 1.0, lit: bool = true) -> ShaderMaterial:
 	m.set_shader_parameter("scorch_strength", _default("scorch_strength") * scorch)
 	if not lit:
 		m.set_shader_parameter("glow", UNLIT_GLOW)
+	m.set_shader_parameter("night", _night)
 	_materials[key] = m
 	return m
+
+
+## Night 0..1: the daylight shade lift of pale hulls fades out (EnvMaterials).
+static func set_night(amount: float) -> void:
+	_night = amount
+	for m: ShaderMaterial in _materials.values():
+		m.set_shader_parameter("night", amount)
 
 
 static func glass_material() -> StandardMaterial3D:
@@ -138,7 +148,8 @@ static func glass_material() -> StandardMaterial3D:
 
 
 static func _default(param: String) -> float:
-	return float(RenderingServer.shader_get_parameter_default((load(SHADER) as Shader).get_rid(), param))
+	var value: Variant = RenderingServer.shader_get_parameter_default((load(SHADER) as Shader).get_rid(), param)
+	return float(value) if value != null else 0.0  # null without a renderer (headless)
 
 
 static func _noise_texture() -> Texture2D:
@@ -158,4 +169,5 @@ static func clear_cache() -> void:
 	_materials.clear()
 	_glass = null
 	_noise = null
+	_night = 0.0
 	_cache.clear()

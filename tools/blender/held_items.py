@@ -23,6 +23,7 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
+import livery  # noqa: E402
 
 import bpy  # noqa: E402
 import bmesh  # noqa: E402
@@ -35,11 +36,11 @@ AO_DISTANCE = 0.035
 AO_FLOOR = 0.45
 SMOOTH_ANGLE = math.radians(50.0)
 
-STEEL = (0.62, 0.64, 0.68)
-GUNMETAL = (0.2, 0.21, 0.24)
-POLYMER = (0.09, 0.095, 0.11)
-RUBBER = (0.04, 0.04, 0.045)
-WHITE = (0.85, 0.86, 0.88)
+STEEL = livery.ALLOY
+GUNMETAL = livery.DARK_METAL
+POLYMER = livery.RUBBER
+RUBBER = livery.RECESS
+WHITE = livery.CERAMIC
 RED = (0.85, 0.12, 0.14)
 GOLD = (0.95, 0.72, 0.3)
 HOLO = (0.35, 0.8, 1.0)
@@ -80,8 +81,8 @@ def standard_mats(accent):
     """The shared palette of every item: accent paint, metals, dark polymer, rubber, glow."""
     mat("accent", accent, rough=0.42, metal=0.1)
     mat("accent_dark", mix(accent, (0.0, 0.0, 0.0), 0.45), rough=0.5, metal=0.1)
-    mat("steel", STEEL, rough=0.32, metal=0.75)
-    mat("gunmetal", GUNMETAL, rough=0.4, metal=0.6)
+    mat("steel", STEEL, rough=livery.BARE[0], metal=livery.BARE[1])
+    mat("gunmetal", GUNMETAL, rough=livery.METAL[0], metal=livery.METAL[1])
     mat("polymer", POLYMER, rough=0.55)
     mat("rubber", RUBBER, rough=0.9)
     mat("glow", mix(accent, (1.0, 1.0, 1.0), 0.15), rough=0.3, glow=4.0)
@@ -352,7 +353,7 @@ def mining_drill(accent):
 def scanner(accent):
     """Handheld scanner: dark body with a tilted screen facing the holder (glowing waveform), a lens
     emitter in front, a stub antenna and accent side stripes."""
-    mat("shell", (0.24, 0.26, 0.3), rough=0.45, metal=0.3)
+    mat("shell", livery.DARK_PAINT, rough=livery.PAINT[0], metal=livery.PAINT[1])
     mat("screen", mix(accent, (0, 0, 0), 0.75), rough=0.2, glow=1.0)
     box((0, -0.005, -0.05), (0.034, 0.042, 0.1), "rubber", bevel=0.01, rot=(-0.18, 0, 0))
     for i in range(3):
@@ -504,7 +505,7 @@ def hicap_o2_tank(accent):
 
 def thruster_pack(accent):
     """Compact thruster pack: an armoured shell with a glowing window, two nozzles with blue flames."""
-    mat("shell", (0.28, 0.3, 0.34), rough=0.45, metal=0.4)
+    mat("shell", livery.DARK_PAINT, rough=livery.PAINT[0], metal=livery.PAINT[1])
     box((0, 0.05, 0.02), (0.13, 0.06, 0.14), "shell", bevel=0.015, segments=3)
     box((0, 0.05 - 0.031, 0.045), (0.08, 0.006, 0.04), "polymer", bevel=0.004)
     box((0, 0.05 - 0.034, 0.045), (0.066, 0.002, 0.028), "glow", bevel=0.0)

@@ -23,6 +23,9 @@ uniform float scratch_strength = 0.25;
 uniform float glow_energy = 3.0;
 // 0..1 multiplier on the glow (e.g. a prop whose lights are off).
 uniform float glow = 1.0;
+// How much darker the lit parts' own paint is: a display mark or a lamp glass that also reflects its full pale
+// colour goes white in direct sun, and still reads as lit with the power off.
+uniform float glow_paint_dim = 0.72;
 // 0..1 how black the glowing parts turn (dead seams: without it their pale paint still reads as lit by day).
 uniform float dead = 0.0;
 // Pale paint on the outside (the pod's ivory) keeps reading as off-white in shade: under the violet sky
@@ -30,6 +33,11 @@ uniform float dead = 0.0;
 // proportion to the albedo, so lit faces barely change and nothing looks unlit.
 uniform vec3 paint_shade_tint : source_color = vec3(1.0, 0.93, 0.82);
 uniform float paint_shade_lift = 0.85;
+// 0 by day .. 1 at night (PropModel.set_night): the lift is a daylight correction, so it fades out with the
+// light. Without this the pale hulls lit themselves in patches after dark.
+uniform float night = 0.0;
+// Share of the lift left at full night: just enough that a hull facing away from the moon keeps its shape.
+uniform float night_lift = 0.1;
 // Pale paint is rough satin, not glossy: less specular and a roughness floor, so it does not mirror the
 // violet sky like polished metal; streaks and micro mottling are mostly left off it (paint_clean).
 uniform float paint_specular = 0.2;
@@ -86,8 +94,9 @@ void fragment() {
 	float rough = clamp(UV.x + (fine - 0.5) * 0.25 + scorch * 0.35 - scratches * (1.0 - scorch), 0.04, 1.0);
 	ROUGHNESS = mix(rough, max(rough, paint_roughness), pale);
 	METALLIC = clamp(UV.y * (1.0 - scorch * 0.7), 0.0, 1.0);
+	ALBEDO *= 1.0 - glow_paint_dim * smoothstep(0.02, 0.12, COLOR.a);
 	ALBEDO *= 1.0 - dead * smoothstep(0.02, 0.12, COLOR.a);
 	EMISSION = pow(COLOR.rgb, vec3(2.2)) * COLOR.a * glow_energy * glow;
-	EMISSION += ALBEDO * paint_shade_tint * paint_shade_lift * pale;
+	EMISSION += ALBEDO * paint_shade_tint * paint_shade_lift * pale * mix(1.0, night_lift, night);
 	SPECULAR = mix(0.5, paint_specular, pale);
 }

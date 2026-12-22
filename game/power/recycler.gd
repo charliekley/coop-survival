@@ -1,11 +1,11 @@
 class_name SalvageRecycler
 extends Machine
 ## Manual input only. No logistics link can accidentally feed this a tool.
-const SHELL := Color("e2e5d7")
-const SAFETY := Color("f68a26")
-const RAIL := Color("8097a8")
-const DARK := Color("213445")
-const STRIP := Color("4cdad0")
+const SHELL := Livery.CERAMIC
+const SAFETY := Livery.ORANGE
+const RAIL := Livery.STEEL
+const DARK := Livery.DARK_METAL
+const STRIP := Livery.SCREEN
 const SLIDE := 0.39
 static var _fixed: ArrayMesh
 static var _ram: ArrayMesh
@@ -114,19 +114,14 @@ func _box(at: Vector3, size: Vector3, col: Color, angle := 0.0) -> void:
 	var a := part.get_mesh_arrays()
 	var rot := Basis(Vector3.BACK, angle)
 	for i: int in a[Mesh.ARRAY_INDEX]:
-		_batch.set_color(col)
+		StationGeometry.paint(_batch, col)
 		_batch.set_normal(rot * a[Mesh.ARRAY_NORMAL][i])
 		_batch.add_vertex(at + rot * a[Mesh.ARRAY_VERTEX][i])
 
 
 func _finish() -> ArrayMesh:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.metallic = .33
-	mat.roughness = .53
 	_batch.index()
-	_batch.set_material(mat)
+	_batch.set_material(PropModel.material(MACHINE_SCORCH))
 	return _batch.commit()
 
 

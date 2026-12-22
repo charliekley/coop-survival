@@ -5,6 +5,8 @@ extends Resource
 ## Emission of the tether heads and glow lamp crystals.
 const TETHER_GLOW := 1.0
 const LAMP_GLOW := 0.9
+## Share of its colour a lit crystal or line also reflects: pale glass that glows as well went white in the sun.
+const GLOW_PAINT := 0.4
 const DEFAULT_PATH: String = "res://data/config/building.tres"
 
 # --- Grid ---
@@ -163,7 +165,7 @@ func _glow_material(key: String, color: Color, energy: float) -> StandardMateria
 	if _glow_materials.has(key):
 		return _glow_materials[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = color
+	m.albedo_color = Color(color.r * GLOW_PAINT, color.g * GLOW_PAINT, color.b * GLOW_PAINT)
 	m.roughness = 0.3
 	m.emission_enabled = true
 	m.emission = color

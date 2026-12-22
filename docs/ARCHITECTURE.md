@@ -476,6 +476,10 @@ mask), UV = (roughness, metallic), UV2.x = weathering (1 outside .. 0 indoors); 
 named `Collision` is a low-poly trimesh used for physics only, `Glass` is drawn with the glass material,
 `V0..Vn` are variants of one kind. `PropModel` loads them (static `load_meshes`, `collision_shape`, `material`)
 and is also a node for piece scenes; `PoiBuilder._prop()` places them in the world (collision on every peer).
+Palette and surface values come from `tools/blender/livery.py` and `Livery` (same numbers, `test_livery.gd`; rules in
+`docs/design/ART_LANGUAGE.md`). `EnvMaterials.set_night_glow` also passes the night to the shared prop, salvage and
+vehicle materials (`set_night`), whose daylight shade lift fades with it. Stations built in code (`StationGeometry`,
+`Recycler`) use the same prop material; `Machine.powered` swaps it for the unlit one.
 The `render_scale` setting (0 = Auto = the preset's `scaling_scale`, else 0.5..1.0) overrides the preset's 3D
 resolution live (`GraphicsPresets.apply_render_scale`; FSR 1 below native, the UI is never scaled).
 Generation is deterministic from the seed on every peer, so terrain/flora are never replicated.

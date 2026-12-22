@@ -26,5 +26,5 @@ void fragment() {
 	ALBEDO = pigment;
 	ROUGHNESS = coated ? mix(0.56, finish_roughness, face) : mix(0.56, 0.81, face);
 	METALLIC = 0.24 * (1.0 - face);
-	EMISSION = pigment * (0.045 + COLOR.a * 0.58);
+	EMISSION = pigment * (0.045 + COLOR.a * 0.3);
 }

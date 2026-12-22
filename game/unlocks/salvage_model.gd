@@ -1,12 +1,12 @@
 class_name SalvageModel
 extends RefCounted
 ## Bake the damaged assemblies once. UV2.x selects a finish in the shared shader.
-const DARK := Color("283641")
-const STEEL := Color("738899")
-const BONE := Color("e8e2ce")
-const RUST := Color("ec742b")
-const LIGHT := Color("4df2ef")
-const BLUE := Color("19768b")
+const DARK := Livery.DARK_METAL
+const STEEL := Livery.STEEL
+const BONE := Livery.CERAMIC
+const RUST := Livery.ORANGE
+const LIGHT := Livery.SCREEN
+const BLUE := Livery.DARK_PAINT
 const ACROSS := Basis(Vector3.BACK, PI / 2.0)
 const FRONT := Basis(Vector3.RIGHT, PI / 2.0)
 const HEIGHTS := {
@@ -15,9 +15,9 @@ const HEIGHTS := {
 	"chem_lab_fragment":1.4, "arc_furnace_fragment":1.6, "geothermal_probe":1.3, "assembler_fragment":1.2,
 	"tool_locker":1.7,
 }
-const BRASS := Color("dca658")
-const RUBBER := Color("15232b")
-const CERAMIC := Color("b6ced0")
+const BRASS := Livery.ALLOY
+const RUBBER := Livery.RUBBER
+const CERAMIC := Livery.CERAMIC_SHADE
 const EMBER := Color("ff6831")
 static var _models: Dictionary = {}
 static var _finish: ShaderMaterial
@@ -214,6 +214,12 @@ func _extractor() -> void:
 		_box(offset,Vector3(.58*r,.059,r*.68),RUST,0,Basis(Vector3.UP,angle)*Basis(Vector3.BACK,.21))
 
 
+## Night 0..1: the daylight shade lift fades out (EnvMaterials).
+static func set_night(amount: float) -> void:
+	if _finish != null:
+		_finish.set_shader_parameter("night", amount)
+
+
 static func clear_cache() -> void:
 	_models.clear()
 	_finish = null
@@ -295,7 +301,7 @@ func _drill() -> void:
 		var turn := Basis(Vector3.UP,i*.435)
 		_box(Vector3.UP*(.092+.022*i)+turn.z*.12,Vector3(.106,.045,.148),BRASS if i%9 else STEEL,0,turn*Basis(Vector3.BACK,.34))
 	_drum(Vector3.UP*1.54,.18,.39,DARK)
-	_drum(Vector3.UP*1.89,.426,.29,BRASS)
+	_drum(Vector3.UP*1.89,.426,.29,RUST)
 	_drum(Vector3.UP*2.169,.32,.296,STEEL)
 	for i in 4:
 		_drum(Vector3.UP*(2.05+i*.079),.36,.034,RUBBER)
@@ -410,28 +416,28 @@ func _artifact() -> void:
 		var turn := Basis(Vector3.UP,PI+i*TAU/3.)
 		_frame = Transform3D(turn,Vector3.ZERO)
 		var lean := Basis(Vector3.RIGHT,-.065)
-		_box(Vector3(0,1.655,.53),Vector3(.53,3.31,.436),Color("233347"),8,lean)
-		_box(Vector3(0,3.413,.316),Vector3(.40,.565,.37),Color("425169"),8,lean)
-		_box(Vector3(0,1.642,.753),Vector3(.085,2.83,.029),Color("72eddc"),7,lean)
+		_box(Vector3(0,1.655,.53),Vector3(.53,3.31,.436),Livery.STONE,8,lean)
+		_box(Vector3(0,3.413,.316),Vector3(.40,.565,.37),Livery.STONE_HI,8,lean)
+		_box(Vector3(0,1.642,.753),Vector3(.085,2.83,.029),Livery.SEAM,7,lean)
 		for j in 10:
 			var y := .52+j*.275
 			var x := .127 if j%2 else -.127
-			_box(Vector3(x,y,.753-(y-1.65)*.065),Vector3(.145 if j%3 else .075,.037,.032),Color("7ffde4"),7,lean*Basis(Vector3.BACK,.48 if x>0 else -.48))
-		_box(Vector3(0,.225,.637),Vector3(.67,.446,.42),Color("536273"),8)
+			_box(Vector3(x,y,.753-(y-1.65)*.065),Vector3(.145 if j%3 else .075,.037,.032),Livery.SEAM,7,lean*Basis(Vector3.BACK,.48 if x>0 else -.48))
+		_box(Vector3(0,.225,.637),Vector3(.67,.446,.42),Livery.STONE_HI,8)
 	_frame = Transform3D.IDENTITY
-	_drum(Vector3.UP*1.91,.111,3.74,Color("367f86"))
+	_drum(Vector3.UP*1.91,.111,3.74,Livery.BRONZE)
 	for i in 13:
 		var rot := Basis(Vector3.UP,i*.209)
-		_box(Vector3.UP*(.55+i*.239),Vector3(.30,.119,.30),Color("32edff"),7,rot)
+		_box(Vector3.UP*(.55+i*.239),Vector3(.30,.119,.30),Livery.SEAM,7,rot)
 	var shard := CylinderMesh.new()
 	shard.radial_segments = 5
 	shard.rings = 0
 	shard.top_radius = .009
 	shard.bottom_radius = .39
 	shard.height = .835
-	_part(shard,Vector3.UP*4.38,Color("355365"),8,Basis.IDENTITY)
+	_part(shard,Vector3.UP*4.38,Livery.STONE,8,Basis.IDENTITY)
 	shard.height = .336
-	_part(shard,Vector3.UP*3.773,Color("60efe3"),7,Basis(Vector3.RIGHT,PI))
+	_part(shard,Vector3.UP*3.773,Livery.SEAM,7,Basis(Vector3.RIGHT,PI))
 
 
 ## Bow faces local -Z. Keep every new piece along the upper wall, clear of the walkable breach.

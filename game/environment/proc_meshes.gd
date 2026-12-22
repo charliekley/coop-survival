@@ -201,8 +201,8 @@ static func standing_stone(height: float, width: float, seed_value: int) -> Proc
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var prof := PackedVector2Array([Vector2(width, 0.0), Vector2(width * 0.9, height * 0.5), Vector2(width * 0.75, height * 0.82), Vector2(width * 0.6, height * 0.88), Vector2(width * 0.35, height * 0.97), Vector2(0.0, height)])
-	var base := Color(0.3, 0.26, 0.4)
-	var rune := Color(0.4, 0.95, 0.9, 1.0)
+	var base := Livery.STONE
+	var rune := Livery.SEAM
 	var cols := PackedColorArray([base, base, base.lerp(rune, 0.4), rune, base, base])
 	cols[2].a = 0.0
 	cols[3].a = 1.0

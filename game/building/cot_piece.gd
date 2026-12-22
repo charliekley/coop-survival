@@ -4,9 +4,9 @@ extends StaticBody3D
 ## is skipped (TimeService does the server-side check). Visual + collision + interactable only.
 
 const SIZE := Vector3(0.9, 0.45, 2.0)
-const FRAME := Color(0.45, 0.48, 0.52)
+const FRAME := Livery.STEEL
 const MATTRESS := Color(0.3, 0.55, 0.7)
-const PILLOW := Color(0.9, 0.92, 0.94)
+const PILLOW := Livery.CERAMIC
 
 var interactable: Interactable
 

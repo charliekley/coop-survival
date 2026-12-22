@@ -127,6 +127,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
   of tape in a draught, and a line of lights in the ground. Objectives, hints and hazard warnings are unchanged.
 - Added tomato seeds and tomatoes, a crop from home.
 
+### Livery update
+- Everything people built now shares one look: worn warm ceramic, neutral dark metal, orange safety marks and dark recessed displays. The old mint whites, navy frames, teal salvage and yellow tools are gone.
+- Everything alien shares another: blue-black stone, bronze and fine teal seams. The artifact no longer pulses like a neon sign.
+- The crash wreck is pale hull again instead of a black shape, also on its shaded side.
+- Orange stays orange in shade on the Pika, the Mule, the drone and the wrecks.
+- Displays and the glow lamp crystal keep their colour in direct sun.
+- Stations such as the Research Terminal light their displays when they have power and go dark when they don't.
+- The pod, vehicles and salvage no longer glow in patches at night.
+- `docs/design/ART_LANGUAGE.md` describes both looks; the values live in `tools/blender/livery.py` and `game/environment/livery.gd`.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

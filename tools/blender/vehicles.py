@@ -16,6 +16,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 import hardsurface as hs  # noqa: E402
+import livery  # noqa: E402
 from hardsurface import P, box, box_between, tube, ring, cable  # noqa: E402
 
 import bmesh  # noqa: E402
@@ -29,10 +30,10 @@ GUN = hs.GUNMETAL
 ORANGE = hs.ORANGE
 BLACK = hs.BLACK
 TEAL = hs.TEAL_GLOW
-AMBER = (1.0, 0.62, 0.22)
+AMBER = livery.AMBER
 LAMP = (1.0, 0.95, 0.84)
-TAIL = (1.0, 0.2, 0.1)
-TYRE = (0.085, 0.09, 0.1)
+TAIL = livery.RED
+TYRE = livery.RUBBER
 SEAT = (0.16, 0.18, 0.2)
 
 
@@ -229,7 +230,7 @@ def scout_body(wrecked=False):
         parts.append(P(box((0, -1.24 + i * 0.13, 0.875), (0.74, 0.03, 0.02)), GUN, frame))
     if not wrecked:
         # Two strapped cases ride on the rack.
-        parts.append(P(box((-0.17, -0.99, 0.985), (0.34, 0.44, 0.19), bev=0.03), paint((0.34, 0.4, 0.4), 0.05, 0.0), hs.PAINT_WORN))
+        parts.append(P(box((-0.17, -0.99, 0.985), (0.34, 0.44, 0.19), bev=0.03), paint(DARK, 0.05, 0.0), hs.PAINT_WORN))
         parts.append(P(box((0.19, -0.99, 0.955), (0.3, 0.4, 0.13), bev=0.025), trim))
         parts.append(P(box((0.19, -0.99, 1.026), (0.2, 0.28, 0.012), bev=0.004), DARK, hs.PAINT_WORN))
         for y in (-1.12, -0.86):

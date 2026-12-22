@@ -363,12 +363,12 @@ func _make_model() -> void:
 	for side: float in [-1.0, 1.0]:
 		_bar(Vector3(.45 + .39 * side, 1.5, -.24), Vector3(.05, .57, .22), PORCELAIN)
 	_bar(Vector3(.45, 1.795, -.24), Vector3(.83, .045, .22), PORCELAIN)
-	_bar(Vector3(.45, 1.5, -.195), Vector3(.7, .48, .012), Color("061d2b"))
+	_bar(Vector3(.45, 1.5, -.195), Vector3(.7, .48, .012), GLASS)
 	# Trait bars on screen, four rows of three pips, beside a ladder helix.
 	for row in 4:
 		_bar(Vector3(.23, 1.34 + row * .105, -.187), Vector3(.13, .02, .005), STEEL)
 		for i in 3:
-			_bar(Vector3(.355 + i * .075, 1.34 + row * .105, -.187), Vector3(.058, .05, .005), MINT if i <= (row * 5 + 1) % 3 else Color("123848"))
+			_bar(Vector3(.355 + i * .075, 1.34 + row * .105, -.187), Vector3(.058, .05, .005), MINT if i <= (row * 5 + 1) % 3 else DIM)
 	for i in 9:
 		var s := sin(i * .8) * .06
 		_bar(Vector3(.68, 1.31 + i * .047, -.187), Vector3(absf(s) * 2.0 + .012, .008, .005), STEEL)

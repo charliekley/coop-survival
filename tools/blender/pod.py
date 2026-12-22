@@ -48,6 +48,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 import hardsurface as hs  # noqa: E402
+import livery  # noqa: E402
 from machine_kit import (  # noqa: E402
     ALLOY, AMBER, BARE, BONE, FRAME, GLASS, MATTE, METAL, ORANGE, STEEL, VOID, Kit, face, top)
 from hardsurface import P, box, box_between, tube, cable, plate_grid, lerp3  # noqa: E402
@@ -179,8 +180,8 @@ def cuts_for(apothem, half):
 
 
 # Warm ivory, not neutral white: neutral pale grey under the violet sky light read as bare aluminium.
-IVORY = (0.92, 0.89, 0.81)
-IVORY_SHADE = (0.87, 0.84, 0.77)   # panel-to-panel variation stays subtle (a strong one reads as metal plates)
+IVORY = livery.CERAMIC
+IVORY_SHADE = (0.86, 0.835, 0.765)   # panel-to-panel variation stays subtle (a strong one reads as metal plates)
 HULL_PAINT = (0.72, 0.0)      # spacecraft paint: dielectric, rough satin (0.5 mirrored the sky like metal)
 SHIELD_BLACK = (0.07, 0.07, 0.075)
 SHIELD_CHAR = (0.17, 0.16, 0.16)
@@ -634,12 +635,12 @@ def hatch(door=True):
     p_wall = r0 * (AP + 0.06) - t0 * (HATCH_HALF + 0.2) + Vector((0, 0, FLOOR_Z + 0.75))
     p_ramp = corner(0.02, 0.45) + Vector((0, 0, 0.02))
     parts.append(P(tube(p_wall, p_wall.lerp(p_ramp, 0.55), 0.035, verts=8), hs.GUNMETAL, hs.METAL))
-    parts.append(P(tube(p_wall.lerp(p_ramp, 0.5), p_ramp, 0.022, verts=8), (0.75, 0.75, 0.72), (0.2, 0.95)))
+    parts.append(P(tube(p_wall.lerp(p_ramp, 0.5), p_ramp, 0.022, verts=8), livery.ALLOY, livery.BARE))
     p_wall = r0 * (AP + 0.06) + t0 * (HATCH_HALF + 0.2) + Vector((0, 0, FLOOR_Z + 0.75))
     snap = p_wall + r0 * 0.12 + Vector((0, 0, -0.6))
     parts.append(P(tube(p_wall, snap, 0.035, verts=8), hs.GUNMETAL, hs.METAL))
     rod_a = corner(0.97, 0.5) + Vector((0, 0, 0.03))
-    parts.append(P(tube(rod_a, rod_a + t0 * 0.15 - r0 * 0.45, 0.022, verts=8), (0.75, 0.75, 0.72), (0.2, 0.95)))
+    parts.append(P(tube(rod_a, rod_a + t0 * 0.15 - r0 * 0.45, 0.022, verts=8), livery.ALLOY, livery.BARE))
     return parts
 
 
@@ -861,7 +862,7 @@ def ceiling():
     k = TORN_SECTOR
     r0 = radial(k)
     parts.append(P(plate_grid(lambda u, v: wall_point(k, u, CEIL_Z + 0.22, a_mid + (LINER - a_mid) * v), [0.0, 0.5, 1.0],
-                              [0.0, 1.0], inset=0.02, depth=0.01, thickness=0.03), (0.1, 0.1, 0.11), hs.METAL))
+                              [0.0, 1.0], inset=0.02, depth=0.01, thickness=0.03), hs.BLACK, hs.METAL))
     for u in (0.02, 0.98):
         a = wall_point(k, u, CEIL_Z + 0.22, a_mid)
         b = wall_point(k, u, CEIL_Z + 0.22, LINER)
@@ -882,7 +883,7 @@ def ceiling():
     parts.append(P(hs.place(box((0, 0, 0.02), (0.78, 0.28, 0.03)), m), (0.32, 0.3, 0.27), hs.GLASSY))
     random.seed(17)
     spark = None
-    for i, col in enumerate((hs.ORANGE, hs.BLACK, (0.2, 0.45, 0.5), hs.BLACK)):
+    for i, col in enumerate((hs.ORANGE, hs.BLACK, livery.STEEL, hs.BLACK)):
         a = wall_point(k, 0.2 + i * 0.2, CEIL_Z + 0.05, a_mid + 0.25 + 0.1 * (i % 2))
         drop = random.uniform(0.55, 1.0)
         b = a + r0 * random.uniform(-0.1, 0.15) - Vector((0, 0, drop))
@@ -1052,7 +1053,7 @@ def med_station(m):
         parts.append(P(tube((x, 0.05, 0.95), (x, 0.05, 1.05), 0.06, verts=10), hs.ORANGE, hs.PAINT))
         parts.append(P(tube((x, 0.05, 1.05), (x, 0.05, 1.1), 0.03, verts=8), hs.GUNMETAL, hs.METAL))
     hose = [(0.18, 0.05, 1.1), (0.3, -0.05, 1.2), (0.35, -0.1, 0.95), (0.3, -0.12, 0.8), (0.42, -0.08, 0.75)]
-    parts.append(P(cable(hose, 0.018, verts=6, steps=5), (0.15, 0.4, 0.45), hs.RUBBER))
+    parts.append(P(cable(hose, 0.018, verts=6, steps=5), livery.STEEL, hs.RUBBER))
     parts.append(P(hs.blob((0.44, -0.1, 0.72), (0.07, 0.05, 0.08), segments=10, rings=6), (0.85, 0.86, 0.82),
                    hs.GLASSY))
     for p in parts:

@@ -9,6 +9,10 @@ uniform vec3 dust_color : source_color = vec3(0.36, 0.33, 0.28);
 uniform vec3 grime_color : source_color = vec3(0.23, 0.22, 0.2);
 uniform float glow_energy = 3.0;
 uniform float shade_lift = 0.35;
+// 0 by day .. 1 at night: the shade lift goes with the daylight (VehicleVisual.set_night).
+uniform float night = 0.0;
+// Lit parts' own paint is darker, so screens and lamps keep their colour in direct sun (prop.gdshader).
+uniform float glow_paint_dim = 0.72;
 // 0..1: lamps on (headlight eyes are the brightest glow), screens lit.
 instance uniform float glow = 1.0;
 instance uniform float dust = 0.35;
@@ -42,9 +46,9 @@ void fragment() {
 	float settled = max(low, max(0.0, n.y - 0.3) * 0.45);
 	float cover = clamp(settled * dust * (0.55 + fine * 0.9), 0.0, 0.85) * (1.0 - COLOR.a);
 	c = mix(c, dust_color, cover);
-	ALBEDO = c;
+	ALBEDO = c * (1.0 - glow_paint_dim * smoothstep(0.02, 0.12, COLOR.a));
 	ROUGHNESS = clamp(mix(UV.x + (fine - 0.5) * 0.2, 0.95, cover), 0.05, 1.0);
 	METALLIC = UV.y * (1.0 - cover);
 	SPECULAR = mix(0.5, 0.25, pale);
-	EMISSION = pow(COLOR.rgb, vec3(2.2)) * COLOR.a * glow_energy * glow + c * shade_lift * pale;
+	EMISSION = pow(COLOR.rgb, vec3(2.2)) * COLOR.a * glow_energy * glow + c * shade_lift * pale * (1.0 - night);
 }

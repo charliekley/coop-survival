@@ -337,17 +337,17 @@ func _make_model() -> void:
 	for side: float in [-1.0, 1.0]:
 		_bar(Vector3(.83 * side, 1.66, -.17), Vector3(.06, .8, .26), PORCELAIN)
 		_bar(Vector3(.83 * side, 1.95, -.035), Vector3(.064, .12, .02), SIGNAL)
-	_bar(Vector3(0, 1.66, -.115), Vector3(1.58, .74, .02), Color("061d2b"))
+	_bar(Vector3(0, 1.66, -.115), Vector3(1.58, .74, .02), GLASS)
 	# On screen: a stock grid on the left, crate fill bars on the right.
 	for row in 4:
 		for i in 6:
 			var c := MINT.darkened(.35) if (row * 7 + i * 3) % 5 else SIGNAL
-			_bar(Vector3(-.67 + i * .13, 1.42 + row * .145, -.102), Vector3(.1, .1, .006), Color("123848"))
+			_bar(Vector3(-.67 + i * .13, 1.42 + row * .145, -.102), Vector3(.1, .1, .006), DIM)
 			_bar(Vector3(-.67 + i * .13, 1.405 + row * .145, -.098), Vector3(.05, .045, .006), c)
 	_bar(Vector3(.13, 1.63, -.102), Vector3(.008, .6, .006), STEEL)
 	for i in 7:
 		var fill := .16 + .36 * absf(sin(i * 1.9 + .6))
-		_bar(Vector3(.45, 1.41 + i * .075, -.102), Vector3(.54, .034, .006), Color("123848"))
+		_bar(Vector3(.45, 1.41 + i * .075, -.102), Vector3(.54, .034, .006), DIM)
 		_bar(Vector3(.18 + fill * .5, 1.41 + i * .075, -.098), Vector3(fill, .034, .006), LENS if i % 3 else MINT)
 	# Antenna fin: this talks to the crates.
 	_bar(Vector3(.62, 2.2, -.2), Vector3(.035, .24, .035), STEEL)

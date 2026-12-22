@@ -55,6 +55,17 @@ func test_spots_are_free_and_kept() -> void:
 		assert_ne(w.building._protected_space("storage_crate", Transform3D(Basis(), at)), "", id)
 
 
+func test_reading_the_monolith_lights_the_way() -> void:
+	var host := await _host()
+	var t := host.world.story.traces
+	t.server_poll()
+	assert_false(t.carrier)
+	host.world.story.server_grant_log(KEY, SideStories.CARRIER_LOG)
+	t.server_poll()
+	assert_true(t.carrier)
+	assert_true(bool(t.serialize()["carrier"]))
+
+
 func test_only_two_knocks_open_the_hide() -> void:
 	var host := await _host()
 	var t := host.world.story.traces
@@ -155,10 +166,13 @@ func test_client_and_late_joiner() -> void:
 	t.request_use("case")
 	var cave := host.world.environment.get_poi("cave")
 	assert_true(await eventually(func() -> bool: return client.world.story.explored(key, cave), 5.0))
+	host.world.story.server_grant_log(key, SideStories.CARRIER_LOG)
+	t.server_poll()
 	var late := await join_client(host, "local:late")
 	assert_true(await eventually(func() -> bool: return late.world.story.traces.case_open and late.world.story.explored("local:late", cave), 5.0))
 	var there := late.world.story.traces
 	assert_true(there.hide_open)
+	assert_true(there.carrier)
 	assert_false(there.taken.has("local:late"), "one is still waiting for them")
 	var door := late.world.get_node("Traces/Sites/HideDoor") as Node3D
 	assert_gt(door.position.distance_to(there.sites["hide"] * SideStoriesView.DOOR_AT), 1.5, "already open")

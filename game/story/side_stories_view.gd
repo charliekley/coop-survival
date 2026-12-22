@@ -37,6 +37,20 @@ const LID_AT := Vector3(0, 0.56, -0.27)
 const HOT := Color(1.0, 0.55, 0.25)
 const COLD := Color(0.5, 0.75, 1.0)
 const NEAR := 60.0
+## Beds in the giant ribs and by the warm split: [metres aside, metres out, size].
+const RIB_BEDS: Array[Vector3] = [Vector3(-1.0, 4.1, 1.7), Vector3(1.4, 3.7, 1.5), Vector3(0.5, 5.6, 1.1), Vector3(-0.6, -3.8, 1.6)]
+## Grazers still come and go here: where their trail starts, seen like the beds.
+const RIB_TRAIL := Vector2(-3.0, 19.0)
+const SPLIT_BEDS: Array[Vector3] = [Vector3(-0.9, 2.3, 1.1), Vector3(0.8, 2.5, 0.95), Vector3(0.0, 3.3, 0.7)]
+const TAPE_AT := Vector3(0.46, 1.12, 0.98)
+const TAPE_HANG := -100.0
+## The lit line from the monolith: first stud, last stud and spacing (m).
+const STUD_FIRST := 15.0
+const STUD_STOP := 34.0
+const STUD_STEP := 6.5
+const STUD_SIZE := 2.6
+const STUD_BARE := 1.3
+const TAPE_SIZE := 1.9
 const CANDLE := Color(1.0, 0.76, 0.48)
 
 var service: SideStories
@@ -49,6 +63,8 @@ var _lid: Node3D
 var _clamps: Array[Node3D] = []
 var _rails: Array[OmniLight3D] = []
 var _open := false
+var _tape: Node3D
+var _studs: MultiMeshInstance3D
 
 
 func setup(p_service: SideStories) -> void:
@@ -68,6 +84,7 @@ func refresh() -> void:
 	if want != _built:
 		_rebuild()
 		_built = want
+	_show_carrier()
 	if _door_target != null:
 		StorySites.set_present(_door_target, not service.hide_open)
 	if _lid != null and service.case_open:
@@ -89,6 +106,7 @@ func _rebuild() -> void:
 		_root.queue_free()
 	_door = null
 	_door_target = null
+	_tape = null
 	_lid = null
 	_clamps.clear()
 	_rails.clear()
@@ -103,6 +121,11 @@ func _rebuild() -> void:
 			_build_trench(id, bare)
 	if service.sites.has("case"):
 		_build_case(bare)
+	if world.wants_visuals():
+		_lay_beds(StorySites.facing(world.environment.get_poi("fossil"), world.environment.get_poi("crash_site")), RIB_BEDS, bare)
+		_lay_rib_trail()
+	if service.sites.has("bed"):
+		_build_split(bare)
 	_root.set_meta("bare", bare)
 	if world.wants_visuals():
 		if grass != null:
@@ -220,6 +243,107 @@ func _lie(site: Transform3D) -> Basis:
 	return Basis(n.cross(fwd), n, fwd)
 
 
+# --- Clues -----------------------------------------------------------------------------------------------------------------
+
+func _lay_beds(site: Transform3D, beds: Array[Vector3], bare: Array[Vector3]) -> void:
+	for b: Vector3 in beds:
+		var bed := StorySites.prop(service.world, _root, site, "Bedding", Vector3(b.x, 0, b.y), b.x * 90.0)
+		bed.scale = Vector3.ONE * b.z
+		bare.append(Vector3(bed.position.x, bed.position.z, b.z))
+
+
+func _lay_rib_trail() -> void:
+	var env := service.world.environment
+	var frame := StorySites.facing(env.get_poi("fossil"), env.get_poi("crash_site"))
+	for lane: float in [-0.4, 0.4]:
+		var path := _path(frame * Vector3(RIB_TRAIL.x + lane, 0, RIB_TRAIL.y), frame * Vector3(lane, 0, RIB_BEDS[2].y + 1.2), 0.0, 0.0, PAW_STEP)
+		StorySites.tracks(service.world, _root, "PrintSix", path, 0.0, 1.35)
+
+
+## Two leaning rocks over a warm gap. The tape on the pole flies straight up out of it.
+func _build_split(bare: Array[Vector3]) -> void:
+	var site := service.sites["bed"]
+	var split := StorySites.prop(service.world, _root, site, "Split", Vector3.ZERO)
+	bare.append(Vector3(site.origin.x, site.origin.z, 1.9))
+	if not service.world.wants_visuals():
+		return
+	_lay_beds(site, SPLIT_BEDS, bare)
+	_tape = Node3D.new()
+	_tape.position = TAPE_AT
+	_tape.scale = Vector3.ONE * TAPE_SIZE
+	split.add_child(_tape)
+	PropModel.add_part(_tape, StorySites.MODEL, "Tape", Vector3.ZERO, null, StorySites.SCORCH)
+
+
+## Studs in the turf from the monolith toward the broken stern, lit once the stone has been read.
+func _show_carrier() -> void:
+	if not service.world.wants_visuals() or service.carrier == is_instance_valid(_studs):
+		return
+	if not service.carrier:
+		_clear_studs(false)
+		_studs.queue_free()
+		_studs = null
+		return
+	var env := service.world.environment
+	var mesh: Mesh = PropModel.load_meshes(StorySites.MODEL).get("Stud")
+	var from := env.get_poi("monolith")
+	var to := env.get_poi("aft_section")
+	var dir := Vector3(to.x - from.x, 0, to.z - from.z)
+	var length := dir.length() - STUD_STOP
+	if mesh == null or length < STUD_FIRST:
+		return
+	dir = dir.normalized()
+	var spots: Array[Transform3D] = []
+	var d := STUD_FIRST
+	while d < length:
+		var at := from + dir * d
+		at.y = env.get_height(at.x, at.z)
+		if not _taken(at):
+			var n := FloraScatter.ground_normal(env, at.x, at.z)
+			var fwd := (dir - n * dir.dot(n)).normalized()
+			spots.append(Transform3D(Basis(fwd.cross(n), n, -fwd).scaled_local(Vector3.ONE * STUD_SIZE), at))
+		d += STUD_STEP
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, spots[i])
+	_studs = MultiMeshInstance3D.new()
+	_studs.name = "Carrier"
+	_studs.multimesh = mm
+	_studs.material_override = PropModel.material(StorySites.SCORCH)
+	_studs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_studs)
+	_clear_studs(true)
+
+
+## The turf has burned back round every stud, or the grass would hide them.
+func _clear_studs(on: bool) -> void:
+	var grass := service.world.environment.get_grass()
+	if grass == null or not is_instance_valid(_studs):
+		return
+	for i in _studs.multimesh.instance_count:
+		var at := _studs.multimesh.get_instance_transform(i).origin
+		if on:
+			grass.clear_spot(at.x, at.z, STUD_BARE)
+		else:
+			grass.restore_spot(at.x, at.z)
+
+
+## The warm draught keeps the tape up; when the pumps stop it hangs.
+func _fly_tape(cam: Camera3D) -> void:
+	if _tape == null or cam.global_position.distance_squared_to(_tape.global_position) > NEAR * NEAR:
+		return
+	var env := service.world.environment
+	if env.heart_silent:
+		_tape.rotation = Vector3(0, 0, deg_to_rad(TAPE_HANG))
+		_tape.scale = Vector3.ONE * TAPE_SIZE
+		return
+	var t := env.get_world_clock()
+	_tape.rotation = Vector3(0.10 * sin(t * 5.1), 0.35 * sin(t * 1.3), deg_to_rad(38.0) + 0.10 * sin(t * 7.3))
+
+
 # --- Shared ------------------------------------------------------------------------------------------------------------
 
 ## Steps between two places, leaving `cut_a`/`cut_b` metres free at the ends, wandering a little.
@@ -291,10 +415,11 @@ func _process(delta: float) -> void:
 		var goal := _door_goal()
 		if not _door.position.is_equal_approx(goal):
 			_door.position = _door.position.move_toward(goal, DOOR_SPEED * delta)
-	if _clamps.is_empty() and _rails.is_empty():
-		return
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or cam.global_position.distance_squared_to(service.world.environment.get_poi("ore_field")) > pow(NEAR + service.config.case_distance + service.config.trench_ring.y, 2.0):
+	if cam == null:
+		return
+	_fly_tape(cam)
+	if (_clamps.is_empty() and _rails.is_empty()) or cam.global_position.distance_squared_to(service.world.environment.get_poi("ore_field")) > pow(NEAR + service.config.case_distance + service.config.trench_ring.y, 2.0):
 		return
 	for l: OmniLight3D in _rails:
 		l.light_energy = 1.6 * service.world.environment.pulse_strength_at(l.global_position)

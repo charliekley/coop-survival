@@ -21,6 +21,10 @@ const CONFIG_PATH := "res://data/config/side_stories.tres"
 @export var clamp_open_s: float = 6.0
 @export var case_contents: Dictionary = {"titanium_ingot": 4, "glow_crystal": 6, "circuit_board": 2}
 
+@export_group("Clues")
+## Where the grazers' warm bed lies, from the middle of the grove (min, max m).
+@export var bed_ring: Vector2 = Vector2(7, 30)
+
 ## How near (m) somebody must stand to use something.
 @export var reach: float = 4.5
 

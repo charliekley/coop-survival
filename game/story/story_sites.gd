@@ -46,6 +46,8 @@ const DIRECTIONS := 24
 const RING_STEP := 3.0
 ## Largest height difference (m) across the footprint, strict first; the last pass takes what there is.
 const SPREADS: Array[float] = [0.45, 0.8, 1.3]
+## Passes of `settle()`: (reach as a multiple of the ring's outer edge, share of the footprint free of plants).
+const PASSES: Array[Vector2] = [Vector2(1.0, 1.0), Vector2(1.4, 1.0), Vector2(1.4, 0.72), Vector2(3.2, 1.0), Vector2(3.2, 0.72)]
 const NODE_GAP := 0.8
 const FLORA_GAP := 0.25
 const PIECE_GAP := 3.0
@@ -57,10 +59,11 @@ const BIG_BODY := 3.0
 
 
 ## A free, fairly level spot for a footprint of `radius` between `ring.x` and `ring.y` metres of `near`.
-## `avoid` = circles (x, z, radius) that are taken. The search starts in a direction picked by `salt` and the
+## `avoid` = circles (x, z, radius) that are taken; `plant_share` = part of the radius that plants keep out of. The search starts in a direction picked by `salt` and the
 ## world seed. Vector3.INF when nothing fits. HOST only.
-static func find(world: World, near: Vector3, ring: Vector2, radius: float, salt: int, avoid: Array[Vector3]) -> Vector3:
-	var taken := obstacles(world, near, ring.y + radius, avoid)
+static func find(world: World, near: Vector3, ring: Vector2, radius: float, salt: int, avoid: Array[Vector3],
+		plant_share := 1.0) -> Vector3:
+	var taken := obstacles(world, near, ring.y + radius, avoid, radius * (1.0 - plant_share))
 	var env := world.environment
 	var half := env.get_world_size() * 0.5 - RIM_GAP - radius
 	var first := posmod(hash([env.world_seed, salt]), DIRECTIONS)
@@ -79,6 +82,17 @@ static func find(world: World, near: Vector3, ring: Vector2, radius: float, salt
 					continue
 				return Vector3(x, world.get_height(x, z), z)
 			r += RING_STEP
+	return Vector3.INF
+
+
+## `find()`, more and more tolerant when the ring is overgrown, steep or built over: a little further out, then
+## with plants touching the footprint's rim, then much further out. INF only when the whole neighbourhood is
+## taken. HOST only.
+static func settle(world: World, near: Vector3, ring: Vector2, radius: float, salt: int, avoid: Array[Vector3]) -> Vector3:
+	for p: Vector2 in PASSES:
+		var at := find(world, near, Vector2(ring.x, ring.y * p.x), radius, salt, avoid, p.y)
+		if at.is_finite():
+			return at
 	return Vector3.INF
 
 
@@ -101,8 +115,8 @@ static func height_spread(world: World, x: float, z: float, radius: float) -> fl
 	return hi - lo
 
 
-## Everything standing within `reach` of `near`, as circles (x, z, radius).
-static func obstacles(world: World, near: Vector3, reach: float, avoid: Array[Vector3]) -> Array[Vector3]:
+## Everything standing within `reach` of `near`, as circles (x, z, radius); plants shrunk by `plant_slack`.
+static func obstacles(world: World, near: Vector3, reach: float, avoid: Array[Vector3], plant_slack := 0.0) -> Array[Vector3]:
 	var out: Array[Vector3] = avoid.duplicate()
 	var env := world.environment
 	out.append_array(env.get_decor_exclusions())
@@ -116,7 +130,7 @@ static func obstacles(world: World, near: Vector3, reach: float, avoid: Array[Ve
 	var limit := reach * reach
 	for f: Vector3 in env.get_flora_bases():
 		if Vector2(f.x - near.x, f.y - near.z).length_squared() < limit:
-			out.append(Vector3(f.x, f.y, FLORA_GAP + minf(f.z, 1.0)))
+			out.append(Vector3(f.x, f.y, FLORA_GAP + minf(f.z, 1.0) - plant_slack))
 	if world.gathering != null:
 		for id: int in world.gathering.get_node_ids():
 			var p := world.gathering.get_node_position(id)

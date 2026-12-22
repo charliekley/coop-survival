@@ -90,6 +90,8 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Added two optional stories that nothing announces. Tracks and small signs lead to them, each can be finished alone, and
   each has a useful reward: a new suit module for every player, and materials with a stretch of map. Old worlds have
   them too.
+- Seven notes and scan readouts say less, because the places they describe now show it: tracks, bedding, trenches, a strip
+  of tape in a draught, and a line of lights in the ground. Objectives, hints and hazard warnings are unchanged.
 - Added tomato seeds and tomatoes, a crop from home.
 
 ### Hearth update

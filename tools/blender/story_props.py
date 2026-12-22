@@ -754,11 +754,11 @@ def rib_scratch():
     """Bedding pressed into the giant ribs: straw, a few shed scutes, small blunt claw marks on a bone chip."""
     k = Kit()
     rnd = random.Random(5)
-    rock(k, (0, 0, 0.05), (0.78, 0.70, 0.10), lambda c, n: lerp3(STRAW, (0.36, 0.26, 0.16), 0.5 + noise.noise(c * 8)), seed=61, rough=0.35)
+    rock(k, (0, 0, 0.05), (0.78, 0.70, 0.10), lambda c, n: lerp3((0.78, 0.70, 0.48), (0.40, 0.33, 0.24), 0.45 + noise.noise(c * 8)), seed=61, rough=0.35)
     for i in range(26):
         a = rnd.uniform(0, math.tau)
         r = rnd.uniform(0.45, 0.80)
-        k.box((math.cos(a) * r, math.sin(a) * r, 0.10), (0.34, 0.022, 0.012), lerp3(STRAW, (0.8, 0.66, 0.4), rnd.random()), rot=(0, rnd.uniform(-18, 18),
+        k.box((math.cos(a) * r, math.sin(a) * r, 0.10), (0.34, 0.022, 0.012), lerp3((0.70, 0.60, 0.38), (0.92, 0.84, 0.60), rnd.random()), rot=(0, rnd.uniform(-18, 18),
               math.degrees(a) + 90 + rnd.uniform(-25, 25)), rm=MATTE)
     return k
 

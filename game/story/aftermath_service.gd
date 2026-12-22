@@ -232,10 +232,7 @@ func _begin() -> void:
 		var spec: Array = SITES[id]
 		var near := world.environment.get_poi(str(spec[0]))
 		var ring := config.landing_ring if id == "landing" else (config.overflow_ring if id == "overflow" else config.station_ring)
-		var at := StorySites.find(world, near, ring, float(spec[1]), int(spec[2]), avoid)
-		if not at.is_finite():
-			# A whole ring built over: look further out before giving up until the next poll.
-			at = StorySites.find(world, near, Vector2(ring.y, ring.y * 2.0), float(spec[1]), int(spec[2]), avoid)
+		var at := StorySites.settle(world, near, ring, float(spec[1]), int(spec[2]), avoid)
 		if not at.is_finite():
 			sites.clear()
 			return

@@ -158,7 +158,7 @@ func server_poll() -> void:
 	ring = _stage(ring_since, today, flooded)
 	if pool == Stage.AWAKE and not nest.is_finite() and _nest_tried != today:
 		_nest_tried = today
-		nest = StorySites.find(world, world.environment.get_poi("glow_pool"), config.nest_ring, NEST_RADIUS, NEST_SALT, story.story_circles())
+		nest = StorySites.settle(world, world.environment.get_poi("glow_pool"), config.nest_ring, NEST_RADIUS, NEST_SALT, story.story_circles())
 	if serialize() != before:
 		_publish()
 	if pool == Stage.AWAKE and nest.is_finite():

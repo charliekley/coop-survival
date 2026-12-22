@@ -48,3 +48,7 @@ What the decision leaves in the world (`world.story.aftermath`, AftermathService
 
 - **The first passenger.** The lost pod's hatch lies outside it, dented from both sides, next to a seat cut for a tail. Two kinds of prints and cairns tied with blue thread lead to a stone hide. Its slab has two dents and moves for exactly two knocks. Inside: a low seat and one far too tall, two bowls, two blankets, six-fingered hands painted next to three-toed ones. On the tall seat a Blue Braid for every player (module, stalkers notice you a third later). Who the two were is never said.
 - **The trenches.** Reyes bared both rails at the ore field, one hot, one cold. Boot prints and flags follow the cold one to a case that the rail itself holds shut. The clamps let go for a few seconds when the beat passes, or for good once the pumps have stopped. Inside: materials, and Reyes's chart of the ground along both rails for everyone's map.
+
+## Shown, not told
+
+What notes used to explain and the place shows now: grazer beds and six-legged tracks in the giant ribs; the warm split in the grove, with beds in its lee and Reyes's tape flying upward (it hangs once the pumps stop); both trenches; the pod's hatch and seat; the ring's balance posts; the school in the pool at night; and a line of lit studs from the monolith toward the broken stern once its message has been read. The objective list and compass still name the next step.

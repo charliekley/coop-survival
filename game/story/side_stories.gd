@@ -9,6 +9,9 @@ extends WorldService
 ## THE TRENCHES - Reyes dug up both rails at the ore field and followed the cold one with flags. His case is
 ##   held by the rail's own clamps, which let go for a moment when the beat passes.
 ##
+## CLUES - what notes used to explain: the warm split the grazers sleep at in the grove, and the line of lit
+##   studs that leaves the monolith for the broken stern once its message has been read.
+##
 ## The host finds the spots once, after the world exists (old worlds included), and saves them.
 
 signal changed
@@ -17,11 +20,15 @@ const POLL_S := 1.0
 const HIDE_RADIUS := 3.3
 const TRENCH_RADIUS := 3.3
 const CASE_RADIUS := 1.5
+const BED_RADIUS := 2.5
+const SALT_BED := 35
+const CARRIER_LOG := "survey_monolith"
 const SALT_HIDE := 31
 const SALT_HOT := 32
 const SALT_COLD := 33
 const SALT_CASE := 34
-const SITES: Dictionary = {"hide": HIDE_RADIUS, "hot": TRENCH_RADIUS, "cold": TRENCH_RADIUS, "case": CASE_RADIUS}
+const SITES: Dictionary = {"hide": HIDE_RADIUS, "hot": TRENCH_RADIUS, "cold": TRENCH_RADIUS, "case": CASE_RADIUS,
+	"bed": BED_RADIUS}
 ## Clients see the clamps let go a little before the host does: this much is forgiven (s).
 const LATE_S := 0.5
 const REVEAL_STEP := 12.0
@@ -32,11 +39,14 @@ var config: SideConfig = SideConfig.load_default()
 var sites: Dictionary[String, Transform3D] = {}
 var hide_open := false
 var case_open := false
+## The monolith has been read: the way it points is lit.
+var carrier := false
 ## Player keys that took their keepsake.
 var taken: Array[String] = []
 
 var _view: SideStoriesView
 var _poll := 0.0
+var _retry_msec := 0
 var _knocks := 0
 var _knock_left := 0.0
 
@@ -62,7 +72,7 @@ func serialize() -> Dictionary:
 	var at := {}
 	for id: String in sites:
 		at[id] = StorySites.pack(sites[id])
-	return {"sites": at, "hide": hide_open, "case": case_open, "taken": taken.duplicate()}
+	return {"sites": at, "hide": hide_open, "case": case_open, "carrier": carrier, "taken": taken.duplicate()}
 
 
 func deserialize(data: Dictionary) -> void:
@@ -80,6 +90,7 @@ func _read(data: Dictionary) -> void:
 				sites[str(id)] = t
 	hide_open = bool(data.get("hide", false))
 	case_open = bool(data.get("case", false))
+	carrier = bool(data.get("carrier", false))
 	taken.clear()
 	var who: Variant = data.get("taken", [])
 	if who is Array:
@@ -122,16 +133,26 @@ func _physics_process(delta: float) -> void:
 		_knock_left -= delta
 		if _knock_left <= 0.0:
 			_end_round()
-	if sites.size() == SITES.size():
+	if sites.size() == SITES.size() and carrier:
 		return
 	_poll += delta
 	if _poll < POLL_S:
 		return
 	_poll = 0.0
+	server_poll()
+
+
+## Host, once a second until there is nothing left to wait for.
+func server_poll() -> void:
+	if not carrier and world.story.crew_found(CARRIER_LOG):
+		carrier = true
+		_publish()
+	if sites.size() == SITES.size() or Time.get_ticks_msec() < _retry_msec:
+		return
 	server_place()
 	if sites.size() < SITES.size():
 		# Built over: look again now and then, not every second.
-		_poll = -AftermathService.RETRY_S
+		_retry_msec = Time.get_ticks_msec() + int(AftermathService.RETRY_S * 1000.0)
 
 
 ## Finds the spots that are still missing.
@@ -153,12 +174,14 @@ func server_place() -> void:
 		# Short of the cave mouth when the ore field lies close to it.
 		var along := from + dir.normalized() * minf(config.case_distance, dir.length() * 0.6)
 		_put("case", along, Vector2(0.0, config.case_shift), SALT_CASE, avoid, from)
+	if not sites.has("bed"):
+		_put("bed", env.get_poi("grove"), config.bed_ring, SALT_BED, avoid, env.get_poi("grove"))
 	if sites.size() != before:
 		_publish()
 
 
 func _put(id: String, near: Vector3, ring: Vector2, salt: int, avoid: Array[Vector3], look: Vector3) -> void:
-	var at := StorySites.find(world, near, ring, SITES[id], salt, avoid)
+	var at := StorySites.settle(world, near, ring, SITES[id], salt, avoid)
 	if not at.is_finite():
 		return
 	sites[id] = StorySites.facing(at, look)

@@ -3,6 +3,12 @@ extends Machine
 ## Cheap powered grow light: growbeds within params.radius count as lit while it is powered
 ## (for indoor farming; outdoors the sun does the job).
 
+## Model: tools/blender/base_machines.py.
+const MODEL := "res://assets/models/power/grow_light.glb"
+const LAMP_AT := Vector3(0.575, 1.70, 0.0)
+const LAMP_ON := "res://assets/materials/power/grow_lamp_on.tres"
+const LAMP_OFF := "res://assets/materials/power/grow_lamp_off.tres"
+
 var _lamp: MeshInstance3D
 var _omni: OmniLight3D
 var _shown_powered: int = -1
@@ -32,12 +38,8 @@ func on_placed(p_world: World, p_entity_id: int) -> void:
 
 
 func _build_visuals() -> void:
-	var metal := FarmMachine.material(Color(0.5, 0.52, 0.55), 0.5, 0.7)
-	FarmMachine.part(self, FarmMachine.cyl(0.18, 0.22, 0.1), metal, Vector3(0, 0.05, 0))
-	FarmMachine.part(self, FarmMachine.cyl(0.04, 0.04, 1.6, 8), metal, Vector3(0, 0.9, 0))
-	FarmMachine.part(self, FarmMachine.cyl(0.04, 0.04, 0.7, 8), metal, Vector3(0.28, 1.72, 0), Vector3(0, 0, 70))
-	FarmMachine.part(self, FarmMachine.cyl(0.32, 0.12, 0.16, 14), metal, Vector3(0.58, 1.76, 0), Vector3(0, 0, 8))
-	_lamp = FarmMachine.part(self, FarmMachine.cyl(0.26, 0.26, 0.03, 14), FarmMachine.material(Color(0.2, 0.2, 0.2)), Vector3(0.58, 1.67, 0), Vector3(0, 0, 8))
+	PropModel.add_part(self, MODEL, "Model")
+	_lamp = PropModel.add_part(self, MODEL, "Lamp", LAMP_AT, load(LAMP_OFF) as Material)
 	_omni = OmniLight3D.new()
 	_omni.omni_range = radius() + 1.0
 	_omni.light_color = Color(0.9, 0.55, 0.95)
@@ -52,6 +54,5 @@ func _process(_delta: float) -> void:
 	if _lamp == null or state == _shown_powered:
 		return
 	_shown_powered = state
-	_lamp.material_override = FarmMachine.material(Color(1.0, 0.6, 1.0), 0.3, 0.0, 2.5) if powered \
-		else FarmMachine.material(Color(0.2, 0.2, 0.2))
+	_lamp.material_override = load(LAMP_ON if powered else LAMP_OFF) as Material
 	_omni.visible = powered

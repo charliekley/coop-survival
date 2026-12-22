@@ -5,6 +5,10 @@ extends FarmMachine
 ## MachineDef.params: capacity (units), rate_mult, bottle_item, bottle_cost (units), drink_mult,
 ## filtered (bool, shows the filter cartridge).
 
+## Models: tools/blender/base_machines.py.
+const MODEL := "res://assets/models/power/water_condenser.glb"
+const MODEL_FILTERED := "res://assets/models/power/filtered_collector.glb"
+
 ## Replicated: tank fill 0..100 (whole percent) so the basin shows the level on every peer.
 var water_pct: int = 0
 
@@ -127,29 +131,22 @@ func server_collect(key: String, drink: bool) -> bool:
 # --- Visuals ----------------------------------------------------------------------------------------
 
 func _build_visuals() -> void:
-	var metal := material(Color(0.55, 0.58, 0.6), 0.5, 0.7)
-	var dark := material(Color(0.2, 0.22, 0.25), 0.7, 0.4)
-	var glass := material(Color(0.7, 0.9, 1.0), 0.1, 0.0, 0.0, 0.28)
-	var filtered := bool(_param("filtered", false))
-	part(_visual_root, cyl(0.55, 0.6, 0.12), dark, Vector3(0, 0.06, 0))
-	part(_visual_root, cyl(0.4, 0.4, 1.0, 20), glass, Vector3(0, 0.62, 0))
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			part(_visual_root, cyl(0.03, 0.03, 1.15, 6), metal, Vector3(0.38 * sx * 0.75, 0.68, 0.38 * sz * 0.75))
-	part(_visual_root, cyl(0.43, 0.43, 0.08), metal, Vector3(0, 1.16, 0))
-	part(_visual_root, cyl(0.85, 0.12, 0.38, 20), material(Color(0.7, 0.85, 0.9), 0.35, 0.5), Vector3(0, 1.4, 0))
-	part(_visual_root, cyl(0.88, 0.88, 0.04, 20), metal, Vector3(0, 1.6, 0))
-	if filtered:
-		part(_visual_root, cyl(0.12, 0.12, 0.7, 10), material(Color(0.3, 0.9, 0.8), 0.4, 0.2, 0.6), Vector3(0.55, 0.55, 0))
-		part(_visual_root, cyl(0.15, 0.15, 0.06, 10), metal, Vector3(0.55, 0.92, 0))
-	_water_mesh = part(_visual_root, cyl(0.37, 0.37, 1.0, 20), material(Color(0.25, 0.55, 1.0), 0.15, 0.0, 0.35, 0.8), Vector3(0, 0.12, 0))
+	var path := MODEL_FILTERED if bool(_param("filtered", false)) else MODEL
+	PropModel.add_part(_visual_root, path, "Model")
+	PropModel.add_part(_visual_root, path, PropModel.GLASS_MESH, Vector3.ZERO, PropModel.glass_material())
+	_water_mesh = part(_visual_root, cyl(0.375, 0.375, 1.0, 20), load(WATER_MATERIAL) as Material, Vector3.ZERO)
+	_show_level(PREVIEW_LEVEL)
 
 
 func _refresh_visuals() -> void:
 	if _water_mesh == null or water_pct == _shown_pct:
 		return
 	_shown_pct = water_pct
-	var h := maxf(0.001, 0.96 * float(water_pct) / PERCENT)
-	_water_mesh.visible = water_pct > 0
+	_show_level(float(water_pct) / PERCENT)
+
+
+func _show_level(fraction: float) -> void:
+	var h := maxf(0.001, 0.96 * fraction)
+	_water_mesh.visible = fraction > 0.0
 	_water_mesh.scale = Vector3(1, h, 1)
 	_water_mesh.position = Vector3(0, 0.14 + h * 0.5, 0)

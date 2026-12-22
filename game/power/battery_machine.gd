@@ -4,6 +4,23 @@ extends Machine
 ## params.capacity (watt-seconds) and params.max_rate (watts, both ways). The charge fraction is
 ## `progress` (replicated and saved). PowerService balances batteries after summing a network.
 
+## The bars in the cell windows are scaled to the charge in steps this coarse (no work while nothing changed).
+const CHARGE_STEPS := 100
+
+var _shown_charge: int = -1
+
+@onready var _charge_bars: Node3D = get_node_or_null(^"Charge") as Node3D
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	var step := roundi(progress * CHARGE_STEPS)
+	if step == _shown_charge or _charge_bars == null:
+		return
+	_shown_charge = step
+	_charge_bars.visible = step > 0
+	_charge_bars.scale.y = maxf(1.0, float(step)) / CHARGE_STEPS
+
 
 func get_capacity() -> float:
 	return maxf(1.0, float(machine_def.params.get("capacity", 1.0))) if machine_def else 1.0

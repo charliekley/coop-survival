@@ -28,6 +28,8 @@ const SCAN_CONE_STICKY := 0.7
 ## Riding: feet below the cushion for world queries (m), how much of the ground's tilt the view takes, and
 ## how fast the view slides into the seat.
 const SEAT_DROP := 0.5
+## Sitting down looks ahead and a little down, over the dash.
+const SEAT_PITCH := -0.08
 const SEAT_LEAN := 0.6
 const SEAT_BLEND_RATE := 4.0
 
@@ -749,7 +751,8 @@ func sit_in(v: Vehicle, seat: int) -> void:
 		_avatar.set_seated(true)
 	if not fresh or not is_local():
 		return
-	_seat_look = clampf(wrapf(rotation.y - v.seat_transform(seat).basis.get_euler().y, -PI, PI), -0.6, 0.6)
+	_seat_look = 0.0
+	head_pitch = minf(head_pitch, SEAT_PITCH)
 	_seat_blend = 0.0
 	thrusting = false
 	_pending_use = -1.0

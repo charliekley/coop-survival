@@ -59,6 +59,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
   ground shakes, animals stop to listen, and the scanner can read it from anywhere on the map.
 - Weather changes no longer rebuild the sky's lighting map, which every dust storm step used to do.
 
+### Motor Pool update
+
+- Added the Pika, a one-seat scout and the first vehicle. Scan the wrecked runabout beside the lost aft section, then build it from the new Vehicles page. It cruises at 14 m/s and boosts to 19 (a sprint is 7), climbs hills, slides back off cliffs and rolls about 1.5 km on a charge.
+- Park within 8 m of powered machines to charge it, or swap in a power cell. It has six cargo slots, a headlight, first-person and chase views, and a readout with speed, range and hull. You still breathe from your own tank.
+- Hunters hear it from further away. A bite knocks it about and hurts less, and after two knocks the hunter gives up for a while. Small animals are nudged aside.
+- Vehicles show on the compass and the survey chart. The chart can pin them or recall an empty one to its last dock, and the panel can lift a stuck one to clear ground.
+- In co-op the driver steers without lag and the host checks every move, seat, joule and item. Vehicles, their cargo and charge are saved. Old saves load unchanged.
+
 ### Hearth update
 
 - Added a daily routine for lantern grazer families, with a shared nursery, drinking, grooming, evening greetings, sleep and a nearby grazing area.

@@ -18,6 +18,7 @@ const SCREEN_SCRIPTS: Array[GDScript] = [
 	preload("res://ui/screens/logs_screen.gd"),
 	preload("res://ui/screens/container_screen.gd"),
 	preload("res://ui/screens/machine_screen.gd"),
+	preload("res://ui/screens/vehicle_screen.gd"),
 	preload("res://ui/screens/pause_screen.gd"),
 ]
 const TOAST_MARGIN := 16

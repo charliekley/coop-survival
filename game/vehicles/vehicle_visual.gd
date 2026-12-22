@@ -7,10 +7,12 @@ extends Node3D
 const NEAR := 60.0
 const WHEEL_REST := 0.12
 const LIGHT_RANGE := 34.0
-const LIGHT_ANGLE := 34.0
-const LIGHT_ENERGY := 4.0
+const LIGHT_ANGLE := 38.0
+const LIGHT_ENERGY := 11.0
 const DUST_MIN_SPEED := 2.5
-const DUST_AMOUNT := 28
+const DUST_AMOUNT := 44
+const DUST_DAY := Color(0.98, 0.89, 0.78)
+const DUST_NIGHT := Color(0.07, 0.07, 0.12)
 const LEAN_RATE := 7.0
 const LEAN_PER_ACCEL := 0.007
 const LEAN_MAX := 0.07
@@ -49,6 +51,7 @@ var _lean: Vector2 = Vector2.ZERO
 var _last_velocity: Vector3 = Vector3.ZERO
 var _light: SpotLight3D
 var _dust: Array[GPUParticles3D] = []
+var _dust_glow: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _hum_base_db: float = 0.0
 var _was_ridden: bool = false
@@ -243,21 +246,19 @@ func _make_dust() -> GPUParticles3D:
 	var fade := GradientTexture1D.new()
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
-	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.34), Color(1, 1, 1, 0)])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.38), Color(1, 1, 1, 0)])
 	fade.gradient = g
 	m.color_ramp = fade
 	p.process_material = m
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * 1.5
 	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = Color(0.62, 0.56, 0.48)
+	mat.albedo_color = DUST_DAY
 	mat.albedo_texture = _puff()
-	mat.proximity_fade_enabled = true
-	mat.proximity_fade_distance = 0.6
 	quad.material = mat
 	p.draw_pass_1 = quad
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -280,6 +281,11 @@ static func _puff() -> GradientTexture2D:
 
 func _set_dust(speed: float) -> void:
 	var on := speed > DUST_MIN_SPEED and _dust_share > 0.0 and not (vehicle.owns_motion() and not vehicle.motor.grounded)
+	var glow := vehicle.world.environment.get_night_glow() if on and vehicle.world.environment != null else _dust_glow
+	if absf(glow - _dust_glow) > 0.02:
+		_dust_glow = glow
+		for p: GPUParticles3D in _dust:
+			((p.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_color = DUST_DAY.lerp(DUST_NIGHT, glow)
 	for i in _dust.size():
 		if _dust[i].emitting != on:
 			_dust[i].emitting = on
@@ -308,11 +314,11 @@ func _update_light() -> void:
 			_light.light_energy = LIGHT_ENERGY
 			_light.spot_range = LIGHT_RANGE
 			_light.spot_angle = LIGHT_ANGLE
-			_light.spot_attenuation = 0.8
+			_light.spot_attenuation = 0.6
 			_light.distance_fade_enabled = true
 			_light.distance_fade_begin = 70.0
 			_light.position = lamp
-			_light.rotation.x = -0.06
+			_light.rotation.x = -0.13
 			_body.add_child(_light)
 		if _light != null:
 			_light.visible = lit

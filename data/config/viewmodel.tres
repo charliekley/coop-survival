@@ -169,6 +169,7 @@ item_profiles = {
 tool_kind_profiles = {
 "axe": "pickaxe",
 "build_tool": "build_tool",
+"drone": "build_tool",
 "knife": "knife",
 "pickaxe": "pickaxe",
 "pickaxe:2": "drill",

@@ -185,7 +185,7 @@ func _read_input() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if motor == null or world == null or not multiplayer.has_multiplayer_peer():
+	if motor == null or world == null or is_queued_for_deletion() or not multiplayer.has_multiplayer_peer():
 		return
 	_from = _to
 	if is_flown_here():

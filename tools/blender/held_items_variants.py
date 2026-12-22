@@ -220,7 +220,30 @@ def builders(h):
         """The same case after a deployment: dulled, one bar left."""
         _kit(accent, False)
 
-    return {"light_pick": light_pick, "heavy_pick": heavy_pick, "harvest_sickle": harvest_sickle,
+    def recon_drone(accent):
+        """The Petrel, held by the belly like a bird about to be let go. Follows tools/blender/drone.py at 0.6."""
+        mat("ivory", IVORY, rough=0.5)
+        mat("safety", SAFETY, rough=0.5)
+        mat("eye", (0.3, 0.95, 0.85), rough=0.2, glow=3.0)
+        box((0, 0.06, 0.055), (0.1, 0.28, 0.066), "ivory", bevel=0.024, segments=2)
+        box((0, 0.05, 0.022), (0.07, 0.17, 0.02), "polymer", bevel=0.006)
+        cyl((0, 0.05, -0.05), (0, 0.05, 0.02), 0.016, "rubber", verts=12, bevel=0.004)
+        box((0, 0.03, 0.09), (0.056, 0.1, 0.006), "gunmetal", bevel=0.002)
+        box((0, -0.03, 0.09), (0.05, 0.022, 0.006), "polymer", bevel=0.001)
+        for i in range(4):
+            box((-0.0165 + i * 0.011, -0.03, 0.0935), (0.007, 0.012, 0.0015), "eye", bevel=0.0)
+        cyl((0, 0.19, 0.045), (0, 0.222, 0.045), 0.024, "gunmetal", verts=14, bevel=0.003)
+        cyl((0, 0.221, 0.045), (0, 0.226, 0.045), 0.014, "eye", verts=12, bevel=0.0)
+        box((0, -0.095, 0.1), (0.008, 0.045, 0.045), "safety", bevel=0.003)
+        for x, y in ((-0.135, 0.135), (0.135, 0.135), (-0.12, -0.035), (0.12, -0.035)):
+            s = 1 if x > 0 else -1
+            torus((x, y, 0.055), 0.07, 0.009, "ivory", seg=16, mseg=5)
+            cyl((x, y, 0.042), (x, y, 0.062), 0.013, "gunmetal", verts=10, bevel=0.002)
+            box((x, y, 0.06), (0.126, 0.014, 0.003), "polymer", bevel=0.0, rot=(0, 0, 0.6 * s))
+            box((x - s * 0.05, y, 0.046), (0.085, 0.018, 0.012), "gunmetal", bevel=0.002)
+            box((x + s * 0.078, y, 0.055), (0.005, 0.04, 0.013), "safety", bevel=0.001)
+
+    return {"recon_drone": recon_drone, "light_pick": light_pick, "heavy_pick": heavy_pick, "harvest_sickle": harvest_sickle,
             "wide_scanner": wide_scanner, "long_scanner": long_scanner, "rebreather_tank": rebreather_tank,
             "twin_tank": twin_tank, "scute_harness": scute_harness, "expedition_kit": expedition_kit,
             "expedition_kit_spent": expedition_kit_spent}

@@ -108,4 +108,18 @@ def drawings(m):
     def expedition_kit_spent(p, c):
         _kit(p, (150, 147, 138, 255), 1)
 
+    def recon_drone(p, c):
+        p.halo((44, 74, 84, 116), c, 130)
+        p.thick((30, 40), (98, 40), 9, DARK)
+        p.thick((34, 84), (94, 84), 9, DARK)
+        for x, y in ((26, 40), (102, 40), (30, 86), (98, 86)):
+            p.ellipse((x - 21, y - 21, x + 21, y + 21), IVORY)
+            p.ellipse((x - 14, y - 14, x + 14, y + 14), DARK, line=False)
+            p.line([(x - 11, y - 6), (x + 11, y + 6)], STEEL, 4)
+            p.ellipse((x - 4, y - 4, x + 4, y + 4), SAFETY, line=False)
+        p.poly([(56, 10), (72, 10), (82, 38), (82, 88), (74, 104), (54, 104), (46, 88), (46, 38)], IVORY)
+        p.rect((55, 34, 73, 66), SAFETY, radius=3)
+        p.ellipse((51, 80, 77, 106), DARK)
+        p.ellipse((58, 87, 70, 99), c, line=False)
+
     return {k: v for k, v in locals().items() if callable(v) and not k.startswith("_") and k not in ("shade",)}

@@ -116,6 +116,8 @@ func refresh() -> void:
 	if _player == null:
 		return
 	var item_id := _selected_item_id()
+	if selected == _shown_slot and DroneCharge.base_id(item_id) == DroneCharge.base_id(_shown_id):
+		return  # a drone charging in the hand is not a new item
 	if selected != _shown_slot or item_id != _shown_id:
 		_shown_slot = selected
 		_shown_id = item_id

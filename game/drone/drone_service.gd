@@ -38,11 +38,17 @@ const REST_STEP := 2.5
 const REST_ANGLES := 8
 const REST_NORMAL_Y := 0.8
 const MAX_SAVED := 64
+const STALL_STEP := 0.005
+const STALL_S := 1.0
+## WeatherSpec.wind of the badlands gale: what `gale_push` is meant for.
+const GALE_WIND := 0.7
 
 var config: DroneConfig
 var container: Node3D
 ## [{"kind": Tag, "id": String, "pos": Vector3, "left": float seconds, "ref": int}] on every peer; crew-wide.
 var tags: Array[Dictionary] = []
+## Every peer: counts lists that grew, for the pilot's tone.
+var tags_added: int = 0
 var _drones: Dictionary = {}   # entity id -> Drone
 ## Host. entity id -> {"budget", "rise", "time", "lost", "threat", "survey", "tele", "home", "flight", "stuck", "tries", "near", "climb", "down", "said"}
 var _track: Dictionary = {}
@@ -75,7 +81,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 		return
 	for d: Drone in get_drones():
 		_cl_state.rpc_id(info.peer_id, d.entity_id, d.state, d.pilot_key, d.epoch, d.net_pos, d.net_yaw, d.charge, d.failed, d.lamp)
-	_cl_tags.rpc_id(info.peer_id, _pack_tags())
+	_cl_tags.rpc_id(info.peer_id, _pack_tags(), false)
 
 
 ## Called before PlayerService forgets the player: the drone flies to where they stood and waits there.
@@ -350,6 +356,8 @@ func _check_local(d: Drone) -> void:
 
 func _let_go() -> void:
 	_local_id = 0
+	if multiplayer == null:
+		return  # the whole session is going away
 	var player := world.get_local_player() if is_instance_valid(world) and world.players != null else null
 	if player != null:
 		player.leave_remote()
@@ -462,7 +470,7 @@ func _check_motion(d: Drone, pos: Vector3, yaw: float, pitch: float, velocity: V
 		return "too high"
 	var t: Dictionary = _track[d.entity_id]
 	var dt := maxf(0.0, _clock - float(t["time"]))
-	var fastest := (config.boost_speed + d.probe.world.power.drones.wind_at(pos).length()) * config.speed_allowance
+	var fastest := (config.boost_speed + wind_at(pos).length()) * config.speed_allowance
 	var budget := minf(float(t["budget"]) + fastest * dt, fastest * config.burst_seconds)
 	var rise := minf(float(t["rise"]) + config.rise_speed * dt, config.rise_speed * config.burst_seconds)
 	t["time"] = _clock
@@ -505,10 +513,6 @@ func wind_at(pos: Vector3) -> Vector3:
 	if push < 0.4 or world.environment.cave_depth(pos.x, pos.z) > 0.0:
 		return Vector3.ZERO
 	return GUST_DIR * push * (0.72 + 0.28 * sin(_clock * 1.7))
-
-
-## WeatherSpec.wind of the badlands gale: what `gale_push` is meant for.
-const GALE_WIND := 0.7
 
 
 # --- Signal -----------------------------------------------------------------------------------------------
@@ -670,7 +674,15 @@ func server_fly(d: Drone, delta: float) -> void:
 			_fly_home(d, delta)
 		Drone.State.LANDING, Drone.State.FALLING:
 			d.motor.wind = Vector3.ZERO
+			var before := d.motor.position
 			if d.motor.drop(delta, d.state == Drone.State.LANDING):
+				_settle(d)
+				return
+			# Resting on somebody's helmet or an animal's back: it slides off to the ground beside them.
+			var t: Dictionary = _track[d.entity_id]
+			t["stuck"] = float(t["stuck"]) + delta if before.distance_to(d.motor.position) < STALL_STEP else 0.0
+			if float(t["stuck"]) > STALL_S:
+				server_jump(d, find_rest(d.motor.position + Vector3(REST_STEP, 0.0, 0.0)), d.motor.yaw)
 				_settle(d)
 
 
@@ -681,9 +693,10 @@ func _fly_home(d: Drone, delta: float) -> void:
 	var to := home - m.position
 	var flat := Vector2(to.x, to.z).length()
 	t["flight"] = float(t["flight"]) + delta
-	if to.length() < config.catch_distance and _hand_back(d):
+	var here := to.length() < config.catch_distance
+	if here and _hand_back(d):
 		return
-	if flat < 1.0 and absf(to.y) < config.catch_distance or float(t["flight"]) > config.return_timeout_s:
+	if here or float(t["flight"]) > config.return_timeout_s:
 		_set_state(d, Drone.State.LANDING)
 		return
 	# No closer for a while: go up and over, and after a few tries lie down where it is.
@@ -905,7 +918,8 @@ func creature_snapshots() -> Array:
 	var out: Array = []
 	for id: int in _drones:
 		var d := get_drone(id)
-		if d == null or not d.in_air() or d.state == Drone.State.FALLING or d.altitude() > config.notice_height:
+		if d == null or not d.in_air() or d.state == Drone.State.FALLING \
+				or d.net_pos.y - d.probe.terrain_height(d.net_pos.x, d.net_pos.z) > config.notice_height:
 			continue
 		out.append({"key": SNAP_PREFIX + str(id), "pos": d.net_pos, "sheltered": world.is_safe_from_creatures(d.net_pos), "dead": false,
 			"speed": Vector2(d.net_velocity.x, d.net_velocity.z).length(), "yaw": d.net_yaw, "pitch": 0.0, "flashlight": false,
@@ -930,15 +944,15 @@ func server_struck(key: String, from: Vector3) -> void:
 func _survey(d: Drone) -> void:
 	world.story.survey_position(d.pilot_key, d.net_pos)
 	var changed := false
+	var before := tags.size()
 	var gathering := world.gathering
 	for node_id: int in gathering.minerals_near(d.net_pos, config.deposit_range):
 		var pos := gathering.get_node_position(node_id)
-		if _has_tag(node_id, Tag.DEPOSIT) or not _sees(d, pos + Vector3.UP * 0.5, config.deposit_range):
-			continue
 		var kind := gathering.get_node_def(node_id).id
-		if not _merge(Tag.DEPOSIT, kind, pos, config.cluster_radius):
-			_add_tag(Tag.DEPOSIT, kind, pos, config.deposit_tag_s, node_id)
-			changed = true
+		if _merge(Tag.DEPOSIT, kind, pos, config.cluster_radius) or not _sees(d, pos + Vector3.UP * 0.5, config.deposit_range):
+			continue
+		_add_tag(Tag.DEPOSIT, kind, pos, config.deposit_tag_s, node_id)
+		changed = true
 	for node: Node3D in world.creatures.get_creature_nodes():
 		var c := node as Creature
 		# Something that hides stays hidden: the drone sees what an eye would.
@@ -957,7 +971,7 @@ func _survey(d: Drone) -> void:
 		var under := Vector3(d.net_pos.x, world.get_height(d.net_pos.x, d.net_pos.z), d.net_pos.z)
 		changed = _add_hazard(HAZARD_THIN_AIR, under) or changed
 	if changed:
-		_send_tags()
+		_send_tags(tags.size() > before)
 
 
 ## In range, inside the view cone and not behind a hill or a wall.
@@ -974,13 +988,6 @@ func _sees(d: Drone, point: Vector3, reach: float) -> bool:
 		if p.y < d.probe.terrain_height(p.x, p.z) - 0.4:
 			return false
 	return d.probe.clear_line(eye, point - to / maxf(dist, 0.01) * minf(2.0, dist * 0.5))
-
-
-func _has_tag(ref: int, kind: int) -> bool:
-	for t: Dictionary in tags:
-		if int(t["ref"]) == ref and int(t["kind"]) == kind:
-			return true
-	return false
 
 
 func _merge(kind: int, id: String, pos: Vector3, radius: float) -> bool:
@@ -1027,14 +1034,16 @@ func _pack_tags() -> Array:
 	return out
 
 
-func _send_tags() -> void:
+func _send_tags(grew: bool = false) -> void:
+	tags_added += int(grew)
 	tags_changed.emit()
 	if not multiplayer.get_peers().is_empty():
-		_cl_tags.rpc(_pack_tags())
+		_cl_tags.rpc(_pack_tags(), grew)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _cl_tags(rows: Array) -> void:
+func _cl_tags(rows: Array, grew: bool) -> void:
+	tags_added += int(grew)
 	tags.clear()
 	for r: Array in rows:
 		tags.append({"kind": int(r[0]), "id": str(r[1]), "pos": r[2], "left": 1.0, "ref": 0})

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "recon_drone"
+display_name = "Petrel Recon Drone"
+description = "A hand-launched scout with one good eye. It only looks: it cannot gather, fight, open or scan anything."
+usage = "Left click to launch and fly. Charts the ground and tags deposits, creatures and hazards. Charges in your pack beside a powered machine; R swaps in a power cell."
+icon_path = "res://assets/icons/items/recon_drone.png"
+category = 2
+color = Color(0.35, 0.95, 0.85, 1)
+max_stack = 1
+tool_kind = "drone"
+use_interval = 0.8

@@ -15,6 +15,7 @@ const HEAT_SHOWN := 0.02
 const HEAT_WARN := 0.35
 const HURT_SHOWN_S := 4.0
 const WIND_SHOWN := 2.0
+const WARN_SLACK := 0.06
 
 var world: World
 var _drone: Drone
@@ -29,6 +30,8 @@ var _signal: StatBar
 var _heat: StatBar
 var _note: Label
 var _hints: Label
+var _was_weak: bool = false
+var _heard_tags: int = 0
 ## Link quality at the last reading (DroneOverlay reads it).
 var quality: float = 1.0
 
@@ -104,6 +107,8 @@ func refresh() -> void:
 		_hint_left = HINT_SECONDS
 		_hurt_left = 0.0
 		_health = -1.0
+		_was_weak = false
+		_heard_tags = world.power.drones.tags_added
 		_hints.text = _hint_text(false)
 	var player := world.get_local_player()
 	if now == null or player == null:
@@ -127,7 +132,20 @@ func refresh() -> void:
 	_heat.visible = now.heat > HEAT_SHOWN
 	_heat.set_value(now.heat, 1.0, "%d%%" % roundi(now.heat * 100.0))
 	_note.text = _note_for(now)
+	_chirp(service)
 	_note.visible = _note.text != ""
+
+
+## A soft tone for something newly tagged, and one when the link starts to go.
+func _chirp(service: DroneService) -> void:
+	if service.tags_added != _heard_tags:
+		_heard_tags = service.tags_added
+		Sfx.play_ui(self, "drone_tag")
+	var weak := quality < service.config.warn_signal
+	if weak and not _was_weak:
+		Sfx.play_ui(self, "drone_warn")
+	# Some slack, so that hovering on the limit does not repeat it.
+	_was_weak = weak or (_was_weak and quality < service.config.warn_signal + WARN_SLACK)
 
 
 ## Flying time left at an easy pace.

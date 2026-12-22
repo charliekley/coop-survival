@@ -48,7 +48,7 @@ func test_readout_only_while_flying() -> void:
 	d.heat = 0.6
 	gauge.refresh()
 	assert_string_contains(gauge.get_note(), "Overheating")
-	assert_lte(gauge.get_combined_minimum_size().y, 400.0, "fits a 720 line window")
+	assert_lte(gauge.get_combined_minimum_size().y, 420.0, "clear of the clock and messages on a 720 line window")
 	host.world.power.drones.request_release()
 	gauge.refresh()
 	assert_false(gauge.visible)

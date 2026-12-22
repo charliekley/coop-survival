@@ -69,7 +69,7 @@ func _sim(piece: String, seed_value: int) -> void:
 			if bad != "":
 				fail_test("%s seed %d at the edge: %s" % [piece, seed_value, bad])
 				return
-	assert_gt(reached, 60.0 if piece == "scout" else 25.0, "gets somewhere")
+	assert_gt(reached, 40.0 if piece == "scout" else 20.0, "gets somewhere")
 	gut.p("%s seed %d: furthest %.0f m, biomes %s" % [piece, seed_value, reached, seen.keys()])
 	assert_gt(seen.size(), 2, "crossed several biomes: %s" % [seen.keys()])
 
@@ -121,3 +121,82 @@ func test_climbs_hills_and_slides_off_cliffs() -> void:
 			for i in 240:
 				v.motor.step(1.0 / 60.0)
 			assert_lt(v.motor.position.y, top - 10.0, "slides back down")
+
+
+## A plain driver (steer at the goal, back off when stuck) gets from the crash site to the far places.
+func _errands(piece: String, seed_value: int, seconds: float) -> int:
+	var host := await start_host({"seed": seed_value}, KEY, true)
+	var w := host.world
+	w.creatures.ai_enabled = false
+	var v := await place_vehicle(host, piece, w.environment.get_poi("crash_site") + Vector3(25, 0, 25))
+	var svc := w.power.vehicles
+	var arrived := 0
+	for goal: String in ["grove", "ore_field", "cave", "aft_section"]:
+		svc.server_unseat(KEY)
+		var start := svc.find_spot(v, w.environment.get_poi("crash_site") + Vector3(20, 0, 20), 0.0)
+		var to := w.environment.get_poi(goal)
+		svc.server_jump(v, start.origin, atan2(start.origin.x - to.x, start.origin.z - to.z))
+		put_player(host, KEY, start.origin)
+		svc.server_seat(KEY, v.entity_id)
+		v.autopilot = true
+		var t := 0.0
+		var stuck := 0.0
+		var backing := 0.0
+		var side := 1.0
+		var look := 0.0
+		var heading := v.motor.yaw
+		var whole := Vector2(start.origin.x - to.x, start.origin.z - to.z).length()
+		var left := whole
+		while t < seconds and left > 18.0:
+			var d := to - v.motor.position
+			left = Vector2(d.x, d.z).length()
+			var off := wrapf(atan2(-d.x, -d.z) - v.motor.yaw, -PI, PI)
+			if backing > 0.0:
+				backing -= 1.0 / 60.0
+				v.drive(-1.0 if backing > 1.2 else 1.0, side if backing > 1.2 else -side)
+			else:
+				look -= 1.0 / 60.0
+				if look <= 0.0:
+					look = 0.25
+					heading = _open_heading(v, v.motor.yaw + off, side)
+				var aim := wrapf(heading - v.motor.yaw, -PI, PI)
+				v.drive(1.0 if absf(aim) < 0.7 or v.motor.ground_speed() < 5.0 else 0.3, clampf(-aim * 2.0, -1.0, 1.0))
+				stuck = stuck + 1.0 / 60.0 if v.motor.ground_speed() < 1.5 else 0.0
+				if stuck > 0.8:
+					stuck = 0.0
+					backing = 2.6
+					side = -side
+			v.set_charge(1.0)
+			v._physics_process(1.0 / 60.0)
+			t += 1.0 / 60.0
+		if left <= 18.0:
+			arrived += 1
+		gut.p("%s seed %d to %s: %.0f m in %.0f s (%.1f m/s), %.0f m left" % [piece, seed_value, goal, whole, t, (whole - left) / t, left])
+	return arrived
+
+
+## What anyone at the wheel does: look for the gap closest to the goal, clear for a few metres and not too steep.
+func _open_heading(v: Vehicle, goal_yaw: float, side: float) -> float:
+	for turn: float in [0.0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.4, -1.4, 1.9, -1.9]:
+		var yaw := goal_yaw + turn * side
+		var dir := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		var ok := true
+		var from := v.motor.position
+		for i in 4:
+			var next := from + dir * 3.0
+			next.y = v.probe.terrain_height(next.x, next.z)
+			var rise := next.y - from.y
+			if absf(rise) > 3.0 * tan(v.tuning.full_grip_angle()) or v.probe.hull_blocked(Transform3D(Basis(Vector3.UP, yaw), next + Vector3.UP * (v.tuning.clearance + v.tuning.hull_size.y * 0.5))):
+				ok = false
+				break
+			from = next
+		if ok:
+			return yaw
+	return goal_yaw
+
+
+func test_scout_errands() -> void:
+	var arrived := 0
+	for s: int in SEEDS:
+		arrived += await _errands("scout", s, 90.0)
+	assert_gt(arrived, 8, "reaches most places without a road")

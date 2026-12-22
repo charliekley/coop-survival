@@ -214,7 +214,7 @@ func _drive(dt: float) -> void:
 		vf = move_toward(vf, 0.0, tuning.brake_deceleration * 0.7 * grip * dt)
 	elif absf(push) < 0.05:
 		vf = move_toward(vf, 0.0, tuning.coast_deceleration * grip * dt)
-	elif vf * push < 0.0:
+	elif vf * push < 0.0 and absf(vf) > HOLD_SPEED:
 		vf = move_toward(vf, 0.0, tuning.brake_deceleration * grip * dt)
 	elif absf(vf) > absf(target):
 		vf = move_toward(vf, target, OVERSPEED_DRAG * grip * dt)

@@ -12,6 +12,7 @@ const MASK_HULL := MASK_WORLD | MASK_STRUCTURE | MASK_PLAYER | MASK_CREATURE
 const MASK_SOLID := MASK_WORLD | MASK_STRUCTURE
 const RAY_DEPTH := 3.0
 const MAX_TRIES := 6
+const MIN_CAST := 0.12
 ## The collision surface may differ this much from the bilinear grid height.
 const GRID_SLACK := 0.4
 const PLAYER_RADIUS := 0.4
@@ -126,24 +127,28 @@ func sweep(at: Transform3D, motion: Vector3) -> Dictionary:
 				_forget(touching["rid"])
 				continue
 			return {"fraction": 0.0, "normal": touching["normal"], "collider": body_hit, "rid": touching["rid"], "inside": true}
-		_hull.motion = motion
+		# Very short casts are unreliable, so look at least MIN_CAST ahead and scale the answer back.
+		var length := motion.length()
+		var far := motion * maxf(1.0, MIN_CAST / length)
+		_hull.motion = far
 		var cast := _space().cast_motion(_hull)
-		if cast.size() < 2 or cast[0] >= 1.0:
+		if cast.size() < 2 or cast[0] >= 1.0 or cast[0] * far.length() >= length:
 			return {}
 		_hull.motion = Vector3.ZERO
-		_hull.transform = at.translated(motion * cast[1])
+		_hull.transform = at.translated(far * cast[1])
 		_hull.margin = 0.02
 		var rest := _space().get_rest_info(_hull)
 		_hull.margin = 0.0
 		_hull.transform = at
+		var share := cast[0] * far.length() / length
 		if rest.is_empty():
 			# Touching along an edge the solver cannot describe: stop short of it.
-			return {"fraction": cast[0], "normal": -motion.normalized(), "collider": null, "rid": RID(), "inside": false}
+			return {"fraction": share, "normal": -motion.normalized(), "collider": null, "rid": RID(), "inside": false}
 		var node := instance_from_id(int(rest["collider_id"]))
 		if _is_foreign(node):
 			_forget(rest["rid"])
 			continue
-		return {"fraction": cast[0], "normal": rest["normal"], "collider": node, "rid": rest["rid"], "inside": false}
+		return {"fraction": share, "normal": rest["normal"], "collider": node, "rid": rest["rid"], "inside": false}
 	return {}
 
 

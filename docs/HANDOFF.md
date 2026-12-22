@@ -106,6 +106,9 @@ decision is made or a big piece of work lands.
   with `deploys` place a build piece from the hand; `Machine.get_panel_action()` adds one button to a machine's panel.
 - Story items done (76, 78, 79, 80): `world.story.aftermath`, `.changes` and `.traces`, each with its own optional save key.
   All spots go through `StorySites.settle()`; test placement with visuals on, because headless worlds have no plants.
+- Art pass done (60, Livery): hard-surface colours come from `tools/blender/livery.py` and `Livery` (kept equal by a test);
+  rules in `docs/design/ART_LANGUAGE.md`. Don't type new whites or oranges. Judge colour in Vulkan Low, not OpenGL. The
+  shade lift on pale paint fades at night through `set_night`.
 - Drone done (43): Petrel recon drone, `world.power.drones`, design in `docs/design/DRONE.md`. Remote view is
   `Player.enter_remote()`. UI should use `view_position()` / `view_yaw()`; world rules keep `global_position` (the body).
   Creatures see low drones as snapshots with key `drone:<id>`; anything acting on snapshot keys must check

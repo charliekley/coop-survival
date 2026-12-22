@@ -1,6 +1,6 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 76 delivered · 3 in progress · 1 open
+**Refit · 21 December 2026** | 77 delivered · 3 in progress
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
@@ -84,7 +84,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 57 Add drifting spores, dust devils, steam and ash where appropriate.
 - [x] 58 Improve nighttime lighting from machines, windows, flora and fauna.
 - [x] 59 Give each biome distinct weather and visual identity. Delivered: drizzle, spore fog, dust gale, static haze and cave air, with effects on power, water and hunters. Check the cost on a real GPU.
-- [ ] 60 Unify human technology around worn ceramic, dark metal, orange safety markings and recessed displays. Define separate alien materials.
+- [x] 60 Unify human technology around worn ceramic, dark metal, orange safety markings and recessed displays. Define separate alien materials. Delivered: one shared palette each for human and alien things (`docs/design/ART_LANGUAGE.md`). Remaining: unpowered machines facing away from the moon are still dark at night.
 
 ## 61–70 • Living planet
 

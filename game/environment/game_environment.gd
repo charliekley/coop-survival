@@ -943,7 +943,8 @@ func _mountain_foot(x: float, z: float, out: float) -> float:
 	var spur := clampf(1.0 - absf(_spur.get_noise_2d(x + bend, z - bend)) * 2.4, 0.0, 1.0)
 	var swell := clampf(0.5 + 0.8 * _swell.get_noise_2d(x, z), 0.0, 1.0)
 	var scree := c.foot_scree_slope * (out - c.foot_scree_ease * (1.0 - exp(-out / c.foot_scree_ease)))
-	var crag := _rubble.get_noise_2d(x, z)
+	# Smooth on the very edge, where the coarser backdrop takes over.
+	var crag := _rubble.get_noise_2d(x, z) * smoothstep(0.0, c.foot_settle, c.world_size * 0.5 - maxf(absf(x), absf(z)))
 	var start := lerpf(c.foot_face_start.y, c.foot_face_start.x, spur) + crag * c.foot_crag
 	var width := lerpf(c.foot_face_width.x, c.foot_face_width.y, swell)
 	var face := clampf((out - start) / width, 0.0, 1.0)

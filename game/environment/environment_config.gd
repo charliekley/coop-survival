@@ -47,6 +47,8 @@ extends Resource
 ## Broken rock: how far (m) it moves the face in and out, and its own height (m).
 @export var foot_crag: float = 5.0
 @export var foot_rubble: float = 1.6
+## The broken rock runs out over this many metres before the edge of the map.
+@export var foot_settle: float = 9.0
 @export var foot_rubble_frequency: float = 0.06
 ## The inner landforms run out over this many metres.
 @export var foot_landform_fade: float = 16.0
@@ -114,6 +116,8 @@ extends Resource
 @export var chunks_per_side: int = 8
 ## Cells between sampled vertices of the distant LOD (relative to cell_size).
 @export var lod_step: int = 4
+## The same for the chunks on the raised edge: its walls are seen from everywhere.
+@export var edge_lod_step: int = 2
 ## Distance at which a chunk swaps to its low-detail mesh (meters).
 @export var lod_distance: float = 140.0
 @export var skirt_depth: float = 3.0

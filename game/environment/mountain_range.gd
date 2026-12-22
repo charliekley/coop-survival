@@ -12,8 +12,8 @@ const DETAIL: Texture2D = preload("res://assets/textures/terrain/range_detail.pn
 const SHADER: Shader = preload("res://game/environment/shaders/mountain_range.gdshader")
 
 ## Layout of the baked ring; the same numbers as in backdrop_range.py.
-const COLUMNS: int = 576
-const ROWS: int = 46
+const COLUMNS: int = 544
+const ROWS: int = 44
 const STRIPS: int = 4
 const OUTER_RADIUS: float = 1080.0
 const REACH_POWER: float = 1.6

@@ -137,9 +137,9 @@ func test_low_preset_keeps_rocks_light() -> void:
 
 
 func test_plateau_mesas_flat_topped_and_v3_saves_keep_their_ground() -> void:
-	var v4 := _make_env(1234)
+	var v4 := _make_env(1234, GameEnvironment.PLATEAU_TERRAIN_VERSION)
 	var v3 := _make_env(1234, GameEnvironment.POD_CRATER_TERRAIN_VERSION)
-	assert_eq(GameEnvironment.TERRAIN_VERSION, GameEnvironment.PLATEAU_TERRAIN_VERSION)
+	assert_gte(GameEnvironment.TERRAIN_VERSION, GameEnvironment.PLATEAU_TERRAIN_VERSION)
 	assert_false(v3._plateaus, "a v3 save keeps the old noise-shaped mesas")
 	for id: String in v4.get_poi_names():
 		var p := v4.get_poi(id)

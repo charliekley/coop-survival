@@ -75,8 +75,10 @@ func build(env: GameEnvironment, parent: Node3D, material: Material) -> void:
 	for cz in _cfg.chunks_per_side:
 		for cx in _cfg.chunks_per_side:
 			env.report_loading(0.32 + 0.19 * (cz + float(cx) / _cfg.chunks_per_side) / _cfg.chunks_per_side)
+			var last := _cfg.chunks_per_side - 1
+			var on_edge := cx == 0 or cz == 0 or cx == last or cz == last
 			var hi := _chunk_mesh(env, drawn, n, cx * per_chunk, cz * per_chunk, per_chunk, 1)
-			var lo := _chunk_mesh(env, drawn, n, cx * per_chunk, cz * per_chunk, per_chunk, _cfg.lod_step)
+			var lo := _chunk_mesh(env, drawn, n, cx * per_chunk, cz * per_chunk, per_chunk, _cfg.edge_lod_step if on_edge else _cfg.lod_step)
 			_hi.append(_instance(chunks, hi, material, "Chunk_%d_%d" % [cx, cz], true))
 			_lo.append(_instance(chunks, lo, material, "ChunkLod_%d_%d" % [cx, cz], false))
 	set_lod_distance(_cfg.lod_distance)

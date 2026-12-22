@@ -43,7 +43,7 @@ void fragment() {
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	n = normalize(n / max(n.y, 0.12) - vec3(tilt.x, 0.0, tilt.y));
 
-	float fold = texture(detail_noise, w_pos.xz * 0.0011).r;
+	float fold = texture(detail_noise, w_pos.xz * 0.0004).r;
 	float level = range_bed_height(w_pos, fold) * range_bed_scale;
 	float beds = texture(detail_noise, vec2(level, fold * 0.35 + 0.2)).r;
 	float thin = texture(detail_noise, vec2(level * 4.3, fold * 0.35 + 0.7)).r;

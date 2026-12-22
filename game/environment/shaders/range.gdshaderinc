@@ -16,7 +16,7 @@ uniform vec3 range_barrens_bed : source_color = vec3(0.45, 0.45, 0.55);
 uniform vec3 range_barrens_low : source_color = vec3(0.27, 0.26, 0.36);
 // Beds per metre of height, and how far they are tilted and folded (metres of height).
 uniform float range_bed_scale = 0.0085;
-uniform float range_fold = 34.0;
+uniform float range_fold = 30.0;
 // How dark gullies are and how bright ridges.
 uniform vec2 range_relief = vec2(0.42, 1.28);
 
@@ -31,10 +31,10 @@ vec3 range_rock(vec4 bw, float beds, float thin, float grain, float ridge, float
 	vec3 rock = range_meadow * bw.x + range_grove * bw.y + range_badlands * bw.z + range_barrens * bw.w;
 	vec3 bed = range_meadow_bed * bw.x + range_grove_bed * bw.y + range_badlands_bed * bw.z + range_barrens_bed * bw.w;
 	vec3 low = range_meadow_low * bw.x + range_grove_low * bw.y + range_badlands_low * bw.z + range_barrens_low * bw.w;
-	float hard = smoothstep(0.42, 0.6, beds);
+	float hard = smoothstep(0.38, 0.64, beds + (grain - 0.5) * 0.12);
 	vec3 c = mix(rock, bed, hard * (0.55 + 0.35 * bw.z));
 	// Thin dark partings between the beds.
-	c *= mix(1.0, 0.62, smoothstep(0.56, 0.66, thin));
+	c *= mix(1.0, 0.72, smoothstep(0.55, 0.68, thin) * smoothstep(0.25, 0.55, grain));
 	c *= 0.7 + 0.6 * grain;
 	c = mix(c, low * (0.8 + 0.4 * grain), loose);
 	return c * mix(range_relief.x, range_relief.y, ridge);

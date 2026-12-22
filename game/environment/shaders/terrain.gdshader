@@ -289,16 +289,20 @@ void fragment() {
 	ground = mix(ground, cliff, cliff_t);
 	float beyond = max(abs(w_pos.x), abs(w_pos.z)) - mountain_edge.x;
 	float mountain = 0.0;
+	// The true face under the pixel: at the foot and the lip of a wall the smooth normal still says "ground".
+	float face = 1.0 - abs(normalize(cross(dFdx(w_pos), dFdy(w_pos))).y);
 	if (beyond > -mountain_edge.y) {
-		mountain = smoothstep(0.0, mountain_edge.y, beyond + (macro - 0.5) * 8.0) * smoothstep(mountain_slope.x, mountain_slope.y, slope + (coarse - 0.5) * 0.16);
-		float fold = texture(detail_noise, w_pos.xz * 0.0011).r;
+		face = max(face, slope);
+		mountain = smoothstep(0.0, mountain_edge.y, beyond + (macro - 0.5) * 8.0) * smoothstep(mountain_slope.x, mountain_slope.y, face + (coarse - 0.5) * 0.16);
+		float fold = texture(detail_noise, w_pos.xz * 0.0004).r;
 		float level = range_bed_height(w_pos, fold) * range_bed_scale;
 		float beds = texture(detail_noise, vec2(level, fold * 0.35 + 0.2)).r;
 		float thin = texture(detail_noise, vec2(level * 4.3, fold * 0.35 + 0.7)).r;
+		vec4 range_bw = clamp(vec4(1.0 - COLOR.g - COLOR.b - COLOR.a, COLOR.gba), 0.0, 1.0);
 		float chips = mix(texture(detail_noise, vec2(w_pos.x, w_pos.y * 1.6) * 0.045).r, texture(detail_noise, vec2(w_pos.z, w_pos.y * 1.6) * 0.045).r,
 			smoothstep(0.3, 0.7, wx));
-		float loose = smoothstep(0.62, 0.36, slope + (fine - 0.5) * 0.2) * 0.8;
-		ground = mix(ground, range_rock(bw, beds, thin, chips * 0.7 + fine * 0.3, COLOR.r, loose), mountain);
+		float loose = smoothstep(0.62, 0.36, face + (fine - 0.5) * 0.2) * 0.8;
+		ground = mix(ground, range_rock(range_bw, beds, thin, chips * 0.7 + fine * 0.3, COLOR.r, loose), mountain);
 		cliff_t *= 1.0 - mountain;
 	}
 	// Trails worn in by players: compacted soil, ragged noisy edges, none on rock faces.

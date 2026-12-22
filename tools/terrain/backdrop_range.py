@@ -5,7 +5,7 @@ One range per biome character (meadow, grove, badlands, barrens) is grown on a c
 river incision (stream power, implicit solver) and slope failure, so ridgelines, gullies, spurs and fans
 come from water running downhill and not from noise. Each is then resampled on a ring round the map:
 
-  assets/textures/terrain/range_heights.png   576 x (4 * 46)   height for the mesh, 16 bit in R (high), G (low)
+  assets/textures/terrain/range_heights.png   544 x (4 * 44)   height for the mesh, 16 bit in R (high), G (low)
   assets/textures/terrain/range_detail.png    2048 x (4 * 256)   RG fine slope (outward, sideways), B occlusion, A scree
 
 The four characters are stacked top to bottom in BiomeMap order. Columns run round the compass, rows outward
@@ -29,7 +29,7 @@ OUT = os.path.join(ROOT, "assets", "textures", "terrain")
 HALF = 320.0          # half the playable square
 OUTER = 1080.0        # radius of the outermost row
 REACH_POWER = 1.6    # rows crowd towards the map
-COLUMNS, ROWS = 576, 46
+COLUMNS, ROWS = 544, 44
 DETAIL_W, DETAIL_H = 2048, 256
 MAX_HEIGHT = 400.0    # 16 bit full scale
 MAX_SLOPE = 2.0       # fine slope full scale

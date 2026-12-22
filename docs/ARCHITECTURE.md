@@ -276,6 +276,9 @@ is the ground the story took (BuildService refuses pieces there), `get_markers()
 the host polls once a second for crew finds (`crew_found()`), so old saves catch up. The glowing pool and the stone
 ring go ASLEEP > STIRRING (surveyed) > AWAKE (next dawn); a silent heart sends both back. Kills by people raise
 `hunted`, which fades per dawn and sets `wary`. `StoryService.wildlife()` merges both child services.
+**Side stories** (`world.story.traces: SideStories`, node `Traces`, optional key `story.traces`): the host places four
+sites once with `StorySites.find()`, old worlds included, and saves them; doors, clamps and per-player pickups are one
+small published state. The clamp window is a function of the world clock, so peers agree without extra RPCs.
 
 ### Building — `world.building: BuildService` (D)
 `check_place(key, piece, xform) -> reason`, `request_place(piece, xform)`, `request_deconstruct(entity_id)`,

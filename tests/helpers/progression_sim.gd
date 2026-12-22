@@ -102,6 +102,8 @@ func _step() -> bool:
 		for id: String in after.first_parcel.keys() + after.car_parcel.keys():
 			if _farm_cfg.get_crop(id) != null:
 				changed = _obtain(id, "aftermath") or changed
+	# The keepsake in the hide by the lost pod (SideStories): found by following tracks, needs no tool.
+	changed = _obtain(SideConfig.load_default().keepsake, "side_story") or changed
 	if pieces_built.has("research_terminal") and pieces_built.has("solar_panel"):
 		for bp: String in ResearchTerminal.SAMPLES:
 			if not blueprints.has(bp) and items.has(ResearchTerminal.SAMPLES[bp]):

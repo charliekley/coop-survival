@@ -513,6 +513,9 @@ def hide_shell():
                 rock(k, (p.x + rnd.uniform(-0.05, 0.05), p.y + rnd.uniform(-0.05, 0.05), 0.24 + row * 0.53), (ln, 0.34, 0.325), seed=n, sub=1, rough=0.16,
                      flat=0.2, rot=yaw + rnd.uniform(-0.1, 0.1))
                 n += 1
+    # Packed earth behind the stones, up to the roof: no daylight between them.
+    for x, y, sx, sy in ((0, 1.65, 4.1, 0.2), (-2.0, 0.05, 0.2, 3.3), (2.0, 0.05, 0.2, 3.3), (-1.5, -1.55, 1.1, 0.2), (1.5, -1.55, 1.1, 0.2)):
+        k.box((x, y, 1.19), (sx, sy, 2.40), SOIL_HI, rm=MATTE)
     # Lintel and three roof slabs, turfed over.
     k.box((0, -1.55, 2.22), (2.5, 0.62, 0.26), rock_col, bev=0.07, rm=MATTE, rot=(0, 1.5, 0))
     for i, (x, r) in enumerate(((-1.42, 3), (0.02, -2), (1.46, 4))):
@@ -639,7 +642,7 @@ def flag():
     for q in ((0, 1, 4, 5), (1, 2, 3, 4)):
         bm.faces.new([v[i] for i in reversed(q)])
         bm.faces.new([w[i] for i in q])
-    k.add(hs.obj_from_bm(bm, "cloth"), ORANGE, MATTE)
+    k.add(hs.obj_from_bm(bm, "cloth"), (0.93, 0.94, 0.90), MATTE)
     return k
 
 
@@ -653,6 +656,10 @@ def case():
         k.box((s * 0.40, 0, 0.37), (0.07, 0.545, 0.40), BONE, bev=0.015)
         k.latch(face(0, 0.275, 0.44, at=(s * 0.22, 0)), 0, 0, s=0.7)
     k.hazard(face(0, 0.265, 0.26), 0, 0, 0.60, 0.05)
+    # Under the lid: a dark tray with a rolled chart and a tin.
+    k.box((0, 0, 0.563), (0.80, 0.40, 0.010), (0.07, 0.07, 0.08), rm=MATTE)
+    k.tube((-0.30, 0.04, 0.60), (0.10, -0.06, 0.60), 0.036, (0.80, 0.74, 0.60), verts=10, rm=MATTE)
+    k.box((0.25, 0.02, 0.60), (0.20, 0.22, 0.07), ORANGE, bev=0.012)
     return k
 
 

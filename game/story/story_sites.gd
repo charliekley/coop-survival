@@ -50,6 +50,7 @@ const NODE_GAP := 0.8
 const FLORA_GAP := 0.25
 const PIECE_GAP := 3.0
 const POD_GAP := 9.0
+const SCAN_GAP := 1.9
 const RIM_GAP := 24.0
 ## Creatures at least this big (body radius, m) are not to be boxed in where they lie.
 const BIG_BODY := 3.0
@@ -107,6 +108,7 @@ static func obstacles(world: World, near: Vector3, reach: float, avoid: Array[Ve
 	out.append_array(env.get_decor_exclusions())
 	out.append_array(env.get_rock_zones())
 	out.append(WreckInterior.node_keepout(env))
+	out.append_array(scan_circles(env))
 	for v: Vector3 in env.get_vent_sites():
 		out.append(Vector3(v.x, v.z, 3.0))
 	var pod := env.get_poi("pod")
@@ -133,6 +135,16 @@ static func obstacles(world: World, near: Vector3, reach: float, avoid: Array[Ve
 	if world.story != null:
 		for p: Vector3 in world.story.pickup_positions.values():
 			out.append(Vector3(p.x, p.z, 1.5))
+	return out
+
+
+## Scan wreckage, as circles (x, z, radius).
+static func scan_circles(env: GameEnvironment) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for entry: Dictionary in ScanProps.LAYOUT:
+		var poi := env.get_poi(str(entry["poi"]))
+		var off: Vector2 = entry["off"]
+		out.append(Vector3(poi.x + off.x, poi.z + off.y, SCAN_GAP))
 	return out
 
 

@@ -39,5 +39,12 @@ What the decision leaves in the world (`world.story.aftermath`, AftermathService
 `world.story.changes` (WorldChanges). Nothing announces these; the world shows them.
 
 - **Glowing pool**, once surveyed: lights swim in it at night, and from the next dawn a trodden, six-legged trail leads up the bank to a grazer family that lives there. Killed, it takes two dawns before others move in.
-- **Stone ring**, once surveyed: balance posts stand round the platform, a cup against a stone, and swing with the beat. From the next dawn the platform holds breathable air. The ring's rail goes to the pumps, so when the pumps stop the beams hang and the air is gone.
+- **Stone ring**, once surveyed: the balance posts round the platform, a cup against a stone each, light up and swing with the beat. From the next dawn the platform holds breathable air. The ring's rail goes to the pumps, so when the pumps stop the beams hang and the air is gone.
 - **Herds**: five animals killed by people make every herd wary (dark lures, early flight). It fades by itself.
+
+## Side stories
+
+`world.story.traces` (SideStories). Optional, told by things, solvable alone.
+
+- **The first passenger.** The lost pod's hatch lies outside it, dented from both sides, next to a seat cut for a tail. Two kinds of prints and cairns tied with blue thread lead to a stone hide. Its slab has two dents and moves for exactly two knocks. Inside: a low seat and one far too tall, two bowls, two blankets, six-fingered hands painted next to three-toed ones. On the tall seat a Blue Braid for every player (module, stalkers notice you a third later). Who the two were is never said.
+- **The trenches.** Reyes bared both rails at the ore field, one hot, one cold. Boot prints and flags follow the cold one to a case that the rail itself holds shut. The clamps let go for a few seconds when the beat passes, or for good once the pumps have stopped. Inside: materials, and Reyes's chart of the ground along both rails for everyone's map.

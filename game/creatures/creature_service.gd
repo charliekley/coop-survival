@@ -16,6 +16,8 @@ signal player_drained(entity_id: int, player_key: String, amount: float)
 signal drain_warned(text: String)
 
 const CREATURE_CAUSE: String = "creature"
+## Most that worn gear (stat "hush") can take off a stalker's notice range.
+const MAX_HUSH := 0.6
 const GRAZER: String = "lantern_grazer"
 const STALKER: String = "stalker"
 const DRAIN_WARNING: String = "A %s is draining your suit's oxygen! Swat it away."
@@ -410,7 +412,8 @@ func get_player_snapshots() -> Array:
 			"key": p.player_key, "pos": pos, "sheltered": world.is_safe_from_creatures(pos),
 			"dead": world.survival.is_dead(p.player_key), "speed": float(_speeds.get(p.player_key, 0.0)),
 			"yaw": p.rotation.y, "pitch": p.head_pitch, "flashlight": p.flashlight_on,
-			"sight": world.time_service.weather.sight_at(pos) if world.time_service != null else 1.0,
+			"sight": (world.time_service.weather.sight_at(pos) if world.time_service != null else 1.0) \
+				* (1.0 - clampf(world.inventory.get_equipment_stat(p.player_key, "hush"), 0.0, MAX_HUSH)),
 		})
 	_snapshots = out
 	_snap_msec = now

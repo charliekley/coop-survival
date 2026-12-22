@@ -149,7 +149,7 @@ func _on_night(amount: float) -> void:
 # --- The ring ----------------------------------------------------------------------------------------------------
 
 func _refresh_ring() -> void:
-	if service.posts != _posts_built:
+	if maxi(0, service.posts) != _posts_built:
 		_build_posts()
 	if not service.world.wants_visuals():
 		return
@@ -168,12 +168,12 @@ func _refresh_ring() -> void:
 
 
 func _build_posts() -> void:
-	_posts_built = service.posts
+	_posts_built = maxi(0, service.posts)
 	_beams.clear()
 	if is_instance_valid(_ring):
 		_ring.queue_free()
 	_ring = null
-	if service.posts == 0:
+	if service.posts <= 0:
 		return
 	_ring = Node3D.new()
 	add_child(_ring)

@@ -17,7 +17,8 @@ extends WorldService
 ## DirectiveService child node ("Directives") this service creates, forwards its hooks to and saves
 ## under "directives". `wreck` (WreckService, node "Wreck") works the same way for the wreck interior, and
 ## `aftermath` (AftermathService, node "Aftermath") for what the chosen ending leaves in the world, and
-## `changes` (WorldChanges, node "Changes") for how discoveries change places and animals.
+## `changes` (WorldChanges, node "Changes") for how discoveries change places and animals, and
+## `traces` (SideStories, node "Traces") for the optional stories.
 
 signal log_collected(player_key: String, log_id: String)
 ## A player's read markers changed (server and that player's client).
@@ -40,6 +41,7 @@ const SAVE_DIRECTIVES := "directives"
 const SAVE_WRECK := "wreck"
 const SAVE_AFTERMATH := "aftermath"
 const SAVE_CHANGES := "changes"
+const SAVE_TRACES := "traces"
 const ANSWER := "log_signal_answer"
 const LIFT := "log_lift"
 const GARDEN := "log_garden"
@@ -80,6 +82,8 @@ var wreck: WreckService
 var aftermath: AftermathService
 ## How the world answers to discoveries. Same node path on every peer.
 var changes: WorldChanges
+## The optional side stories. Same node path on every peer.
+var traces: SideStories
 var _wildlife: Dictionary = {}
 var _root: Node3D
 
@@ -101,6 +105,10 @@ func _ready() -> void:
 	changes.name = "Changes"
 	changes.world = world
 	add_child(changes)
+	traces = SideStories.new()
+	traces.name = "Traces"
+	traces.world = world
+	add_child(traces)
 
 
 func get_save_key() -> String:
@@ -113,7 +121,7 @@ func serialize() -> Dictionary:
 		charts[key] = Marshalls.raw_to_base64(_charts[key])
 	return {"charts": charts, "logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize(),
 		SAVE_WRECK: wreck.serialize(), SAVE_AFTERMATH: aftermath.serialize(),
-		SAVE_CHANGES: changes.serialize()}
+		SAVE_CHANGES: changes.serialize(), SAVE_TRACES: traces.serialize()}
 
 
 ## Saves from before read markers have no "read": everything collected then counts as read.
@@ -144,6 +152,7 @@ func deserialize(data: Dictionary) -> void:
 	wreck.deserialize(data.get(SAVE_WRECK, {}))
 	aftermath.deserialize(data.get(SAVE_AFTERMATH, {}))
 	changes.deserialize(data.get(SAVE_CHANGES, {}))
+	traces.deserialize(data.get(SAVE_TRACES, {}))
 
 
 static func _known_logs(ids: Variant) -> Array:
@@ -159,6 +168,7 @@ func on_world_configured() -> void:
 	wreck.on_world_configured()
 	aftermath.on_world_configured()
 	changes.on_world_configured()
+	traces.on_world_configured()
 	if _root != null:
 		return
 	if is_server():
@@ -196,6 +206,7 @@ func on_peer_ready(info: PlayerInfo) -> void:
 	wreck.on_peer_ready(info)
 	aftermath.on_peer_ready(info)
 	changes.on_peer_ready(info)
+	traces.on_peer_ready(info)
 
 
 # --- The changed world ----------------------------------------------------------------------------
@@ -207,6 +218,7 @@ func story_circles() -> Array[Vector3]:
 		var at := aftermath.sites[id].origin
 		out.append(Vector3(at.x, at.z, float(AftermathService.SITES[id][1])))
 	out.append_array(changes.circles())
+	out.append_array(traces.circles())
 	return out
 
 
@@ -513,6 +525,12 @@ func survey_position(key: String, pos: Vector3) -> void:
 	if _last_cell.get(key, Vector2i(-1,-1)) == cell:
 		return
 	_last_cell[key] = cell
+	server_chart(key, pos)
+
+
+## Host: uncovers the map around `pos` for one player, whether or not they have been there.
+func server_chart(key: String, pos: Vector3) -> void:
+	var cell := chart_cell(pos)
 	if _stamp(key, cell):
 		var peer := peer_for_key(key)
 		if peer > 1:

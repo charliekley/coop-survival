@@ -83,6 +83,7 @@ func test_ring_gives_air_and_keeps_its_posts() -> void:
 	assert_false(changes.is_ring_air(middle))
 	w.story.server_grant_log(KEY, WorldChanges.RING_LOG)
 	changes.server_poll()
+	assert_not_null(w.get_node("WorldChanges").find_child("ScalePost*", true, false))
 	assert_eq(changes.posts & 1, 0, "never on top of a base")
 	assert_ne(changes.posts & 2, 0)
 	assert_ne(w.building._protected_space("storage_crate", Transform3D(Basis(), changes.post_position(1))), "")
@@ -133,7 +134,7 @@ func test_saves_and_saves_from_before() -> void:
 	var nest := changes.nest
 	var posts := changes.posts
 	story.deserialize({})
-	assert_eq([changes.pool, changes.posts, changes.wary], [WorldChanges.Stage.ASLEEP, 0, false])
+	assert_eq([changes.pool, changes.posts, changes.wary], [WorldChanges.Stage.ASLEEP, -1, false])
 	assert_false(changes.nest.is_finite())
 	story.deserialize(saved)
 	assert_eq([changes.pool, changes.ring, changes.posts, changes.wary], [WorldChanges.Stage.AWAKE, WorldChanges.Stage.AWAKE, posts, true])

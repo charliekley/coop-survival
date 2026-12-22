@@ -87,6 +87,9 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
   morning on. Worlds where they were already surveyed catch up by themselves.
 - Lantern grazers remember being hunted. After several kills every herd runs earlier and carries its light dark until a
   few quiet days have passed.
+- Added two optional stories that nothing announces. Tracks and small signs lead to them, each can be finished alone, and
+  each has a useful reward: a new suit module for every player, and materials with a stretch of map. Old worlds have
+  them too.
 - Added tomato seeds and tomatoes, a crop from home.
 
 ### Hearth update

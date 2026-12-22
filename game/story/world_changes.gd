@@ -6,7 +6,7 @@ extends WorldService
 ##
 ## POOL  - surveying the glowing pool: that night a school of lights swims in it; from the next dawn a trail
 ##         leads up the bank to a family of grazers that lives there.
-## RING  - surveying the stone ring: its cups fill and the counterstones move with the beat; from the next
+## RING  - surveying the stone ring: the cups round it fill and the counterstones move with the beat; from the next
 ##         dawn the platform holds air.
 ## HERDS - animals killed by people are remembered: past a threshold every herd carries its lure dark and
 ##         runs early, until enough quiet days have passed.
@@ -34,8 +34,8 @@ var pool := Stage.ASLEEP
 var ring := Stage.ASLEEP
 ## The family's nest (INF until there is one).
 var nest := Vector3.INF
-## Which balance posts had room when the ring woke (bit per post).
-var posts := 0
+## Which balance posts had room when the world got them (bit per post, -1 = not placed yet).
+var posts := -1
 var hunted := 0.0
 var wary := false
 var last_dawn := UNKNOWN
@@ -81,7 +81,7 @@ func _read(data: Dictionary) -> void:
 	ring_since = int(data.get("ring_since", UNKNOWN))
 	pool = clampi(int(data.get("pool", 0)), Stage.ASLEEP, Stage.AWAKE) as Stage
 	ring = clampi(int(data.get("ring", 0)), Stage.ASLEEP, Stage.AWAKE) as Stage
-	posts = int(data.get("posts", 0))
+	posts = clampi(int(data.get("posts", -1)), -1, (1 << config.posts) - 1)
 	nest = Codec.to_v3(data.get("nest"), Vector3.INF)
 	hunted = clampf(float(data.get("hunted", 0.0)), 0.0, config.memory_max)
 	wary = bool(data.get("wary", false))
@@ -116,7 +116,7 @@ func circles() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if nest.is_finite():
 		out.append(Vector3(nest.x, nest.z, NEST_RADIUS))
-	if world != null and world.environment != null:
+	if posts > 0:
 		for i in config.posts:
 			if posts & (1 << i):
 				var p := post_position(i)
@@ -151,6 +151,7 @@ func server_poll() -> void:
 		pool_since = today
 	if ring_since == UNKNOWN and story.crew_found(RING_LOG):
 		ring_since = today
+	if posts < 0:
 		_place_posts()
 	var flooded := story.aftermath.heart_silent()
 	pool = _stage(pool_since, today, flooded)

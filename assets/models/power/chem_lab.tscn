@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/power/processor_machine.gd" id="1"]
 [ext_resource type="Script" path="res://game/environment/prop_model.gd" id="2"]
@@ -9,10 +9,10 @@
 size = Vector3(1.9, 1.7, 1.1)
 
 [sub_resource type="SphereMesh" id="lamp"]
-radius = 0.06
-height = 0.12
-radial_segments = 12
-rings = 6
+radius = 0.026
+height = 0.052
+radial_segments = 10
+rings = 5
 
 [node name="ChemLab" type="StaticBody3D"]
 collision_layer = 12
@@ -37,7 +37,7 @@ mesh_name = "Centrifuge"
 scorch_scale = 0.15
 
 [node name="StatusLight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 1.05, 0.56)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17, 0.45, 0.452)
 mesh = SubResource("lamp")
 material_override = ExtResource("3")
 

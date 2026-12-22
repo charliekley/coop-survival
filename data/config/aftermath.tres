@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="AftermathConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/aftermath_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+workshop = {
+"copper_ore": ["copper_ingot", 1.0],
+"iron_ore": ["iron_ingot", 1.0],
+"quartz": ["glass", 0.5],
+"scrap_metal": ["metal_plate", 0.5],
+"titanium_ore": ["titanium_ingot", 0.5]
+}
+egg_water = PackedStringArray("filtered_water", "water_pouch", "water_bulb")
+first_parcel = {
+"filtered_water": 2,
+"tomato_seed": 3
+}
+parcels = Array[Dictionary]([{
+"plant_fiber": 6,
+"water_bulb": 3
+}, {
+"glow_crystal": 3,
+"lumen_cap": 4
+}, {
+"filtered_water": 3,
+"spore_sac": 3
+}, {
+"resin": 5,
+"tomato": 2
+}])
+wishes = Array[Array]([["rope", 2, {
+"glow_crystal": 6,
+"medkit": 1
+}], ["copper_wire", 4, {
+"circuit_board": 2,
+"lumen_cap": 4
+}], ["glass", 3, {
+"tomato_seed": 4,
+"oxygen_candle": 2
+}], ["ration_bar", 2, {
+"heat_core": 1,
+"titanium_ingot": 4
+}], ["metal_plate", 3, {
+"lithium_salt": 4,
+"power_cell": 1
+}]])
+car_parcel = {
+"tomato_seed": 3,
+"oxygen_candle": 1
+}

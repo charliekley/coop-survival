@@ -84,7 +84,7 @@ extends Resource
 @export_group("Network")
 @export var send_rate: float = 20.0
 @export var speed_allowance: float = 1.3
-@export var burst_seconds: float = 1.2
+@export var burst_seconds: float = 3.0
 @export var rise_speed: float = 14.0
 @export var silence_s: float = 4.0
 @export var pick_up_reach: float = 5.0

@@ -564,6 +564,26 @@ def water_bulb(accent):
     sphere((0.008, 0.04, 0.068), (0.012, 0.006, 0.005), "stem", segments=8, rings=4)
 
 
+def tomato(accent):
+    """A tomato from the crew's own seed: glossy, slightly squashed, a green star on top."""
+    mat("skin", accent, rough=0.18)
+    mat("stem", (0.3, 0.55, 0.26), rough=0.6)
+    sphere((0, 0.04, 0), (0.044, 0.044, 0.037), "skin", segments=16, rings=9)
+    for k in range(5):
+        a = k * math.tau / 5
+        sphere((math.cos(a) * 0.015, 0.04 + math.sin(a) * 0.015, 0.0355), (0.014, 0.005, 0.003), "stem", segments=6, rings=3, rot=(0, 0, a))
+    cyl((0, 0.04, 0.034), (0.003, 0.04, 0.05), 0.003, "stem", verts=6, bevel=0.0)
+
+
+def tomato_seed(accent):
+    """A twist of hull insulation folded into a seed packet, a red dot for a label."""
+    mat("packet", (0.86, 0.82, 0.72), rough=0.8)
+    mat("dot", accent, rough=0.6)
+    box((0, 0.04, 0), (0.062, 0.088, 0.012), "packet", bevel=0.004, segments=2)
+    box((0, 0.078, 0.004), (0.064, 0.016, 0.01), "accent_dark", bevel=0.002)
+    cyl((0, 0.032, 0.005), (0, 0.032, 0.0075), 0.017, "dot", verts=14, bevel=0.0)
+
+
 def ration_bar(accent):
     """Wrapped ration bar: a foil wrapper with crimped ends and a white label with a red stripe."""
     mat("wrapper", accent, rough=0.35, metal=0.3)
@@ -956,6 +976,7 @@ BUILDERS = {
     "survival_knife": survival_knife,
     "o2_canister": o2_canister, "o2_tank": o2_tank, "hicap_o2_tank": hicap_o2_tank, "thruster_pack": thruster_pack,
     "medkit": medkit, "water_pouch": water_pouch, "filtered_water": filtered_water, "water_bulb": water_bulb,
+    "tomato": tomato, "tomato_seed": tomato_seed,
     "ration_bar": ration_bar, "bio_paste": bio_paste, "frond_broth": frond_broth, "hearty_stew": hearty_stew,
     "drifter_meat": drifter_meat, "drifter_roast": drifter_roast,
     "stone": stone, "iron_ore": iron_ore, "copper_ore": copper_ore, "scrap_metal": scrap_metal,

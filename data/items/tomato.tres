@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tomato"
+display_name = "Tomato"
+description = "Red, warm from the grow light and slightly too big. It tastes of somewhere else."
+usage = "Select it and press Q to eat, or click Use in the backpack."
+icon_path = "res://assets/icons/items/tomato.png"
+category = 3
+max_stack = 20
+color = Color(0.86, 0.2, 0.14, 1)
+consume_effects = {"hunger": 30.0, "thirst": 20.0, "health": 5.0}

@@ -6,9 +6,10 @@ extends Resource
 ## Driver -> host and host -> others, in states per second.
 @export var send_rate: float = 20.0
 ## Speed a driver may reach by the host's reckoning, as a share of the vehicle's fastest, and the
-## burst (seconds at that speed) allowed after a stall.
+## burst (seconds at that speed) allowed after a stall. Shorter than a real hiccup on wifi and the driver is
+## yanked back for nothing.
 @export var speed_allowance: float = 1.35
-@export var burst_seconds: float = 1.2
+@export var burst_seconds: float = 3.0
 ## A driver's position may sit this far under the ground, or rise this fast (m/s).
 @export var sink_limit: float = 1.2
 @export var rise_speed: float = 16.0

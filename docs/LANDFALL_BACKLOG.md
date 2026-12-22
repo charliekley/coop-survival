@@ -1,6 +1,6 @@
 # Landfall / Development backlog
 
-**Refit · 21 December 2026** | 71 delivered · 3 in progress · 6 open
+**Refit · 21 December 2026** | 76 delivered · 3 in progress · 1 open
 
 Reupload this tracker with the latest project. Keep the task numbers stable. Check a box when the change ships, record any remaining verification, and update this file in the project with each release.
 
@@ -64,7 +64,7 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 
 - [x] 41 Salvage Recycler — recover iron ore from scrap and dismantle spare equipment with a powered press.
 - [x] 42 Research Terminal — analyze samples and browse technology. Three optional studies unlock alternate recipes.
-- [ ] 43 Recon Drone — remotely survey hazardous terrain.
+- [x] 43 Recon Drone — remotely survey hazardous terrain. Delivered: the Petrel, flown from its own view; charts and tags, never gathers, fights or scans. Remaining: real-GPU and two-PC play, listen to the sounds, balance.
 - [x] 44 Weather Station — forecast storms and local atmospheric hazards.
 - [x] 45 Survey Rover — carry cargo and travel long distances. Two vehicles: the Pika scout (one seat, fast) and the Mule crawler (mobile base, walk-in cabin while parked). Remaining: real-GPU and two-PC play, listen to the sounds.
 - [x] 46 Logistics Terminal — search and retrieve connected storage. Delivered: search, take, store and locate across connected crates. Verify with a long-running large base.
@@ -106,11 +106,11 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 - [x] 73 Vary footsteps by metal, sand, stone, vegetation and interiors.
 - [x] 74 Give machines recognizable startup, running, shutdown and fault sounds.
 - [x] 75 Add adaptive music for exploration, danger and story discoveries. Delivered: layered score with silences and three stingers. Nobody has listened to it yet: judge levels and mood by ear.
-- [ ] 76 Replace explanatory text with environmental clues.
+- [x] 76 Replace explanatory text with environmental clues. Delivered: Seven notes shortened; the places show it instead. Remaining: a hand playthrough.
 - [x] 77 Build connected spacecraft interiors and crew quarters. Delivered: airlock, corridor, galley, crew quarters and sealed suit stores with two ways to open them. Check the look and cost on a real GPU.
-- [ ] 78 Add optional mysteries and side stories with worthwhile rewards.
-- [ ] 79 Let discoveries change the environment and wildlife over time.
-- [ ] 80 Give each of the three endings distinct playable consequences.
+- [x] 78 Add optional mysteries and side stories with worthwhile rewards. Delivered: Two optional side stories with no markers. Remaining: a hand playthrough.
+- [x] 79 Let discoveries change the environment and wildlife over time. Delivered: Two places and the herds change for good. Remaining: a hand playthrough.
+- [x] 80 Give each of the three endings distinct playable consequences. Delivered: Each ending leaves its own lasting place and routine. Remaining: a hand playthrough.
 
 ## Progression reference
 

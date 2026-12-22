@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hush_mod"
+display_name = "Blue Braid"
+description = "Four turns of blue thread that stop everything on a suit from rattling. Stalkers notice you a third later."
+usage = "Equip in the Module slot. Swap it out from the backpack."
+icon_path = "res://assets/icons/items/hush_mod.svg"
+category = 4
+color = Color(0.32, 0.55, 0.92, 1)
+max_stack = 1
+equip_slot = "module"
+stats = {"hush": 0.35}

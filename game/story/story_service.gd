@@ -15,7 +15,10 @@ extends WorldService
 ##
 ## The escape pod's directive chain (the "first 15 minutes" guidance) is `directives`, a
 ## DirectiveService child node ("Directives") this service creates, forwards its hooks to and saves
-## under "directives". `wreck` (WreckService, node "Wreck") works the same way for the wreck interior.
+## under "directives". `wreck` (WreckService, node "Wreck") works the same way for the wreck interior, and
+## `aftermath` (AftermathService, node "Aftermath") for what the chosen ending leaves in the world, and
+## `changes` (WorldChanges, node "Changes") for how discoveries change places and animals, and
+## `traces` (SideStories, node "Traces") for the optional stories.
 
 signal log_collected(player_key: String, log_id: String)
 ## A player's read markers changed (server and that player's client).
@@ -36,6 +39,9 @@ const SCREEN_COLOR := Color(0.3, 0.95, 0.85)
 const PICKUP_INTERACT_DISTANCE := 3.0
 const SAVE_DIRECTIVES := "directives"
 const SAVE_WRECK := "wreck"
+const SAVE_AFTERMATH := "aftermath"
+const SAVE_CHANGES := "changes"
+const SAVE_TRACES := "traces"
 const ANSWER := "log_signal_answer"
 const LIFT := "log_lift"
 const GARDEN := "log_garden"
@@ -56,6 +62,8 @@ var _survey_time := 0.0
 var chart_revision := 0
 var route := ""
 signal evidence_changed
+## Server and clients: `wildlife()` reads differently now.
+signal wildlife_changed
 
 var config: CraftingConfig = CraftingConfig.load_default()
 ## player_key -> Array[String] log ids in collection order (client: local player only).
@@ -70,6 +78,13 @@ var pickup_positions: Dictionary = {}
 var directives: DirectiveService
 ## The wreck interior's hatch, cell and lockers. Same node path on every peer.
 var wreck: WreckService
+## What the chosen ending leaves in the world. Same node path on every peer.
+var aftermath: AftermathService
+## How the world answers to discoveries. Same node path on every peer.
+var changes: WorldChanges
+## The optional side stories. Same node path on every peer.
+var traces: SideStories
+var _wildlife: Dictionary = {}
 var _root: Node3D
 
 
@@ -82,6 +97,18 @@ func _ready() -> void:
 	wreck.name = "Wreck"
 	wreck.world = world
 	add_child(wreck)
+	aftermath = AftermathService.new()
+	aftermath.name = "Aftermath"
+	aftermath.world = world
+	add_child(aftermath)
+	changes = WorldChanges.new()
+	changes.name = "Changes"
+	changes.world = world
+	add_child(changes)
+	traces = SideStories.new()
+	traces.name = "Traces"
+	traces.world = world
+	add_child(traces)
 
 
 func get_save_key() -> String:
@@ -93,7 +120,8 @@ func serialize() -> Dictionary:
 	for key: String in _charts:
 		charts[key] = Marshalls.raw_to_base64(_charts[key])
 	return {"charts": charts, "logs": collected.duplicate(true), "read": read.duplicate(true), SAVE_DIRECTIVES: directives.serialize(),
-		SAVE_WRECK: wreck.serialize()}
+		SAVE_WRECK: wreck.serialize(), SAVE_AFTERMATH: aftermath.serialize(),
+		SAVE_CHANGES: changes.serialize(), SAVE_TRACES: traces.serialize()}
 
 
 ## Saves from before read markers have no "read": everything collected then counts as read.
@@ -122,6 +150,9 @@ func deserialize(data: Dictionary) -> void:
 			break
 	directives.deserialize(data.get(SAVE_DIRECTIVES, {}))
 	wreck.deserialize(data.get(SAVE_WRECK, {}))
+	aftermath.deserialize(data.get(SAVE_AFTERMATH, {}))
+	changes.deserialize(data.get(SAVE_CHANGES, {}))
+	traces.deserialize(data.get(SAVE_TRACES, {}))
 
 
 static func _known_logs(ids: Variant) -> Array:
@@ -135,6 +166,9 @@ static func _known_logs(ids: Variant) -> Array:
 func on_world_configured() -> void:
 	directives.on_world_configured()
 	wreck.on_world_configured()
+	aftermath.on_world_configured()
+	changes.on_world_configured()
+	traces.on_world_configured()
 	if _root != null:
 		return
 	if is_server():
@@ -170,6 +204,45 @@ func on_peer_ready(info: PlayerInfo) -> void:
 			PackedStringArray(read.get(info.player_key, [])), chart(info.player_key))
 	directives.on_peer_ready(info)
 	wreck.on_peer_ready(info)
+	aftermath.on_peer_ready(info)
+	changes.on_peer_ready(info)
+	traces.on_peer_ready(info)
+
+
+# --- The changed world ----------------------------------------------------------------------------
+
+## Ground the story took (x, z, radius): nothing may be built there and no other story site goes there.
+func story_circles() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for id: String in aftermath.sites:
+		var at := aftermath.sites[id].origin
+		out.append(Vector3(at.x, at.z, float(AftermathService.SITES[id][1])))
+	out.append_array(changes.circles())
+	out.append_array(traces.circles())
+	return out
+
+
+## [label, position] of the places the map shows because of the story.
+func get_markers() -> Array[Array]:
+	return aftermath.get_markers()
+
+
+## How discoveries and endings changed the animals (all keys optional): "grazers" extra lantern grazers alive
+## at once, "grazer_share" factor on their number, "young" false = no juveniles, "grove" they also live in the
+## grove, "flee" factor on how close people get, "stalkers" extra stalkers, "dark" herds hide their lures. CreatureService applies it.
+func wildlife() -> Dictionary:
+	return _wildlife
+
+
+func refresh_wildlife() -> void:
+	var now := aftermath.wildlife().duplicate()
+	var other := changes.wildlife()
+	for key: String in other:
+		now[key] = float(now[key]) * float(other[key]) if key == "flee" and now.has(key) else other[key]
+	if now == _wildlife:
+		return
+	_wildlife = now
+	wildlife_changed.emit()
 
 
 # --- Queries -------------------------------------------------------------------------------------
@@ -452,6 +525,12 @@ func survey_position(key: String, pos: Vector3) -> void:
 	if _last_cell.get(key, Vector2i(-1,-1)) == cell:
 		return
 	_last_cell[key] = cell
+	server_chart(key, pos)
+
+
+## Host: uncovers the map around `pos` for one player, whether or not they have been there.
+func server_chart(key: String, pos: Vector3) -> void:
+	var cell := chart_cell(pos)
 	if _stamp(key, cell):
 		var peer := peer_for_key(key)
 		if peer > 1:

@@ -38,7 +38,7 @@ func on_hurt(c: Creature, _attacker_key: String, attacker_pos: Vector3) -> void:
 ## Stops grazing and looks up, unless it is running or something nearer is worth running from.
 func listens(c: Creature, from: Vector3) -> bool:
 	if _flee_t > 0.0 or c.state in [CreatureAI.State.FLEE, CreatureAI.State.DEN] \
-			or not CreatureAI.drifter_threat(c.position, c.service.get_player_snapshots(), c.def.params).is_empty() \
+			or not CreatureAI.drifter_threat(c.position, c.service.get_player_snapshots(), c.service.temper(c.def)).is_empty() \
 			or not CreatureAI.predator_threat(c.position, c.service.get_creature_snapshots(), c.def.params, c.entity_id).is_empty():
 		return false
 	c.alarm_source = Vector3.INF
@@ -48,7 +48,7 @@ func listens(c: Creature, from: Vector3) -> bool:
 
 func decide(c: Creature, _dt: float) -> void:
 	var players := c.service.get_player_snapshots()
-	var threat := CreatureAI.drifter_threat(c.position, players, c.def.params)
+	var threat := CreatureAI.drifter_threat(c.position, players, c.service.temper(c.def))
 	c.alarm_source = Vector3.INF
 	if threat.is_empty():
 		var animals := c.service.get_creature_snapshots()
@@ -181,10 +181,11 @@ func _travel(c: Creature, destination: Vector3, reach: float) -> bool:
 
 func _feeding_ground(c: Creature) -> Vector3:
 	var bearing := fposmod(c.home.x*.81+c.home.z*.63,TAU)
+	var here := c.service.biome_at(c.home)
 	for i in 8:
 		var pt := c.home+Vector3.RIGHT.rotated(Vector3.UP,bearing+i*TAU/8.)*PATCH_RADIUS
 		pt.y = c.ground_y(pt)
-		if c.can_stand(pt) and absf(pt.y-c.home.y)<3. and c.service.biome_at(pt)=="meadow" and not c.world.is_safe_from_creatures(pt):
+		if c.can_stand(pt) and absf(pt.y-c.home.y)<3. and (c.service.biome_at(pt)==here or CreatureAI.biome_ok(c.service.biome_at(pt),c.service.spawn_rule(c.def))) and not c.world.is_safe_from_creatures(pt):
 			return pt
 	return c.home
 

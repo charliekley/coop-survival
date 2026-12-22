@@ -12,6 +12,14 @@ func test_client_connects_and_sees_host_player() -> void:
 	assert_true(ok, "client has both player avatars")
 
 
+func test_enet_never_starts_dropping_movement_updates() -> void:
+	var host := await start_host()
+	var client := await join_client(host)
+	for link: ENetPacketPeer in [(host.multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(host.multiplayer.get_peers()[0]),
+			(client.multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(1)]:
+		assert_eq(int(link.get_statistic(ENetPacketPeer.PEER_PACKET_THROTTLE_DECELERATION)), EnetTransport.THROTTLE_DOWN)
+
+
 func test_duplicate_player_key_rejected() -> void:
 	var host := await start_host()
 	var c2 := new_session("Dup")

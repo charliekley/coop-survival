@@ -7,6 +7,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ### Stability update
 
+- Direct-connection co-op no longer loses movement updates for seconds at a time when ping gets jittery (players, creatures and vehicles), and a driver is not yanked back after a short network stall.
 - Landfall now notices when the graphics driver reset last time. The next launch turns on the new Safe
   graphics setting, a second reset switches to the OpenGL compatibility renderer, and the menu says so.
 - Added adaptive resolution: the 3D resolution eases down while frames stay slow and returns after a
@@ -110,6 +111,21 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Limited battery and link range, a lamp for the dark, and real dangers: vent heat, gales, static and low-flying encounters
   with the wildlife. A lost drone can always be recalled from the map.
 - It charges in your pack beside a powered base, or takes a power cell (R).
+### Undertow update
+
+- Each of the three endings now leaves something to live with in the same world: new places on the map, new daily
+  work or travel, and animals that behave differently. It is shared, saved, and there for anyone who joins later.
+  Worlds that already chose an ending get theirs the next time they load.
+- Two of the old places now answer once somebody has surveyed them: something small that night, more from the next
+  morning on. Worlds where they were already surveyed catch up by themselves.
+- Lantern grazers remember being hunted. After several kills every herd runs earlier and carries its light dark until a
+  few quiet days have passed.
+- Added two optional stories that nothing announces. Tracks and small signs lead to them, each can be finished alone, and
+  each has a useful reward: a new suit module for every player, and materials with a stretch of map. Old worlds have
+  them too.
+- Seven notes and scan readouts say less, because the places they describe now show it: tracks, bedding, trenches, a strip
+  of tape in a draught, and a line of lights in the ground. Objectives, hints and hazard warnings are unchanged.
+- Added tomato seeds and tomatoes, a crop from home.
 
 ### Hearth update
 

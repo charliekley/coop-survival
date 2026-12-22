@@ -104,6 +104,12 @@ decision is made or a big piece of work lands.
 - Outfitter update done (backlog 29, 30, 50): side-grades use `ItemDef.variant_of`, card lines come from `GearTradeoffs`.
   The first-expedition budget is pinned by `test_first_expedition.gd`; change costs or yields with that test open. Items
   with `deploys` place a build piece from the hand; `Machine.get_panel_action()` adds one button to a machine's panel.
+- Story items done (76, 78, 79, 80): `world.story.aftermath`, `.changes` and `.traces`, each with its own optional save key.
+  All spots go through `StorySites.settle()`; test placement with visuals on, because headless worlds have no plants.
+- Drone done (43): Petrel recon drone, `world.power.drones`, design in `docs/design/DRONE.md`. Remote view is
+  `Player.enter_remote()`. UI should use `view_position()` / `view_yaw()`; world rules keep `global_position` (the body).
+  Creatures see low drones as snapshots with key `drone:<id>`; anything acting on snapshot keys must check
+  `DroneService.is_drone_key()`.
 - Vehicles done (45): Pika scout and Mule crawler in `game/vehicles/`, reached through `world.power.vehicles`. Design and
   numbers in `docs/design/VEHICLES.md`, tunables in `data/config/vehicle*.tres`, models from `tools/blender/vehicles.py`.
   The Mule's interior is parked-only by design. The vehicle sweep mask must keep layer 5 (EdgeGuard).

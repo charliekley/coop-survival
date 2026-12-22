@@ -77,6 +77,18 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Machine screens and lit strips dim when the machine has no power. The battery shows its charge as a filling column.
 - Remodelled the pod locker, the pod workbench and the cargo crates at the crash site.
 - Sizes, collision, controls, power links and saves are unchanged. New build menu pictures.
+### Highlands update
+- The planet now has mountains. The row of paper cones round the map is gone: beyond the edge stands an eroded
+  range with ridgelines, gullies, saddles, foothills, a middle belt and high country fading into the haze. Each
+  side takes after the biome that borders it: slate over the meadows, dark violet over the grove, banded rust
+  over the badlands, pale jagged rock over the barrens. Every world turns the range its own way.
+- New worlds (terrain version 5) have a natural foot of the mountains at the edge of the map: scree, a layered
+  rock face with buttresses and gullies, and shoulders that lead into the range. It cannot be climbed.
+- Worlds from before keep their exact ground. They get the same mountains and rock, and the needles at their
+  edge are filled out to the eye where nobody can stand.
+- Nobody can leave the map any more: the old edge could be climbed in places. An unseen barrier now stands on
+  the very edge of every world, for thruster packs and stairs too.
+- Daytime haze is a little deeper and thinner, so distant ground keeps its colour.
 
 ### Hearth update
 

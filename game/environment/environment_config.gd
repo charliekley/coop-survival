@@ -25,6 +25,36 @@ extends Resource
 @export var rim_crag: float = 0.6
 ## ... at this noise frequency (1/m).
 @export var rim_crag_frequency: float = 0.012
+@export_group("Mountain foot")
+## Terrain version 5+: the raised edge is the foot of the mountains (GameEnvironment._mountain_foot). All
+## distances are metres outward from where the playable ground ends, `rim_margin` in from the edge.
+## Loose rock piled at the foot: how steep it gets (rise per metre) and over how many metres it steepens.
+@export var foot_scree_slope: float = 0.55
+@export var foot_scree_ease: float = 12.0
+## The rock face starts this far out: on a buttress (x) and in a gully (y).
+@export var foot_face_start: Vector2 = Vector2(7.0, 19.0)
+## The face: how high it is (lowest, highest) and over how many metres it rises. This is what nobody can
+## climb, so height / width must stay well above 1.6 (58 degrees) for both.
+@export var foot_face_height: Vector2 = Vector2(25.0, 42.0)
+@export var foot_face_width: Vector2 = Vector2(9.0, 12.0)
+## Above the face the ground goes on rising by this much per metre (gully, buttress).
+@export var foot_shoulder_slope: Vector2 = Vector2(0.35, 1.3)
+## Buttresses and gullies: noise frequency (1/m), and how far (m) they are bent sideways.
+@export var foot_spur_frequency: float = 0.017
+@export var foot_spur_bend: float = 14.0
+## Height and roughness vary along the wall at this frequency.
+@export var foot_swell_frequency: float = 0.007
+## Broken rock: how far (m) it moves the face in and out, and its own height (m).
+@export var foot_crag: float = 5.0
+@export var foot_rubble: float = 1.6
+## The broken rock runs out over this many metres before the edge of the map.
+@export var foot_settle: float = 9.0
+@export var foot_rubble_frequency: float = 0.06
+## The inner landforms run out over this many metres.
+@export var foot_landform_fade: float = 16.0
+## Height and thickness (m) of the invisible wall on the very edge of the map, for thruster packs and
+## anything players may build against the rock.
+@export var edge_guard: Vector2 = Vector2(700.0, 8.0)
 @export_group("Terrain features")
 ## Landforms layered over the base noise (terrain version >= 2; see GameEnvironment.get_height). Vector4
 ## amplitudes are per biome (meadow, grove, badlands, barrens), blended by the biome weights.
@@ -86,6 +116,8 @@ extends Resource
 @export var chunks_per_side: int = 8
 ## Cells between sampled vertices of the distant LOD (relative to cell_size).
 @export var lod_step: int = 4
+## The same for the chunks on the raised edge: its walls are seen from everywhere.
+@export var edge_lod_step: int = 2
 ## Distance at which a chunk swaps to its low-detail mesh (meters).
 @export var lod_distance: float = 140.0
 @export var skirt_depth: float = 3.0

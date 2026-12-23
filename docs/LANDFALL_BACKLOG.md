@@ -23,12 +23,12 @@ Reupload this tracker with the latest project. Keep the task numbers stable. Che
 
 ## 11–20 • Frame time and scale
 
-- [ ] 11 Profile first-use equipment stalls on a real GPU, including shader compilation. **In progress** — Cold selection now requests the asset without blocking on scene load. Run the equip benchmark with --cold on a real GPU and include frames after the swap.
+- [ ] 11 Profile first-use equipment stalls on a real GPU, including shader compilation. **In progress** — Cold selection now requests the asset without blocking on scene load. Run the equip benchmark with --cold on a real GPU and include frames after the swap. Dec 23: measured on the owner's Iris Plus (OpenGL). The first water pouch took 1.39 s; `ShaderWarmup` now draws sample held items and `stall_bench` finds nothing over 100 ms. Vulkan is still unmeasured, it loses the device there.
 - [x] 12 Index minerals by location so each Ore Relay checks nearby deposits.
 - [x] 13 Redraw paused solo maps on changes and limit live marker updates.
 - [x] 14 Use nearby foundations for placement height and snapping.
 - [x] 15 Limit power network pair checks to neighboring areas. Retain exact distance and link rules.
-- [ ] 16 Spread expensive world generation over more frames and track the longest loading stall. **In progress** — Reused 12 baked rock collision hulls, indexed terrain paths and simplified biome lookups. Check actual rendered loading stalls next.
+- [ ] 16 Spread expensive world generation over more frames and track the longest loading stall. **In progress** — Reused 12 baked rock collision hulls, indexed terrain paths and simplified biome lookups. Check actual rendered loading stalls next. Dec 23: a world loads in 13.2 s on the owner's laptop. The longest hang (3.9 s) was the grass mask, which now reports progress.
 - [x] 17 Lower animation and simulation cost for distant creatures.
 - [x] 18 Reduce processing on distant machines and animated decorations without losing production. Machine effects use a separate cosmetic clock with distance bands at 26 and 55 m. Profile on a physical GPU.
 - [x] 19 Investigate and resolve the two texture warnings on Compatibility shutdown. The scene template now survives the first render. Three consecutive solo loads finished at 20,269,313 texture bytes each. Repeat with tools/world_reload_audit.tscn on hardware.

@@ -9,6 +9,9 @@ extends RefCounted
 
 ## Optional GameEnvironment method `get_wear(x, z) -> float` (0 = untouched .. 1 = bare trail).
 const WEAR_METHOD: StringName = &"get_wear"
+## The bake takes seconds on a laptop, so it moves the loading bar through this span every few rows.
+const LOADING_SPAN := Vector2(0.79, 0.86)
+const LOADING_ROWS := 12
 
 var cell: float = 2.0
 var size: int = 0
@@ -88,6 +91,8 @@ func build(env: GameEnvironment, heights: PackedFloat32Array, cfg: GrassConfig, 
 				ny[k] = _grid_normal_y(-half + i * cell, -half + j * cell)
 	_flat.resize(size * size)
 	for j in size:
+		if j % LOADING_ROWS == 0:
+			env.report_loading(lerpf(LOADING_SPAN.x, LOADING_SPAN.y, 0.3 * j / size))
 		for i in size:
 			var lo := 1.0
 			for dj in range(maxi(j - 1, 0), mini(j + 2, size)):
@@ -95,6 +100,8 @@ func build(env: GameEnvironment, heights: PackedFloat32Array, cfg: GrassConfig, 
 					lo = minf(lo, ny[dj * size + di])
 			_flat[j * size + i] = lo
 	for j in size:
+		if j % LOADING_ROWS == 0:
+			env.report_loading(lerpf(LOADING_SPAN.x, LOADING_SPAN.y, 0.3 + 0.7 * j / size))
 		for i in size:
 			var x := -half + i * cell
 			var z := -half + j * cell

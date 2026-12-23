@@ -19,6 +19,9 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - The compass points at the wreck's fabricator while you are asked to scan it, F3 no longer covers the
   objective card, and long pause pages say "Scroll for more".
 - The F6 cheat kit includes a builder tool, rope and plant fiber.
+- Map names keep clear of markers and each other, with a line back to the place when they had to move.
+- Holding a water pouch for the first time no longer freezes the game for over a second, and the loading
+  screen keeps moving while the grass is prepared.
 - Added `tools/stall_bench.tscn`, which finds freezes over a full day. `run_tests_parallel.sh` keeps each test's
   `user://` private on Windows too.
 

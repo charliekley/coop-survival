@@ -20,6 +20,9 @@ const CAST_FIT := 2.4
 ## Length (m) the horizon giant is shrunk to, and the share of storm dust drawn once.
 const GIANT_FIT := 2.0
 const DUST_SAMPLE := 0.05
+## Held items with every kind of material the hand can show (the pouch is see-through).
+const HELD_SAMPLES: PackedStringArray = ["water_pouch", "pickaxe", "build_tool", "scanner"]
+const HELD_DISTANCE := 1.6
 ## Give up between views after this long; the rest then compiles during play as before.
 const BUDGET_MS := 15000
 ## OpenGL compiles far more, but keeps the result on disk: one long first load instead of freezes in play.
@@ -57,6 +60,7 @@ func _draw_looks(world: World) -> void:
 	_cast = _build_cast()
 	_camera.add_child(_cast)
 	_add_rare_sights(world)
+	_add_held_items()
 	var lamp := SpotLight3D.new()
 	lamp.shadow_enabled = true
 	lamp.spot_range = 30.0
@@ -113,6 +117,14 @@ func _add_rare_sights(world: World) -> void:
 	var dust := StormDust.new()
 	_camera.add_child(dust)
 	dust.set_amount_fraction(DUST_SAMPLE)
+
+
+## The first water pouch in the hand froze the game for over a second.
+func _add_held_items() -> void:
+	for i in HELD_SAMPLES.size():
+		var model := HeldItemModels.build(Content.get_item(HELD_SAMPLES[i]))
+		model.position = Vector3((i - (HELD_SAMPLES.size() - 1) * 0.5) * 0.4, -0.4, -HELD_DISTANCE)
+		_cast.add_child(model)
 
 
 ## One of each creature, small and in view, since they first appear after dark.

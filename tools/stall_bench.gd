@@ -1,6 +1,6 @@
 extends Node
 ## Finds freezes from shaders compiled during play: steps the clock through a day, then uses the flashlight,
-## a glow lamp and a storm for the first time, and prints every frame slower than --limit ms.
+## a glow lamp, a storm and held items for the first time, and prints every frame slower than --limit ms.
 ##   godot --rendering-method gl_compatibility res://tools/stall_bench.tscn -- --quality=low
 ## Optional: --no-warm (skip ShaderWarmup), --limit=250, --fps (frame times by day and night too).
 
@@ -9,6 +9,7 @@ const KEY := "local:bench"
 const DAY_STEPS := 144
 const SETTLE_FRAMES := 3
 const FPS_FRAMES := 90
+const HELD: PackedStringArray = ["water_pouch", "pickaxe", "build_tool", "ration_bar", "o2_tank", "stone"]
 
 var _limit_ms := 250.0
 var _quality := "low"
@@ -77,6 +78,13 @@ func _run() -> void:
 	for i in 30:
 		await _step("storm")
 	w.time_service.server_set_storm(StormCycle.Phase.CLEAR, 600.0)
+	for item: String in HELD:
+		var inventory := w.inventory.get_player_inventory(KEY)
+		inventory.clear()
+		inventory.add(item, 1)
+		w.inventory.server_changed(inventory.inventory_id)
+		for i in 4:
+			await _step("holding " + item)
 	print("Stalls over %d ms: %d, %.1f s in total" % [int(_limit_ms), _stalls, _stalled_ms / 1000.0])
 	if _fps:
 		for hour: float in [0.45, 0.74, 0.95]:

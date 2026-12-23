@@ -17,6 +17,10 @@ var deposits: Dictionary = {}
 const MIN_SPAN := 80.0
 const ZOOM_STEP := 1.25
 const LABEL_FLIP_GAP := 14.0
+## Part of a marker's box that names must not cover (its corners are empty).
+const MARK_SHARE := 0.7
+## A name pushed further than this from its place gets a line back to it.
+const LEADER_FROM := 12.0
 const STRUCTURE_COLOR := Color(0.9, 0.92, 0.95)
 ## Places the story opened (StoryService.get_markers).
 const STORY_COLOR := Color("ffcf8f")
@@ -63,6 +67,9 @@ var _font: Font
 var view_center: Vector2 = Vector2.ZERO
 var view_span: float = 0.0
 var _labels: Array[Rect2] = []
+## Markers drawn so far (kept clear of names) and the names waiting to be drawn over them.
+var _marks: Array[Rect2] = []
+var _waiting: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -329,6 +336,8 @@ func _draw() -> void:
 		return
 	var env := world.environment
 	_labels.clear()
+	_marks.clear()
+	_waiting.clear()
 	if view_span <= 0.0:
 		reset_view()
 	if _tex != null:
@@ -373,6 +382,7 @@ func _draw() -> void:
 					_diamond(p, color, 5)
 			else:
 				draw_circle(p, 4.0, color)
+				_mark(p, 4.0)
 			if poi == objective_poi:
 				color = Compass.OBJECTIVE_COLOR
 				draw_arc(p, OBJECTIVE_RING, 0.0, TAU, 24, color, 2.0)
@@ -403,6 +413,8 @@ func _draw() -> void:
 				_label(pl.display_name, world_to_map(pl.global_position) + Vector2(9, -6), _color_of(pl.player_key))
 	if world.power != null:
 		_draw_drones()
+	for entry: Dictionary in _waiting:
+		_place_label(entry["text"], entry["at"], entry["color"], entry["may_move"])
 
 
 ## Recon drones and what they tagged, after everything else: a tag's name is left out where it has no room.
@@ -429,12 +441,19 @@ func _draw_drones() -> void:
 
 
 func _diamond(p: Vector2, color: Color, r: float) -> void:
+	_mark(p, r)
 	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)]), color)
+
+
+## Keeps names off a marker of radius `r` at `p`.
+func _mark(p: Vector2, r: float) -> void:
+	_marks.append(Rect2(p - Vector2.ONE * r * MARK_SHARE, Vector2.ONE * r * 2.0 * MARK_SHARE))
 
 
 ## Arrow pointing where the player looks (yaw 0 = north/up).
 func _arrow(p: Vector2, yaw: float, color: Color, local: bool) -> void:
 	var r := 9.0 if local else 7.0
+	_mark(p, r)
 	var fwd := Vector2(-sin(yaw), -cos(yaw))
 	var side := Vector2(-fwd.y, fwd.x)
 	var pts := PackedVector2Array([p + fwd * r, p - fwd * r * 0.6 + side * r * 0.6, p - fwd * r * 0.25, p - fwd * r * 0.6 - side * r * 0.6])
@@ -443,8 +462,14 @@ func _arrow(p: Vector2, yaw: float, color: Color, local: bool) -> void:
 	draw_colored_polygon(pts, color)
 
 
-## Draws a label, moving it down past any label it would overlap (or leaving it out when it may not move).
+## Names a marker. Drawn once every marker is known, so names can keep clear of them all.
 func _label(t: String, at: Vector2, color: Color, may_move: bool = true) -> void:
+	_waiting.append({"text": t, "at": at, "color": color, "may_move": may_move})
+
+
+## Draws a label, moving it down past any label or marker it would overlap (or leaving it out when it may
+## not move).
+func _place_label(t: String, at: Vector2, color: Color, may_move: bool = true) -> void:
 	if _font == null or not Rect2(Vector2.ZERO, size).grow(LABEL_FLIP_GAP).has_point(at):
 		return
 	var sz := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
@@ -454,14 +479,17 @@ func _label(t: String, at: Vector2, color: Color, may_move: bool = true) -> void
 	var moved := true
 	while moved:
 		moved = false
-		for r: Rect2 in _labels:
+		for r: Rect2 in _labels + _marks:
 			if r.intersects(rect):
 				if not may_move:
 					return
 				rect.position.y = r.end.y + 1.0
 				moved = true
 	_labels.append(rect)
+	var home := at
 	at = Vector2(rect.position.x, rect.position.y + sz.y * 0.75)
+	if at.y - home.y > LEADER_FROM:
+		draw_line(home - Vector2(3, 4), at - Vector2(3, 4), Color(color, 0.6), 1.0)
 	draw_string_outline(_font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 3, Color(0, 0, 0, 0.7))
 	draw_string(_font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
 

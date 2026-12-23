@@ -192,6 +192,7 @@ func _ready() -> void:
 	_sky.name = "SkyDirector"
 	add_child(_sky)
 	_sky.setup(sky_config, sun, moon, world_env)
+	_sky.single_light = RenderingServer.get_current_rendering_method() == CrashGuard.COMPATIBILITY_METHOD
 	if not Settings.changed.is_connected(_on_setting_changed):
 		Settings.changed.connect(_on_setting_changed)
 
@@ -447,6 +448,16 @@ func get_pod_crater(x: float, z: float) -> float:
 
 func is_in_pod_air(pos: Vector3) -> bool:
 	return pos.distance_to(get_poi("pod")) < config.pod_air_radius
+
+
+## Inside the pod's cabin (a World shelter provider, registered by SurvivalService): night predators stay
+## out and won't attack, storms can't reach you. The ramp outside doesn't count.
+func is_in_pod_cabin(pos: Vector3) -> bool:
+	if not _pois.has("pod"):
+		return false
+	var at := get_pod_transform().affine_inverse() * pos
+	return Vector2(at.x, at.z).length() <= config.pod_inner_radius \
+		and at.y >= config.pod_shelter_height.x and at.y <= config.pod_shelter_height.y
 
 
 ## Pod air or the aft section's air pocket (registered as an air provider by SurvivalService).
@@ -723,6 +734,12 @@ func set_storm(amount: float, color: Color, fog_density: float) -> void:
 		return
 	# WeatherView eases the look toward the storm and blends it with the local weather.
 	_weather_view.set_storm(amount, color, fog_density)
+
+
+## The camera is under a roof: dust blows past outside but not through the room.
+func set_dust_indoors(indoors: bool) -> void:
+	if _dust != null and _dust.indoors != indoors:
+		_dust.indoors = indoors
 
 
 ## Share (0..1) of the storm dust to draw (WeatherView: planet-wide storms and badlands gales).

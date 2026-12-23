@@ -15,6 +15,8 @@ run_one() {
 	dir="$(dirname "$1")"
 	mkdir -p "$OUT/$name.home"
 	if command -v python3 >/dev/null && unshare -n true 2>/dev/null; then net=(unshare -n python3 -c 'import fcntl,os,socket,struct,sys; fcntl.ioctl(socket.socket(),0x8914,struct.pack("16sh",b"lo",1)); os.execvp(sys.argv[1],sys.argv[1:])'); fi
+	# Windows (Git Bash) keeps user:// under APPDATA instead.
+	if command -v cygpath >/dev/null; then export APPDATA; APPDATA="$(cygpath -w "$OUT/$name.home")"; fi
 	XDG_DATA_HOME="$OUT/$name.home" "${net[@]}" "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd \
 		-gconfig= -gdir="res://$dir" -ginclude_subdirs -gprefix="$name" -gsuffix=.gd -gexit >"$OUT/$name.log" 2>&1
 	local code=$?

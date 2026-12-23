@@ -120,3 +120,23 @@ func test_ribbonwings_share_one_small_mesh() -> void:
 	assert_eq(mesh.get_surface_count(),1)
 	assert_lt(mesh.surface_get_array_len(0),160)
 	assert_gt(mesh.get_aabb().size.x,.25)
+
+
+func test_one_light_plays_sun_and_moon_on_opengl() -> void:
+	var parts := _sky_rig()
+	var dir: SkyDirector = parts[0]
+	var sun: DirectionalLight3D = parts[3]
+	var moon: DirectionalLight3D = parts[4]
+	dir.single_light = true
+	var last := -1.0
+	for i in 289:
+		var t := i / 288.0
+		dir.apply(t, true)
+		assert_true(sun.visible and not moon.visible, "same lights all day, so nothing recompiles")
+		if last >= 0.0 and absf(sun.light_energy - last) > 0.35:
+			fail_test("light jumps at %.3f" % t)
+		last = sun.light_energy
+	dir.apply(0.0, true)
+	assert_gt(sun.global_basis.z.dot(dir.moon_vector), 0.99, "moonlight comes from the moon")
+	dir.apply(0.5, true)
+	assert_gt(sun.global_basis.z.dot(dir.sun_vector), 0.99)

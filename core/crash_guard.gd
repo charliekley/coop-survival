@@ -63,7 +63,10 @@ static func previous_log(log_dir: String) -> String:
 	return "" if newest == "" else log_dir.path_join(newest)
 
 
-static func next_level(level: int) -> Level:
+## A driver this old crashes on Safe graphics too, so it goes straight to the OpenGL renderer.
+static func next_level(level: int, old_driver: bool = false) -> Level:
+	if old_driver:
+		return Level.COMPATIBILITY
 	return clampi(level + 1, Level.SAFE, Level.COMPATIBILITY) as Level
 
 

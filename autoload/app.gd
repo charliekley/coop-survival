@@ -145,11 +145,11 @@ func _check_last_run() -> void:
 		return
 	var kind := CrashGuard.take_last_crash(Settings.profile_dir())
 	var level := int(Settings.get_value("safe_graphics"))
-	if kind == CrashGuard.Kind.GPU_LOST:
-		level = CrashGuard.next_level(level)
-		Settings.set_value("safe_graphics", level)
 	var old := CrashGuard.is_old_driver(RenderingServer.get_video_adapter_api_version(),
 		RenderingServer.get_current_rendering_method())
+	if kind == CrashGuard.Kind.GPU_LOST:
+		level = CrashGuard.next_level(level, old)
+		Settings.set_value("safe_graphics", level)
 	_crash_message = CrashGuard.message(kind, level, old)
 
 

@@ -333,6 +333,18 @@ func is_enclosed(pos: Vector3) -> bool:
 	return false
 
 
+## True where a floor has been built over the ground at `pos` (every peer, from the replicated registry).
+func is_floored(pos: Vector3) -> bool:
+	var bit := 1 << _quarter_of(pos)
+	for id: int in _cells.get(_cell_of(pos), []):
+		var e: Dictionary = _pieces[id]
+		var dy := pos.y - (e["xform"] as Transform3D).origin.y
+		if int(e["quarters"]) & bit != 0 and config.shelter_floor_pieces.has(e["piece"]) \
+				and dy >= config.floor_cover_range.x and dy <= config.floor_cover_range.y:
+			return true
+	return false
+
+
 # --- Snapping --------------------------------------------------------------------------------------
 
 ## Snap a free transform to the build grid for a piece (shared by preview + server validation).

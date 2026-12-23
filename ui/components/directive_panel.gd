@@ -130,6 +130,13 @@ static func destination(world: World, step: DirectiveDef) -> String:
 	return step.poi
 
 
+## Where the step's scan target stands (INF when it has none).
+static func exact_spot(world: World, step: DirectiveDef) -> Vector3:
+	if step.scan_key == "" or world.unlocks == null:
+		return Vector3.INF
+	return (world.unlocks.scannable_instances.get(step.scan_key, {}) as Dictionary).get("pos", Vector3.INF)
+
+
 func get_text() -> String:
 	return _text.text
 

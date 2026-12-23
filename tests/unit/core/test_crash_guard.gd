@@ -50,6 +50,7 @@ func test_levels_rise_to_the_compatibility_renderer() -> void:
 	assert_eq(CrashGuard.next_level(0), CrashGuard.Level.SAFE)
 	assert_eq(CrashGuard.next_level(1), CrashGuard.Level.COMPATIBILITY)
 	assert_eq(CrashGuard.next_level(2), CrashGuard.Level.COMPATIBILITY)
+	assert_eq(CrashGuard.next_level(0, true), CrashGuard.Level.COMPATIBILITY, "old drivers skip Safe, which crashes too")
 	var path := DIR.path_join("renderer.cfg")
 	CrashGuard.write_renderer(CrashGuard.Level.COMPATIBILITY, path)
 	var cfg := ConfigFile.new()

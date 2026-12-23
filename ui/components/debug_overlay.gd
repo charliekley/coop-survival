@@ -3,6 +3,8 @@ extends Label
 ## F3 overlay: FPS, position, peers, ping, world info.
 
 const REFRESH_INTERVAL := 0.25
+## Room for its five lines.
+const HEIGHT := 120.0
 
 var session: Session
 var _accum: float = 0.0

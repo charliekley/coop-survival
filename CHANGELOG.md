@@ -5,6 +5,23 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ## [Unreleased]
 
+### Playtest fixes (Dec 22)
+
+- The escape pod is a real shelter: night predators neither attack you in the cabin nor walk in. Stalkers no
+  longer leap through walls. Before, players were killed inside the pod and again as soon as they respawned.
+- OpenGL no longer freezes for seconds at sunset, nightfall and dawn: one light plays both sun and moon, so
+  materials aren't rebuilt. The first launch on OpenGL loads longer instead, and says so.
+- A lost graphics device on a very old Vulkan driver switches straight to OpenGL. Safe graphics crashed there too.
+- Glow lamps and beacons can stand on foundations.
+- The build menu says "Needs builder" instead of "Ready" when you carry no builder tool.
+- Plants hide under built floors and return when the floor is removed.
+- Backpacks drop to the ground instead of hanging where you died, and storm dust stays out of sheltered rooms.
+- The compass points at the wreck's fabricator while you are asked to scan it, F3 no longer covers the
+  objective card, and long pause pages say "Scroll for more".
+- The F6 cheat kit includes a builder tool, rope and plant fiber.
+- Added `tools/stall_bench.tscn`, which finds freezes over a full day. `run_tests_parallel.sh` keeps each test's
+  `user://` private on Windows too.
+
 ### Hands
 
 - New first-person gloves: smooth fingers, an armoured back plate and a ribbed wrist that bends with the

@@ -470,7 +470,7 @@ joiners in `on_peer_ready`), `is_storm()`, `get_o2_drain_mult()` (read by Surviv
 `get_pod_transform()`: the escape pod's frame on its cabin floor (origin on the floor, +Z out of the hatch,
 towards the crash site, +Y out of the floor: on terrain version 3+ the crashed pod is rolled `pod_tilt_deg`
 onto its -X side, so fixtures placed in this frame tilt with it); `get_spawn_point()` is inside the cabin.
-`get_pod_crater(x, z)`: the crash crater / skid furrow height offset (0 outside it). Pod sizes live in `environment_config.tres`
+`is_in_pod_cabin(pos)`: inside the pod (a shelter provider, registered by SurvivalService). `get_pod_crater(x, z)`: the crash crater / skid furrow height offset (0 outside it). Pod sizes live in `environment_config.tres`
 (`pod_inner_radius`, `pod_air_radius`, `pod_floor_height`, `pod_clear_radius`).
 **Hard-surface prop models** (`tools/blender/hardsurface.py`, `pod.py`, `wreckage.py` -> `assets/models/props/`):
 the pod, its fixtures and the crash-site wreck. Contract: vertex colour = sRGB albedo x baked AO (alpha = glow

@@ -179,6 +179,12 @@ and checks every node kind and scan source is placed (add new scan props to `Sca
   previous log shows a lost device, `safe_graphics` rises: 1 = `GraphicsPresets.safe_mode()`, 2 = OpenGL via
   `user://renderer.cfg` (the project's `project_settings_override`). `FrameGovernor` caps fps and scales
   resolution. Weak-GPU checks go through `GpuInfo`, never the raw adapter type (OpenGL reports "other").
+- Dec 22 playtest on that laptop: Vulkan lost the device twice in minutes, on Low while loading and on Safe while
+  idle. OpenGL ran for an hour without a crash, so old drivers now go straight there after one loss
+  (`CrashGuard.next_level`). Test on OpenGL with `--rendering-method gl_compatibility`.
+- On OpenGL never show or hide a directional light during play: every material recompiles (6-13 s each time).
+- The pod cabin is a shelter provider (`GameEnvironment.is_in_pod_cabin`).
+- Open question for the owner: the first night comes about 8 minutes in, before most players have a weapon.
 - `ShaderWarmup` compiles creature and lighting shaders behind the loading screen (first stalker: 14.5 s to
   0.26 s on software Vulkan). Numbers and the soak test: `docs/PERFORMANCE_CHECKS.md`. New creatures are included automatically.
 - Inventory rule (owner request): tools go to the hotbar first, materials to the backpack first.

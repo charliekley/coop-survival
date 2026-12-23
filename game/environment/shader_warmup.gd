@@ -22,13 +22,21 @@ const GIANT_FIT := 2.0
 const DUST_SAMPLE := 0.05
 ## Give up between views after this long; the rest then compiles during play as before.
 const BUDGET_MS := 15000
+## OpenGL compiles far more, but keeps the result on disk: one long first load instead of freezes in play.
+const OPENGL_BUDGET_MS := 100000
 
 var _budget_ms: int = BUDGET_MS
 var _camera: Camera3D
 var _cast: Node3D
 
 
-static func run(world: World, budget_ms: int = BUDGET_MS) -> void:
+## How long the warm-up may take on this renderer.
+static func default_budget_ms() -> int:
+	return OPENGL_BUDGET_MS if RenderingServer.get_current_rendering_method() == CrashGuard.COMPATIBILITY_METHOD \
+		else BUDGET_MS
+
+
+static func run(world: World, budget_ms: int = default_budget_ms()) -> void:
 	if world == null or not world.is_inside_tree() or world.environment == null or not world.wants_visuals():
 		return
 	var warm := ShaderWarmup.new()
@@ -55,9 +63,10 @@ func _draw_looks(world: World) -> void:
 	_camera.add_child(lamp)
 	var began := Time.get_ticks_msec()
 	var hours := env.distinct_light_hours()
-	for h: int in hours.size():
-		env.preview_time(hours[h])
-		lamp.visible = h % 2 == 0
+	# With and without a shadowed lamp, even where one hour covers every sky (SkyDirector.single_light).
+	for look: int in maxi(hours.size(), 2):
+		env.preview_time(hours[look % hours.size()])
+		lamp.visible = look % 2 == 0
 		for view: String in VIEWS:
 			if view != OWN_VIEW:
 				_camera.make_current()

@@ -37,6 +37,8 @@ var _gauge: VehicleGauge
 var _drone_gauge: DroneGauge
 var _drone_overlay: DroneOverlay
 var _objectives: ObjectivePanel
+## Keeps the top-left cards below the F3 overlay while it is on.
+var _debug_gap: Control
 var _directives: DirectivePanel
 var _stats_box: VBoxContainer
 var _air_label: Label
@@ -151,6 +153,10 @@ func _build() -> void:
 	tl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(tl)
+	_debug_gap = Control.new()
+	_debug_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_debug_gap.hide()
+	tl.add_child(_debug_gap)
 	_directives = DirectivePanel.new()
 	tl.add_child(_directives)
 	_objectives = ObjectivePanel.new()
@@ -320,9 +326,11 @@ func _update_guidance() -> void:
 		_objectives.visible = false
 	var poi := ""
 	var label := ""
+	_compass.objective_at = Vector3.INF
 	if hints and directive_active:
 		var d := world.story.directives.get_current(key)
 		poi = DirectivePanel.destination(world, d)
+		_compass.objective_at = DirectivePanel.exact_spot(world, d)
 		label = d.poi_label if poi == d.poi else ""
 	elif hints and _objectives.get_current() != null:
 		poi = _objectives.get_current().poi
@@ -358,6 +366,11 @@ func _on_local_drone(d: Drone) -> void:
 
 func get_vehicle_gauge() -> VehicleGauge:
 	return _gauge
+
+
+func set_debug_gap(height: float) -> void:
+	_debug_gap.custom_minimum_size.y = height
+	_debug_gap.visible = height > 0.0
 
 
 func get_objective_panel() -> ObjectivePanel:

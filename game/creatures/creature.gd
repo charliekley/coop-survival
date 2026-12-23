@@ -486,6 +486,17 @@ func steer(desired: Vector3) -> Vector3:
 	return Vector3.ZERO
 
 
+## Nothing solid within `reach` metres ahead: a leap must not carry its body through a wall.
+func can_leap(dir: Vector3, reach: float) -> bool:
+	if not can_stand(position + dir):
+		return false
+	if not is_inside_tree():
+		return true
+	var from := position + Vector3.UP * p("leap_ray_height", 0.5)
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * reach, OBSTACLE_MASK)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
 func pick_wander_point(radius: float, center: Vector3 = Vector3.INF) -> Vector3:
 	var c := home if center == Vector3.INF else center
 	var a := rng.randf() * TAU

@@ -10,6 +10,7 @@ var _art: ShaderMaterial
 var _progress := 0.0
 var _prior := false
 var _busy := false
+var _note: Label
 
 
 func _ready() -> void:
@@ -38,6 +39,15 @@ func _ready() -> void:
 	art.add_child(text)
 	text.position = Vector2(0,315)
 	text.size.x = 520
+	_note = Label.new()
+	_note.text = "Preparing graphics. The first launch can take a minute or two."
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.add_theme_font_size_override(&"font_size", 14)
+	_note.add_theme_color_override(&"font_color", Color("6f8f99"))
+	_note.hide()
+	art.add_child(_note)
+	_note.position = Vector2(0, 350)
+	_note.size.x = 520
 
 
 func _process(_delta: float) -> void:
@@ -64,6 +74,7 @@ func finish(ok: bool, world: World = null) -> void:
 		advance(1.0)
 	get_viewport().disable_3d = _prior
 	if ok and world != null:
+		_note.show()
 		await ShaderWarmup.run(world)
 	remove_from_group(&"world_descent")
 	if ok:

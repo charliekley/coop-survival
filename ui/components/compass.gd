@@ -36,6 +36,8 @@ var world: World
 var player: Player
 ## Set by the HUD from the current objective: a POI name to point at ("" = none) and its label.
 var objective_poi: String = ""
+## The exact thing to reach at `objective_poi` (INF = the middle of the place).
+var objective_at: Vector3 = Vector3.INF
 var objective_label: String = ""
 var _font: Font
 var _pending: Array[Dictionary] = []
@@ -102,7 +104,8 @@ func _draw() -> void:
 				continue
 			if names.has(poi):
 				var m: Array = POI_MARKERS[poi]
-				_marker(world.environment.get_poi(poi), str(m[0]), m[1], yaw, here, w)
+				var at := objective_at if poi == objective_poi and objective_at != Vector3.INF else world.environment.get_poi(poi)
+				_marker(at, str(m[0]), m[1], yaw, here, w)
 		if objective_poi != "" and not POI_MARKERS.has(objective_poi) and names.has(objective_poi):
 			_marker(world.environment.get_poi(objective_poi), objective_label, OBJECTIVE_COLOR, yaw, here, w)
 	if world.building != null:

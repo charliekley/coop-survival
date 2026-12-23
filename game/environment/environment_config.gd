@@ -134,6 +134,9 @@ extends Resource
 @export_file("*.glb") var pod_model: String = "res://assets/models/props/escape_pod.glb"
 @export var pod_floor_height: float = 0.45
 @export var pod_inner_radius: float = 2.42
+## The cabin counts as shelter from this far below its floor (creatures stand on the ground under it) to
+## this far above it.
+@export var pod_shelter_height: Vector2 = Vector2(-1.5, 2.6)
 ## Players (re)spawn inside the pod, this far from its centre toward the hatch, this high above the floor.
 @export var pod_spawn_inset: float = 0.9
 @export var pod_spawn_lift: float = 0.1

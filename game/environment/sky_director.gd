@@ -28,6 +28,10 @@ var night_amount: float = 0.0
 var sun_vector: Vector3 = Vector3.UP
 var moon_vector: Vector3 = Vector3.DOWN
 
+## OpenGL builds every material again for each combination of directional lights, freezing the game for
+## seconds at dusk and dawn. With this on, the sun node also plays the moon and no light is ever hidden.
+var single_light: bool = false
+
 var _cfg: SkyConfig
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
@@ -167,6 +171,8 @@ func apply(t: float, force: bool = false, force_sky: bool = true) -> void:
 	_moon.light_energy = _cfg.moon_energy * moon_k * _air_sun
 	_moon.visible = moon_k > 0.002
 	_moon.light_color = _cfg.moon_color
+	if single_light:
+		_merge_lights()
 
 	var env := _world_env.environment
 	if env != null:
@@ -203,6 +209,18 @@ func apply(t: float, force: bool = false, force_sky: bool = true) -> void:
 		_sky_mat.set_shader_parameter("moon2_dir", moon2)
 		_sky_mat.set_shader_parameter("day_amount", day)
 		_sky_mat.set_shader_parameter("twilight_amount", sunset)
+
+
+## The brighter of sun and moon, on the sun node. Its strength is their difference, so it passes through
+## zero when they trade places and the change of direction is never seen.
+func _merge_lights() -> void:
+	var difference := _sun.light_energy - _moon.light_energy
+	if difference < 0.0:
+		_aim(_sun, moon_vector)
+		_sun.light_color = _moon.light_color
+	_sun.light_energy = absf(difference)
+	_sun.visible = true
+	_moon.visible = false
 
 
 ## Which directional lights draw at time `t`. Renderers build separate shaders for each combination.

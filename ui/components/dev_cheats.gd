@@ -9,7 +9,7 @@ extends Node
 
 const KIT: Dictionary = {
 	"iron_ingot": 20, "glow_crystal": 10, "circuit_board": 8, "copper_wire": 12, "metal_plate": 24,
-	"alien_alloy": 4, "resin": 10, "scrap_metal": 30, "stone": 30, "o2_canister": 3,
+	"build_tool": 1, "rope": 6, "plant_fiber": 20, "alien_alloy": 4, "resin": 10, "scrap_metal": 30, "stone": 30, "o2_canister": 3,
 }
 const TIME_SKIP := 0.25
 const REFILL: Dictionary = {"health": 1000.0, "oxygen": 1000.0, "hunger": 1000.0, "thirst": 1000.0}

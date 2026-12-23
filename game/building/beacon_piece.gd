@@ -15,6 +15,14 @@ var _lens_mat: StandardMaterial3D
 var _light: OmniLight3D
 
 
+## Footprint for placement checks: without it BuildService assumes a cube reaching below the ground, which
+## always hits the foundation it stands on.
+func get_local_bounds() -> AABB:
+	var cfg := BuildConfig.load_default()
+	var r := cfg.beacon_pole_radius * 2.0
+	return AABB(Vector3(-r, 0.0, -r), Vector3(r * 2.0, cfg.beacon_height, r * 2.0))
+
+
 func _ready() -> void:
 	config = BuildConfig.load_default()
 	collision_layer = 4

@@ -159,7 +159,8 @@ static func portrait(id: String, height: float) -> TextureRect:
 
 func _make_card(def: BuildPieceDef, inv: Inventory) -> Control:
 	var open := _is_unlocked(def)
-	var ready := open and inv != null and inv.has_items(def.cost)
+	var stocked := open and inv != null and inv.has_items(def.cost)
+	var ready := stocked and _has_builder(inv)
 	var card := PanelContainer.new()
 	card.set_meta("id", def.id)
 	card.set_meta("ready", ready)
@@ -185,16 +186,22 @@ func _make_card(def: BuildPieceDef, inv: Inventory) -> Control:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(label)
 	var missing := 0
-	if open and not ready:
+	if open and not stocked:
 		for item: String in def.cost:
 			missing += maxi(0, int(def.cost[item]) - (inv.count_of(item) if inv != null else 0))
-	var tag := UiStyle.label("Ready" if ready else ("%d short" % missing if open else "Locked"), UiStyle.VARIATION_SMALL)
+	var tag := UiStyle.label("Ready" if ready else ("Needs builder" if stocked else ("%d short" % missing if open else "Locked")), UiStyle.VARIATION_SMALL)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.modulate = UiStyle.COLOR_GREEN if ready else (UiStyle.COLOR_AMBER if open else UiStyle.COLOR_DIM)
 	stack.add_child(tag)
 	if not open:
 		stack.modulate = Color(0.72, 0.8, 0.85)
 	return card
+
+
+## The builder tool must be carried to place anything, so a piece without it is not ready yet.
+func _has_builder(inv: Inventory) -> bool:
+	var config := BuildConfig.load_default()
+	return not config.require_build_tool or (inv != null and inv.count_of(config.build_tool_item) > 0)
 
 
 func _inspect(id: String) -> void:
@@ -205,7 +212,7 @@ func _inspect(id: String) -> void:
 	var def := Content.get_build_piece(id)
 	var inv := world.inventory.get_local_inventory() if world != null else null
 	var open := _is_unlocked(def)
-	var ready := open and inv != null and inv.has_items(def.cost)
+	var ready := open and inv != null and inv.has_items(def.cost) and _has_builder(inv)
 	_detail.add_child(portrait(id, 150))
 	_detail.add_child(UiStyle.label(def.display_name, UiStyle.VARIATION_HEADER))
 	var desc := UiStyle.label(def.description, UiStyle.VARIATION_SMALL)
@@ -227,6 +234,9 @@ func _inspect(id: String) -> void:
 		var hint := UiStyle.label(unlock_hint(def), UiStyle.VARIATION_WARN)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(hint)
+	if open and not _has_builder(inv):
+		_detail.add_child(UiStyle.label("Craft a %s first" % Content.item_name(BuildConfig.load_default().build_tool_item),
+			UiStyle.VARIATION_WARN))
 	var btn := UiStyle.button("Place " + def.display_name if ready else ("Preview placement" if open else "Blueprint required"), &"AccentButton" if ready else &"")
 	btn.name = "BuildButton"
 	btn.disabled = not open

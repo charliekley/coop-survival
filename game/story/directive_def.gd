@@ -33,6 +33,8 @@ const KINDS: PackedStringArray = [KIND_LEAVE_AIR, KIND_BLUEPRINT, KIND_SCAN, KIN
 ## Optional GameEnvironment POI the compass points at while this step is current.
 @export var poi: String = ""
 @export var poi_label: String = ""
+## Scan prop (ScanProps.LAYOUT key) the compass points at instead of the middle of `poi`; "" = none.
+@export var scan_key: String = ""
 ## Done for everyone once any player completes it (co-op: a teammate's work counts).
 @export var shared: bool = false
 

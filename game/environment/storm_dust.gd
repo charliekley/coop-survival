@@ -9,7 +9,18 @@ extends GPUParticles3D
 @export var wind_speed: Vector2 = Vector2(9.0, 15.0)
 @export var particle_size: float = 0.07
 @export var particle_lifetime: float = 2.5
+## Dust this close to the camera is clear, and full strength this far away: outdoors, and in a shelter
+## (so it blows past the window, not through the room).
+@export var clear_outdoors: Vector2 = Vector2(0.3, 1.0)
+@export var clear_indoors: Vector2 = Vector2(4.0, 7.0)
 @export var dust_color: Color = Color(0.85, 0.6, 0.38, 0.55)
+
+
+var indoors: bool = false:
+	set(value):
+		indoors = value
+		_apply_clear_zone()
+var _mat: StandardMaterial3D
 
 
 func _init() -> void:
@@ -39,8 +50,19 @@ func _init() -> void:
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.albedo_color = dust_color
 	mat.disable_fog = false
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	_mat = mat
+	_apply_clear_zone()
 	quad.material = mat
 	draw_pass_1 = quad
+
+
+func _apply_clear_zone() -> void:
+	if _mat == null:
+		return
+	var zone := clear_indoors if indoors else clear_outdoors
+	_mat.distance_fade_min_distance = zone.x
+	_mat.distance_fade_max_distance = zone.y
 
 
 func set_amount_fraction(f: float) -> void:

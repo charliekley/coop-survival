@@ -42,6 +42,7 @@ var _last_hit_msec: Dictionary = {}
 var _swing_ready_msec: Dictionary = {}
 ## Server: when false the respawn clock only advances through server_tick() (tests).
 var auto_tick: bool = true
+var _cover_dirty: bool = false
 
 
 func _ready() -> void:
@@ -53,6 +54,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _cover_dirty:
+		_refresh_covered()
 	if auto_tick and is_server() and world.is_configured():
 		server_tick(delta)
 
@@ -93,6 +96,9 @@ func deserialize(data: Dictionary) -> void:
 # --- Setup ------------------------------------------------------------------------------------------
 
 func on_world_configured() -> void:
+	if world.building != null:
+		world.building.piece_placed.connect(func(_id: int, _piece: String) -> void: _cover_dirty = true)
+		world.building.piece_removed.connect(func(_id: int) -> void: _cover_dirty = true)
 	if not is_server():
 		return
 	world.environment.report_loading(0.89)
@@ -196,6 +202,7 @@ func _build_visuals() -> void:
 		_visual_nodes.append(n)
 		if _alive[i] == 0:
 			n.set_alive(false)
+	_cover_dirty = world.building != null
 	if env != null:
 		for m: ShaderMaterial in _visuals.get_model_materials():
 			env.follow_heartbeat(m, env.heartbeat_config.node_gain)
@@ -203,6 +210,15 @@ func _build_visuals() -> void:
 			env.graphics_applied.connect(_apply_draw_distance)
 		if env.graphics != null:
 			_apply_draw_distance(env.graphics)
+
+
+## Hides the plants under built floors, so they don't grow up through them, and brings them back when the
+## floor goes. Look and aim only: the node itself is untouched, so nothing needs replicating.
+func _refresh_covered() -> void:
+	_cover_dirty = false
+	for i in _visual_nodes.size():
+		if _defs[i].tool_kind != "pickaxe":
+			_visual_nodes[i].set_covered(world.building.is_floored(_pos[i]))
 
 
 ## Scales node draw distances (and shadows) with the graphics preset (client look only).

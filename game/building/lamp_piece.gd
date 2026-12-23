@@ -6,7 +6,17 @@ extends StaticBody3D
 ## Model: tools/blender/base_machines.py (the claw is at BuildConfig.lamp_height).
 const MODEL := "res://assets/models/building/glow_lamp.glb"
 
+const POST_RADIUS := 0.15
+
 var config: BuildConfig
+
+
+## Footprint for placement checks: without it BuildService assumes a cube reaching below the ground, which
+## always hits the foundation it stands on.
+func get_local_bounds() -> AABB:
+	var cfg := BuildConfig.load_default()
+	var r := POST_RADIUS
+	return AABB(Vector3(-r, 0.0, -r), Vector3(r * 2.0, cfg.lamp_height, r * 2.0))
 
 
 func _ready() -> void:
@@ -15,7 +25,7 @@ func _ready() -> void:
 	collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.15
+	cyl.radius = POST_RADIUS
 	cyl.height = config.lamp_height
 	shape.shape = cyl
 	shape.position.y = config.lamp_height * 0.5

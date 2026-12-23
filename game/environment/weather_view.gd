@@ -125,6 +125,7 @@ func _sample(p: Vector3) -> void:
 	var blend := _env.get_biome_blend(p.x, p.z)
 	var amounts := _world.time_service.weather.amounts()
 	var sheltered := _world.is_sheltered(p)
+	_env.set_dust_indoors(sheltered)
 	for i in COUNT:
 		_goal[i] = 0.0
 	var tint_sum := 0.0

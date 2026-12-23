@@ -149,7 +149,7 @@ func _act(c: Creature, target: Dictionary, has_target: bool, dist: float, role: 
 		CreatureAI.State.POUNCE:
 			# The leap holds its line (dodge it!) but stops short of overshooting a prey that stood still.
 			var landed := has_target and dist <= c.p("pounce_stop", 1.0)
-			var d := _lunge_dir if not landed and c.can_stand(c.position + _lunge_dir) else Vector3.ZERO
+			var d := _lunge_dir if not landed and c.can_leap(_lunge_dir, c.p("leap_clearance", 1.5)) else Vector3.ZERO
 			c.set_move(d, c.p("pounce_speed", c.def.run_speed), CreatureAI.Anim.POUNCE)
 			if d == Vector3.ZERO:
 				c.anim = CreatureAI.Anim.POUNCE

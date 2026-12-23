@@ -9,6 +9,7 @@ const CONTROLS_HEIGHT := 440.0
 var _main_box: VBoxContainer
 var _settings: SettingsPanel
 var _controls: ScrollContainer
+var _more: Label
 var _settings_scroll: ScrollContainer
 var _invite: Button
 var _join_row: HBoxContainer
@@ -71,11 +72,25 @@ func _build_body(body: VBoxContainer) -> void:
 	_controls.visible = false
 	_controls.add_child(ControlsList.new())
 	body.add_child(_controls)
+	_more = UiStyle.label("Scroll for more", UiStyle.VARIATION_DIM)
+	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_more.hide()
+	body.add_child(_more)
+	for scroll: ScrollContainer in [_controls, settings_scroll]:
+		scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _refresh_more())
+		scroll.get_v_scroll_bar().changed.connect(_refresh_more)
 	var back := UiStyle.button("Back")
 	back.name = "BackButton"
 	back.visible = false
 	back.pressed.connect(func() -> void: show_page("main"))
 	body.add_child(back)
+
+
+## Says so while the open page has more below the fold.
+func _refresh_more() -> void:
+	var scroll := _settings_scroll if _settings.visible else _controls
+	var bar := scroll.get_v_scroll_bar()
+	_more.visible = scroll.visible and bar.value + bar.page < bar.max_value - 1.0
 
 
 func _show_settings(on: bool) -> void:
@@ -91,6 +106,7 @@ func show_page(page: String) -> void:
 	_body.get_node("BackButton").visible = page != "main"
 	if page == "settings":
 		_settings.reload()
+	_refresh_more()
 
 
 func get_page() -> String:

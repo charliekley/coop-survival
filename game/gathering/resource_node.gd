@@ -10,6 +10,8 @@ const LAYER_INTERACTABLE: int = 8
 var node_id: int = 0
 var def: ResourceNodeDef
 var alive: bool = true
+## A floor was built over it: hidden until that is dismantled (every peer works this out itself).
+var covered: bool = false
 
 var _visual: Node3D
 var _collision: CollisionShape3D
@@ -104,11 +106,19 @@ func set_alive(value: bool) -> void:
 		(_visual as CacheVisual).set_open(not value)
 		_interactable.emptied = not value
 		return
-	visible = value
-	collision_layer = (LAYER_INTERACTABLE | (LAYER_WORLD if _solid else 0)) if value else 0
-	_collision.disabled = not value
-	if value and _visual:
+	var shown := value and not covered
+	visible = shown
+	collision_layer = (LAYER_INTERACTABLE | (LAYER_WORLD if _solid else 0)) if shown else 0
+	_collision.disabled = not shown
+	if shown and _visual:
 		_visual.scale = Vector3.ONE
+
+
+func set_covered(value: bool) -> void:
+	if value == covered:
+		return
+	covered = value
+	set_alive(alive)
 
 
 ## Client feedback: quick squash of the visual.

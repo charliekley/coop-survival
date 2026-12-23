@@ -401,6 +401,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_debug"):
 		_debug.visible = not _debug.visible
+		_hud.set_debug_gap(DebugOverlay.HEIGHT if _debug.visible else 0.0)
 		return
 	if event.is_action_pressed("pause"):
 		if _current != null:

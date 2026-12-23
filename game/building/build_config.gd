@@ -38,6 +38,8 @@ const DEFAULT_PATH: String = "res://data/config/building.tres"
 ## How much closer (m) a line across the way a partition is turned must be before it wins the snap.
 @export var partition_turn_bias: float = 0.6
 ## Pieces counting as "floor below" / "roof above" for shelter and air.
+## Plants this far (m) below to above a floor's origin are hidden under it.
+@export var floor_cover_range: Vector2 = Vector2(-2.0, 0.3)
 @export var shelter_floor_pieces: PackedStringArray = PackedStringArray(["foundation", "floor", "tri_foundation", "tri_floor"])
 @export var shelter_roof_pieces: PackedStringArray = PackedStringArray(["roof", "floor", "skylight", "tri_roof", "tri_floor"])
 @export var shelter_below_range: float = 3.5

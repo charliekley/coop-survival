@@ -40,6 +40,11 @@ var _stats: Dictionary = {}
 var _dirty: Dictionary = {}
 var _sync_timer: float = 0.0
 ## entity_id -> Vector3 (server)
+## A dropped backpack settles on whatever is below it: from this far above the body to this far down.
+const BACKPACK_PROBE_UP := 0.5
+const BACKPACK_PROBE_DOWN := 30.0
+const BACKPACK_FLOOR_MASK := 1 | 4
+
 var _backpacks: Dictionary = {}
 var _pending_backpacks: Array = []
 var _backpack_container: Node3D
@@ -99,6 +104,7 @@ func deserialize(data: Dictionary) -> void:
 
 func on_world_configured() -> void:
 	world.register_air_provider(world.environment.is_in_wreck_air)
+	world.register_shelter_provider(world.environment.is_in_pod_cabin)
 
 
 func on_peer_ready(info: PlayerInfo) -> void:
@@ -522,8 +528,19 @@ func _drop_backpack(player_key: String, pos: Vector3) -> void:
 	inv.clear()
 	world.inventory.server_changed(inv.inventory_id)
 	world.inventory.server_changed(bp_inv.inventory_id)
+	pos = _ground_under(pos)
 	_backpacks[id] = pos
 	_spawn_backpack_node(id, pos)
+
+
+## The floor or ground below `pos`, so a pack never hangs in the air where its owner died mid-jump.
+func _ground_under(pos: Vector3) -> Vector3:
+	var top := pos + Vector3.UP * BACKPACK_PROBE_UP
+	var query := PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * BACKPACK_PROBE_DOWN, BACKPACK_FLOOR_MASK)
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(query) if world.is_inside_tree() else {}
+	if not hit.is_empty():
+		return hit["position"]
+	return Vector3(pos.x, minf(pos.y, world.get_height(pos.x, pos.z)), pos.z)
 
 
 ## Client: pick up a backpack's contents (any player may).

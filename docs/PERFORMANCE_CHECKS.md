@@ -77,4 +77,18 @@ save 2 to 9 ms. Video memory on Forward+ at 1600x900 near the pod: Low 174 MB, M
 `ShaderWarmup` draws every creature and each sun/moon combination behind the loading screen, for solo,
 hosted and Dev Mode games. Joining clients do not warm up yet. Nightfall itself adds only two pipelines on
 Forward+. On the OpenGL renderer every sun, moon or shadowed-lamp combination is a new version of each
-material; the warm-up shortens but does not remove that first-dusk stall (still seconds in software).
+material, so there `SkyDirector.single_light` lets the sun node play the moon too and hides nothing.
+
+`tools/stall_bench.tscn` steps the clock through a day, then uses the flashlight, a lamp and a storm, and prints
+every slow frame (`--limit=250` ms, `--no-warm`, `--fps`). On the owner's Iris Plus, OpenGL, Low:
+
+| | Warm-up | Stalls over 250 ms |
+|---|---|---|
+| Two lights | 24 s | 3 (31.6 s in total: 17:22, 18:12, 06:02) |
+| One light, shaders cached | 19 s | none |
+
+The very first run compiles everything (about 80 s), so OpenGL has a longer warm-up budget (`OPENGL_BUDGET_MS`).
+
+```sh
+godot --rendering-method gl_compatibility --resolution 1600x900 res://tools/stall_bench.tscn -- --profile=bench --quality=low
+```

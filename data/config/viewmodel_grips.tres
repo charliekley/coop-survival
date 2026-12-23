@@ -30,15 +30,15 @@ fits = {
 "right": PackedFloat32Array(-0.4, -0.4, -0.3, -0.15, -0.65)
 },
 "broken_relay": {
-"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
-"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.038458932, -0.012760643, -0.0006980188),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "build_tool": {
 "right": PackedFloat32Array(-0.25, -0.25, -0.75, 0, -0.3)
 },
 "bulbstalk_seed": {
-"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03749999, 7.450581e-09, 0.056703553),
-"right": PackedFloat32Array(-0.6, -0.75, -0.7, -0.6, -0.8)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.00059999246, -0.009550158, 0.011614263),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -1.05)
 },
 "chitin_shard": {
 "mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.017296098, 7.246062e-05, -9.227544e-06),
@@ -73,8 +73,8 @@ fits = {
 "right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "drive_mod": {
-"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
-"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.039499998, -0.0038750023, 0.0014999993),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "expedition_kit": {
 "mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.025500003, 0, 0.04379423),
@@ -89,8 +89,8 @@ fits = {
 "right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "fiber_sprout": {
-"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03749999, 7.450581e-09, 0.056703553),
-"right": PackedFloat32Array(-0.6, -0.75, -0.7, -0.6, -0.8)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.0035000073, 0.0027079694, 0.0062486045),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "filtered_water": {
 "mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0072000087, 0.015999999, 0.04),
@@ -124,8 +124,8 @@ fits = {
 "right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "heat_shield_weave": {
-"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.054499984, 0, 0.08),
-"right": PackedFloat32Array(-0.8, -0.9, -0.85, -0.65, -1.15)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.007324791, 0, 0.004999995),
+"right": PackedFloat32Array(-0.8, -0.65, -0.65, -0.65, -0.8)
 },
 "heavy_pick": {
 "left": PackedFloat32Array(0.15, 0.1, 0.15, 0.15, 0.3),
@@ -136,8 +136,8 @@ fits = {
 "right": PackedFloat32Array(0.25, 0.25, -0.8, -0.2, 0.05)
 },
 "hush_mod": {
-"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
-"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.005622253, -0.00024380907, -0.025127854),
+"right": PackedFloat32Array(-0.95, -0.85, -0.8, -0.75, -0.8)
 },
 "iron_ingot": {
 "mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.005499998, 0, 0.04),
@@ -148,8 +148,8 @@ fits = {
 "right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "lens_mod": {
-"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
-"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.042499997, 0, -0.009),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "light_pick": {
 "right": PackedFloat32Array(0.25, 0.25, 0.25, 0.25, 0.3)
@@ -166,12 +166,12 @@ fits = {
 "right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "lumen_spore": {
-"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03749999, 7.450581e-09, 0.056703553),
-"right": PackedFloat32Array(-0.6, -0.75, -0.7, -0.6, -0.8)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.0063530034, -0.0009404905, -0.0009022169),
+"right": PackedFloat32Array(-0.6, -0.75, -0.6, -0.6, -0.8)
 },
 "lung_mod": {
-"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
-"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.040999997, 0, -0.0015297532),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "magmatite": {
 "mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.00680315, -0.0002539903, 0.03991701),
@@ -202,8 +202,8 @@ fits = {
 "right": PackedFloat32Array(-0.8, -0.8, -0.7, -0.55, -0.8)
 },
 "oxygen_candle": {
-"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.043500006, 0, 0.060000002),
-"right": PackedFloat32Array(-0.8, -0.9, -0.9, -0.65, 0.25)
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.008500009, 0.0053826286, 0),
+"right": PackedFloat32Array(0.25, -0.4, -0.35, 0.25, -0.15)
 },
 "pickaxe": {
 "left": PackedFloat32Array(0.15, 0.25, 0.15, 0.2, 0.3),
@@ -241,8 +241,8 @@ fits = {
 "right": PackedFloat32Array(0.2, 0.2, 0.3, 0.3, 0.15)
 },
 "reserve_mod": {
-"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0385, -0.010099999, -0.003999999),
-"right": PackedFloat32Array(-0.9, -0.3, -0.25, -0.15, -0.2)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.038, 0, 0.0014999993),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "resin": {
 "mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.012500011, 0, 0.040408246),
@@ -264,8 +264,8 @@ fits = {
 "right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "shroom_spore": {
-"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.03749999, 7.450581e-09, 0.056703553),
-"right": PackedFloat32Array(-0.6, -0.75, -0.7, -0.6, -0.8)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.009202498, -0.0009999983, 0.0009766147),
+"right": PackedFloat32Array(-0.6, -0.6, -0.6, -0.6, -0.8)
 },
 "silicon": {
 "mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.017499998, 0, 0.04),
@@ -291,16 +291,16 @@ fits = {
 "right": PackedFloat32Array(0.1, 0.05, 0.15, 0.15, 0.3)
 },
 "tender_mantle": {
-"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.054499984, 0, 0.08),
-"right": PackedFloat32Array(-0.8, -0.9, -0.85, -0.65, -1.15)
+"mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.007324791, 0, 0.0029999986),
+"right": PackedFloat32Array(-0.8, -0.65, -0.65, -0.65, -0.9)
 },
 "tender_relic": {
 "mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.010500001, 0, 0.040065438),
 "right": PackedFloat32Array(-0.65, -1.1, -1, -0.6, -0.8)
 },
 "thermal_tonic": {
-"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.043500006, 0, 0.060000002),
-"right": PackedFloat32Array(-0.8, -0.9, -0.9, -0.65, 0.25)
+"mount": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.014995239, 0.0030399985, 0),
+"right": PackedFloat32Array(-0.1, -0.2, -0.25, -0.35, 0.05)
 },
 "thruster_pack": {
 "mount": Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.063999936, 0, 0.0475),

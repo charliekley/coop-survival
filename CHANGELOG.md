@@ -24,6 +24,9 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 
 ### Hands
 
+- The last 14 items without a model have one: four suit modules and the damaged relay, the Blue Braid, the
+  Heat-Shield Weave, the Tender Mantle, four kinds of seed, the Oxygen Candle and the Thermal Tonic. Every item
+  in the game now has its own model in your hand.
 - New first-person gloves: smooth fingers, an armoured back plate and a ribbed wrist that bends with the
   hand, replacing the ball joint that cut through the glove.
 - Every item now sits in the hand properly. Tanks and bottles are gripped round the side, ore, food and

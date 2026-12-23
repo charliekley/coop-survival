@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/power/field_station.gd" id="1"]
+
+[sub_resource type="CylinderShape3D" id="shell"]
+radius = 0.56
+height = 1.94
+
+[node name="Ore_relay" type="StaticBody3D"]
+collision_layer = 12
+collision_mask = 0
+script = ExtResource("1")
+medical = false
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("shell")
+position = Vector3(0, 0.97, 0)

@@ -1,0 +1,40 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/vehicles/vehicle.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/vehicle_scout.tres" id="2"]
+[ext_resource type="Script" path="res://core/interaction/interactable.gd" id="3"]
+
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(1.0, 0.6, 2.7)
+
+[sub_resource type="BoxShape3D" id="wheels"]
+size = Vector3(1.7, 0.6, 2.6)
+
+[sub_resource type="BoxShape3D" id="rack"]
+size = Vector3(0.95, 0.75, 0.7)
+
+[node name="Scout" type="StaticBody3D"]
+collision_layer = 12
+collision_mask = 0
+script = ExtResource("1")
+tuning = ExtResource("2")
+
+[node name="Hull" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.75, 0)
+shape = SubResource("hull")
+
+[node name="Wheels" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.45, 0)
+shape = SubResource("wheels")
+
+[node name="Rack" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.85, 1.05)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Rack"]
+shape = SubResource("rack")
+
+[node name="Panel" type="Node" parent="Rack"]
+script = ExtResource("3")
+prompt = "Open Pika cargo and controls"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "craft_scanner"
+display_name = "Recover a scanner"
+description = "Survey kit missing. Salvage one piece of hull debris and harvest a Fiberleaf. The damaged fabricator inside the pod can still print a scanner from those materials. Its receiver restores your suit compass."
+order = 15
+kind = "craft"
+target = "scanner"
+poi = "crash_site"
+poi_label = "Wreck"
+text = "Rebuild the scanner in the pod"
+hint = "[LMB] HULL DEBRIS AND FIBERLEAF   /   [E] DAMAGED FABRICATOR"

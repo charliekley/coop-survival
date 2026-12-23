@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_crawler"
+display_name = "Mule Crawler"
+description = "A survey crawler: a cabin with a bed and a workbench that goes where you go."
+unlocks_recipes = PackedStringArray()
+unlocks_build_pieces = PackedStringArray("crawler")
+default_unlocked = false
+hint = "Scan both survey crawler hulks: one at the badlands ore field, one near the barrens cave."
+tier = 3

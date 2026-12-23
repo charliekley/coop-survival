@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "umbral_alloy"
+display_name = "Umbral Alloy"
+inputs = {"umbral_ore": 2, "titanium_ingot": 1, "glow_crystal": 1}
+outputs = {"umbral_alloy": 1}
+station = "arc_furnace"
+craft_time = 25.0
+requires_blueprint = "bp_logistics"

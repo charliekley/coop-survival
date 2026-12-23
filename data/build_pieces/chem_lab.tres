@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chem_lab"
+display_name = "Chem Lab"
+description = "Makes polymer and battery acid while powered."
+cost = {"metal_plate": 3, "glass": 3, "circuit_board": 1}
+snap = 3
+requires_blueprint = "bp_chemistry"
+machine_id = "chem_lab"
+build_category = "processing"
+max_health = 250.0
+scene_path = "res://assets/models/power/chem_lab.tscn"

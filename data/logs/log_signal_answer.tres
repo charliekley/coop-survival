@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_signal_answer"
+display_name = "The last crossing"
+author = "Sun Wei"
+timestamp = "Open channel"
+body = "“I can see your light through two kilometres of water.”\n\n“We’ve got one motor. Run the lift and we come home, but the nursery floods. Keep the pumps on and we stay here. We’ve got food. We can manage.”\n\nSomebody takes the handset from her.\n\n“Reyes thought there was another way. Did you find his brake signal? We’d need the pump plan and the balance table too.”\n\nYou can leave the channel open and return to this log later."
+arc = "finale"
+order = 1
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)
+auto_open = true

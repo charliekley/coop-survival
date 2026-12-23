@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "recycler"
+display_name = "Salvage Recycler"
+description = "Dismantles one item every 5 s for 15 W. Insert 3 scrap or one spare tool, tank, plate, rope, wire or battery cell. Remove the item to stop."
+cost = {"metal_plate": 3, "stone": 2, "copper_wire": 1}
+snap = 3
+requires_blueprint = "bp_power"
+machine_id = "recycler"
+build_category = "processing"
+max_health = 140
+scene_path = "res://assets/models/power/recycler.tscn"

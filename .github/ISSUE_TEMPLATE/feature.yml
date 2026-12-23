@@ -1,0 +1,14 @@
+name: Feature
+description: A new mechanic or improvement
+labels: [feature]
+body:
+  - type: textarea
+    id: idea
+    attributes: {label: The idea, description: "What should the player be able to do?"}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: Why, description: "Which pillar (docs/GDD.md) does it serve?"}
+  - type: input
+    id: area
+    attributes: {label: Area, description: "player / inventory / crafting / building / power / world / creatures / ui / steam"}

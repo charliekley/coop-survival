@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_captain_final"
+display_name = "Roll call"
+author = "Ines Okafor"
+timestamp = "Bridge recorder, 02:47"
+body = "The stern is coming off. Dev has the stick back there. I told him he was a captain now and he laughed so hard I had to ask twice for his count.\n\nTwenty-two in the stern. Two pods clear. Six of us on the bridge.\n\nIf the board says the stern went dark, look again. Dev always shuts the lights off to land."
+arc = "crash"
+order = 1
+spawn_poi = "crash_site"
+spawn_offset = Vector3(4, 0, -6)

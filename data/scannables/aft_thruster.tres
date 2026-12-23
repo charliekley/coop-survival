@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ScannableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/scannable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "aft_thruster"
+display_name = "Manoeuvring Thruster"
+description = "An attitude thruster torn from the aft engine block. Small enough to wear."
+unlocks_blueprints = PackedStringArray("bp_thrusters")
+scans_required = 1
+scan_time = 3.0
+grants_log = ""

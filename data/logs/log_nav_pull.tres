@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_nav_pull"
+display_name = "An error in altitude"
+author = "Meridian navigation"
+timestamp = "Impact + 00:41"
+body = "Aft transponder fixed. Velocity zero.\n\nAltitude fell by exactly twelve metres. I rejected the fix. Forty-one seconds later it fell twelve more.\n\nI have restored both readings."
+arc = "crash"
+order = 3
+spawn_poi = "crash_site"
+spawn_offset = Vector3(10, 0, 8)

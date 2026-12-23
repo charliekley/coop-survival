@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_geyser_field"
+display_name = "Crystal geysers"
+description = "Scanner readout: Crystal Geysers."
+author = "Field survey"
+timestamp = "Crystal Barrens"
+body = "For forty seconds a column of water inches up the crystal. On the forty-first, it drops out of sight.\n\nA single egg clings to the inside. The shell is perfectly dry."
+arc = "survey"
+order = 4
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

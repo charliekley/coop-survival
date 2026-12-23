@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "survey_lost_pod"
+display_name = "The first passenger"
+description = "Scanner readout: Lost Escape Pod."
+author = "Field survey"
+timestamp = "Lost pod"
+body = "The buckle opens sideways.\n\nThe hatch is off its hinges. It lies a few steps away, next to one of the seats."
+arc = "survey"
+order = 6
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

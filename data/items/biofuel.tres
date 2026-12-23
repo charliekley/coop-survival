@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "biofuel"
+display_name = "Biofuel"
+description = "A canister of fermented plant fuel."
+usage = "Burns twice as long as fibre in a biomass generator; also a chem lab feedstock. Made in a bioreactor."
+icon_path = "res://assets/icons/items/biofuel.png"
+category = 1
+color = Color(0.62, 0.8, 0.22, 1)

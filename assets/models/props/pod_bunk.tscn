@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/building/pod_bunk_piece.gd" id="1"]
+[ext_resource type="Script" path="res://game/environment/prop_model.gd" id="2"]
+
+[node name="PodBunk" type="StaticBody3D"]
+script = ExtResource("1")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("2")
+model_path = "res://assets/models/props/pod_bunk.glb"
+scorch_scale = 0.0

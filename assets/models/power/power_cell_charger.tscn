@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/power/charger_machine.gd" id="1"]
+[ext_resource type="Script" path="res://game/environment/prop_model.gd" id="2"]
+[ext_resource type="Material" path="res://assets/materials/power/light_off.tres" id="3"]
+[ext_resource type="Script" path="res://game/power/machine_fx.gd" id="4"]
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(1.1, 1.5, 0.9)
+
+[sub_resource type="SphereMesh" id="lamp"]
+radius = 0.027
+height = 0.054
+radial_segments = 10
+rings = 5
+
+[node name="PowerCellCharger" type="StaticBody3D"]
+collision_layer = 12
+collision_mask = 0
+script = ExtResource("1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("shape")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("2")
+model_path = "res://assets/models/power/power_cell_charger.glb"
+mesh_name = "Model"
+scorch_scale = 0.15
+
+[node name="StatusLight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.21, 0.374)
+mesh = SubResource("lamp")
+material_override = ExtResource("3")
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.5)
+light_color = Color(0.4, 0.95, 1.0, 1)
+light_energy = 0.0
+omni_range = 2.5
+shadow_enabled = false
+
+[node name="Fx" type="Node3D" parent="."]
+script = ExtResource("4")
+light_path = NodePath("../Glow")
+light_energy = 1.2

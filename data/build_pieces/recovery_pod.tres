@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "recovery_pod"
+display_name = "Recovery Pod"
+description = "Stand within 3.5 m to recover 4 health per second, up to 80. Uses 16 W. Medkits still treat serious injuries in the field."
+cost = {"metal_plate": 2, "medkit": 1, "resin": 2}
+snap = 3
+requires_blueprint = "bp_medical"
+machine_id = "recovery_pod"
+build_category = "utility"
+max_health = 140
+scene_path = "res://assets/models/power/recovery_pod.tscn"

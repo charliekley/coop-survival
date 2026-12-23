@@ -1,0 +1,150 @@
+[gd_resource type="Resource" script_class="WeatherConfig" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://game/environment/weather_config.gd" id="cfg"]
+[ext_resource type="Script" path="res://game/environment/weather_spec.gd" id="spec"]
+
+[sub_resource type="Resource" id="w0"]
+script = ExtResource("spec")
+id = "drizzle"
+display_name = "Drizzle"
+biome = "meadow"
+calm_s = Vector2(240, 480)
+spell_s = Vector2(130, 210)
+ramp_s = 25.0
+air_color = Color(0.62, 0.78, 0.8, 1)
+air_tint = 0.12
+air_density = 0.0
+fog_color = Color(0.56, 0.68, 0.72, 1)
+fog_density = 0.005
+overcast = 0.55
+sun_mult = 0.62
+ambient_mult = 1.0
+wind = 0.22
+motes = 3
+calm_motes = 0.0
+spell_motes = 1.0
+shafts = 0.75
+sound_id = "weather_rain"
+sound_gain = 1.0
+solar_mult = 0.8
+collector_mult = 2.5
+wind_power_mult = 1.05
+sight_mult = 0.85
+
+[sub_resource type="Resource" id="w1"]
+script = ExtResource("spec")
+id = "spore_fog"
+display_name = "Spore fog"
+biome = "grove"
+calm_s = Vector2(200, 420)
+spell_s = Vector2(140, 230)
+ramp_s = 30.0
+air_color = Color(0.34, 0.62, 0.55, 1)
+air_tint = 0.28
+air_density = 0.0015
+fog_color = Color(0.36, 0.56, 0.46, 1)
+fog_density = 0.028
+overcast = 0.86
+sun_mult = 0.55
+ambient_mult = 0.95
+wind = 0.03
+motes = 0
+calm_motes = 0.5
+spell_motes = 1.0
+shafts = 0.2
+sound_id = "weather_spores"
+sound_gain = 0.9
+solar_mult = 0.7
+collector_mult = 1.4
+wind_power_mult = 0.8
+sight_mult = 0.7
+
+[sub_resource type="Resource" id="w2"]
+script = ExtResource("spec")
+id = "dust_gale"
+display_name = "Dust gale"
+biome = "badlands"
+calm_s = Vector2(220, 440)
+spell_s = Vector2(110, 180)
+ramp_s = 18.0
+air_color = Color(0.86, 0.55, 0.32, 1)
+air_tint = 0.3
+air_density = 0.0012
+fog_color = Color(0.6, 0.33, 0.17, 1)
+fog_density = 0.02
+overcast = 0.97
+sun_mult = 0.45
+ambient_mult = 0.8
+wind = 0.7
+motes = 1
+calm_motes = 0.5
+spell_motes = 1.0
+blown_dust = 0.6
+shafts = 0.0
+sound_id = "storm_wind"
+sound_gain = 0.6
+solar_mult = 0.6
+collector_mult = 0.6
+wind_power_mult = 1.35
+sight_mult = 0.75
+
+[sub_resource type="Resource" id="w3"]
+script = ExtResource("spec")
+id = "static_haze"
+display_name = "Static haze"
+biome = "barrens"
+calm_s = Vector2(220, 460)
+spell_s = Vector2(120, 200)
+ramp_s = 22.0
+air_color = Color(0.7, 0.74, 0.9, 1)
+air_tint = 0.25
+air_density = 0.0012
+fog_color = Color(0.6, 0.64, 0.82, 1)
+fog_density = 0.017
+overcast = 0.82
+sun_mult = 0.6
+ambient_mult = 0.95
+wind = 0.12
+motes = 4
+calm_motes = 0.1
+spell_motes = 1.0
+shafts = 0.0
+sound_id = "weather_static"
+sound_gain = 0.9
+solar_mult = 0.75
+collector_mult = 1.3
+wind_power_mult = 0.9
+sight_mult = 0.8
+
+[sub_resource type="Resource" id="w4"]
+script = ExtResource("spec")
+id = "cave_air"
+display_name = "Cave air"
+biome = ""
+air_color = Color(0.16, 0.24, 0.34, 1)
+air_tint = 0.0
+air_density = 0.0
+fog_color = Color(0.17, 0.26, 0.36, 1)
+fog_density = 0.014
+overcast = 0.75
+sun_mult = 0.75
+ambient_mult = 0.85
+wind = 0.0
+motes = 5
+calm_motes = 0.0
+spell_motes = 0.6
+shafts = 0.0
+sound_id = "weather_cave"
+sound_gain = 1.0
+
+[resource]
+script = ExtResource("cfg")
+biomes = Array[ExtResource("spec")]([SubResource("w0"), SubResource("w1"), SubResource("w2"), SubResource("w3")])
+cave = SubResource("w4")
+cave_blend = 9.0
+notice_amount = 0.2
+sample_interval_s = 0.25
+follow_s = 3.0
+apply_interval_s = 0.1
+night_fog = 0.12
+sheltered_gain = 0.3

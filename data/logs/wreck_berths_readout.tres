@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wreck_berths_readout"
+display_name = "Berths 9 to 12"
+description = "Scanner readout: Crew Berths."
+author = "Survey receiver"
+timestamp = "Wreck, crew section"
+body = "One berth is made, corners tucked. The straps on the other three were cut from the inside, all with the same blade. Three pairs of boots are gone. The fourth pair is lined up by the ladder."
+arc = "wreck"
+order = 1
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

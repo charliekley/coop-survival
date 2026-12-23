@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plant_fiber"
+display_name = "Plant Fiber"
+description = "Tough strands from fibrous alien plants."
+usage = "Crafting material for rope, bio-paste and medkits. Cut from fibrous plants."
+icon_path = "res://assets/icons/items/plant_fiber.png"
+category = 0
+color = Color(0.45, 0.8, 0.4, 1)

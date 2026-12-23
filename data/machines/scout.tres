@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "scout"
+display_name = "Pika Scout"
+behaviour = "vehicle"
+power = 0.0
+output_slots = 6
+params = {"capacity": 6000.0, "level_radius": 1.3, "level_step": 1.0}

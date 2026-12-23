@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (headless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/godot
+          key: godot-${{ hashFiles('.godot-version') }}
+      - name: Install Godot
+        run: |
+          tools/install_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run tests
+        run: tools/run_tests.sh
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: ~/.local/share/godot/app_userdata/Landfall/gut_results.xml
+          if-no-files-found: ignore
+
+  export-windows:
+    name: Windows build
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Cache Godot + templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/godot
+            ~/.local/share/godot/export_templates
+          key: godot-templates-${{ hashFiles('.godot-version') }}
+      - name: Install Godot + export templates
+        run: |
+          tools/install_godot.sh --templates
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install GodotSteam (optional)
+        # Set the repository variable GODOTSTEAM_URL to the GodotSteam GDExtension release zip
+        # (Settings > Secrets and variables > Actions > Variables). Without it the build has no Steam.
+        if: vars.GODOTSTEAM_URL != ''
+        run: tools/install_godotsteam.sh "${{ vars.GODOTSTEAM_URL }}"
+      - name: Import project
+        run: godot --headless --path . --import || true
+      - name: Export
+        run: |
+          mkdir -p build/windows build/linux
+          godot --headless --path . --export-release "Windows Desktop" build/windows/Landfall.exe
+          godot --headless --path . --export-release "Linux" build/linux/Landfall.x86_64
+      - name: Smoke-test exported build (Linux)
+        run: build/linux/Landfall.x86_64 --headless -- --selftest
+      - name: Package
+        run: |
+          echo "480" > build/windows/steam_appid.txt
+          cp README.md build/windows/README.md
+          if [ -d addons/godotsteam/win64 ]; then cp addons/godotsteam/win64/*.dll build/windows/ 2>/dev/null || true; fi
+          cd build/windows && zip -r ../Landfall-windows.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Landfall-windows
+          path: build/Landfall-windows.zip
+          retention-days: 30

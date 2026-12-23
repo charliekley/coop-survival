@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_logistics"
+display_name = "Logistics"
+description = "Assemblers, transfer links, auto sorters and umbral alloy: a base that runs itself."
+unlocks_recipes = PackedStringArray("umbral_alloy", "argon_umbral")
+unlocks_build_pieces = PackedStringArray("assembler", "transfer_link", "auto_sorter")
+default_unlocked = false
+hint = "Scan the assembler fragments deep in the cave (2)."
+tier = 3

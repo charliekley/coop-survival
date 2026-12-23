@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BlueprintDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bp_shell_filter"
+display_name = "Shell filtration"
+description = "Channels in a shed shell trap sediment. One bulb now fills two flasks."
+unlocks_recipes = PackedStringArray("shell_filter")
+default_unlocked = false
+hint = "Analyze a specimen at a powered Research Terminal."
+tier = 5

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tender_relic"
+display_name = "Tender Relic"
+description = "A palm-sized piece of black stone with teal light running through it, left by whoever built the ruins."
+usage = "Rarely found lying near landmarks. Keep it for late research."
+icon_path = "res://assets/icons/items/tender_relic.png"
+category = 6
+max_stack = 10
+color = Color(0.3, 0.95, 0.85, 1)

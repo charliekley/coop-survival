@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/power/mod_bench.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="chassis"]
+size = Vector3(1.72, 1.5, 1.04)
+
+[node name="ModBench" type="StaticBody3D"]
+collision_layer = 12
+collision_mask = 0
+script = ExtResource("1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("chassis")
+position = Vector3(0, 0.75, 0)

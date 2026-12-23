@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "recovery_pod"
+display_name = "Recovery Pod"
+behaviour = "recovery_pod"
+power = -16.0
+link_range = 8.0
+params = {"radius": 3.5, "heal": 4.0, "ceiling": 80.0, "interval": 1.0}

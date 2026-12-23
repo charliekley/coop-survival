@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "biofuel_spores"
+display_name = "Spore Biofuel"
+inputs = {"spore_sac": 2}
+outputs = {"biofuel": 2}
+station = "bioreactor"
+craft_time = 12.0
+requires_blueprint = "bp_chemistry"

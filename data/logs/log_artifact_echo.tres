@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DataLogDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/data_log_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_artifact_echo"
+display_name = "The switchboard"
+author = "Sun Wei"
+timestamp = "Standing stones"
+body = "“When I turn this wheel, does your stone light up?”\n\nIt does.\n\n“Good. We’ve got enough light for the seedlings, and Dev can get water out of just about anything. We could live here. But I’d like to see the sky again.”\n\nThe scanner stores the array pattern. Beneath it are three worn symbols. A pump. A scale. An open hand."
+arc = "crash"
+order = 4
+spawn_poi = ""
+spawn_offset = Vector3(0, 0, 0)

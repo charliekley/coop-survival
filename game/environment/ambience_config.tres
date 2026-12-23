@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AmbienceConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/environment/ambience_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+biome_sounds = PackedStringArray("ambient_meadow", "ambient_grove", "ambient_badlands", "ambient_barrens")
+day_gain = Vector4(1, 0.6, 1, 0.7)
+night_gain = Vector4(0.6, 1, 0.8, 1)
+bed_gain = 0.6
+sample_interval_s = 0.25
+follow_s = 1.5

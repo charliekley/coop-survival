@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MachineDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/machine_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "power_cell_charger"
+display_name = "Power Cell Charger"
+behaviour = "charger"
+power = 0.0
+input_slots = 4
+params = {"cell_energy": 6000.0, "max_rate": 60.0}

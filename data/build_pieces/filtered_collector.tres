@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "filtered_collector"
+display_name = "Filtered Water Collector"
+description = "A larger collector with a filter: more water, bottled as clean filtered water."
+cost = {"iron_ingot": 2, "metal_plate": 2, "resin": 2}
+snap = 3
+requires_blueprint = "bp_life_support"
+machine_id = "filtered_collector"
+build_category = "machine"
+max_health = 200
+scene_path = "res://assets/models/power/filtered_collector.tscn"

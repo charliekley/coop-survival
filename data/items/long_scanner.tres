@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "long_scanner"
+display_name = "Longsight Scanner"
+description = "A survey lens on a braced barrel. It reads wreckage across a ravine, as long as your aim never drifts."
+usage = "Hold left click from a distance and keep the target centred. Losing it restarts the scan."
+icon_path = "res://assets/icons/items/long_scanner.png"
+category = 2
+color = Color(0.95, 0.66, 0.3, 1)
+max_stack = 1
+tool_kind = "scanner"
+use_interval = 0.25
+variant_of = "scanner"
+stats = {"scan_reach": 9.0, "wild_range": 12.0, "scan_time": 0.75, "scan_steady": 1}

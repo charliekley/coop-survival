@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "atmospheric_processor"
+display_name = "Atmospheric Processor"
+description = "Fills empty gas canisters from the air. Argon is richest in the barrens, methane in the grove, vapour beside thermal vents. Dust storms double the intake. Needs open sky. Draws 18 W."
+cost = {"titanium_plate": 2, "circuit_board": 1, "copper_wire": 2}
+snap = 3
+requires_blueprint = "bp_geothermal"
+machine_id = "atmospheric_processor"
+build_category = "processing"
+max_health = 180
+scene_path = "res://assets/models/power/atmospheric_processor.tscn"

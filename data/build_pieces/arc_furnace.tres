@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/build_piece_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "arc_furnace"
+display_name = "Arc Furnace"
+description = "Smelts titanium and fuses heat cores. Draws heavy power (80 W)."
+cost = {"metal_plate": 4, "stone": 8, "circuit_board": 2, "copper_wire": 3}
+snap = 3
+requires_blueprint = "bp_metallurgy"
+machine_id = "arc_furnace"
+build_category = "processing"
+max_health = 250.0
+scene_path = "res://assets/models/power/arc_furnace.tscn"

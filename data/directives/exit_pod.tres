@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "exit_pod"
+display_name = "Exterior atmosphere"
+description = "Suit filter online. Surface air slowly recharges the tank. Storms, spores, vents and thin air force a switch to reserves. The pod and sealed rooms refill a tank in seconds."
+order = 10
+kind = "leave_air"
+text = "Knocking at the hatch"
+hint = "The hatch opens from inside."

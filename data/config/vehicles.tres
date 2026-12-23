@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/vehicles/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+send_rate = 20.0
+seat_reach = 6.0
+recall_cost = 0.25
+knocks_before_calm = 2
+calm_s = 25.0

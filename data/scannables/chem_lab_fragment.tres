@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ScannableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/scannable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chem_lab_fragment"
+display_name = "Lab Module Fragment"
+description = "A survey team's bio-lab, swallowed by fungus."
+unlocks_blueprints = PackedStringArray("bp_chemistry")
+scans_required = 2
+scan_time = 3.0
+grants_log = ""

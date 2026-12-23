@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lens_mod"
+display_name = "Prism Module"
+description = "Cuts scan time by 35% for wreckage and wildlife."
+usage = "Equip in the Module slot. Swap it out from the backpack."
+icon_path = "res://assets/icons/items/lens_mod.svg"
+category = 4
+color = Color(0.416, 0.965, 0.808, 1)
+max_stack = 1
+equip_slot = "module"
+stats = {"scan_reduction": 0.35}

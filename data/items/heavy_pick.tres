@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "heavy_pick"
+display_name = "Breaker Maul"
+description = "Two hands, one iron block. It shakes loose ore that other picks leave in the wall, and it is a burden to walk with."
+usage = "Hold left click on rock and ore. Put it away before a long walk."
+icon_path = "res://assets/icons/items/heavy_pick.png"
+category = 2
+color = Color(0.92, 0.42, 0.16, 1)
+max_stack = 1
+tool_kind = "pickaxe"
+tool_tier = 1
+damage = 18.0
+use_interval = 1.1
+variant_of = "pickaxe"
+stats = {"gather_yield": 2, "held_speed": -0.15}

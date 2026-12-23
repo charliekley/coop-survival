@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="GraphicsPresetData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/environment/graphics_preset_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "low"
+directional_shadow_size = 1024
+positional_shadow_atlas_size = 1024
+shadow_max_distance = 40
+moon_shadows = false
+soft_shadow_quality = 0
+shadow_splits = 2
+flora_shadows = false
+ssao = false
+ssao_quality = 0
+ssao_half_size = true
+ssil = false
+glow = false
+sdfgi = false
+sdfgi_cascades = 2
+volumetric_fog = false
+volumetric_fog_length = 40
+volumetric_fog_size = 32
+volumetric_fog_depth = 32
+sky_twinkle = false
+sky_radiance_size = 0
+sky_update_step = 0.001
+particle_density = 0.35
+flora_density = 0.3
+flora_visibility = 0.6
+flora_fade = 0.0
+grass_density = 0.28
+grass_radius = 16
+grass_shadows = false
+detail_range_per_metre = 60
+detail_range_min = 25
+detail_range_max = 300
+node_shadows = false
+mesh_lod_threshold = 4.0
+terrain_lod_distance = 90
+rock_detail_density = 0.35
+rock_shadows = false
+terrain_detail = false
+scaling_mode = 1
+scaling_scale = 0.75
+taa = false
+msaa_3d = 0
+fxaa = true

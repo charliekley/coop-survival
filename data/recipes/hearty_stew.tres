@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hearty_stew"
+display_name = "Hearty Stew"
+inputs = {"bio_paste": 2, "water_bulb": 1}
+outputs = {"hearty_stew": 1}
+station = "cooker"
+craft_time = 6.0
+requires_blueprint = ""

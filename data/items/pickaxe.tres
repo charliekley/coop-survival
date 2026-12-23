@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pickaxe"
+display_name = "Pickaxe"
+description = "Breaks rock and ore veins."
+usage = "Hold left click on rock, scrap piles and ore veins to mine them."
+icon_path = "res://assets/icons/items/pickaxe.png"
+category = 2
+color = Color(0.75, 0.6, 0.4, 1)
+max_stack = 1
+tool_kind = "pickaxe"
+tool_tier = 1
+damage = 8.0
+use_interval = 0.6

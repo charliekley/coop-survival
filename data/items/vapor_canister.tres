@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "vapor_canister"
+display_name = "Vapour Canister"
+description = "Scalding sulfurous steam caught at a thermal vent."
+usage = "Load it into a Chem Lab for battery acid or an Arc Furnace for heat cores."
+icon_path = "res://assets/icons/items/vapor_canister.png"
+category = 1
+color = Color(1.0, 0.58, 0.3, 1)
+max_stack = 10

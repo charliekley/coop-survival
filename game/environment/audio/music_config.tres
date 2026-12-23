@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MusicConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/environment/audio/music_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+first_wait_s = 25.0
+play_s = Vector2(82, 135)
+rest_s = Vector2(150, 330)
+volume_db = -5.0

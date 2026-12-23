@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DirectiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/story/directive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "build_fabricator"
+display_name = "Precision fabrication"
+description = "Look for pale quartz crystals around the crash site. A pickaxe can extract enough from one outcrop. The full unit takes over every pod recipe, prints basics faster and adds metal plates, electronics and suit equipment. Scan fragments to recover more designs."
+order = 65
+kind = "build"
+target = "fabricator"
+poi = "crash_site"
+poi_label = "Quartz"
+text = "A full fabricator for the base"
+hint = "EQUIP BUILDER   /   [B] PROCESSING   /   [LMB] PLACE"

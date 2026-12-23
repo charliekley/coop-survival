@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DroneConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/drone/drone_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+capacity = 2400.0
+signal_range = 160.0
+ceiling = 32.0
